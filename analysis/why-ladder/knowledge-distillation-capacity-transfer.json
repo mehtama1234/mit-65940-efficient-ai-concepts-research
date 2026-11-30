@@ -1,0 +1,66 @@
+{
+  "id": "course_concept:knowledge-distillation-capacity-transfer",
+  "title": "Knowledge Distillation & Dark-Knowledge Capacity Transfer",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-09.txt",
+    "sha256": "0d3e731c48702e05256a6ae337592d31aa9f0cb19e658062e33559e38892da64",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Training a compact student network to match a large teacher's softened class scores and intermediate features (and augmenting tiny models with NetAug) instead of fitting hard one-hot labels alone.",
+    "why_it_helps": "Soft teacher scores expose which wrong classes are close cousins of the true class on every example, supplying rich gradient signal per sample that hard 0-or-1 labels erase.",
+    "why_that_matters": "A small model trained only on hard labels lacks enough fine-grained supervision per example to separate close boundaries, hitting a sample-support ceiling.",
+    "fundamental_limit": "sample_support",
+    "simple_picture": "Picture learning bird spotting from a flashcard that only says 'hawk' versus an expert who says '90% hawk, 9% falcon, 0% penguin' so you immediately learn which features separate close look-alikes.",
+    "disproof_test": "If a student trained on softened teacher targets from a strong teacher achieves no higher test accuracy than the same student trained on hard one-hot labels with the same data budget, then soft-target dark knowledge is not adding supervision."
+  },
+  "mml": {
+    "question_and_purpose": "Why can a tiny model learn much more from a big teacher's guesses than from the exact right answers alone?",
+    "everyday_words": [
+      "guess",
+      "close",
+      "hint",
+      "label",
+      "small",
+      "learn"
+    ],
+    "layer_1_plain_answer": "A hard answer label only tells a small model what is right and hides what is close. A big teacher's soft guess shows which near-miss choices look alike on each example. Those extra hints help the small model learn cleaner borders from the exact same data.",
+    "answer_changing_condition": "If the teacher is barely better than random or too huge for the student to mimic, its soft guesses add noise instead of helpful hints.",
+    "familiar_situation": "Studying from a graded exam with partial-credit notes explaining why choice B was almost right, instead of an answer key that only prints 'C'.",
+    "what_analogy_does_not_preserve": "A human teacher writes verbal explanations, whereas knowledge distillation only passes numerical class scores or hidden feature maps scaled by a temperature knob.",
+    "transfer": {
+      "unfamiliar_puzzle": "A medical startup has only 4,000 labeled X-rays and must ship a tiny model on a handheld scanner. Training the tiny model directly on the 0/1 labels underfits badly. How does distillation help without collecting new scans?",
+      "same_mechanism_note": "Both cases hit sample_support: distilling from a large ensemble or foundation teacher extracts richer per-example similarity targets from the same 4,000 scans."
+    },
+    "rubric": {
+      "strong": "Recommends training or using a large teacher ensemble to produce temperature-softened probabilities (and/or intermediate feature targets) for the 4,000 scans so the small scanner model gets richer per-sample supervision.",
+      "partial": "Suggests using a bigger model to help train the small model, without explaining softened targets or why hard labels discard inter-class similarity.",
+      "misconception": "Assumes distillation compresses the teacher's weights directly by deleting layers rather than transferring behavior through soft targets."
+    },
+    "precise_terms": [
+      {
+        "term": "Temperature-Scaled Soft Logits (Dark Knowledge)",
+        "plain_meaning": "Softened teacher guesses that reveal which wrong classes are close cousins"
+      },
+      {
+        "term": "Feature-Based / Logit-Based Distillation",
+        "plain_meaning": "Matching either the teacher's final guesses or its intermediate internal representations"
+      },
+      {
+        "term": "NetAug (Network Augmentation)",
+        "plain_meaning": "Putting a tiny model inside wider training subnetworks so it borrows extra capacity during training without adding test-time cost"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec09 Slides 9-40: Intuition of Knowledge Distillation, What to Match, Self-Distillation",
+        "Lec09 Slides 41-81: KD for Detection, Segmentation, LLM/VLM, and NetAug"
+      ],
+      "evidence_boundaries": "Lecture 9 covers logit/feature distillation across vision and LLMs plus NetAug for tiny models; exact temperature hyperparameters vary by task.",
+      "verification_script": "none"
+    }
+  }
+}

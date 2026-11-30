@@ -1,0 +1,2376 @@
+Test.  Test.  OK.
+OK.  Let's begin.
+Welcome to
+efficient ml.ai.
+Today's lecture is
+five.  We'll talk
+about quantization.  So
+, in the previous
+lecture we talked
+about reduction, about
+how to reduce the
+number of parameters
+.  We can reduce
+the number of parameters
+and activations by a factor of 10 or
+three without compromising
+accuracy if we
+configure them correctly.  We will
+also talk about
+how to find the
+optimal
+sparsity factor for
+different layers,
+using both an
+automated
+and
+rule-based approach.
+Now we move on to the
+next section,
+which deals with
+quantization.  In addition to
+reducing the number of
+parameters, we
+can also reduce the
+bit depth for
+each parameter.
+You don't need full
+precision, but we
+can
+use integer
+bits or low-
+precision bits to
+represent a number.
+So, in this lecture, we will
+first look at
+numeric data types,
+including integers
+and floating
+point numbers.  We will also
+learn the basic
+concepts of
+neural network quantization and
+three types of
+network quantization methods,
+namely: the
+K-means approach,
+linear quantization,
+and binary and
+ternary quantization
+.  A little background.
+Computation is cheap,
+but memory is expensive.
+So if you
+use lower
+precision, if you have
+lower precision, you
+need to get
+fewer
+bits, and you also
+get fewer
+bits, so
+you reduce
+the movement of the number in
+memory.  For example,
+if you need to
+move a 32-bit
+floating
+point number instead of just a 4-
+bit integer, you
+can save
+eight times less
+memory.  You have less
+memory traffic.  And
+less memory means
+more
+energy efficiency.
+Moving data
+can consume up to 200
+times more energy
+than
+computing.  So,
+let's
+talk about
+numeric data types first.
+How are
+numbers actually represented?
+Are zeros really
+zeros?  Are
+infinite numbers really
+infinite
+numbers?  In fact, this is
+not true.  Um, people
+might think, "
+Okay, we have a real
+number, then we can
+have, um, infinite
+precision."  But
+in reality this is not the case.
+First, we'll introduce,
+um, integer
+representation,
+starting with an
+unsigned
+integer.  So for an n-
+bit
+integer, we can
+represent the number
+from 0 to 2 to the power of n
+minus 1. Uh, in this
+case, in the
+upper right corner, here
+we have, um, eight bits.
+Uh, the last bit
+represents 2 to the
+minus 2 to the
+zero power.  OK?
+In the upper right
+corner.  And here's 2 to the
+1st power, 2, all the way up to 2 to the 7th power.
+So this is an unsigned
+integer.  Uh, in the
+simplest
+case, we just
+add all the numbers
+together.  We also have a
+signed integer.
+Uh, the first bit, uh, you
+can see in
+the second line
+of the example, uh, the first
+bit is the sign bit.
+If it is equal to
+one, it means
+that it is a negative number.
+If it is
+zero, then it is a positive
+number.  We also have a
+complementary
+representation of
+two.  So the first bit
+represents 2 to the
+minus 7 power in
+this case.  There
+are eight bits in total.  The first
+number is 2 to the
+power of seven.  What is
+the advantage of this?  You
+may remember from
+our previous
+class 6.191 where
+zero is represented
+if it is a
+signed integer, what is the
+problem here?  Both 000 and 1000 –
+they all
+represent zero,
+right?  Positive
+zero, negative zero –
+they all equal zero.
+So you're
+wasting one of your
+valuable
+presentation slots.  But
+introducing
+two's complement
+solves this problem.
+1000 would represent
+negative 2 to the nth power
+minus one, and only
+0000 would represent
+zero.  So, this is
+the advantage
+of presenting
+two's complement.
+Okay, not only an
+integer, but also a
+fixed-point number is
+easy to understand.  The
+top line
+just has a decimal
+point.  There is an integer part to the left
+of the decimal point
+.  And
+to the right of the
+decimal point you
+have a fractional comma.  It's that
+simple.  The second
+line shows
+an example where the first
+bit is the sign bit.
+Um, that's zero, okay?  And,
+um, so in
+two's complement representation,
+this number is
+zero, and the next one
+is also zero.
+Um, third is one,
+fourth is one.
+So they
+represent two to the
+negative two to the
+third power for the first bit.
+And then zero, and then
+two to the power of one
+, 2 to the power of 0. So that's to
+the left of the
+decimal point.
+To the right of the
+decimal point you
+have 2 to the power of -1, -2, -3, -4.
+And together you can
+calculate the sum, which is
+3.0625.  Below is a
+general
+overview.  You
+can treat
+everything as an integer,
+sum them up, and
+shift by 2 to the
+-4th power.  So,
+shift it, um, by the
+number of bits,
+which is the fraction bit.
+So, you can
+get the exact
+same result
+using the
+second line as well as
+using the
+fourth line.
+Okay, the next type
+is floating
+point numbers.  This is very widely
+used in
+industry.
+It is possible that
+you
+are currently using 16-
+bit BF16 when training the model.  For our
+floating
+point number, there are three types of
+bits.  The first is the
+sign bit.  This is the bit on the left.
+Next comes the eight bits of the
+exponent bit.  Next
+comes the 23 bits of the fraction bit.
+So, 1 + 8 + 23 together, that's
+32 bits.  The fraction bit
+is also called the
+significant bit or
+mantissa bit.  And how do we
+convert this
+binary number into a
+number?  So the rule
+is -1 to the power of
+the sign, which indicates whether
+it's a positive or
+negative number.  So
+this is the sign bit.  And then
+one plus the
+fraction bit.  We have 23 for the
+fraction bit on the right.
+And one plus a fractional
+bit times
+two to the power of
+minus 127. So why 127?
+This is because we have an
+eighth power bit.
+So eight minus
+one is seven, and two to the
+power of seven minus
+one is 127. So
+let's use a
+real-world example to
+decipher this
+representation.  How
+to represent 0.265625.
+So, we first
+need to
+formulate this as
+one plus something, right?
+So we have one
+plus 0.0625.  OK?  And we
+also have to
+represent this as 1
+plus something raised to the power times
+2 raised to the
+power of something.
+Okay, this is 2 to the
+minus 2. What's
+the offset here?  The
+power offset in the top
+right corner
+is actually
+127. So 125 minus 127
+is negative 2. So the
+power bit should be
+125. That's
+why we decoded the
+blue part, which should
+be 125, and the yellow
+part, which is the
+fractional part, which
+should be 0.02 = 0.0625.  So you
+always need to
+decode this
+by formulating it as minus 1
+in the sign bit plus
+multiplied by 1 plus the
+fraction bit multiplied
+by 2 in the minus 127 bit.
+The key question in
+this case
+is how do we
+represent zero?
+Because you have
+one plus a fraction, and in
+this case it is difficult
+to represent zero.
+So, we have another
+range
+called the
+subnormal number
+.  So on the left, these are
+normal numbers where the
+exponent bit, e, e, in
+blue, is not
+zero.  On the right, we have the
+blue part, which is, uh,
+uh, uh, a power.
+They are all equal to zero.
+They are fixed.  They are
+fixed to be
+zero.  OK?
+In this case, these are
+power numbers.  So,
+the degree in the range of
+subnormal
+values,
+the representation
+is different.
+You see that there is no
+fraction for one plus
+.  OK?  It used to be
+one plus a fraction,
+but now it's just a
+fraction.  OK?  -1 to
+the power of the sign
+bit, multiplied by the
+fraction.  And times 2
+to the power of 1 minus 127.
+So this part, the
+power part, is
+also fixed.  2 to the
+1st power minus
+the offset.  And only
+flexibility.  The only
+flexibility is the yellow
+part, which is the
+fractional bit.  So
+in this case we
+can actually
+represent zero.
+For example, zero could
+be zero
+multiplied by 2 to the
+1st power, 2 to the
+minus 126th power. So
+let's do an
+exercise.  What is the smallest
+positive value of a
+subnormal
+value?  So,
+first, this is the meaning of the
+subnormal
+value.  So the entire
+power bit, the entire
+eight bits in
+blue, must be
+zero.  And we
+use the second
+representation, which is
+like -1 to the power of the sign
+times the fraction times
+2 to the
+power of 1 minus the
+shift.  Good.  So
+the smallest of them, we
+set the m fraction
+to be minus 23.
+Since we have 23
+fraction bits, the
+smallest of them is 2 to the
+m power minus 23. We
+set the
+last bit to be
+one.  This is the least
+we can get
+using the
+yellow part.  There
+are 23 yellow fraction bits in total.
+So for this,
+the unit m is 2 to the
+minus 23 power. And the
+exponent
+has to be
+zero because it's a
+subnormal number.
+So the right-hand side
+is 2 to the 1st power minus
+the offset, which is negative
+127. So the smallest
+number is 2 to the
+negative 149. What about the
+largest
+positive
+subnormal number
+?  So here we make
+each bit a one in the
+yellow part.  So
+we sum them to the 2 to the
+negative 23,
+negative 22, all the way to negative
+one.  So this is 1
+minus 2 to the
+minus 23. And the blue
+part is fixed,
+so we have 2 to the
+minus 126. So the
+largest value
+is, uh, on the right, 1
+minus 2 to the
+minus 23 times 2 to the
+minus 126. There
+are three special
+representations here.  Uh, there is
+plus infinity.
+There is minus
+infinity.  And
+also not a number, NaN.
+Usually when you
+train a model, uh,
+the worst thing
+to observe is a NaN,
+which means something
+went wrong.  But
+let's dive
+deeper.  What exactly is
+NaN?  How is this presented
+?  This is probably very
+interesting for all of us.
+So to represent
+plus infinity,
+uh, we force all
+eight blue digits of
+the exponent to be
+ones.  Good?
+Remember, when they are
+zero, these are
+numbers that do not
+meet the norms.
+Now, when they
+equal one,
+they are positive
+infinite
+numbers.  And if it's
+minus infinity
+, we just have the
+sign bit on the left, so the
+sign bit is equal to
+one, because it's a
+negative number.  Hey
+Tommy, can you
+help me with the camera?
+She's not...Okay, like this
+.  She...Okay, so
+let's continue with
+"not a number."  Also, ,, the
+entire blue part must
+be a unit.  Therefore,
+for subnormal
+numbers, the exponent
+must be zero.
+And, um, if the entire blue
+part is equal to
+one, then it's not
+a number.  So, we have
+several cases
+summarized.  We have an
+exponent bit, a
+fraction bit, and, um, there are two
+cases for the
+fraction bit, they are
+zero and they are not
+zero.  If
+the power bit is
+zero, then it's a
+subnormal
+range, okay?
+The equation for the
+subnormal
+range
+is in the
+first line, hmm
+minus one to the power of the
+sign and fraction, not
+one plus a fraction,
+just a fraction.  Well, and
+multiplied by one, um,
+two to the power of one
+minus the offset.  Um,
+if the
+exponent is not
+zero and not
+just one, then this is a
+normal range.
+In the normal
+range
+of representation, it is
+one plus a fraction, and the
+rest is the same.  Well,
+if the
+exponent is
+only one, then it's FF,
+since we have an
+eight-bit FF, that
+means it's all
+one.  If the
+fraction bit xm is
+zero, then it is positive
+or negative
+infinity
+depending on the
+sign bit.  If the sign bit
+is one, then
+it is minus, its
+negative number
+is xm, negative
+infinity, if the
+sign bit xm is
+zero, then it is positive
+infinity.  Well,
+if the fraction bit is not
+zero, like here
+on the right, if the yellow
+part is not
+zero, then it's not a number.
+So this is
+a representation, and, uh,
+you can see that
+values ​​below the norm are
+usually smaller, and
+values ​​below the norm are
+usually larger.  And these are the
+lowest values, this is
+the range for these two
+values, um, which
+are different from
+below normal
+and normal.  So now
+you finally understand
+what A N is and how
+A N is represented. So
+you have the whole
+exponent bit, which should
+be one, and the
+fraction bit is 90.  So, we have
+floating
+point numbers of different
+sizes and different
+lengths.  Now we
+represent
+the representation I
+ternary E P 32
+using 32
+bits to
+represent a
+floating point number,
+which has 8 bits of
+floating point exponent and 23
+bits of fraction, and in total
+you have 32 bits,
+including the sign bit.
+We can also
+make it
+shorter
+by using only
+16 bits, which equals
+2-2 bytes.  In this
+case, uh, we have a
+much smaller
+exponent bit, only
+five
+exponent bits.  Although
+we have 10 fractional
+bits, together we have 16.
+And later, um, Google Brain
+discovers that actually
+, um, we need
+more dynamic
+range, but we don't
+need that high
+precision.  So what do we
+need to do to
+increase the range, the
+dynamic range?
+So, what is more important
+for a range,
+the exponent or the fraction?
+Exhibitor.  Yes, these are
+two exponents to the power of two
+.  So,
+if you increase
+the exponent, you can
+represent a much
+larger dynamic
+range.  So, in Google,
+um, BF16, Brain Float 16, um,
+they increased
+the exponent from five to
+eight.  OK?
+Added three bits.  It's not a
+free lunch,
+so you'll have to
+remove three bits
+from somewhere else.  So,
+they removed the
+fractional bit from 10 bits
+to 7 bits.  And all together it's still
+16 bits.  But
+now you have a larger
+dynamic range,
+because in the AI ​​model
+in learning and
+logical inference,
+range
+matters.  Accuracy is
+not that
+important.  So, it's a
+very widely
+used
+format these days.    An
+interesting point
+is that for
+BF16 the exponent bit is
+exactly the same as
+in FP32.  So we can
+represent the
+same large
+range as in
+full-precision FP32.
+Okay, these are common,
+common methods.
+Let's do
+some conversions
+to understand the different
+types of numeric data.
+Okay, question.  What is the
+next number, um, IEEE
+FP16, in decimal
+format?  So what we
+want to do is convert
+this binary
+representation into, um,
+binary
+representation into, um,
+decimal
+representation.  First
+of all, let's
+look at the
+sign bit.  We have a unit
+that indicates that this is a
+negative number.  What
+about the exponent bit?
+So, this is 100001. Hmm, what is that
+in decimal
+format?  It's 17, right?  17.
+What about displacement?
+So here we have five
+bits of exponent.  5-1,
+that's 4. Okay?  2 to the
+4th power is 16. 16
+minus one is 15. So
+the offset is 15.
+Okay?  So we minus
+15, so we get 17
+minus 15, we get
+two.  This is a degree.  Fraction.
+So that's 1,100,000. Okay,
+we have 10 bits total.  10 is
+two ones followed by
+eight zeros.
+Actually, it's 0.75 because the
+first one is 0.5.
+The second is 0.25.
+Adding them together, it's
+0.75.  So now we have a
+sign, a degree, and a fraction.
+We can plug
+this into the equation.  So,
+minus one plus a fraction,
+okay, one plus 0.75 and
+multiply by two to the
+power.  The power of the
+power is two.
+So this is negative 1.75 times
+2 to the
+second power. So you
+get negative seven.
+You got
+the transformation.  Good.
+So, let's do
+another inverse
+transformation.  I'll give
+you a few minutes,
+maybe three minutes,
+to think about the
+question.  What is the
+decimal
+fraction 2.5 equal to in BF16?  And to
+help you
+prepare, we've already
+helped you
+factor it out
+using
+the equation one plus
+something times two
+to the power of something.
+So, I'll give you two
+minutes.  Uh, take a
+piece of paper to
+figure out what the
+green part is, the blue
+part, and the yellow
+part are.
+Okay, let's
+work on this
+together.  So, first of all,
+it's a positive number.
+So, the sign bit
+must be zero.  This is a
+positive number.  And
+then, for 8 bits,
+exponents, right?  So,
+BF16 we have 8 bits of
+exponent.  Uh, it's 1
+plus 127 because
+the offset is equal
+since we have 8
+bits, right?  So, 8
+minus 1 is 7, 2 to the
+7th power is 128-1 is
+127. Does everyone understand?
+So, 2 to the power of 7-1.
+So the offset
+is 127. And then, m
+, the binary number should
+be 1 plus this, which is
+128. 128 is exactly what it is,
+first it's a 1, and then it's a
+bunch of zeros.  So, we
+have completed the green and
+blue parts.  Let's
+now move on to the
+yellow part, the 7-
+bit fraction.  We
+have to represent
+it as m + 1 plus something.
+And this is something we've already
+done for you, it's 0.25
+.  And 0.25, m, the first is 0.5, the
+second is 0.25, right?  That's
+why in our blue
+part, the second is
+zero, the second is
+one, it's 0.25.  Simple
+numbers.  And now
+finally we can
+get a
+representation of uh in BF16.
+So we have more
+um numbers in this family,
+right?  We have FP32,
+we introduced FP16, and
+also BF16.  We also
+did the transformation
+as an exercise.  Nvidia went
+even further.  People are not
+satisfied with 16-bit
+resolution.  We
+want to go even lower,
+to four, all the way to
+eight bits.  Can
+we get by with eight
+bits?  So Nvidia
+offered these two
+formats.  One is Nvidia
+FP8 E4M3.  Four mantissas,
+four bits of
+the exponent in blue,
+and three bits of the
+mantissa.  And also NVIDIA
+FP8 E5 M2.  So we have a
+five-bit exponent.
+That's why it's
+called E5.  And M2,
+two bits of the
+mantissa exponent.  And it
+obviously has a greater
+dynamic range,
+because five bits of
+exponent give you a
+greater dynamic
+range, which is very
+useful during
+training.  For
+a gradient, you need to
+represent very
+large numbers, very
+small numbers.  So, that's
+why there are two
+formats, E4M3 as well as
+E5M2, considering the different
+phases.  One is
+inference, the other is
+learning, they
+require different
+dynamic
+ranges.  So
+today FP8 is very
+popularly
+used,
+including the
+attention mechanism.  There are so
+many libraries that
+work with FP8 attention,
+FFN layers.  But people are
+not satisfied with this.  We
+want to go even lower,
+okay?  The integer is
+four and FP4,
+using only
+four bits to
+represent the number.
+Both weights and
+activations can
+be represented by
+four bits.  And
+some models, such as
+GPT-OSS or QMi.  Many
+open
+source models today are
+open,
+using only
+four bits.  So,
+below are
+four representations
+.  Since we
+only have four bits, there is
+n't much room to play.  You have a
+sign bit, an exponent bit
+, a mantissa bit.  You
+can have one
+sign bit and three
+mantissa bits, so it's
+essentially an int4.  This is the highest
+representation.  There
+is no
+exponent bit, so this is the
+simplest.  In fact,
+it is the integer four.
+And it can
+represent 0 1 2 3 4 5 6
+7. Also, this is on the
+positive side.  On the
+negative side, you
+can represent
+-1 to -8.  Since
+we only have three bits
+to separate the
+exponent and
+mantissa, you can
+either have 0 + 3, which is the
+first case, a
+zero bit
+exponent, three bits
+mantissa, or 1 + 2, which is the
+second line, or 3 + 1
+, or 2 + 1, or 3 + 0.
+Okay.  Is the
+second method useful?  If
+you only have one
+exponent bit and two
+mantissa bits.  It's
+actually useless
+because it's the same as the
+first one.  Hmm, it's
+still linear.  If
+you see the distribution, you
+can
+represent it as 0
+= 1 2 3 4 5 6 7 and minus 1 2 3 4
+6 7, multiplying it by
+0.5.  This scales
+twice.  But in reality,
+the distribution is the same
+as the integer
+representation.  Plus,
+you lose one
+slot for zero.  You have a
+duplicate zero, but
+you lose minus
+eight.  So, the second
+solution is not good.
+The fourth, i.e. the third, is
+good.  E2M1.  We have two
+digits of the exponent
+and one digit of the
+mantissa.  So you
+can see that
+the distribution is narrower and
+squeezed together at the
+first few
+centroids, such as
+zero, 0.5, one, and two.  And
+then it starts
+to disperse into 2, 3, 4,
+and then it even
+disperses into 6. It
+gets bigger and
+bigger.  This actually
+agrees quite well with
+the distribution of
+neural network weights, where
+it becomes very
+concentrated in a
+small range and
+slightly diverse,
+um, divergent, um,
+very far apart
+as the value
+increases.
+Of course, you can
+have the latter, which is
+E3M0.  Everything has
+an exponent.  There are no ems, no
+mantissas, and you can
+have the largest
+dynamic range.
+Um, and you can see
+that it's becoming even more
+diffuse over a large
+area.  Um, so
+the difference in distance between
+small and large becomes,
+um, more aggressive.
+So this can
+represent 0, 1, 2, 4, 8,
+16, 32, 64. This is essentially the
+effect of all the
+bits having to be
+an exponent.  Without
+a doubt.  Um, intuition,
+that's a good question.
+So, you want
+to see the distribution of
+weight and activations.
+So if you have this
+normal distribution,
+right?  Where the weight is
+very concentrated,
+when the value is small,
+then you want the
+centroid to be closer as well
+.  Which
+agrees well with
+the last and
+penultimate.  Um,
+because the more
+concentrated the values, the
+finer they need to be
+represented
+.  And at
+small values, like
+zero and one, these
+places are very
+fine-grained.  And
+if you go further to
+the right, they
+become
+coarse-grained.  This
+agrees quite well with the
+actual
+weight distribution, which resembles a
+normal distribution.
+Okay, so let's
+take a break before
+we delve into
+quantization methods.
+Let's take a 5-
+minute break.
+Okay,
+welcome back.
+Let's continue
+our discussion of
+quantization.  We just
+spent half
+the lecture
+introducing numbers.
+They are actually
+becoming quite
+important.  You might have
+heard a lot of
+startups today
+offering something
+like a one-bit
+network, a two-bit
+network.  You might be
+wondering where they are.
+Actually, these are some of
+the innovations in this
+direction.  So,
+quantization is the
+process of restricting an
+input signal from a
+continuous
+space into a set of
+discrete
+discrete spaces
+.  Um, converting a
+continuous signal
+to a discrete signal.
+And you can
+use the
+coarse-grained
+um codebook to
+represent these
+values.  We are
+going to introduce
+three types of quantization
+uh, starting with the
+initial one, namely um,
+floating
+point weight, and
+floating point arithmetic.  Everything
+is floating point.
+This is the initial
+representation with
+full precision in the
+upper left
+corner.  The first one we
+are going to introduce
+is the K-means based approach
+.  So you
+can
+use an
+integer weight and a
+floating point codebook uh, uh,
+which stores the index in the
+codebook.  But
+you will have to
+use
+floating point arithmetic,
+since you will eventually
+have to
+decode the weight into a
+floating point codebook.  So
+, this is an example.  Let's
+delve deeper into this
+.  You have a
+4 by 4 matrix 2.09 0, uh
+-0.98, etc.  So this is a 32-
+bit weight of a 4
+by 4 matrix. In deep
+learning, you don't
+need high
+precision.  If one
+weight is 2.09 and
+the other is 2.12, you can
+simply
+use two
+to represent
+both.  And 1.92, 1.87, you
+can just
+represent everything as
+two.  So, how do we
+do it?  We simply
+perform
+quantization
+using K-means,
+clustering all
+similar weights together.
+2.09, 2.12, 1.92 and 1.87.  These are
+blue scales.  They are very
+similar to a unit.
+So, we
+cluster them
+together to the first
+centroid, which is
+two.  The second
+weight, which is 0.98, is the
+green weight.  This weight is
+very similar to -1.08, 0.91,
+-1.0 -1.03.  So, we
+cluster them
+together until everything
+is clustered
+to -1.  And we store
+the index of this, which is
+zero.  So
+we have three, we
+actually have four
+different options: -1,
+green,
+orange, zero,
+red, 1.5, and blue,
+two.  So, we are actually
+storing a
+codebook index for
+each value.
+For example, in
+the upper left
+corner, 2.09, that's the
+color blue, and that's the third
+centroid.  That's why we
+keep three in the
+top left
+corner.  In the
+lower right corner,
+let's look at
+another example.  In the
+lower right
+corner, what is the initial
+weight?  1.49, right?  And it is
+closer to 1.5.  Where is 1.5?  This is the
+second entry, 0 1 2, the
+second entry in the
+codebook.  So,
+we keep two in the
+bottom right
+corner.  So,
+using this
+representation, we
+can
+reconstruct the
+initial weight.  So,
+using
+the index in the
+codebook, we can
+recover a 32-bit
+floating
+point number.  Of course, there is
+some
+quantization error, because
+2.09 now becomes two.
+You have 0.09, which is the
+quantization error, which
+is in the lower right
+corner.  This is the subtraction of
+the representation from the
+original weight.  You
+get this
+quantization error matrix.
+So, how many bits do
+we need
+to store initially?
+We have 32 bits for
+each weight.  We have
+16 of them. So, together 512 and 12
+bits, 64 bytes.  After
+quantizing K-
+means, we have two
+parts.  One is an index,
+right?  Two bits
+each.  Since we
+have four records,
+we
+need two bits to represent the four records.
+We have 4 by 4, there are 16 of them. So
+2*16, that's 32 bits.  4 bytes.
+Is that all?  No, we also
+need to keep a
+codebook, for sure.
+For a codebook, this is
+full precision for
+each value.  32
+bits, and we have
+four of them.  So, in total
+we have 120 by 28 bits.
+This is 16 bytes.  So,
+how much of everything do we need
+?  4 bytes plus 16
+bytes, total 20 bytes.  And
+how much do we
+save?  This is 3.2
+times less.  What
+if the matrix is ​​too
+large?  In fact,
+the size of the codebook
+remains
+the same, and the second
+part, 32 bits
+multiplied by four,
+can be neglected.
+So, suppose n-
+bit quantization, and
+the number of parameters
+in a very large
+matrix is ​​much
+larger than two to the
+power of n.  Then the first
+term in the first
+case without
+quantization is 32 n-
+bits.  In the second part,
+if you quantize n-bits
+to n-bits, and there are m of them, it's n*m, and
+then you have a
+codebook.  Each record is 32-
+bit.  You have 2 to the
+power of 2 to the power of n
+entries.  n is 2 in
+this case.  So
+you have m 2 to the power of n + 1
+bits, n + 5 bits.  And when m is
+large enough,
+the number of parameters is
+large enough, the second
+term can be
+neglected.  The size of the
+codebook can
+be neglected because
+the size does not
+matter for the matrix.
+So you divide 32m by n*
+m, you have 32 multiplied
+by n times less.  So
+if n is 4
+bits, then you have
+eight times less.  Uh
+, how do we fine
+-tune a model
+quantized using the
+K-means method?
+First of all, a question.
+Oh, that's a good
+point.  So, you
+need to search.  You
+need to perform
+indexing.  This is not
+insignificant.  We
+need to properly
+accelerate this
+with a smart
+data path.
+Otherwise, this
+random access
+can be expensive.
+Good point.  And
+that's a good question,
+because it always
+takes a collaborative
+design of
+algorithm, system, and
+hardware to
+realize a
+magnitude acceleration
+.  Okay, let's continue.
+So, how do we train a
+model quantized using
+K-means clustering?
+For example, you
+get a gradient
+matrix.  What is
+the dimension of the
+gradient matrix?
+It is the same as the
+original matrix.  So
+, it's 4 by 4. And you
+color them
+using the
+same pattern as the
+weight: blue, green,
+orange, and so on.  And
+you cluster them,
+and you, m, reduce the
+weight by summing them
+.  Summarizing
+similar colors.  So
+, summing the
+same color together.
+And we multiply by the
+learning rate, and
+then subtract from the
+initial
+centroid.  So,
+essentially, you're pushing...
+Some of the scales are pushing
+one way, some of
+them are pushing the other way
+.  You just
+summarize them.  For
+everyone pushing the
+same centroid, uh,
+multiply by the
+learning rate and
+subtract from the
+initial
+centroid.  And this
+completes one
+iteration of SGD.  Good.
+So how do we, uh,
+lose precision
+after quantization?  And
+can we combine
+them together with circumcision
+?  So here we
+show what was 10
+years ago, you do
+my work on
+deep compression.
+From 20% you
+lose nothing.  This is just
+quantization.  Until you
+reach
+about 8% of the
+model weight, you will start to
+lose accuracy.  This is
+just quantization.
+When using
+only cropping, you
+also lose
+about
+10% or 8% accuracy.  But if you
+combine them together,
+do some cropping, and
+then quantization, you
+can actually
+do much
+better, reducing the
+compression ratio
+to a much lower
+value, about
+3-4%, before
+the accuracy starts to
+drop.  So this
+figure shows that it is
+actually useful
+to combine clipping
+and quantization together.
+They may
+work better than
+doing them separately.
+So, let's
+look at the
+weight distribution.  Um, before
+quantization you have a
+continuous weight.  And
+why we have a big
+drop in um in the region
+near zero is because
+they are clipping.  All
+small weights
+are cut off.  So, before
+quantization, you have a
+continuous weight.  And
+after quantization,
+you have a discrete weight.
+It is continuous.  This is
+great.  It is discrete.
+It's easy to see
+the difference.  What about
+retraining?  What
+happened to these
+centroids?
+In fact, they have
+very little
+movement after
+quantization and
+retraining to
+adjust themselves ahm
+to restore
+accuracy.  So you
+can see that there
+'s still, um, the same
+number of, uh,
+centroids, but they're,
+um, a little bit shifted.  And
+how many bits do we
+need?  Of these two
+figures, the left one is the
+convolution layer, the right one is the
+fully connected layer, uh
+, for AlexNet.  For a
+convolution layer, roughly,
+you can quantize
+them down to four bits
+before losing
+any accuracy.  And
+for the FC layer, they are more
+stable.  You can
+go up to two bits
+without losing precision.
+Oh, actually, no, uh,
+because we
+directly
+retrain through
+quantization.  Uh,
+because the weight is already
+clustered into
+four clusters,
+right?  And the weight, uh,
+gradient, you
+get a real,
+uh,
+floating point IP32 gradient.  Uh,
+you also cluster
+them together, you
+get the
+centroid delta.  And the
+initial centroid, the
+delta centroid,
+multiplied by the
+learning rate,
+subtracted from
+the initial, uh,
+centroid, that's how we
+do, uh, this is K-
+value
+fine-tuning quantization
+.  This is a little different.
+Good.  Um, the last
+deep
+compression method is
+Huffman coding.
+Because the distribution
+is not uniform, some
+of them are very
+concentrated, like in
+this case,
+the distribution is very
+concentrated
+around nine and
+nineteen.  So,
+for these frequent weights, we
+want to
+use
+fewer bits to
+represent fewer
+bits.  And
+for those rare weights,
+we can afford to
+use
+more bits for
+representation.  So,
+this is the intuition behind
+Huffman coding,
+using a
+variable number of
+bits to
+represent a number.
+Combining them, this is a
+deep
+compression pipeline.  So, you're
+given a model, and your
+boss wants you to
+deploy it on a
+resource-constrained device
+, you can
+apply this
+three-step pipeline
+to compress it, then
+reduce it, then
+quantize it, and
+finally
+Huffman encode it.  OK?
+Reduction,
+quantization,
+Huffman coding.
+For reduction, you
+first train
+it once to
+get the connectivity,
+reduce the connections and
+train the remaining weights, and
+then iterate through
+this process.
+And after that, you
+can get a
+reduction in
+model size of about 9-13
+times, about 10
+times, without compromising
+accuracy.  And the second
+part, you need to
+do
+K-
+means clustering,
+quantization.  You
+can
+cluster the weight,
+generate a
+codebook, quantize
+the weight using the
+codebook, and
+retrain the
+codebook.  You can
+perform this
+process iteratively.
+Then you can
+get a reduction in
+model size from 27 to
+31 times.  And finally, you
+can encode
+the weight, encode
+the index using
+Huffman coding,
+using
+more bits for those
+weights that
+appear frequently, and for
+use,
+for example,
+using
+more bits for those
+weights that appear less frequently
+.  And
+using fewer
+bits for those weights that
+appear very often.
+Yes, this will make hardware
+processing much more difficult
+,
+as the
+regularity will be
+much lower.  Oh, that's a
+good question.  So,
+should we
+do clipping or
+quantization first?  So
+if you
+do the
+quantization of the
+cropping first, you're already
+removing a lot of
+excess weight,
+right?  So, during
+quantization, you are
+left with only these
+useful weights to
+quantize them.
+Thus, quantization is
+accelerated.  And
+also, if you
+quantize them, it's very
+likely that they'll be
+much harder to fine
+-tune,
+right?  So, since
+you are focused on
+a few centroids,
+you can
+only move those
+centroids.  On the contrary,
+if you crop
+on top of them, you may
+lose some
+important centroids and
+they will be difficult
+to recover because the
+remaining centroid is very
+limited.  You have
+limited options
+for fine
+tuning due to
+loss of accuracy.  Well, with
+all the pre-
+quantization parameters, even
+if some of them
+are clipped, you
+still have a lot of
+flexibility, complete
+flexibility to
+fine-tune
+the rest of the weight.  So, it is
+much easier
+to restore accuracy.
+So, these days,
+the popular thing in the industry is
+first distillation,
+then pruning, and
+then quantization.
+So let's
+see
+how much we can
+compress, what
+compression ratio we can
+achieve for these
+popular networks.  It
+ranges from 10 to
+about 40 times.  Um,
+compression ratio
+, uh, without compromising
+accuracy.  So, there are
+many opportunities
+that you can
+take advantage of.  You
+may notice that
+some of them have, uh,
+lower
+compression ratios.  This is because
+we
+can actually, uh,
+create compact
+models.  If the model is
+very compact, you'll have a
+lower
+compression ratio
+, uh, but you can
+make it much more
+efficient to
+begin with.  So,
+can we create
+compact models to
+start with?  Actually, yes.
+Uh, 10 years ago, in
+collaboration with Berkeley, uh,
+we developed SqueezeNet.
+So, with the input
+data, first you
+use a
+1 to 1 transformation
+to reduce the channel from
+64 to 16. And then you have
+two branches.  One is a
+1-to-1 conversion,
+the other is a 3-
+to-3 conversion. Uh, and then you
+expand the channels to
+64. Uh, using
+this architecture, we
+can repeat
+this many, many
+times.  And actually, it
+can be combined with
+deep compression,
+uh, to make it
+500 times smaller than
+AlexNet.  And the accuracy
+on the right is exactly the same
+.  This shows that
+the best approach is to
+first design an
+efficient
+model architecture,
+such as the
+SqueezeNet architecture, and then
+perform the compression.
+So, first a
+small model,
+then squeeze it even more
+to make
+it even smaller.  So,
+this is how we, um,
+compute this, um,
+hardware-wise.  The weights are
+first
+unpacked using a
+lookup table, codebook
+, etc., and then you still
+do the calculations
+with full precision.  You
+save the
+memory movement,
+but you don't save
+the computation.
+Calculations
+are still performed in
+floating point.  What
+if you
+want everything to be in
+integers,
+including memory and
+calculations?  So this is
+linear quantization.
+Integer weights,
+integer
+arithmetic.  So,
+let's move on to the second
+part, which is
+linear
+quantization.  This is very
+widely
+used.
+If you have a
+hardware device
+on the periphery,
+such as a
+microcontroller, you
+may not be
+able to have any
+floating point devices.  Or
+if you have a low power FPGA or ASIC
+,
+you can also
+just have linear
+integer
+arithmetic.  So, how do
+we handle a
+neural network in
+such a case?  What
+is linear
+quantization?  This is our
+familiar matrix, a
+4 by 4 floating point matrix. We
+quantize them to an
+integer value.
+Now we
+operate directly on this integer
+value, rather than
+treating it as an
+index.  Okay,
+first we, uh,
+subtract the zero
+point and multiply by the
+scaling factor.  And
+soon we'll have
+an equation for how to get the
+, uh, zero point and the
+scaling factor,
+working on the
+weight distribution.  And
+finally, we can
+regain the weight.  Okay
+, this is a linear
+representation, uh, this is an
+integer
+representation.  Uh,
+we have a zero point.
+We have, uh, a
+floating-point scaling factor.
+Right?  And we
+can regain the
+weight.  And this, uh, in the
+upper lower right
+corner, this is, uh, the
+quantization error.  So,
+essentially, linear
+quantization is an
+affine mapping of
+integers to real
+real numbers.  Affine
+mapping means
+that it is linear.
+So, we subtract, and
+then we multiply.  You
+subtract from the
+integer the
+zero point, which
+is also an integer,
+and finally multiply that
+by the
+scaling factor, which
+is in the
+form of a
+floating point number.  So
+, what is the zero
+point?  This is a
+quantization hyperparameter that
+allows the
+real number zero to be accurately represented by a
+quantized
+integer.  Therefore,
+there is no
+quantization error for Z.  You
+want R to be
+zero to
+map exactly
+to an integer.  So
+this is an affine
+mapping.    The
+top row is the
+floating point representation from R
+min to our max, and the
+bottom row is the integer
+representation from Q
+mean to Q max.  So, Z is the
+zero point in the
+integer
+domain that
+maps exactly to
+zero.  So,
+there is no
+quantization error for zero.  It
+maps exactly
+to Z. Here are some
+examples of Q mean and Q max.
+For two bits, μm Q
+mean is equal to minus two
+, and Q max is equal to
+one.  Can
+represent four
+numbers.  If
+the number of bits is
+four, you can
+represent
+zero minus eight to
+seven.  In general, if
+you have n bits, you can
+represent two to the
+nth power minus one as
+two to the nth power minus
+one minus one.  And how do
+we find the
+scaling factor?  So
+this is our equation in
+the upper right
+corner for the general
+case, and we
+substitute these two
+special values,
+one is Rmax and Qmax, Rmin and Qmin
+.  We can subtract them
+, the distance between Rmax and
+Rmin.  So, this is the range of the
+integer part, which is
+equal to the scaling factor of
+the distance between Qmin and Qmax.
+On top we have Qmin and
+Qmax.  The distance is different, we
+use the
+scaling factor S to
+display them, which
+is a floating
+point number.  So you can
+calculate S as Rmax
+minus Rmin divided by
+Qmax minus Qmin.  This is an
+example, okay?  We
+have a 4 by 4 matrix. What
+is Rmax?  The largest
+number, which is
+2.12, is in the upper
+right corner.  What is
+Rmin?  This is minus 1.08 in the
+upper right
+corner.  And how many bits are
+we trying
+to use?  We have...
+We use
+two bits.  So, for
+two bits, Qmax, what
+is Qmax?  The largest one
+is equal to one,
+okay?  What is Qmin?
+The smallest is minus two.
+So now we have
+all four numbers, Rmax,
+Rmin, Qmax, Qmin, which are
+substituted into the
+equation.  We can
+get that the
+scaling factor is
+actually
+1.07.  This is a very important
+conclusion.  We'll
+come back to this
+in
+homework, in
+the lab.  So
+make sure you are
+familiar with this
+process.  So far, everything is
+fine?  Does everyone understand?
+Good.  Okay,
+let's continue.  Now
+let's define the
+zero point.
+Remember that in an
+exact transformation
+you have two parameters.
+One is the zero point
+, Z is in the upper
+right corner, one is the
+scaling factor.  We've already
+figured out, uh, we've already
+figured out how to
+calculate the
+scaling factor.  Now
+let's figure out how to
+calculate the zero
+point.  Again, in
+this equation we
+have R = S multiplied
+by Q = Z. Then we can
+easily calculate Z by
+rearranging
+the equation.  So, R = S
+divided by S, and we
+use Q = Z
+to subtract this
+value.  And since Z
+, as you can see,
+is at the
+zero point, it
+must be in the
+integer
+domain, right?
+So, we have to
+round it to the
+nearest whole
+number.  That's why we have
+rounding here.
+So, remember that Z is an
+integer and S is a
+floating point scaling factor.
+Going back to
+our example,
+let's substitute this
+equation Z = Q min minus R
+min divided by S. And Q min
+for a 2-bit matrix
+is ​​negative 2. And R min
+in the matrix, the smallest
+value is
+negative 1.08.  We also
+substitute S. We
+just calculated S,
+which is 1.07.  We
+can finally
+round it off.  Z
+is equal to negative 1.
+Okay.  Now we
+have learned how
+to calculate Z, the
+zero point, and
+also the
+scaling factor.
+Let's consider a
+real case, the
+multiplication of matrices Y
+equals WX.  And then we'll
+add a shift, and
+then extend that to
+convolution, but not as the
+first quantization of
+matrix multiplication.
+We have three YWX members.  We
+decompose them all
+using the equation in the
+upper right
+corner.  For example, W
+is equal to the scale
+factor SW
+multiplied by the
+quantized W, which
+is equal to QW minus the
+zero point of W, which is
+equal to ZW.  OK?
+Similarly for X we
+do QX minus the
+zero point
+multiplied by SX.
+Similarly for Y, Y
+is equal to
+quantized Y minus the
+zero point of Y,
+scaling it by SY
+.  And then we shift
+SY to the right.  We also
+shift ZY to the right.
+You can easily
+get this equation
+in the second line of the
+third row.  Here
+we have a metric, uh,
+we have multiplication.  We
+can expand it
+to four members,
+okay?  QX er QW*QX er ZW
+and QX ZX and QW and er ZW and
+ZX.  Let's continue.  Uh, we
+want to have n-bit
+integer
+multiplication, right?  Uh, so
+how do we deal with
+this middle
+part?  And also the
+first and last
+parts.  Actually, the
+yellow part, they are
+all constants.  Why are
+they constants?  What are
+they?  ZX, zero
+activation point.  You
+can pre-
+calculate it.  QW, this is
+weight.  You also know
+it at compile time
+.  ZW, uh, zero
+weight point, knowing it at
+compile time.  ZX, you
+can know this at
+compile time, uh,
+by studying the distribution.
+So these are the constants, the
+yellow part.  What
+about the blue part?
+So, empirically,
+deep learning is
+engineering, it's not
+science.  Empirically, uh,
+it's always in the range
+of 0 to 1. If it's 0
+to 1, you can
+use an
+engineering trick to
+represent it as 2
+to the minus n power
+multiplied by Iₙ0.  Iₙ0
+is in
+the range of 0.5 to 1.
+And in PyTorch you can
+easily, uh, do
+this conversion.
+If a number
+is between 0 and 1,
+you can easily
+convert it to
+a number shifted by, er,
+n bits.  So, we
+don't care about the
+first term at all, because we
+can do the
+shift.  Shifting is
+very easy
+to implement in hardware.  And the remainder,
+that is, zero, is an n-
+bit integer.
+So the first term is the
+scaling factor, you
+can do
+integer multiplication
+and then shift.  The second
+part is the multiplication
+and accumulation of
+n-bit integers
+using 32-
+bit integer
+addition.  And the last
+part, which can be
+done
+using n-bit
+integer
+addition.  So, everything is an
+integer.  What about the
+green part?  So
+, ZW, if you plot the
+distribution of weights,
+this is the distribution of weights, they are
+centered around
+zero.  OK?  So
+they are symmetric, and the
+normal distribution, the
+mean is
+approximately
+zero.  So, we can
+set ZW equal to
+zero.  So, the first
+part is the
+general case, the
+second part is the
+case when ZW
+is zero.  So,
+zero becomes
+zero because
+the distribution of weights is not
+symmetrical.  So
+if that's the case, we can
+simplify the equation
+because here Z becomes
+zero.  And what is the
+average value of Q?
+For an n-bit
+value, Q is equal to
+two to the power of n minus
+n minus one.  In that
+case, we can
+simplify it even further
+by setting ZW equal to
+zero since the weight is
+symmetric, and then
+we can get rid of the
+blue-green term,
+as well as the last
+term where
+ZW is.  Now we have a
+simple solution.  QW and QX
+are quantized to an
+integer.  So this is
+integer multiplication.
+And ZXQW can be calculated
+as a pre-
+computed
+integer
+constant.  Um and minus,
+this can be done
+using 32-bit
+integer
+subtraction.  And the shift.  And
+integer
+addition.  So
+now everything
+is in the
+integer
+domain.  So, Y
+is equal to WX.  Y is equal to
+WX plus B, it's very similar
+.  So, let's add
+this offset and
+see what we
+get.  The first
+few terms are the same as
+before.  Now we
+just add a new
+term, SB, uh, the
+scaling factor B
+times QB minus
+ZB.  Z is the
+scaling factor.
+Since ZW is
+zero, the weight distribution is
+symmetric, we
+can simplify by
+setting ZW to 0.
+Now we have two
+different
+scaling factors, SW + SX
+and SB.  Since ZB, which
+can also
+be zero,
+is the distribution of weight and
+displacement, they are
+approximately symmetric
+, so we can
+set ZB
+to zero as well.  So
+now we are
+left with just SB
+multiplied by QB.  And we
+can set SB to be
+arbitrary because
+they are the same, just as you
+can shift the
+result of A to B, you
+can always
+scale A up
+and down, so the
+result is the same.
+So now we
+set SB as SW
+multiplied by SX.  Now
+we can simplify
+this by taking SW + SX at
+the beginning, and we'll
+integrate QB into the
+equation here.  And this is
+an assumption.  ZW is
+zero, ZB
+is zero, because
+they are symmetric.  And
+we set SB as SW
+multiplied by SX.  We are
+left with this
+equation.  We
+move SY to the right-hand
+side and
+substitute ZY.  And QB
+minus ZW ZX QW–these are all
+constants.  They can be
+pre-calculated
+.  We can call this the
+Q shift and
+substitute.  Now
+we can have it all.
+So here's what we have
+for the total um WX
+plus B. The middle
+part, blue and
+yellow, can be
+done by n-bit
+integer
+multiplication, as well as 32-
+bit integer
+addition, shifting and
+scaling,
+and integer
+addition of the final
+bit.  So, in this
+case, everything is done
+in the integer
+domain.  You
+can also replace this with
+matrix multiplication by
+convolution.  We
+will ignore or
+skip the
+extraction process, but it is
+very similar.  Both
+matrix convolution and multiplication are
+linear, so the
+inference process is
+very similar.  I can
+do an
+integer convolution
+between QX and QW,
+quantized W and
+quantized X. Add
+an offset,
+scale it,
+add an offset at
+the end.  Everything
+is in the
+integer
+domain.  So this is the
+data flow on the right.
+You have a quantized
+input, you have a
+quantized weight.
+First you do the
+convolution, and then you
+add a quantized
+shift, a Q shift. And then you
+multiply by a
+scaling factor.
+Actually, this can be
+done with a shift.
+Finally, you add the
+zero point, ZY, and
+get the
+quantized output, QW.
+Good.  So, what
+gain do
+we have after this
+complex
+mathematical
+derivation?  So, in
+terms of accuracy,
+we can completely
+recover, almost
+all the accuracy for ResNet-
+50, Inception-v 3,
+floating point
+versus integer.
+This result was
+obtained in 2018,
+but today people
+can do
+much better
+using FP8 and
+even FP4.  The
+trade-off curve between
+latency and
+accuracy is shown on the right.  So you
+already have higher accuracy, and
+it comes at
+the expense of higher
+latency.  But here,
+using an 8-
+bit integer with the
+same delay, you
+can see that the
+higher the number, the higher the
+precision.  Or with
+similar accuracy, the
+latency is lower.  Okay
+, to summarize, we
+talked about how
+to map a
+floating point matrix to an
+integer.  So,
+there are two ways of
+quantization.  One is an
+integer.  The second is
+quantization using the
+K-means method.
+You have an integer weight, but a
+floating point codebook.
+Calculations
+are still performed in
+floating point.  You
+save memory,
+but you don't save
+computation.  In the second
+part, you save
+both memory and
+computation by
+using
+integer weights and
+integer
+arithmetic.  And what's the
+next step?  We
+will talk about
+binary and triple
+quantization in the
+next lecture.
+So today we, um,
+learned about
+numeric data types.
+What is an integer?  What
+is FP floating
+point 32?  Half-
+accuracy?  Um, FP4?  What
+is the actual
+value?  What is
+mantissa?  What is the
+exponent range?  And
+we talked about
+neural network quantization,
+K-means quantization, and
+linear quantization,
+and how to
+get the offset, and
+also the
+scaling factor.  So, the
+first lab
+work came out today.
+I highly recommend you
+guys check it out
+.  We will also
+post this not only
+on Piazza, but also on
+our
+course website.  So, uh,
+take a look at
+our course website.  And if
+you have any questions
+, feel free to, uh,
+contact the office during
+office hours, okay?  And
+also ask
+questions on Piazza.
+So this is
+our course website, efficientml.ai
+.  We have all the
+logistics on the
+website.  Here are our
+teaching assistants
+and instructors.  And
+on the right you can
+see the logistics.
+Laboratory work
+zero has already been released.  It
+needs to be handed in
+next time.  And the
+laboratory work
+alone will be released.
+We will publish it
+very soon.  So, you
+can link to
+our class website
+using
+efficientml.ai.  Very easy
+to remember.  Okay, that's
+all for today's
+lecture.  Thank you all.

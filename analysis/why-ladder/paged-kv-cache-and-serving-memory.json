@@ -1,0 +1,66 @@
+{
+  "id": "course_concept:paged-kv-cache-and-serving-memory",
+  "title": "Paged KV-Cache, Block Mapping & Continuous Batching in LLM Serving",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-13.txt",
+    "sha256": "0b624a981a9bcd015184544f4322875dea480b8b6038bef89f5770690ac48c76",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Managing LLM key-value caches in small fixed-size non-contiguous memory blocks via a block table (PagedAttention) combined with iteration-level continuous batching instead of static contiguous max-length buffers.",
+    "why_it_helps": "Allocating KV blocks on demand eliminates 60%+ internal fragmentation from worst-case max-length reservations and lets parallel prompts share identical prefix blocks copy-on-write.",
+    "why_that_matters": "During autoregressive decoding, GPU throughput is capped by how many active requests fit in HBM memory at once; wasting half of HBM on empty reserved slots directly throttles serving capacity.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture a hotel that used to block off an entire 30-day wing for every guest just in case they stayed a month, switching to assigning one open room per night from a shared desk ledger.",
+    "disproof_test": "If every user request in a serving workload always generates the exact same fixed maximum token count with no shared prompts, then contiguous pre-allocation has zero fragmentation waste over PagedAttention."
+  },
+  "mml": {
+    "question_and_purpose": "Why does serving many chat users at once run out of GPU memory long before the chip's math units are full?",
+    "everyday_words": [
+      "slot",
+      "empty",
+      "block",
+      "share",
+      "room",
+      "fit"
+    ],
+    "layer_1_plain_answer": "Each chat builds a growing memory note, but nobody knows its final length ahead of time. Reserving one giant empty slot per user wastes most of the chip's memory room. Breaking notes into small blocks lets you fill empty gaps, share common starts, and fit far more users.",
+    "answer_changing_condition": "If every request has a known tiny fixed length and zero shared prompts, static slots waste almost no room and block tables add small overhead.",
+    "familiar_situation": "Storing files on a hard drive in scattered 4 KB pages tracked by an index table instead of forcing every new document to claim a continuous 100 MB strip.",
+    "what_analogy_does_not_preserve": "Hard drive pages are read sequentially by the OS, whereas GPU attention kernels must gather scattered KV blocks in parallel inside fused CUDA kernels with low latency.",
+    "transfer": {
+      "unfamiliar_puzzle": "A code-assistant service serves 1,000 developers who all share the same 8,000-token system instructions and repo header, with replies ranging from 20 to 1,500 tokens. GPU memory is 95% full at batch size 12. What two KV-memory changes multiply concurrent capacity?",
+      "same_mechanism_note": "Both cases hit waiting_or_movement / memory capacity: paged block allocation removes length-reservation waste, and prefix block sharing stores the 8,000-token header once across all developers."
+    },
+    "rubric": {
+      "strong": "Recommends PagedAttention (allocating KV memory in small fixed blocks on demand to eliminate max-length fragmentation) plus prefix caching/copy-on-write block sharing so the shared 8k-token header is stored once.",
+      "partial": "Suggests caching the shared prompt or using dynamic batching, without explaining non-contiguous block paging to eliminate internal fragmentation.",
+      "misconception": "Assumes buying a GPU with faster FLOPs (same memory size) will let more concurrent developers fit in memory."
+    },
+    "precise_terms": [
+      {
+        "term": "PagedAttention (Virtual KV Block Table)",
+        "plain_meaning": "Splitting growing memory notes into small fixed blocks scattered across free memory room"
+      },
+      {
+        "term": "Prefix Sharing (Copy-on-Write KV Blocks)",
+        "plain_meaning": "Letting multiple requests point to one shared copy of identical starting prompt blocks"
+      },
+      {
+        "term": "Continuous (Iteration-Level) Batching",
+        "plain_meaning": "Swapping finished requests out and new ones in at every token step instead of waiting for the longest reply"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec12 Slides 49-60: KV Cache Optimizations, Multi-Query Attention",
+        "Lec13 Slides & Video: LLM Deployment Techniques, Paged KV-Cache block mapping & parallel sampling prefix sharing"
+      ],
+      "evidence_boundaries": "Lecture 13 details KV-cache paging, block mapping, and prefix sharing; fragmentation reduction (from ~64% to <1% waste) is simulated in experiments/run_all.py.",
+      "verification_script": "experiments/run_all.py"
+    }
+  }
+}

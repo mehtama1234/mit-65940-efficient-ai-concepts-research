@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Themes &amp; Subthemes — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link is-active">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    <h1>5 Themes &amp; 15 Subthemes</h1>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Hardware Roofline &amp; IO-Aware Execution</h2>
+          <p><em>Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?</em></p>
+          <table class="sd-table">
+            <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
+            <tbody>
+            <tr>
+              <td><a href="concepts.html#roofline-arithmetic-intensity-wall"><strong>Roofline Arithmetic Intensity &amp; Memory-Bandwidth Walls</strong></a><br/><small>Why can a model with fewer math steps still run slower on a fast chip than a heavier model?</small></td>
+              <td><span class="sd-pill">waiting_or_movement</span></td>
+              <td>Lec 1, 2</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#gpu-profiling-cuda-graphs-flashattention"><strong>GPU Profiling, Kernel Launch Overhead &amp; IO-Aware FlashAttention</strong></a><br/><small>Why can two programs that do the exact same math finish at wildly different speeds on the same chip?</small></td>
+              <td><span class="sd-pill">waiting_or_movement</span></td>
+              <td>Lec 2, 12</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#compiler-codegen-tinyengine-parallelism"><strong>Compiler-Level Codegen &amp; Patch-Based Execution (TinyEngine)</strong></a><br/><small>Why can compiling a model&#x27;s exact code ahead of time run much faster and in less memory than a general runtime?</small></td>
+              <td><span class="sd-pill">boundary_constraint</span></td>
+              <td>Lec 11</td>
+            </tr></tbody>
+          </table>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Model Compression &amp; Representation Precision</h2>
+          <p><em>How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?</em></p>
+          <table class="sd-table">
+            <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
+            <tbody>
+            <tr>
+              <td><a href="concepts.html#structured-nm-pruning-sparse-hardware"><strong>Unstructured vs. Structured N:M Pruning &amp; Sparse Hardware PEs</strong></a><br/><small>Why can deleting half the weights in a neural network fail to make it run any faster on a GPU?</small></td>
+              <td><span class="sd-pill">waiting_or_movement</span></td>
+              <td>Lec 3, 4</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#linear-quantization-granularity-qat"><strong>Linear Quantization Granularity, Dynamic Range &amp; QAT</strong></a><br/><small>How can shrinking 32-bit decimal weights down to 4-bit or 8-bit whole numbers keep a model&#x27;s answers intact?</small></td>
+              <td><span class="sd-pill">information</span></td>
+              <td>Lec 5, 6</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#knowledge-distillation-capacity-transfer"><strong>Knowledge Distillation &amp; Dark-Knowledge Capacity Transfer</strong></a><br/><small>Why can a tiny model learn much more from a big teacher&#x27;s guesses than from the exact right answers alone?</small></td>
+              <td><span class="sd-pill">sample_support</span></td>
+              <td>Lec 9</td>
+            </tr></tbody>
+          </table>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Hardware-Aware Search &amp; Extreme-Edge TinyML</h2>
+          <p><em>How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?</em></p>
+          <table class="sd-table">
+            <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
+            <tbody>
+            <tr>
+              <td><a href="concepts.html#once-for-all-supernet-decoupled-nas"><strong>Once-for-All Supernets &amp; Decoupled Hardware-Aware NAS</strong></a><br/><small>How can you find a custom neural network for dozens of different devices without spending thousands of GPU hours training each one?</small></td>
+              <td><span class="sd-pill">sample_support</span></td>
+              <td>Lec 7, 8</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#mcunet-sram-peak-activation-budgeting"><strong>MCUNet &amp; Peak-Activation SRAM Budgeting on Microcontrollers</strong></a><br/><small>Why does a tiny neural network that easily fits in a microcontroller&#x27;s storage still crash when it tries to run?</small></td>
+              <td><span class="sd-pill">boundary_constraint</span></td>
+              <td>Lec 10</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#edge-hardware-co-design-naas"><strong>Joint Model-Accelerator Co-Design (NAAS &amp; Depthwise Primitives)</strong></a><br/><small>Why does designing the neural network and the AI chip separately leave speed and battery life on the table?</small></td>
+              <td><span class="sd-pill">boundary_constraint</span></td>
+              <td>Lec 7, 8, 10</td>
+            </tr></tbody>
+          </table>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Efficient Generative AI: LLMs, Long Context, ViTs &amp; Diffusion</h2>
+          <p><em>What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?</em></p>
+          <table class="sd-table">
+            <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
+            <tbody>
+            <tr>
+              <td><a href="concepts.html#llm-outlier-quantization-awq-smoothquant"><strong>LLM Activation Outliers, SmoothQuant &amp; Activation-Aware Weight Quantization (AWQ)</strong></a><br/><small>Why does standard 4-bit or 8-bit rounding break large language models, and how does shifting scale between inputs and weights save them?</small></td>
+              <td><span class="sd-pill">information</span></td>
+              <td>Lec 12, 13</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#paged-kv-cache-and-serving-memory"><strong>Paged KV-Cache, Block Mapping &amp; Continuous Batching in LLM Serving</strong></a><br/><small>Why does serving many chat users at once run out of GPU memory long before the chip&#x27;s math units are full?</small></td>
+              <td><span class="sd-pill">waiting_or_movement</span></td>
+              <td>Lec 13</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#long-context-sparse-attention-lserve"><strong>Long-Context Attention Sinks, Streaming &amp; Unified Serving (LServe)</strong></a><br/><small>How can a language model read book-length inputs without storing and rescanning every word in every head?</small></td>
+              <td><span class="sd-pill">waiting_or_movement</span></td>
+              <td>Lec 15</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#efficient-llm-post-training-peft"><strong>Memory-Efficient LLM Post-Training, Low-Rank Adaptation &amp; Alignment</strong></a><br/><small>How can you specialize a giant language model on a single GPU without paying to store full training updates for billions of weights?</small></td>
+              <td><span class="sd-pill">sample_support</span></td>
+              <td>Lec 14</td>
+            </tr>
+            <tr>
+              <td><a href="concepts.html#efficient-vit-and-diffusion-acceleration"><strong>Linear-Attention ViTs &amp; Diffusion Acceleration (Progressive Residual Quantization &amp; Caching)</strong></a><br/><small>How can high-resolution image and video generators run in seconds on a laptop instead of minutes on a data-center GPU?</small></td>
+              <td><span class="sd-pill">information</span></td>
+              <td>Lec 16, 17, 18</td>
+            </tr></tbody>
+          </table>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Distributed Training &amp; Production Serving Systems</h2>
+          <p><em>When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?</em></p>
+          <table class="sd-table">
+            <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
+            <tbody>
+            <tr>
+              <td><a href="concepts.html#distributed-parallelism-dp-tp-pp-zero"><strong>3D Distributed Training Parallelism (DP, TP, PP, ZeRO) &amp; Communication Overlap</strong></a><br/><small>When a model is too big for one GPU, how do you split training across many chips without spending all your time waiting on network wires?</small></td>
+              <td><span class="sd-pill">feedback_or_delay</span></td>
+              <td>Lec 19</td>
+            </tr></tbody>
+          </table>
+        </section>
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

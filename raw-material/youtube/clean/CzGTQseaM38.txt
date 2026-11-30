@@ -1,0 +1,2229 @@
+Good.  Good day
+everyone.  Let's start with the
+second lecture on
+effective machine
+learning, that is, the
+basics of neural
+networks.  So, in the
+previous lecture, we
+looked at how much
+computation is required
+for different types of
+AI applications
+, from
+programming languages ​​and
+vision to
+multimodal
+models.  So
+today we're going to
+dive deeper into this topic.
+So, a brief overview of
+the supply and demand
+for
+AI-based computing
+.  In this
+chart, we
+show that the demand
+for computing
+has been growing very rapidly
+over the last
+decade.  Well,
+the supply of computing
+, especially measured by
+the amount of memory
+available in
+GPUs
+, is also growing, but at a
+much
+slower pace
+.  So this creates a
+big gap between
+the supply of
+computing and the demand
+for ultrafast
+computing, and that
+gap is actually
+quite large.  If
+you are going to
+buy
+Blackwell GPUs
+today, it is very difficult to
+buy a card
+available on the market.
+If you are renting
+GPUs,
+it is also quite
+complicated.  Some of the
+older
+GPUs, uh,
+are even being
+leased for a higher price
+than when they were, uh
+, manufactured.  So, I'll
+just say that it
+was like wine.  You
+can hold it
+for a long time, the value
+is maintained, and
+even you appreciate.  Uh
+, it just shows,
+uh, a huge gap
+between, uh, the supply
+and demand for
+computing, and it's
+extremely important
+to provide more
+computing, and also to
+make AI models
+more efficient,
+requiring less
+computing.  So, in this
+lecture we will consider the
+following aspects.
+First, we'll
+go over
+the terminology of
+neural networks and
+look at the popular
+, er, building
+blocks of a neural
+network, such as a
+fully connected layer, a
+convolutional layer, a
+group convolution, a
+deep convolution, what is
+pooling, what is
+normalization, what is a
+transformer.
+In fact, we'll
+dive much deeper into the
+transformer architecture in
+the second half of
+this lesson, which is a
+new very important
+architecture that's
+widely
+used these
+days.  Not in this
+lecture, but in the second
+half.  And we
+will look at some
+classic, not
+old architectures,
+such as AlexNet and VGG-Net.
+And the next topic is
+quite important.  We
+will talk about
+performance indicators.  To
+optimize
+efficiency, we
+first need to
+define what
+efficiency is.  How
+to count the number of
+flops, how to count
+model size,
+data movement,
+latency,
+throughput,
+bandwidth, and other
+terms.  And in the last
+part of the lecture, our
+co-instructor Sean
+will conduct a
+tutorial on
+using PyTorch.
+Today we
+are also releasing zero
+lab work.
+So, the zero
+lab
+will be a
+tutorial on PyTorch, a
+lab exercise on
+how to count flops,
+GPU basics, etc.  This
+laboratory work
+will not be graded.
+Its goal is to
+familiarize everyone with
+how to upload
+homework into the
+system, as well as
+familiarize you with PyTorch
+and Google Colab so you
+can prepare
+for upcoming
+labs.
+Okay, neuron and
+synapse.  So, in
+the synapse, there is an axon that is
+essentially responsible
+for activation.  It
+transmits a signal from
+one synapse to
+another.  So, from the
+input axon, it
+will be combined using the
+weighted average method.  So, weight is
+essentially a synapse.  And
+if the weighted average
+value is greater than the
+threshold, which is essentially an
+activation function,
+then the output axon
+will be activated.
+So it's like the
+biological analogies of a
+neural network, where
+you have many layers,
+and each layer has weights
+and activations.  The width of
+the model is essentially
+how many activations
+we have, and the depth of the
+neural network is
+essentially how many
+layers we have.  Each
+layer of the neural network
+combines input
+signals using the
+weighted average method.  And the weight will be
+saved, and, in
+popular
+terminology,
+the size of the model is, in
+fact, a count of
+the number of weights.  So,
+weight, synapses, and
+parameters are words
+used
+interchangeably to
+mean weights.  And
+neurons, signs,
+activations—they
+are used
+interchangeably,
+meaning activations.
+So, in this
+example, it's a
+three-layer neural
+network with two
+hidden layers.
+Popular
+neural network layers.
+Of course,
+the most popular is the
+fully connected layer
+.  Even in the modern
+GPT model, the fully
+connected layer is still the
+bread and butter, the
+basic building
+block.  So what are the
+main components?
+You have an input feature,
+you have an output feature,
+and you have weights and
+biases.  In this
+example, the input
+feature is 1 for CI, I for
+input.  The output sign is
+-I for CO, O for exit.
+Weight-CO by CI.  Match
+each output, uh, uh,
+match each
+output to each input
+.  That's why you have the
+CO*CI weight.  Finally, there is
+displacement.  You add
+an offset to each
+output.  So
+the dimension is the same
+as CO.  So, in the
+bottom right corner, you
+can see that this is a
+basic operation for
+processing a single input.
+This is the multiplication of a matrix
+by a vector.  Uh, the input is
+CI, the weight is CI on CO, which
+maps the input
+vector CI into the output
+vector CO.  Okay, so
+when you have multiple
+inputs, the input
+size will become one instead of
+one.  In the upper right
+bottom
+corner you now have two
+lines.  So, two inputs
+correspond to two
+outputs.  Previously, this
+was
+matrix-vector multiplication.
+Now it's
+matrix-
+matrix multiplication.  Also
+called
+packaging.  In
+practice, batching
+is a very effective
+method of increasing the
+efficiency of
+computing on a
+GPU
+.  Why is that?  Because you
+get the same
+number of weights, which
+takes about the
+same amount of time,
+but now you can
+process, uh, more
+input.  So,
+processing two
+inputs and
+processing one
+input requires the
+same number of
+model weights, but the time is
+about the same.
+Therefore, it is a good idea to
+batch process
+multiple requests
+at the same time.  But as you
+can imagine,
+if you need to
+batch process,
+you will have to
+wait for
+multiple
+requests to come to you at the same time,
+right?  So, some
+users
+have to wait for
+another user
+before the
+packet size is
+good enough,
+big enough.
+So it's a trade-off
+between how long
+you have to
+wait and
+efficiency.  So, in the
+later part of
+the lecture, we will talk
+about the
+dynamic
+batching technique, which is a
+popular
+maintenance technique in
+our
+neural network models.
+Okay, next we have a
+convolution layer.  Let's start
+with 1D convolution and then
+2D convolution.  So,
+previously in a fully
+connected layer, each
+output is connected to
+all inputs.  This carries a
+lot of weight.  What if
+we don't allow
+every output
+to connect to all
+inputs?  For example,
+we have a
+channel dimension and a spatial
+dimension, which is the
+input.  And then we
+have a filter, which is CI on KW
+.  So we can, uh,
+map, uh, this
+input to, uh, for element-
+wise
+mapping, you
+can multiply
+each element of
+the filter together with
+each element of the
+input, sum them up
+, and you get one
+output element.  And
+if you have a second
+filter, you can
+create a second
+output channel.  When
+you have a third filter,
+you can create a
+third of the same output.
+So, so far you've just
+created one
+source element with
+three channels
+on the right.  What, uh, right
+here.  You have three
+filters and you
+have created three channels of
+one output.  What
+if we want to
+create multiple
+outputs?  We just
+move the entrance.  When
+we shift it by
+one, we can
+get a second
+output that also has
+three channels.  Then we
+can slide it
+again, and then we
+get three outputs.
+Uh, each output
+still has three channels.  That is
+why the output is
+3 by 3 in size. So, this 1D
+convolution is quite
+widely
+used in 1D
+signals such as
+voice and speech.  We
+can also make
+it more general
+by using 2D
+convolution.  So in this
+example below, uh,
+we have a 3D block, but
+it's actually like a 2D
+image that needs to
+be represented by a 3D
+block because you
+have the channel dimension.
+As with RGB, you have three
+channels.  So don't be
+confused that a 2D
+convolution will
+convolve on a 3D
+tensor because one
+of the dimensions is the
+channel dimension.
+So in this case,
+uh, this horizontal--
+this is the dimension of
+the channel.  Okay, so we
+can also call
+this an exit sign map
+.  So now
+we have a filter that is KW
+on KH on CI, I for input.
+We apply the
+future filter
+to the first input KW to
+KH to CI, we get
+one output.  And then
+we have a second filter
+that creates a second
+channel of the same output, and a
+third filter
+creates a third channel of the
+output.  So, for now,
+we only have one way
+out.  To create the
+second output, we
+shift the input by
+one.  And we shift it by
+one more, then we
+get the third
+output.  Then we
+shift it down,
+we get the second
+line of output.
+We continue.  And
+we shift again, third
+row, second element
+, third element.  So
+, in this case, we
+complete the convolution
+on the input element,
+which is 5 by 5,
+now we get an
+output element,
+which is 3 by 3.
+So what is the height and
+width?  Why are we
+missing two of them?    The
+input element has a
+size of 5 by 5, the output
+element becomes 3 by 3.
+So the overall
+ratio between the
+output height and the
+input height is HO,
+which is the output height
+equal to the
+input height minus the
+kernel size plus one.
+Because when you
+shift, you
+lose the size of the
+kernel minus one.  So,
+this is the relationship between the
+output form and the
+input form.  When the input
+is five in
+this case, the kernel
+is three, so 5
+minus 3 plus 1, you
+get three.  So
+the output is three.
+The entrance is five.
+Um, what if we don't
+want to, um,
+reduce this
+feature map during convolution
+?  You want to keep
+the same, um,
+feature map size, what do you
+need to do?
+So, this is an addition.
+You can supplement
+the input.  For example, um,
+in this case, you
+can um, complement
+the input 3, um, which becomes
+7x7, using
+something.  You can
+do zero
+complement.  You can
+use
+many different
+addition methods.
+Um, so the
+output form will be... The
+output form will be
+like this.  Yes, in the
+upper right
+corner.  It's no longer emm
+, input minus K plus
+one, but input plus 2P, P
+for the size of
+the complement.  Um,
+for example, before,
+um, we um, did a
+convolution on input three,
+um, input five, output
+three, but we don't want the
+output to be three.  We
+want the
+output to be five
+.  OK?  So you
+can complement
+one, P is equal to
+one.  So, uh, in
+that case, uh,
+you no longer have, uh, an
+output size of three, the
+output size becomes
+five.  There are many
+different other
+approaches to
+complementation, not only
+zero complementation,
+but also complementation
+by reflection.  For example,
+you have 1 2 3 in the
+original
+image, and
+the complement would be 3 2 1, the
+complement by reflection
+.  You can also
+perform addition
+by replication,
+such as
+reproducing the
+nearest
+neighbor.  This is the right
+part.  Another
+important concept is the
+receptive field.  So
+, to understand
+an image, you don't
+just need
+to look at specific
+pixels, you need to
+look at the entire
+image.  So you
+really need a
+larger receptive
+field to understand
+what's in the
+image.  So in
+this case, uh,
+we have a kernel size of K, and
+we have L layers.  So, the
+receptive field with
+kernel size K and
+layer L is L*K-1 eh,
++ 1. So, each layer of
+the convolution will add K-1 to
+the size of the receptive
+field.  For example, for L
+equal to 2, two
+layers, core size
+equal to 3, what is
+the size of the receptive
+field?  Uh, it's 5 because
+you have two layers.  And for
+each layer, K-1
+is 2, and 2*2 + 1
+is 5.
+Similarly, we can
+calculate that for
+three layers, the
+core size is equal to
+the size of
+three, the receptive
+field is equal to seven.
+So the problem
+is that for
+larger images,
+you need a lot of
+layers to be able to
+see the whole
+image.  What
+can we do to
+use only
+a few layers to
+see the entire
+image?  And
+the answer is to simply
+reduce the
+resolution and
+use a
+stepwise convolution.
+So, what is a
+step convolution?
+In the previous
+examples
+, every time we
+roll over, we simply
+shift down by one.
+We can also
+move up two or
+three.  So, we
+move one
+step further.  OK?  So, this
+is called a stepwise
+convolution.  You can,
+um, skip more
+to get a
+smaller, um, you can
+get the
+output signal faster, but
+the size of the output
+signal will be smaller.
+And in this case, you
+can quickly
+get a larger
+receptive field.  Uh,
+when you have a step of
+two, you can have a
+receptive field
+about twice as
+large.  So, when the xm is
+stepping with a step, the
+new equation for the
+xm's output height will be the
+input height plus
+2p minus k divided
+by the step.  When you have a
+doubling of the pitch, you
+have half of
+about half the
+output size.  So far,
+we are talking about the fact
+that all channels of the
+output convolutional layer will be
+connected to all
+input channels of the
+same convolutional layer.  Er
+, this could lead
+to double
+redundancy.  So,
+can we just
+make, um,
+for example, the first
+half of the channel
+only interact with the
+first half of the
+input?  Uh, the second
+half of the output
+only interacts with the
+second half of the
+input.  So, this is a
+grouped
+convolutional layer.
+OK?  In this
+case, we have two
+groups.  Channels in a group
+interact with each
+other.  Channels in
+different groups do not
+interact with each
+other.  Extreme
+case: if you have n
+channels, then you have n
+groups.  So, none of
+them has more than
+two groups.  Therefore, they
+only interact with each
+other from the input CI
+to the output CO.  And then
+the number of input
+channels will be the same as
+the number of
+output channels.
+There is no crosstalk between channels
+.  And actually, this depth-
+to-depth convolution layer
+was quite
+popular about
+10 years ago in the
+MobileNet era, before
+Transformer became
+popular.  There is
+another layer
+called the
+merge layer.  For example
+, if you want to
+do maximum
+pooling, in this
+case we have a 2
+by 2 μm block.  In this
+case, we will choose the
+largest one in the block.
+So, for the blue
+block, we'll choose
+five.  For the yellow
+block, we will choose seven
+.  Another popular
+approach is to do an
+averaged
+join.  For example
+, for the blue block, we
+average all the
+elements and
+get two.  And for the
+yellow-blue block,
+we'll average them
+together and get
+four.  Another
+popular layer is the
+normalization layer.
+So, being a layer in
+certain dimensions, you
+have some very large
+elements, some very
+small elements.  So
+you want to calculate
+the average of these
+items, you'll
+subtract the
+mean and divide
+it by the standard
+deviation, the
+standard
+deviation so you
+can normalize
+the data.  There are many
+ways
+to normalize a layer,
+mainly from different
+dimensions.  You can
+normalize.  And you
+can do
+batch normalization
+, which is very popular.
+You normalize in
+batch mode.  You
+can perform
+layer normalization,
+second
+instance normalization, group
+normalization.  So,
+they are similar.  They
+have a similar principle:
+minus the
+mean and divided
+by the standard
+deviation, but they
+use different
+sets to
+calculate the
+mean and
+standard
+deviation.  And
+finally, you have alpha
+and beta to
+learn from, for a
+linear combination of
+input and output
+data.  Good.  Another
+layer is the activation layer
+.  So, all the previous
+layers we
+talked about are linear
+layers.  Now we
+need nonlinear
+layers as an
+activation function.  Popular
+approaches
+use a
+sigmoid curve.
+Look, uh, the
+upper left corner.  Uh, this is Y
+equal to 1
+divided by 1 plus E to the
+minus uh, E to the
+minus X. The
+ReLU layer, which is very
+popular, is
+zero for anything
+below zero, and it's going to be uh,
+Y equal to X for
+anything above zero.
+And the problem with ReLU is
+that it will have a
+fairly large
+dynamic range
+from zero to
+infinity.  Therefore,
+quantization will become
+difficult.
+I have a question.  I
+would like to ask, uh
+, did you show an example of
+convolution in 2D?  Uh, and my
+question is
+, can I have a
+core that generates a
+single output signal
+through multiple channels?
+So, I'm going, uh, on the
+image, but also
+, uh, considering
+multiple channels in the
+convolution.
+So, convolution currently
+combines all input
+channels into one
+output channel.  This is a
+single core function.
+And you have a second core
+that combines all the
+channels into a second
+output channel.
+Oh, okay.
+They are already integrating
+input channels.
+Yes.  Thank you.
+Good.  So, the problem
+with ReLU is that
+it has a very
+large dynamic
+range.  As you can see, Y
+equals X for everything
+above zero.  So
+the range will be from
+zero to
+infinity.  This
+creates a problem for
+quantization.  If
+you have a limited
+codebook, which we'll
+talk about later in the
+lecture, you have a fairly
+large dynamic
+range.  So people
+came up with the idea of
+limiting it to
+six.  This is what
+is called ReLU in the
+upper right
+corner.  So if it's
+above six, you'll
+limit it to
+six.  Another
+problem for the
+ReLU activation function is
+that the gradient
+will be lost.  Um,
+the neuron will be dead
+if it's below zero
+because, uh, it will
+always be zero,
+and there will be no gradient
+to change it.
+That's why he's called
+dead.  That's why
+people give it a
+slight incline if
+it's below zero.  Um, and
+this slope
+is called the
+ReLU leak.  You have a ReLU leak.
+You still have a gradient
+if the value is less
+than zero.
+There are also Swish features.
+It is very similar to ReLU,
+but the gradient is
+not zero everywhere.
+The problem is that
+you have to calculate
+a lot of e to the
+minus x power, which is not very
+computationally efficient
+.  Therefore, when
+designing
+neural
+network components, one
+must always keep hardware
+efficiency
+and
+design accuracy in mind along with
+efficiency.  To
+deal with the
+computational
+inefficiency of the
+Swish function, people
+invent complex
+Swish.  If x is less than
+negative three, it's zero,
+if it's greater than three, it
+'s x, and the intermediate
+value is x
+times x plus
+three, divided by
+six.  All sorts of
+magic numbers.  It is
+still similar to the
+ReLU function, but
+the gradient is not
+zero, which makes it easier to
+learn.  Therefore, the
+complex Swish is also
+quite popular.
+You see, all you need is a
+linear function.  So
+, x*x is easy to calculate.  And
+finally,
+transformers.  So,
+since 2017,
+transformers
+have become very
+popular.  So
+it has different
+components, from
+input
+embedding to
+multi-head
+embedding, uh,
+multi-head
+attention, and then
+normalization, forward
+transfer, and
+repetition.  And, uh, the
+attention mechanism,
+basically you have a
+query, a key, and a
+value.  QK-
+transform or QK-
+transform,
+normalizing it,
+passing it through
+softmax and multiplying by V.
+This is attention.  And we
+use attention
+, essentially giving you a
+weight um for combining
+different values.  So,
+this is also called
+attention assessment.  Uh, and
+we use this
+attention score to
+combine values.
+We are going to
+dive deeper into the
+transformer in the
+second half of this
+lecture.  So we'll
+only have one slide here.
+Good.  Now let's
+look at some
+popular
+CNN architectures.  The first of
+them is AlexNet from 2012.
+The entrance is
+224 by 224 wide and high with
+three channels.  So
+first it
+goes through a very
+large convolution kernel.
+The fold is 11 by 11. So you
+can have a pretty
+large, uh,
+receptive field.  And we
+can calculate
+the original, uh, height
+and width
+using our
+equation.  It quickly
+reduces the number of
+samples from 224 by 224 to 55
+because we have a fairly
+large step.  Here is a
+step equal to
+four.  Why would we have a
+big step at the
+beginning?  Because
+the size of the feature map is
+quadratic with the
+side of each
+side, right?  So, we
+want to quickly
+reduce the dimensionality of
+.  So they
+use a step
+of four at the beginning
+to keep the
+activation size down so they can
+squeeze the
+activation into the GPU.  At that
+time, GPU memory was
+quite small.  I
+remember it was
+about four
+4GB ones.  Can you
+imagine 4GB of
+GPU memory at that time?
+In fact, when I
+was in my
+PhD, we were
+working with
+about 8GB, something
+like that.  This was a fairly
+limited amount of
+GPU memory.  Uh, and then
+she went through a
+pool layer of 3 by 3 at most
+, step by step two.  And
+then I have the
+group, um, rollup
+that I mentioned.  Not
+every, um, channel
+communicates with each
+other, but only
+within the group do they
+communicate with each
+other.  Between groups,
+they do not communicate
+with each other to
+save weight.  Uh,
+and so on.  You can
+use the
+same equation to
+calculate the size of the convolution ellipse
+with
+every five
+layers.  And finally,
+it has three linear
+layers.  The dimension
+is 4K.  The size of the
+final output
+layer is 1K
+because
+image classes need to be classified.
+Another popular
+architecture is VGG16.  It
+appeared in 2014.
+Actually, when it
+just came out, I was on the
+second floor of the
+Gates building at
+Stanford.  And after
+class we
+discussed this model.
+We are very excited
+because it is very easy
+to implement.  Each
+layer is the same.  This is a
+3 by 3 convolution, and the
+channel size is very
+regular from 64 to 128
+and 256. Neurobiologists
+love numbers like that, do
+n't they?  And when
+you round them up, it's
+always two to the power of two
+or something like that.
+And the size of the convolution kernel is
+always 3 by 3.
+Unlike AlexNet,
+you have an 11 by 11 by 11 kernel.
+No, you have a 5 by 5 kernel.
+You have a convolution step
+, all sorts of things.  From the
+point of view of
+implementing or
+building a hardware
+accelerator, this
+regularity is, uh,
+very good for
+hardware specialists.  Uh, but the
+problem is that it's
+very bulky.
+The model is quite large.
+Uh, and on the last
+layer, there's still a lot of
+fully bonded
+layer at the end.  Uh, it
+actually inspired
+a few hardware
+designs that are very
+specialized for
+3x3 cores, and people
+think that's the
+future.  We just want
+to use a
+fully
+specialized
+3-by-3 convolution,
+because if you
+combine two
+3-by-3 convolutions, it's
+essentially a 5-by-5 ​​convolution. Uh
+, but later, uh, the
+community realized
+that programmability
+and
+affordability are very
+important.  Uh, you don't
+want to have such a
+big specialization that
+when the algorithm
+changes, the
+hardware suddenly
+becomes obsolete.
+So, that's the lesson we
+learned during
+this process,
+right?  So,
+programmability is
+just really important.
+The architecture of the model is
+constantly
+evolving.  You
+want to maintain
+flexibility, uh, so that the
+hardware can
+support it as
+new architectures come out
+.  And the GPU handles
+this very well
+.  He
+made 16 because
+we have 16 layers.  Now,
+if you have 16 layers, that
+seems pretty
+superficial.  At that
+time, 16 layers seemed
+very deep.  And
+each layer is the same
+normal batch
+convolution followed by
+ReLU.  About 10 years
+ago, it was a big
+evolution.  ResNet-50 was released
+, which introduces a
+bypass branch.  Okay,
+this is called
+residual
+branching.  Er, which
+is the study of the remainder.
+Good.  So Y
+equal to X essentially
+goes through the
+residual branch.  And
+the rest is, in fact,
+studying the delta.
+Learning the delta is
+always easier than the
+training itself.
+In fact,
+he recently came up with, uh,
+instead of
+just having one
+residual branch, you
+can have an
+attention mechanism, uh, for a
+residual attention layer, which
+is a natural
+extension of that.
+For each
+building block,
+it consists of a
+1-by-1 convolution, a
+3-by-3 convolution, and another
+1-by-1 1-by-1 convolution.
+The function of the first
+1-by-1 convolution in the
+upper right
+corner is to
+reduce the number of
+channels.  If you have
+a lot of channels, you don't
+want to feed them into a
+3 by 3 convolution, which is
+quite heavy.  Therefore,
+before moving on
+to a difficult branch,
+you need to make it
+easier.  Therefore, they
+use
+1-to-1 convolution to
+reduce the number of
+channels.  So, according
+to our equation, a
+1-by-1 convolution does not
+change the dimension of X
+and Y, but it will change the
+dimension of the channel.
+So you
+use a
+1-by-1 convolution to
+reduce the channel, and
+divide by 4 before
+going to the heavy
+branch, which is a 3-
+by-3 convolution. And after the 3-
+by-3 convolution, you end up with
+heavy processing.
+Then you're going to,
+uh, increase the channel
+from n divided by
+four back to n so
+I can continue with the
+next layer.  So
+, this is a residual branch
+where the number of channels
+does not match.  If
+it doesn't match, you
+can't
+directly have a
+wire for
+element-wise
+addition, but you
+need to do
+element-wise convolution
+to match
+the number of channels.
+This is why the architecture
+is slightly different between different blocks.  And
+then people want to
+deploy these models
+on mobile
+phones.  Yes,
+Google's MobileNetV2 was quite
+popular about 10
+years ago.  And
+this
+deep convolution is widely used, as
+we discussed.  For
+group convolution, we
+only communicate with each other within
+group channels.  And the
+extreme case is
+deep convolution, where
+each channel
+communicates only
+with itself from input to
+output, but not between
+channels.  And since
+the computations are very
+simplified for the
+deep convolution layer,
+I like ResNet,
+which downsamples
+the layer using
+1-by-1 convolution. Here, it
+will increase the number of
+channels per 1-by-
+1 convolution from N channels to N
+times 6
+channels.  You want to
+expand the number of
+channels to have
+enough capacity.  And
+because deep
+convolution is so
+simplified, you can
+tolerate about
+six times as many
+channels.  And after the
+3-to-3 deep transformation, you
+use
+another 1-
+to-1 transformation to reduce
+the number of channels
+back to N channels.
+Okay, so let's move on
+to the second part.
+Having discussed so
+many
+neural network architectures, we
+need to define
+performance metrics.  How do we
+measure whether this
+model is good or not,
+whether it is effective
+or not?  How should we
+measure
+the performance of
+neural networks?  So
+, we're going to
+quantify them
+from three perspectives.  We
+want smaller models.
+Good.  So that if you
+are developing an app,
+you can easily
+upload it to the App
+Store.  If you want to
+download the latest
+model to your Tesla over
+the air
+, you don't
+want to waste
+a lot of
+LTE bandwidth,
+right?  So a smaller model
+definitely helps.  And
+then you don't need a
+bigger drive to
+store so many
+weights.  Um, all of them, like the
+Tiny model, have
+over 2.2 trillion
+parameters.  You can
+just keep them.
+So a smaller model
+definitely helps.  And
+then we need
+faster models so
+they can
+serve, um,
+more users,
+um, and respond
+faster.  And also more
+environmentally friendly models so that
+they are, ahem, more
+energy efficient.
+You don't want
+to drain your
+phone's battery too quickly
+if you run the
+model locally on your
+phone.  And in a
+large-scale
+data center,
+you will have a fixed
+amount of
+electricity and a
+power budget.  Uh, 1
+GB or something like that.  Er
+, the more
+computation you can
+squeeze into a fixed
+amount of
+power budget, the more
+artificial
+intelligence you can
+create.  So, we
+need a more
+ecological model.
+So, these are the three aspects
+that interest us.
+So, smaller models
+mean we
+need less
+memory.  Uh, a faster
+model means
+we have less latency.    A
+more environmentally friendly
+model means
+we need less
+energy.  And it all
+comes down to two
+aspects.  One is
+computation, one is
+memory.  One is
+lifting weights,
+doing work,
+doing
+arithmetic
+calculations.  One is
+data movement.
+So, we classify
+all metrics from these
+two perspectives:
+compute and memory
+.  For
+memory-related metrics,
+we have a number of
+parameters.  How many
+weights do
+we need to
+store?  What
+size is the model?  Is it
+essentially the number of
+parameters
+multiplied by the
+number of bits
+required for
+each parameter?  And
+activations.  There is full
+activation.  There is also
+peak activation.
+They are actually different.
+There are also aspects
+related to
+calculations.  One of
+them is MAC, multiply and
+accumulate, uh,
+flops,
+floating point operations,
+floating
+point operations per second.  Er,
+sometimes people call
+it an op operation
+because it may not
+be a
+floating point operation.
+Sometimes we can
+quantize this to
+integers.  So, uh, the
+general name is op or
+ops, operations per
+second.  So,
+let's take a look at what
+I have planned.
+So, what is
+latency?  Here is a simple
+example that will give
+you some idea
+of ​​long and low
+latency.  Uh, this is
+segmentation,
+road segmentation,
+people in red
+, uh, trees in
+green, and cars
+in blue.  The slower
+model has higher
+latency.  For example,
+uh, 638 milliseconds to
+process each
+frame.  You may
+feel like it's
+stuck.  Compared to the
+efficient VIT we
+did about 2-3
+years ago, it
+only consumes 40-46
+milliseconds for
+each frame, which is
+low latency.
+Another concept is
+bandwidth.
+How many images,
+how many tokens you
+can process in a
+given amount of
+time.  So, low
+bandwidth
+on the left, in this
+example we can
+process six videos
+per second.  And
+on the right, after
+TSM, which I
+worked with about 7
+years ago, I achieved what is
+now a high throughput in my
+PPT lab -
+77 videos per second.
+So, we can
+process more
+video
+using the
+same
+GPU with higher
+bandwidth
+.  So, compared to the
+bandwidth
+.  Is this the same
+concept?  They
+both mean
+faster, but
+they are actually different.  Let's
+see how they
+differ.  In the
+first example, we
+process
+images one by
+one.  It
+takes maybe 15
+milliseconds to process each image.  So, in
+this case,
+the delay for each
+image from
+the start to the moment the
+result is received
+is 15
+milliseconds.  What is
+the bandwidth?
+How many images
+can you process per
+second?  Since
+it is processed one by
+one, each
+image
+is processed in 15
+milliseconds.  1 second
+is 1000 milliseconds.
+Then you can process,
+uh, 1000/50, that's 20
+images per second.
+So, this is the
+bandwidth.  On the right,
+we have four
+engines that
+process
+images
+in parallel.  Each of
+them is slower.  This
+takes 100 milliseconds.
+Uh, but four of the
+four mechanisms
+work in parallel.
+So, the delay from
+start to finish of
+image processing
+is 100
+milliseconds.  What about
+bandwidth
+?  For one
+mechanism, it takes
+100 milliseconds.  Er,
+that is, in 1 second it
+can process 10
+images from one
+mechanism.  But now
+we have four
+mechanisms
+working in parallel.
+So, 10*4 can
+process 40 images
+per second.  So,
+in reality, the second
+scenario has higher
+throughput
+but lower latency.    The
+bandwidth
+is 40
+compared to the
+previous one which
+was 20. So the
+bandwidth is
+doubled.  Although
+the latency is 100
+milliseconds versus 50
+milliseconds.  So, this is a
+higher latency.  So,
+higher bandwidth
+doesn't really mean, uh, lower
+latency.  In this
+case, on the right,
+higher
+throughput actually,
+uh, means, uh, that
+our
+throughput has higher
+latency.  And does lower
+latency mean
+higher
+throughput?  Uh, this is a
+first,
+right?  Almost lower
+latency does not
+necessarily mean
+higher
+throughput, as there is
+only one
+engine running, while
+on the right there are four
+engines running in
+parallel.  So,
+none of them
+transform
+into each other.  So what
+can we do to
+reduce latency?
+In fact, we can
+overlap
+calculations and
+data movement.  In
+this case, we
+need to load the
+input, uh, we
+need to load the
+weight.  We need to
+perform
+computational
+calculations, such as
+running a convolution or
+transformer, and
+then save the
+output.  While we
+are performing the computation
+, we can actually
+load the input
+data for the next
+image.  So we
+can block
+the conveyor.  So,
+delay is a maximum of
+two aspects, as we
+mentioned.  One is
+computation, one is
+memory access.
+One is arithmetic, one is
+data movement.
+They are the same.  What
+about calculations?  This is
+equal to the number of
+operations in the
+neural network model
+divided by
+the number of operations
+that this processor can
+process each
+second.  So, it's
+calculation time.  And
+the number of operations
+you can
+process per second
+depends on
+the
+hardware.  Well,
+the denominator, um, it
+depends on the
+neural network.
+Regarding the second aspect, the
+key memory also
+has two parts.  One
+is data movement
+for activations, the other
+is data movement
+for weight.  So, you will have to
+deal with both of them.
+And the data movement time
+for a weight
+equal to the
+model size, how many
+parameters we have,
+divided by the
+processor memory bandwidth.
+Whether you have HBM, you can
+have higher
+bandwidth,
+or if you have DDR, you can
+have lower
+bandwidth.  Again
+, um, the denominator
+depends on
+the
+hardware, the
+numerator depends
+on the neural network.
+Well, moving data
+for activations is similar.
+Um, just
+moving data
+has two components.
+One is
+input activation, the other is
+output activation, divided by
+processor bandwidth.  You have time
+to move data.
+Well, I want to share with
+you the concept that
+compute is cheap and
+memory is expensive.  I
+put this drawing together
+when I was at Stanford,
+and the original data came
+from my
+fellow scientist,
+Mark Horowitz.  It
+shows the energy of
+addition,
+multiplication,
+register file access, and
+DRAM memory access operations.
+Performing a 32-bit
+integer
+addition in 45 nm
+is only 0.1 pJ.
+Floating
+point operation, more expensive,
+is 0.9 pJ.
+Access to
+the registry file–1
+pJ.  32-bit
+integer
+multiplication–3 pJ.  These are
+all single-digit pJ.
+But when you
+go to DRAM, you
+get access to
+memory.  That's 640
+picojoules.  You would
+need two
+orders of magnitude more
+power to
+move the same
+amount of data from
+DRAM to the
+processor compared
+to simply adding
+and multiplying on top of
+that.  So, any
+approach that
+saves computation
+but doesn't exactly
+save
+memory bandwidth won't
+help much.  But
+saving on
+data movement is
+actually very
+useful.  This is why
+memory has become so
+important for
+co
+-designing
+neural network architecture with
+hardware architecture.
+Moving data
+consumes two
+orders of magnitude more
+energy.  So when you
+design new
+accelerators, new
+hardware, or new
+neural networks,
+remember that
+computation is cheap, and
+data movement is
+expensive.  They
+consume energy.
+Okay, so let's
+look at the performance metrics
+related to memory.
+Number of parameters
+, how do we count the
+number of parameters
+in a neural network?
+So, a parameter is
+the number of elements of a
+given neural
+network, the number of
+elements in a weight,
+essentially.  For a fully
+connected layer you
+have I, CI-input channel, CO-
+output channel,
+the number of weights is easily
+calculated as CI*CO
+.  It's very simple, everything is
+connected to everything, so
+you have CI*CO.  What about
+the roll?  So you have
+n*packet size, CI for the
+input channel, CO
+for the output channel,
+and, uh, we have height,
+HI and HO, and WI and WO for the
+input and output
+weights.  And then K, KH and KW
+for the kernel size, G
+for the group.  So, for
+convolution to get
+each output
+signal, how many
+calculations are required?
+You need to
+calculate in 3D, right?
+Multiply KW and KH by the
+input size,
+multiply the input channel size by CI
+.  So, this creates
+each element for
+output.  And you have the
+CO elements.  So, that's
+why you also
+need to multiply
+by CO to calculate
+one element in the
+output.  And for
+grouped convolution,
+for grouped
+convolution, the
+memory size, the
+parameter size is divided
+by G, because you have G
+groups.  And for depth-first convolution
+, the number of
+groups is equal to
+the number of channels.
+So, they
+compensate for each
+other.  Therefore, you
+only have KH*KW.  This is the
+kernel size H*kernel size W and
+C. So, let's
+use this to
+calculate the number of
+parameters for AlexNet.
+Um, the first layer has a
+kernel size of 11 by 11. Um, the
+input channel
+is three.    The
+output channel
+is 96. So
+the number of weights is equal to
+multiplying these
+four terms
+together, 11 times 11*3 input
+channel*em, 96 output
+channel.  Um, similarly,
+you can calculate the
+second layer, except
+now you have em, a
+group that is equal to
+two, so we divide
+the number of weights by two,
+because now you have
+two groups that don't
+interact with each
+other.  Um, similarly,
+you can perform
+calculations for the rest of
+the layers.  The last three
+layers are simpler
+because it is a fully
+connected layer.  So,
+all in all, it gives, um, 60
+or 61 million
+parameters.  Okay,
+so now let's
+talk about
+model size.  Um,
+model size is
+essentially a measurement
+of how many bytes
+you need to
+store em, weights.  Um
+, this is very easy
+to calculate if you
+already have the number of
+parameters.  It's
+essentially the number of
+parameters
+multiplied by
+how many bits you
+need for each
+parameter?  If you're
+using 4-
+bit, uh, full
+precision, uh, that's
+actually, uh, four
+bytes per parameter.  And
+if you're
+just using an 8
+-bit integer or,
+uh, an 8-bit
+floating point number, uh,
+the size of the model
+is actually the
+number of parameters
+* 1.  And if you're
+only using 4
+-bit, like we
+used in
+our
+homework in
+lab
+lab four
+or lab
+lab five, uh
+, the model size
+is the number of
+parameters/2.
+For example, if you
+are going to work
+with a large language
+model with 14
+billion
+parameters,
+using 4-
+bit, what is the
+model size?  7 GB.
+Right.
+14 billion
+parameters, each
+4-bit.  4 bits
+is half a byte.
+So, 6, eh, 14, eh*eh-eh*1/2
+.  So that's 7 GB.  If
+your memory is greater
+than 7, then you can
+choose the model.
+So, this motivates us
+to study quantization,
+how to reduce
+the bitness for
+each parameter.  We
+will talk about this in
+lectures three and four
+.  In this example,
+AlexNet has 61 million
+parameters.  If all
+scales have 32-bit
+code size,
+then the total
+memory capacity would be 61
+million parameters
+multiplied by 4 bytes
+for each scale, and
+you would have 224 MB.  If
+all the weights
+are stored in an 8-
+bit, er,
+representation,
+such as an 8-bit
+integer or an 8-bit
+floating
+point number, then 61 million
+times 1 byte
+per parameter, that's
+61 MB.  And then
+, let's calculate the
+activation size, the
+total
+activation size compared
+to the peak
+activation size.  In fact,
+they are very
+different from the
+parameter size, as
+we can see, activation
+can be the
+memory bottleneck in the
+output, not the
+parameters.  The right
+shows the
+parameter reduction from ResNet to
+MobileNet.  This is a huge
+reduction, actually,
+4.6 times, to achieve the
+same accuracy.
+However, the peak
+activation size did not
+decrease, but actually
+increased.  This is because
+in MobileNet, the number of channels actually
+needs to be increased
+by a factor of
+four or six
+during depth-first convolution
+to
+provide sufficient
+capacity.  Although this
+saved computations
+due to
+depth-wise convolution, it actually
+increased the amount of
+activation required
+by a factor of 1.8.  In fact,
+the activation is also
+balanced.  So,
+the memory required
+to store
+the memory depends on the
+largest layer.  So
+in this case the
+second block, peak
+memory, is the largest.
+Well, for
+a microcontroller,
+if you want to
+deploy these models
+on
+IoT devices that
+only have 256KB of
+memory, the first few
+layers become the bottleneck
+.  In this lecture,
+future lectures, we
+will learn the technique of how
+we can solve this
+imbalance problem
+and shrink the memory
+so that it can
+fit into 256 KB of
+memory.  So, during
+learning, um,
+activation is a
+memory bottleneck.
+Actually, for
+convolutional neural
+networks... Uh, here we
+show memory
+on the left, this is the peak
+parameter on the left, and
+activation on the right.
+So, from ResNet-50 to
+MobileNet, the number
+of parameters
+has decreased significantly, uh,
+four-4.3 times, from 102
+MB to about 26 20 25
+MB.  Uh, but the peak
+memory capacity didn't
+increase much, it didn't
+decrease, only a 10%
+difference.  And if you
+look at the
+distribution of weight
+memory compared to
+activation memory,
+they
+have a different
+trend, where
+the activation is initially
+quite large at the
+input because H and W are
+quite large.    The
+constant
+image was not
+sampled, so
+it is quite large.
+In terms of weight, the
+output layer, the
+later layer becomes
+larger because you have a
+larger number of
+channels, input
+channel, output channel
+, so the output becomes
+larger.  In fact, the
+middle layer has a
+low
+memory cost.  If we
+do a deeper
+analysis of the activation of AlexNet
+, we get
+the distribution of the number of
+activations.  So the
+total activation
+is 532,000.
+The peak activation is
+approximately equal to the
+input activation
+plus the output
+activation, which
+is approximately
+440,000. Next,
+let's talk about
+the metrics related to
+the computations,
+multiplication, and
+accumulation of MAC.  So,
+one MAC equals
+one multiplication,
+one multiplication, and
+one accumulation.
+So I is equal to A plus
+B times C. This is
+one
+multiply-accumulate
+MAC operation.  And for
+matrix-vector multiplication,
+how many MACs do we have
+if the dimension
+is M and the output
+dimension is
+N?  So, to get
+each output
+element you
+need N MACs.  And if
+you have M such raw
+data, you have M
+times N MACs.  So
+, this is the number of MACs
+required for
+matrix-
+vector multiplication.  What about
+matrix-
+matrix multiplication?  The dimension
+is M times
+K times k*n.
+Therefore, the number of MACs
+is n*n*k.  So,
+let's
+summarize for the different
+layers, what is the
+MAC count?  So, for the
+linear layer, it's
+just
+matrix multiplication, i.e. CO*CI.  Uh
+, for convolution you
+need to multiply
+six terms together.
+You have CI and CO, you have H
+and W, you have KH and KW.  For
+group convolution,
+we have the group size G.
+So, uh, you
+need to divide the
+convolution computation
+by G, because in
+different groups they don't
+interact with
+each other.  Uh, for
+deep convolution, G
+is equal to CI, so it
+cancels out.  For
+six members, you
+only have uh
+five members left.  So,
+using this
+equation, we can
+calculate the MAC for AlexNet.
+So multiply the six
+terms together, c, c, o, and
+h, w, and k, h, and k, w.  This is the MAC
+for the first layer.  And
+for the second layer,
+you have step two or a
+group of two, so we
+divide it by two.  And
+so on, you can
+calculate the rest of the e-e
+layers.  There are 724
+million transactions in total.
+Finally, let's
+talk about uh, FLOP
+and FLOPS.  So, FLOP
+represents
+floating point operations.
+So, multiplication is a
+floating
+point operation, and addition
+is also a
+floating point operation.  So
+, one
+multiply-add operation
+, one MAC, is equal to
+two
+floating point operations,
+because one MAC has
+an addition, has a
+multiplication, which is equal to
+two flops.
+For example, AlexNet has 724
+MACs.  How many
+floating point operations?  So
+, that's 700*2, that's 1.4
+gigaflops.  Another
+operation is
+floating point operations per
+second, i.e.
+flops.  So, that's
+how many
+floating point operations
+are processed
+every second.  What
+if the surgery
+is not a
+floating coma surgery?
+Today it has become
+popular.  If you
+don't necessarily need
+to use a
+floating point unit, you
+can quantize them
+to a 4-bit or 8-
+bit integer.
+So, while activation
+and weight are not always
+floating point operations, you
+can generalize
+this by using
+an operation to
+measure the level of
+competition.  So, this is
+an operation.  And the number of
+operations per second
+is simply the number of
+operations you
+can process
+each second.  Okay,
+remember this number
+.  We have a faster growing
+demand for computing
+compared to a
+slower
+supply of
+computing.  And
+today's artificial
+intelligence is extremely
+powerful, and these
+approaches to
+efficiency will be
+useful.  To do this,
+we'll do a quick
+overview and then, uh,
+Shan, uh, take
+us through a
+tutorial on PyTorch.
+So, this lecture
+will cover
+the basics of neural
+networks, uh, popular
+layers, full
+connectivity, convolution,
+deep convolution,
+pooling, normalization.
+And then we
+presented these
+performance metrics, how
+to count
+the number of parameters
+, flops, model size
+, activations, uh,
+floating
+point operations per second, etc.

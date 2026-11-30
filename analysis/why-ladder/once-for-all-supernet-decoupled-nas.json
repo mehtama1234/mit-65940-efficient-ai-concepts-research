@@ -1,0 +1,66 @@
+{
+  "id": "course_concept:once-for-all-supernet-decoupled-nas",
+  "title": "Once-for-All Supernets & Decoupled Hardware-Aware NAS",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-08.txt",
+    "sha256": "e55c56572dad54e113ca3379b8511079325d3cb1344fbd7caf3f5dca1a928bcc",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Training one weight-sharing supernet (Once-for-All) via progressive shrinking so training is decoupled from architecture search across diverse hardware targets.",
+    "why_it_helps": "Every candidate subnetwork inherits already-trained weights from the shared supernet and is evaluated with fast accuracy and latency predictors, removing the need to train each candidate from scratch.",
+    "why_that_matters": "Training thousands of candidate architectures from scratch for every new phone, GPU, or microcontroller explodes search compute linearly with the number of deployment targets.",
+    "fundamental_limit": "sample_support",
+    "simple_picture": "Picture tailoring one adjustable jacket with zip-off sleeves and liners once, instead of weaving a brand-new bolt of cloth from scratch for every single customer who walks into the store.",
+    "disproof_test": "If subnetworks sliced from a progressively shrunk supernet rank no better than random guesses compared to training each candidate from scratch, then weight sharing does not preserve architectural ranking."
+  },
+  "mml": {
+    "question_and_purpose": "How can you find a custom neural network for dozens of different devices without spending thousands of GPU hours training each one?",
+    "everyday_words": [
+      "train",
+      "share",
+      "slice",
+      "device",
+      "checks",
+      "once"
+    ],
+    "layer_1_plain_answer": "Classic search trains every candidate network from scratch, which wastes huge compute whenever a new device appears. Instead, you train one large parent network once so smaller slices share its learned weights. Then a fast search picks the best slice for each device using quick speed checks.",
+    "answer_changing_condition": "If you only ever deploy to one fixed chip and never change latency budgets, a single direct hardware-aware search can be simpler than training a full supernet.",
+    "familiar_situation": "Recording one high-resolution master movie once and exporting phone, tablet, and TV cuts on demand, rather than refilming the movie for every screen size.",
+    "what_analogy_does_not_preserve": "Downscaling a movie never changes how the actors move, whereas shrinking a neural network's depth, width, and kernel size creates interference between subnetworks unless progressive shrinking schedules them carefully.",
+    "transfer": {
+      "unfamiliar_puzzle": "A robotics company ships the same vision task across five drone chips with different battery and latency caps. Engineering time is bogged down retraining five separate models every quarter. How does decoupled supernet search change their workflow?",
+      "same_mechanism_note": "Both cases hit sample_support / search-evaluation cost: amortizing training into one shared supernet turns per-device specialization into a fast lookup-and-slice step."
+    },
+    "rubric": {
+      "strong": "Proposes training one weight-sharing supernet (via progressive shrinking) once per data refresh, paired with hardware-specific latency lookup tables/predictors to extract all five drone subnetworks without retraining each from scratch.",
+      "partial": "Suggests using Neural Architecture Search or pruning a large model for each drone, without explaining weight sharing or decoupling training from hardware search.",
+      "misconception": "Assumes you must run a separate reinforcement learning NAS loop from scratch for each of the five chips."
+    },
+    "precise_terms": [
+      {
+        "term": "Once-for-All (OFA) Supernet",
+        "plain_meaning": "One shared parent network trained once so millions of smaller slices work without retraining"
+      },
+      {
+        "term": "Progressive Shrinking",
+        "plain_meaning": "Gradually training smaller slices inside the parent network from largest to smallest to prevent interference"
+      },
+      {
+        "term": "Hardware Latency Lookup Table / Predictor",
+        "plain_meaning": "A fast estimator that predicts a slice's real device speed without benchmarking every candidate live"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec07 Slides 41-69: From Manual Design to Automatic Design, Search Space, Search Strategy",
+        "Lec08 Slides 5-75: Accuracy Estimation Strategy, Diverse Platforms, Once-for-All Network, OFA on Diverse HW Platforms"
+      ],
+      "evidence_boundaries": "Lectures 7 and 8 cover NAS search spaces, supernet weight sharing, progressive shrinking, and OFA deployment across CPUs/GPUs/MCUs; exact VWW supernet search is practiced in Lab 3.",
+      "verification_script": "none"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+raw-material/slides/pdfs/*.pdf
+raw-material/labs/*.zip
+raw-material/labs/lab1_gpu_basics/assets/
+.cache/

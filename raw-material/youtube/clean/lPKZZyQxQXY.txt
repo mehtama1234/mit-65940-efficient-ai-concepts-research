@@ -1,0 +1,2316 @@
+Okay, congratulations everyone.
+Let's start with effective
+lecture number seven from
+ml.ai.  So, today we're
+going to talk about
+neural
+architecture search.  We will have
+two lectures on the
+search for neural
+architecture.  This is the first
+part.  We
+will continue talking
+about this next
+Tuesday.  So,
+effective
+AI design
+always depends on
+trade-offs.  There is a
+trade-off between
+latency, energy,
+storage, and accuracy.
+It's impossible to get
+the best of both
+worlds.  So we
+try to
+optimize this to
+deeply understand what
+each aspect means
+and try to find the
+optimal
+Pareto curve among these
+trade-offs.  So,
+first, the delay.  This is
+about speed
+.  How fast
+can the
+model run?  For example, in
+large language
+models, you are interested in
+the time to the first token
+.  And also
+bandwidth.  So, time
+to first token
+means that after
+entering a query,
+how long will it
+take for a large
+language model to
+return you the
+result.  And
+you are also interested in
+throughput,
+the number of tokens per
+second.  For example, does
+it give you
+a lot of tokens very
+quickly, or slowly,
+one after the other.  So,
+this is the
+bandwidth.  And
+higher
+throughput is usually desired,
+as well as lower
+latency.  But
+in reality, this is
+due to higher
+memory usage and higher
+power consumption.
+For example, if you
+want to have a large
+model, you
+can really have good
+accuracy.  For example,
+this is switching to
+storage.  But you have a
+very small model,
+it is unlikely to have
+very high accuracy
+unless you do
+a lot of tricks.  And
+storage is important these days
+because, um,
+both in the cloud and at
+the edge.  In the cloud,
+you need to
+get the whole model,
+right?  You must
+keep all the weights.  And
+for large language
+models for
+decoding, uh, when
+you predict a new
+token, you need to
+get all the weight,
+right?  To
+generate one
+token.  This is very
+memory intensive.  And if
+you can reduce
+the size of the model, it will
+reduce the number of
+parameters, it will reduce
+the accuracy, then you
+can reduce the
+storage requirements, and
+it will also reduce the
+memory requirements
+when generating
+each token.  So,
+storage also
+matters.  Not only in
+the cloud, but also on
+peripheral
+devices.  For example,
+Tesla wanted to
+update
+wirelessly
+.  If the model is large,
+it consumes a lot of
+LTE bandwidth.  And also on
+mobile phones,
+if you're developing a
+mobile app, and the
+mobile app is
+large, then you
+can probably
+only download it over Wi-Fi.  So,
+model size
+matters, memory matters
+.  The next
+point is energy,
+um, on the right.  This also
+makes a big difference
+both at the edge and
+in the cloud.  So, in the cloud,
+uh, you know,
+Jensen's five-layer AI pie, the bottom
+part is
+electricity,
+right?  You need
+a lot of
+electricity, um, 1
+GW, um, a few hundred
+MW, to build a
+big
+data center to
+have a lot of GPUs there
+.  Um, it also has a
+big impact on the
+environment.  So you
+want to really
+improve
+energy efficiency,
+try to produce
+as many
+tokens as possible, uh,
+given a fixed
+amount of energy and
+power.  Uh,
+cooling is also an
+important aspect.  Uh
+, water cooling is
+expensive.  So, energy matters a
+lot in the
+cloud.  Also on
+the periphery, hmm, these
+AI algorithms
+can
+drain your
+battery quickly, right?
+You don't want
+your phone to
+run out of battery very
+quickly, so you
+need
+energy-efficient
+computing
+devices on the
+periphery.  Often you
+can't afford a
+large
+battery pack in the back of a
+car,
+so for efficient
+computing on robots,
+on driverless
+cars,
+energy efficiency
+is of great importance.
+After all, it's about accuracy,
+right?  We spend
+so much effort
+to increase
+accuracy by a few
+percent from
+one generation
+to the next, you don't
+want to compromise
+accuracy, even though you're
+doing it quickly, but
+if the accuracy
+decreases, people won't
+use
+it.  Therefore, it is extremely
+important to maintain
+accuracy while
+optimizing latency
+, memory, storage, and
+power.  Okay,
+given this goal,
+we want to achieve
+this through
+neural
+architecture search.  So
+what is the connection between
+the search for neural
+architecture and what
+we have learned so far?
+We learned about
+the cuts, right?
+Reducing the number of
+connections,
+reducing the number of
+activations to
+save memory,
+save calculations.
+We're also talking about
+reducing the precision,
+the width of each number,
+right?  This
+assumes that the model
+is a model, right?
+You keep the same
+architecture, we
+cut some of the
+weight by reducing
+the accuracy.  But what if
+we had the
+luxury of designing the
+model architecture from
+scratch?  This is a search for
+neural
+architecture.  How
+to design a
+model architecture
+that is simultaneously
+fast,
+energy efficient, and
+accurate.  So to
+get to that, we'll
+first talk
+about primitive
+operations, convolution, depth-first convolution
+,
+transformer, attention,
+uh, these building
+blocks.  And we're
+trying to put
+these building blocks
+together, to order
+them, uh, to size them
+, uh, it's a search
+for neural
+architecture.  Okay,
+we'll introduce the
+search space, how to
+define the
+search space.  Uh, and also how
+to design a
+search space and how to uh,
+design a
+search strategy.  So, that's
+today's lecture.
+In the next lecture,
+we will talk about
+efficient hardware-aware search
+architectures
+such
+as performance evaluation strategy
+,
+hardware-dependent NAS
+including recent
+applications of this
+to large language
+models, zero-
+trial NAS, and
+collaborative search of
+neural
+hardware architectures, and we
+will also talk about
+several applications of NAS
+to NLP, GAN, point cloud,
+and pose estimation.  So,
+let's start by
+designing
+primitive operations
+.  This is a summary of what
+we have learned so far about
+primitive operations,
+starting with the fully
+connected layer or
+FC layer.  So, in
+the upper right
+corner is the
+classic FC layer.  It
+has an input,
+packet size N, and input
+channel-CI, output
+channel-CO.  So, the matrix is
+CI*CO.  So, the size of the
+input feature-N is on the CI.
+You have N rows and
+columns of CI.  The output
+feature also has N
+rows, CO columns, and
+you apply the weight of the
+CO matrix
+using CI to
+convert CI to CO.  And
+there is also a displacement that is
+equal to CO.  Since
+we are interested in memory,
+we are interested in
+computation, so this is a MAC
+for the linear layer.
+It's just CO*CI for
+matrix multiplication.  We
+also talk about the convolution primitive
+.
+So, this is 1D convolution
+versus 2D convolution, where
+for 1D convolution N is
+the size of the packet, CI and WI are the
+size of the input
+feature.  And also for 2D
+convolution you have not
+only the CI channel but also H
+and W, the height
+and width dimensions.  So, together
+it's a four-dimensional
+feature map.  You have H,
+you have W, you have channel
+, the input channel, and
+you also have N, which is the
+packet size.  Uh,
+for the initial feature,
+it's also four
+dimensions, it's HO*WO and CO, and
+then N. And the weight
+dimension is the kernel size
+, which is equal to KH*KW.
+You also have an input
+dimension of the CI trait and an
+output dimension of
+the trait, which is CO.  So,
+that's why it's also a
+four-dimensional feature
+, even though it's a 2D convolution.  Uh
+, you have a bias.  Er
+, one offset per
+output channel.  So,
+in total you have
+how many
+CO offset numbers, uh-huh.  And as
+a conclusion, you may
+have done this in the first
+lab.
+For MAC convolution, this is the
+multiplication of these six
+terms.  Good?  You have
+CI and CO.  Right?
+You have KH and KW.  You
+also have H and W. So how do
+we reduce
+the number of operations in the
+convolution?  A good method is
+to use
+grouping
+with um.  Good?
+So, this is without
+grouping, the second
+part is with
+grouping.  What is the
+group size?  We have a
+group size of two.
+Therefore, channels
+within a group
+interact with each
+other, while channels between
+groups do not
+interact with each
+other.  So, how much
+computation do we
+save in this
+case?
+Assuming that
+the number of groups
+is G, then G
+is equal to two in this
+case.  So
+the dimensionality of the weight
+you can see,
+that is, the number of
+channels decreases
+by G. So for both
+input and output
+we have
+instead of CI and CO now
+it's CI divided by G and
+CO divided by G,
+right?  But we have G
+times more cores,
+right?  So together it's
+G times CO
+divided by G, and CI
+divided by G. So you
+save G times.  In
+this case, you
+save twice,
+not four times, right
+?  Good.  So, group
+convolution saves
+computation on G
+multiplied by G.
+Let's consider a special
+case.  What if what is the
+maximum
+number of G?  We have C
+channels.  And at most G
+will equal C,
+right?  So if each
+channel is independent,
+you have a maximum
+number of groups where the
+input channel of the
+input group and the
+output channel are
+the same, then the
+maximum
+number of G is
+C. So each layer,
+each channel, is
+independent, like here on
+the right.  So, the
+weight dimension in this
+case is
+three-dimensional, not
+four-dimensional.  This is KH and KW
+multiplied by C. Okay,
+so this is a
+one-to-one mapping of the input channel
+to the output
+channel.  So, each
+core works on only
+one channel,
+mapping the input
+channel to the output
+channel.  What is the
+computational complexity in this
+case?  So it's CO*KH KW
+and H and W. So it's
+depth-first convolution.
+Finally, if the
+kernel size KH and KW are equal to
+one, then the six
+dimensions become only
+four, since K is
+equal to one.
+So, the computational
+failure in this
+case would be CO*CI*H*W.
+Okay, having reviewed these
+basic operations,
+let's use
+these operations to
+create
+building blocks.    A
+classic
+building block is the
+bottleneck block.
+Okay, so what is a
+bottleneck block?
+Let's say you have an
+input dimension of 2K and you
+need an output dimension of 2K
+.  How do you
+gather these bundles
+in the middle?  You have
+one on one, you have
+three on three.  Most
+calculations
+happen in a
+three-by-three convolution,
+right?  So to
+reduce the computation,
+you want to
+reduce the number of
+channels first, right?
+With this
+one-to-one convolution,
+which reduces the channel from 220
+, 2000 to 512. So, the
+three-to-three convolution
+can work with a
+much smaller
+channel dimension, which
+is 12,512. And
+finally, you need to
+expand the number of
+channels the same as the
+input.  Thus, the
+input and output
+channels remain
+unchanged.  That's why
+you can have this
+bypass layer.  So
+what is the MAC in this dimension,
+assuming
+the height and width
+are equal to H and W?
+So, six members,
+right?  So, input
+channel 2K, output
+channel 512, H and W,
+kernel size 1 by 1. So that's
+for the first layer.  What
+about the second layer?
+Input channel 512,
+output channel 512, H and
+W, kernel size 9. So
+together they come out 5
+by 512, 512 HW and 17. What
+if we only had
+one 3 by 3 convolution to
+map 2K input
+to 2K output?  That would be 2K
+input by 2K output*H*W*9.  That
+will be a lot.  That would actually be 5.8 times
+5.8.5
+times larger
+compared to this
+lower neck block.
+So, these are some of the
+principles.  Although the
+convolutional neural
+network has gradually
+evolved,
+today people often
+use
+transformers.  But
+a principle like
+dimensionality reduction,
+projection, is actually
+widely
+used,
+has influenced
+efficient
+architecture design, such as
+deep
+search models, right?
+You may have had
+the experience, uh, a year ago,
+sometime in the spring of 2025,
+deep search just
+came out.  It is
+much more
+efficient
+compared to other
+models.  Uh,
+inspired, uh, a
+big spike in the
+market.  In fact,
+a lot of uh projections
+and low
+dimensionality, uh,
+preserving computations
+, preserving the same
+uh dimensionality, these
+ideas, uh, actually
+came out of this kind of
+primitive research.  So, I highly
+recommend that we
+just, uh, train
+your, uh, your
+personal model to,
+uh, feel, feel
+how to reduce
+the computation when
+designing these
+primitives.  So, uh,
+bottleneck.  Good.
+So, we can
+do more, right
+?  Can we
+reduce
+the computation even further?  So, the
+3 by 3 fold is
+really a bottleneck.
+We just reduced this
+bottleneck
+by reducing the size.  How
+about another dimension?
+Can we
+use
+group convolution?  So
+, for the average
+3 by 3 convolution, now
+let's have a
+group size of, uh, 32. This is
+actually later on
+we have the group mechanism
+that pays attention.
+So, everything can be
+transferred.  So, uh,
+let's continue
+the discussion.  So
+instead of one
+3 by 3 convolution,
+we now have 32 of them. Each one is
+independent, but
+later you can
+merge them together.
+So, as we
+learn from
+computing group
+convolution, you can
+reduce the computation
+by a factor of G.  G is the
+number of groups.  And
+now you
+can still have that
+bypass layer.  And then
+you can also have
+this separate 1-by-
+1 convolution at the end and add them,
+add them at the very
+end.  Well, we can
+go to extremes,
+can't we?  We
+learn about
+depth-first convolution,
+where G is equal to C and the
+input channel is
+equal to the output
+channel.  CI is equal to CO,
+e.g., equal to C. So this is an
+extreme case of
+group convolution, where the
+group number is equal to the
+number of input
+channels.  And we
+use
+depth convolution
+to capture
+spatial
+information for
+convolution in the
+spatial dimension
+and use
+1-to-1 convolution to
+combine and exchange
+information between
+different channels.
+Well, you can
+actually project
+them into, uh, something like a
+convolution that
+works on each
+dimension separately, rather than
+conflating them together.
+Using this
+idea, people came up with
+MobileNet V2 using an
+inverted
+bottleneck block.  Why an
+inverted bottleneck
+?  So, again
+, first we have a
+1-by-1 convolution. Um, but
+instead of
+reducing the number of
+channels, it actually
+increases the
+number of channels from n to 6n.  Where
+we feed this into a
+by 3 depth convolution. This is because the
+depth convolution
+has a very limited
+capacity.  Right?
+Therefore, each input
+channel and output
+channel
+are directly converted only
+from input to
+output channel, but
+different channels do not
+interact with each
+other.  Therefore, this has a
+very limited
+capacity.  But it's very
+cheap.  It's very
+cheap.  So in this
+case you can
+afford to have
+more channels.  Uh,
+it's so
+practical that when they
+developed MobileNet V2, they
+chose six as the
+expansion factor.  So, a
+1-by-1 convolution
+expanded the number of
+channels from n to 6n and
+passed it through a
+depth-first convolution, and
+then had another
+1-by-1 convolution that
+reduced the number of
+channels from 6n to n at
+the end.  This way you
+can keep the
+input channel and
+output channel
+the same.  Both of them n.
+So you can have
+this bypass layer
+that connects them.  So
+let's calculate
+the number of max,
+assuming that, and
+the number of
+input channels is 160.
+So for the
+depth-first convolution,
+for the point-first
+convolution, uh, MAC is the
+input channel 160, the
+output channel 960*HW*1*1.
+What is MAC for
+depth-first convolution?  So here
+we have 960 channels.
+Each channel
+displays 1*1 from
+input to output.  So,
+it's uh, 960*H*W*9.  Also,
+for output it is 160*960*HW*1*1
+.  Uh, let's also
+calculate the number of
+parameters.  Um,
+input convolution is 1*1,
+very simple, input*
+output.  160,960. And for
+deep convolution, it's a
+1*1 input-to-output mapping.  And for
+each of them, you have a
+3*3 kernel for each
+channel mapping,
+and you have 960 of them. So the
+total number
+of parameters for this
+layer is only
+960*9.  But this design is
+very efficient from a
+computational perspective,
+but it's not really very
+efficient from a
+memory perspective.  If you
+look at
+the picture, uh, the first
+picture on the left
+compares the parameters.
+From ResNet-18 to MobileNetV2 0.75,
+which means a 25% reduction in
+each channel per e-e
+.  They have the
+same accuracy,
+but the number of
+parameters
+is reduced by a factor of 4.6
+using this
+inverted
+bottleneck architecture of
+MobileNetV2.  However,
+if you see peak
+activation, it is
+related to the fact that the
+learning memory is
+actually 80% greater
+.  So, as far as parameter efficiency is concerned
+, it does not
+translate into
+activation efficiency.  So, this is
+during the logical
+conclusion.  Uh, what
+about during your studies
+?  So, we compare
+ResNet-50 with MobileNetV2 1.4 x.  We
+scale them so that
+they have the
+same accuracy.
+Again,
+the parameter decreased
+from 102 by about a factor of
+four.  But
+the activation, uh, hasn't
+decreased much.
+It decreased by only
+about 10%.  So,
+the efficiency
+of the parameters, eh, does not
+translate into
+learning efficiency or
+actual
+memory efficiency,
+because activation
+also
+matters a lot.  And why is the
+MobileNet architecture
+inefficient in terms of
+memory?  Where is the bottleneck
+?  You see, the
+slip coefficient is n
+*6.  That's a pretty big
+number, isn't it?  You
+increase the number of
+channels by six times
+.  So, the activation is
+much greater
+in the middle.  Although you
+save computation
+by using
+depth-first convolution, the
+memory footprint is
+actually quite
+large for this
+layer.  So, that's the
+beauty of
+effective
+AI research, when
+you try to
+solve one
+problem, you
+generate another
+problem.  But you
+want to try to
+have a holistic solution,
+uh, to solve
+the problem in both, uh,
+dimensions.  Good.  So
+let's delve
+even deeper.  Can
+we
+reduce the calculations even further
+?  We just solved
+the problem for
+3 by 3 convolutions. What about 1
+by 1 layers (1 by 1 μm)?
+Can we further
+use
+group convolution for
+these one-to-
+one layers?  So,
+one-to-one group convolution
+means different groups.
+Now we have three
+groups, not just one.
+We have three colors.
+This reduces
+the computation by G,
+right?  As we
+said before,
+we have a
+one-on-one group fold.  But,
+the problem is that
+the different channels
+no longer interact with each
+other.  That's the
+problem.  We want
+all the information to be
+mixed.  So
+people came up with
+this clever idea of
+shuffling the
+channels so that
+the information between the
+red, green, and
+blue channels could
+interact with each
+other.  So
+they move
+pointers, not data,
+so it's easy to
+implement efficiently so that the
+green channel
+can now see both the green and
+blue channels, as well as the
+red channels.  So,
+this is the building block of
+information shuffling.  We
+place this
+channel shuffling building block after the
+group convolution
+one by one to
+further reduce
+the computation.  And the rest of
+the part is very similar to
+MobileNetV2, where you have a
+3-by-3 depth-first convolution.
+Finally, you have
+another, uh, one-by-
+one group convolution.
+Okay, so those are all the
+building blocks for
+convolution.  Let's
+now move on to
+talking about
+transformers.  So,
+the transformer is very
+popular these days
+.  Uh, almost all major
+language models
+are built on it
+or its
+variants.  Uh, the
+basic building
+block is, uh,
+multi-headed
+self-control.
+Attention level.  So, what is
+attention level?  It has a
+query, a key, and a
+value.  You, uh,
+start with a
+projection layer, uh
+, for QKV, you
+project the input
+data onto a Q matrix, a
+K matrix, and a V matrix.
+And in practice, you
+can, uh,
+take these three
+matrix, uh, com-
+matrix calculations
+and combine them into
+more, uh, so
+that you have
+more parallelism,
+you can
+use, uh,
+GPU parallelism
+.  And then
+you merge, uh, you
+can always, uh,
+merge the result,
+and you can also
+split the result
+using a larger
+convolution.  So, after
+that, you can
+multiply the query by the
+WI matrix for
+the query part, the key
+part, and also the
+V part. The
+attention mechanism essentially
+transposes
+QK first.  The query multiplies the key
+and then you
+scale them and
+then sometimes, if you
+want, you can
+do masking.
+For example, you
+only allow
+the future (
+current) token
+to see the past token,
+not the future
+token, to
+apply this
+causal attention.  Then
+you have a mask that
+only has the bottom half of the
+matrix, the
+attention matrix.  So this is a mask,
+and finally you
+apply softmax
+to make sure the
+sum of each row
+is equal to one.  And
+also you have, then you
+get this
+attention matrix.  Finally, you
+use the
+attention matrix to
+get the dot
+product with the value.
+So, let's
+see what
+the number of flops is in
+this case.  You
+start with a
+query tensor that is
+N by D. N is the number of
+tokens.  So, N is
+the number of rows in the
+blue matrix, which is
+equal to the number of
+tokens.  And the number of
+columns is equal to
+the dimension.
+Hidden
+dimension.  So,
+here are D hidden
+dimensions.  I
+need to calculate the
+dot product with
+the transpose of K.
+Okay,
+the transpose of K
+is D times N. D is
+the number of hidden
+dimensions, and N is
+the number of samples,
+the number of tokens.
+So what is the complexity
+of this N by D matrix
+multiplied by D by D by
+N?  So it's N*N*square D.
+It's N*square D. It's
+actually quadratic
+to the number of tokens.
+If you pass a
+very
+long context to a language model,
+the computation actually
+grows quadratically
+with the length of your
+input.  After
+that you can
+scale them by the
+square root of D
+to standardize
+them to prevent them from
+appearing if you have
+different dimensions
+then you want to
+scale them.  And then
+you do a soft
+maximum, then you
+get an
+N by N attention matrix. And finally
+, you compute the
+dot product with
+the matrix V, which
+is N by D. What is the
+computational complexity?  We
+multiply the gray
+attention matrix N by N by the yellow
+matrix N by D. This is
+again O N squared D.
+So both of these
+calculations are
+quadratic
+in the number of
+chips.  This is why we are
+interested in studying the
+long context.  How do
+we solve this
+problem from O N
+squared, perhaps, to
+O N squared to a
+constant?  We
+will cover this in a
+later part of
+the lecture on
+conducting a
+long context session.  We
+want to get rid of
+this O N in the square.
+We like O N,
+we like the
+constant.  We
+will talk about
+streaming ROM.  We will
+also consider
+linear attention to
+deal with this
+problem.  So
+let's
+leave the
+question mark for now and we'll
+look into it
+later.  So, what does the
+attention matrix look like?  We will provide you with a
+visualization.  I bet the
+video game is
+much more interesting than the
+movie.  So in this
+sentence you can
+see an N by
+N matrix. The number of rows
+is equal to the number of
+tiles, the number of
+columns is also
+equal to the number of
+tiles.  The matrix is ​​quite
+easy to interpret
+.  For example, you see a
+dark spot where the video
+and the game
+interact heavily with each
+other.  So this point, the
+intersection between video and
+game, is very dark.  But
+what are surface
+points?  For example, "
+more", hmm,
+they pay a lot of attention to this,
+because "more", and then,
+they combine very strongly
+.  But "
+more" doesn't really
+pay attention to anything
+else.  So,
+using this
+feature, we can
+actually eliminate
+a lot of unnecessary
+tokens.  If a certain
+token is not
+paying attention to anything, it is
+very easy to prune it.
+So, what is the difference between the
+pruning mechanism
+we've talked about
+so far and
+attention pruning?  Because attention
+has no
+parameters other than the
+projection layer.  Q
+and K, they are dynamic.
+They are activations.  QK
+are transposed, it is an
+activation multiplied
+by another activation.
+There is no weight to
+trim.  But what
+we can prove is that it is
+actually a map of
+attention and focus.  You don't
+need a full
+attention map.  You can
+sparsely select a
+subset of them.
+Perhaps
+structured
+circumcision.  We can
+apply this to an
+attention map.  But it's
+also dynamic
+because there's no weight to
+trim, uh
+, at the level of attention.  So
+we'll cover that
+later in this
+lecture as well.  Good.  So,
+for multi-
+head attention, you can,
+uh, combine the
+output of the different
+heads together and
+multiply by the larger
+output matrix to
+combine them into one
+operation.  When you have
+multiple QKVs, they
+go through a
+linear layer to a
+large, uh,
+scalable dot product of
+attention and finally
+combine them together.
+Good.  So, uh,
+let's take a 5-
+minute break, and
+then we're going to
+introduce
+neural
+architecture search.  Okay,
+everyone.  Welcome
+back.  Let's
+continue our
+discussion of
+neural
+architecture search.  We
+looked at the
+design space and there are so
+many parameters
+we have to
+choose from, such as
+number of layers,
+core size,
+number of channels,
+connectivity,
+resolution,
+right?  Uh, there are so
+many, uh,
+adjustment knobs, and it's
+very difficult for a person to
+manually exhaust, uh,
+every configuration.
+So, we want to have an
+automated
+approach to
+algorithm design to
+propose,
+design,
+test, and
+build new
+architectures.  As we
+know, if you
+want to have higher
+accuracy, you
+need a larger
+number of MAC addresses.
+So, as
+the accuracy increases, the MAC address
+also increases.  The size of
+the circle indicates the
+number of parameters
+.  The size of the parameter
+also increases.  So,
+to get higher
+accuracy, you
+need to pay
+significant
+overhead.  But
+by performing a
+neural
+architecture search, we
+can shift the boundary to
+the left.  So, this is before, this is
+after.  Right?
+If you compare before and
+after, you have a lot of
+dots in the upper
+left corner, which is a
+space with low
+computation and
+high accuracy.
+So, we're going to learn
+how we can get to that
+upper left
+corner.  So, let's
+illustrate the
+search component of the
+neural
+architecture.  We
+will start with the
+search space.  For example, you
+want to find your
+friend in a large forest
+, this is the search space.
+What configurations?  What are
+the possibilities?  And then
+we determine the
+search strategy.  We
+offer
+architecture, right
+?  And we will evaluate whether it is
+good or bad
+architecture.  Just
+use your
+performance metrics
+like energy, latency,
+accuracy,
+model size, whatever you
+want to
+put in there.  You
+receive a specific
+reward.  So
+you have a
+performance assessment, and
+then you continue,
+um, continue the
+search strategy to
+propose a different
+model architecture,
+assess
+the performance, um,
+get feedback, and
+then do it again
+and again.  So, let's
+start talking about
+search space,
+including both cell-
+level search space and
+network-level search space.  Imagine
+you are building something like a
+100-story
+skyscraper.  You want to
+design the first
+floor first, and then you
+can probably, um,
+copy the
+first floor design to the
+second floor, to the
+third floor, and
+stack multiple
+floors, repeating the
+design for multiple
+floors.  So, this
+also applies to
+searching by neural
+architecture.  You have
+so many layers.
+Roughly, there are two
+categories.  One is a
+normal cell, the
+other is a
+reduction cell.  The
+reduction cell reduces
+the number of channels and
+expands the
+resolution by reducing
+the number of
+resolutions.  Perhaps
+by increasing the number of
+channels.  But a
+normal cell
+retains the same
+resolution.
+And you can repeat a
+normal cell
+multiple times.  In this
+case, repeating n
+times until you
+get through the
+next
+reduction cell.  If you
+want to reduce
+the resolution
+by 32x, you will
+probably
+need five
+reduction cells.  And
+between the
+contraction cells, you
+repeat a few
+normal cells.
+This is an example of what a
+normal
+cell is compared to a
+reduction cell.
+This was published
+in the first NAS article in
+2018.  So, it
+has many
+built-in operations
+that you can choose
+from HI or HI-1.  You can
+perform a 3
+by 3, 5 by 5, or identical
+mapping in the
+yellow part.  You
+can add them
+together or, um, you
+can choose how to
+combine them.  Um,
+like concat or add,
+etc.  And here, in this
+article, an
+RNN controller is used to
+generate a
+candidate cell.  What you
+need to do here
+is to first select
+two inputs.
+OK?  This is the gray
+part.  Select
+input one and select
+input two.  After the
+input data, you
+need to select
+the operation to
+apply
+to the first state of the
+first input.  And
+also you want to
+select the second
+operation to
+apply
+to the second input.  And
+finally, you want
+to combine them, like in the
+green part.
+For example,
+use the
+addition operation,
+use the
+concatenation operation to
+choose from different
+combination methods
+to combine these two
+cells.  This
+can actually be a pretty
+big
+design space.  Imagine
+that we have two
+candidates for
+input H, HI or HI minus
+one.  And you have M
+candidate
+operations to
+transform each
+hidden state.  And
+you could have N
+potential operations
+to combine them.
+What is the size of the
+search space?  How many
+options can we
+explore?  If we
+have B layers, we build a
+skyscraper with B layers.  We
+can calculate
+this step by step.
+So, first of all, we have
+two layers, two
+options for each
+input value,
+right?  On the input
+value of one we have
+two options.  On the
+input value
+two we have two
+options.  So, together
+we have four
+options.  And for
+each input
+value, we have M
+potential
+candidate
+operations to
+transform it.  So,
+multiplying M by M
+together, we have M
+squared.  And then we
+want to combine them,
+right?  For example,
+using
+the addition operation in
+green.  Not
+just addition, but
+N such potential
+operations to
+combine them together.
+So we multiplied N
+here.  This is for one
+building block,
+for one floor.  And
+we are building several
+floors, B layers.
+So, to the power of B. So
+, this is four to the power of B
+times M to the
+power of 2B, times
+N to the power of B.
+Let's say M
+is five, you
+could have five
+candidates for
+operations like
+one-by-one convolution,
+three-by-three, five-by-
+five, deepening,
+union.  OK?  You
+can easily have
+five operations for M. And
+if N is two, N
+potential operations
+to add them, you
+can add
+elementwise, uh, you
+can combine,
+you can, uh, you
+can have
+at least two
+operations to
+combine them.  And
+we also have B equal to
+five, five layers.  We
+can easily have 10 to
+the power of 11 candidates
+in the search space.  This is a
+huge number.
+And then we have the
+search space at the
+network level.  Just like
+when
+building a
+skyscraper, you can
+decide how many
+floors you want to
+build.  This is a measurement of
+depth.  So here,
+for each
+building block,
+we can have a
+depth of one, two, or
+three.  Or here you can
+have, uh, two, three,
+four, five.  You
+decide, uh,
+how many times you
+want to repeat.
+Of course, the deeper
+you go, the
+higher the model capacity you already have
+, but
+it is also lower
+because the more
+parameters, the lower the
+efficiency.  You
+also have a resolution measurement
+.  Uh, how
+wide do you want to
+cast your
+net.  Uh, you can
+have a
+resolution of 128, 160, or 224
+by 224. You decide, uh
+, what
+resolution you want
+to achieve.  The lower
+the resolution,
+the less processing power you can
+have
+, less
+memory, but also, uh
+, less
+model capacity.  So it's always a
+compromise.  You
+can also have a
+width size, for example, the
+channel number, 64, 96, 3256.
+So, this is the
+channel width size.  So,
+these two are different.  One is the
+resolution size
+, that's X, H, and W,
+and that's the width size,
+channel size, CI, and CO.
+They are different.  You
+can also have a
+kernel size using a
+7 by 7 layer or a 5
+by 5 convolution or a 3 by 3 convolution.
+So that's the kernel size.
+And also you can
+have
+topology size.  So here is the
+search space at the
+network level.  Each
+path along the blue
+nodes will correspond to the
+network architecture.
+For example, you could,
+uh, do a
+frequency reduction here in
+the upper right
+corner,
+frequency reduction and then
+flat,
+frequency reduction and then
+flat, right?  You
+can also
+do
+frequency reduction,
+frequency reduction, flat,
+frequency increase,
+right?  You
+can also perform
+downsampling,
+upsampling
+, upsampling
+,
+downsampling,
+upsampling.  Just like
+you go to the
+gym, you can
+have a different
+programmed
+training program
+to solve a
+problem, right?
+Therefore, each path from
+input to output
+corresponds to a different
+pattern of downsampling and
+upsampling.  So,
+given such a
+large
+design space, what do we
+want?  This is actually a
+large enough
+design space to
+encompass the design
+we are interested in.  So,
+we don't need a
+huge
+design space that's too
+difficult to search, but we
+want to make sure
+it covers the
+potential model
+we're interested in.
+So, we need to
+design a
+design space.  So, finding
+good architecture
+is like finding a friend in a
+big forest,
+right?  If the forest is too
+big, we want to
+narrow it down.  So,
+starting with a large
+network
+design space, we want
+to perform the first
+search space optimization.  For example,
+cutting off half of a
+design space
+that is not
+promising, we
+simply get rid
+of it.  We don't
+design there.
+Focus on the
+interesting part.
+Finally, we
+search in the region of
+space that
+interests us, not in the
+full
+design space.    The
+TinyNAS algorithm is
+essentially automated
+search space optimization plus
+specialization on a
+resource constraint model.  We
+will conduct a case
+study on
+designing a
+search space for
+TinyML.  We did this
+about 5 years ago.
+At that time, there were
+many models
+designed for the
+cloud as well as for
+mobile phones,
+but very few models
+were designed for
+tiny
+microcontrollers
+with only a few
+megabytes of memory
+or a few
+kilobytes of SRAM.  Therefore,
+we have to
+design everything from
+scratch.  This gives us
+the opportunity
+to design the
+design space.  For
+a phone,
+you're really limited by
+latency and
+battery power, right?
+But usually a phone
+can easily have 4GB of
+memory or 8GB of
+memory.  But for
+microcontrollers or
+these tiny
+devices, you are very
+limited by memory.
+If the model weights or
+activations are not
+in memory, it is
+actually
+extremely expensive
+to retrieve them from
+lower-level memory
+.  So this is a comparison of
+how
+different the
+design space is
+.  So, comparing both
+memory and storage
+in these two lines,
+cloud AI has
+tens of gigabytes of
+memory and terabytes of
+storage.  On a
+mobile phone,
+you can have, ahem, 4 GB
+or 8 GB of memory and a
+few dozen, ahem,
+dozens, maybe
+dozens of gigabytes of
+storage.  But for a
+tiny AI on
+a microcontroller,
+you have, ahem, 320 KB of memory
+and only 1 MB of storage.
+So that's a three-
+order-of-magnitude difference between
+mobile AI and
+tiny AI.  Well, if
+you look at, um, the models
+on the market at that time,
+it's about, um, a
+few megabytes
+compared to a few
+hundred kilobytes.  So
+how do we bridge this
+gap?  A gap of
+several orders of
+magnitude.  So we
+want to design a
+search space redesign for tinyML,
+right?  So what is the
+principle here?  We want to
+maximize the amount of
+computation,
+given the same
+amount of memory.
+Remember, at
+the beginning of the lesson we
+mentioned that
+computation is cheap and
+memory is expensive.  When
+you get a
+fixed amount of
+memory, you want
+to perform as many
+operations as possible
+on top of that
+precious memory
+that you got, the
+precious data
+that you got from
+memory, right?  So
+larger flops
+mean you have
+much more
+model capacity and a
+higher probability of
+getting high
+accuracy.  That's why, uh
+, a good
+design space should have
+high flops for the
+same
+memory limit.
+Since we can't
+train a model and
+accurately measure
+the accuracy for each
+one, let alone
+models with a large
+programming language,
+you can probably
+only train it
+once.  Therefore, we
+use higher
+flops for the same
+memory limit to
+model whether it is worth
+predicting whether
+this
+design space is promising
+compared to another.  There
+are
+many different
+design spaces in this picture,
+from red to
+black on the left.    The
+x-axis is flops in
+millions.  The y-axis is the
+cumulative
+probability.  For
+different
+design spaces, for example, the
+red
+design space, when you have 80% of
+the model, which has 50.3
+million flops.
+Compared to the black
+space design,
+you have 80% of the models having
+only 33 million
+flops.  So, is this
+red one better or is the
+black one better?  Red
+has more models with
+higher flops.  And
+indeed, this one
+generated a better
+model.  The best
+accuracy in the right
+design space has
+78 percent accuracy.
+Well, in the black
+design space,
+it only has 74. So
+using this
+heuristic is a good
+measure of how
+to determine whether this
+design space has a
+better chance
+of generating a good
+model.  How
+likely is it that he
+will create a model with
+high flops,
+given the same
+memory limitation.
+Okay, so what are
+the advantages and disadvantages of
+these two models?
+One of them is ResNet, RegNet, and
+C.net for
+search space design.
+In fact, if you
+just
+use
+the original ResNet, ResNet
+18, search space, you
+can get
+around 80-30.3
+% accuracy, but unfortunately it
+runs out of memory.
+Using a
+random
+search space, you get
+74.7.  Using a
+very large
+search space, you get
+77. But
+using our
+cleverly designed
+search space, you
+can get 78.7.
+So, designing the
+design space
+is actually quite
+important.  And on the right,
+our assumption is confirmed
+that a
+search space with a
+higher, er, average
+flop value is
+more likely
+to lead to high
+accuracy.  So you
+can see that
+flops and accuracy are
+very positively
+correlated.  And they
+are under
+the constraint that all of these
+flops, these models,
+can hold the
+same amount of
+memory.
+Otherwise, you can
+have arbitrary high
+flops, uh, which makes no
+sense.  So, given the
+memory limitations, this is a very
+important assumption.
+Okay, we've developed a
+good
+search space.  Now we
+need to search in
+this
+search space.  So, we'll
+talk about
+search strategies.  We
+want to search, uh,
+among a set of
+candidate
+neural network architectures.  And the
+search strategy here
+determines how we
+find the best one.
+We will introduce
+gradient search,
+random search,
+gradient reinforcement learning,
+gradient descent, and
+evolutionary search.
+So, let's start with a
+grid search.  This is a
+very traditional and
+very simple way of
+optimizing
+hyperparameters.  You
+can represent the
+design space
+as a Cartesian
+product of one-dimensional
+search spaces.
+For example, for
+resolution
+you have 1x, 1.1 x, 1.2 x.  This is
+for
+resolution.  And for
+width you can have
+1x, 1.1 x, 1.2 x.  OK?
+So you have the
+Cartesian product of
+these two dimensions.  You
+can have a 2D map
+right here.  You can
+search one at a time, right?
+Resolution
+one, width,
+resolution
+two, width 1, 2, 3, etc.
+Essentially, this is a
+brute force search
+for each
+configuration
+independently.  But it is
+very expensive.  These are just
+two dimensions.  You have
+three.  If you have three
+dimensions, you can
+easily get a cube.  And
+if you have four
+dimensions, it
+falls apart quickly.  If
+you have a lot of
+GPUs, that's good.
+You might be able to
+run out of
+design space.  But
+if you don't have many
+computing
+resources, you'll
+spend a lot of
+time computing
+less promising
+ideas.  But you know what?
+This is a good proof
+of concept to
+start with.  This is an example of
+grid search on
+EfficientNet.  So, I
+apply compound
+scaling to
+depth, width,
+resolution,
+and the initial mesh.
+So, essentially, he
+performed a
+grid search on alpha, beta,
+gamma for depth,
+width, and
+resolution such
+that the overall
+failure of the new model is
+twice that of the
+original model.
+Okay, you can
+search for the number of
+channels wider or
+narrower, the depth deeper
+or shallower, okay, and the
+resolution higher or
+lower.  Also, does
+random search
+make sense to you?
+In fact,
+random search is your
+friend when you
+are trying to
+debug a
+search algorithm.  A grid search
+will search very regularly from different
+dimensions, but a
+random search is
+just a random
+sampling of different
+configurations.  And after
+a few iterations,
+if you see
+improvement, it doesn't
+mean you're
+right, but if you don't
+see any
+improvement, it's very
+likely that the algorithm is
+wrong.  So
+you're really
+using
+random search to
+debug the code before you
+start searching
+formally.  People can also
+use
+reinforcement learning
+to
+perform search,
+search space design, search to
+perform search I as a
+search algorithm.
+Okay, since this is a
+sequential
+decision problem, you
+need to decide
+which node is first,
+which is second, what is your
+operation on the first
+node, what is your
+operation on the second
+node, and how do you
+connect those two
+nodes, right?  This is a
+sequential
+decision-making task.
+So, the controller RN
+will suggest a sample
+architecture with
+probability P and then
+train a daughter network
+with this architecture A
+to get an
+accuracy reward of R and then you
+can calculate
+the gradient of P and
+scale it by
+R to the controller, i.e.
+this is part of the
+RL algorithm and you can update the
+new sample.  So,
+using this, you
+can continuously
+provide numerical
+filters to
+decide
+on kernel height,
+kernel width, pitch,
+etc.  Numerical filters
+and filter height,
+etc.  In fact, people
+can also
+use
+gradient descent
+to represent the
+output at each
+node as a weighted
+sum of the output from different
+edges.  So here's
+the topology, and
+any question mark
+is a probability.  You
+can choose this
+path.  You don't have to
+choose this path,
+but you have
+the probability of choosing
+each path.
+For example, for the
+second node, you
+can also choose
+either node one or
+node zero.  If
+the probability is equal to
+P1 and P2, you can
+make the activation of
+one node once
+multiplied by P1 plus the
+activation of A0
+multiplied by P0.  So
+you can get a
+weighted sum of the
+dot product of the
+previous activations
+with the probability of that
+path.  So, you can
+make this
+architectural
+design
+differentiated in
+this way.  So this is
+a sum, the output is the
+sum of the
+inputs weighted by the
+probability of each
+path.  You can also
+consider latency
+, not just accuracy.
+For example, you have
+several different
+options, four
+different options for
+this layer.  You can
+use either
+3 by 3 convolution, or
+5 by 5 convolution, or
+identity, or
+union.  And
+the probability of choosing
+each path is
+alpha, beta, gamma,
+etc.  So, what is the
+expected delay?
+You can pre-
+measure the delay of a
+3x3 column by 3. This is F. Uh-
+huh, a 3x3 column.  You
+can also
+pre-measure
+the latency of a
+5x5 convolutional layer.  And
+also an identical
+layer.  And the expected
+delay will be the
+weighted average of the
+different
+configurations.  Uh,
+the weight is essentially
+the probability of choosing
+each path.  So
+the loss is not only the
+cross-
+central
+cross-entropy loss
+plus the
+regularization term, but also the
+expected delay.
+So now you can
+make the delay
+differential.
+Because we can, uh,
+intelligently choose
+the probability of choosing
+each path.
+For example, a 5x5 layer,
+if it's very expensive,
+very slow,
+we'll probably choose a
+very low beta
+coefficient on top of
+it.
+Otherwise, if the beta
+coefficient is high,
+then multiplying the
+5x5 combined column by F will be a
+large number.  And in
+this case, it
+will lead to large
+losses.  So, we want to
+minimize losses.
+At the same time, we
+can also reduce
+the delay in this
+case.  By making the
+delay
+differential.  We
+can also
+use
+evolutionary search,
+right?  To simulate
+the process of evolution in
+biology.  You can
+do a crossover, you
+can do a
+mutation.  So, it's a
+complete pipeline.  You
+start with an
+initial population
+.  And you have a deadline to
+calculate the
+fitness function.  Then you
+can do a
+crossover or mutation.
+And then save the ones
+that survived this
+mutational crossover
+and do it again.
+So what does this look like
+for neural
+architecture search?  So
+the idea is that
+you want to have
+high accuracy as well
+as high
+efficiency.  So,
+this is a
+fitness function.  How
+to determine whether a model is
+good or not.  It has to
+be both
+fast and
+highly accurate.  You
+started with a depth of three in both the
+first and
+second stages as a
+starting point.  And
+then you can
+perform a mutation in the
+depths.  For example,
+in the first stage,
+instead of depth three,
+you can now have
+depth two.  You
+can also mutate the
+second part from
+depth three to
+depth two.  So, this is a
+mutation.  You
+can also perform the
+um mutation on the
+operator.  For example,
+instead of using a
+3 by 3 convolution on the left,
+you could
+use a
+5 by 5 or a 7 by
+7 convolution. And then you
+do the
+crossover.  So, this is the
+previous generation.
+This is a later generation.
+You are performing a
+crossbreeding.
+For example, for the
+first node, you
+select from
+parent node
+one, so I went 3 by
+3. For the second layer, you
+can also select
+from parent
+node two to
+use 5 by
+5. All the way up to the last
+layer, 7 by 7, which is
+actually selected from
+parent node
+two.  You want to
+choose the best
+option from
+parent one and
+parent two to
+get the next
+generation.  So, this is the
+idea of ​​evolutionary
+search.  So, in
+today's lecture,
+we covered the basics of
+neural
+architecture search.  We
+want high
+precision, low
+latency, low
+power consumption,
+low
+memory consumption, but this is
+difficult to achieve.  So
+how do we design a
+model to reach
+them all?  So, we
+started with how to
+build, how to have
+primitive operations
+that are the building
+blocks, what is a
+search space, how do we
+design a
+search space, and then the
+NAS search strategy.  Do
+you have a question?  I think
+both.  For example
+, we provided a heuristic,
+given the same
+amount of memory, you
+want to maximize
+the amount of computation in
+this
+search space.  If the
+computational
+failures in this
+search space are very
+low, you will remove
+it.  Otherwise,
+you will
+keep it.  You can
+apply more
+heuristics like this to
+reduce your
+search space or to
+develop your
+search space.  Good.  So,
+in the next lecture,
+we will look at several
+hardware-dependent
+NAS methods.

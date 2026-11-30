@@ -1,0 +1,2749 @@
+OK.  Well,
+let's start
+today's lecture.
+So, we'll talk
+about transformers and
+large language models.
+We will introduce
+transformer architecture and
+look at some
+applications of large
+language models.  We
+will discuss in more detail how
+to perform
+deployment,
+post-
+training training, and how
+to apply large
+language models to
+various tasks in
+future lectures.
+Today we will
+delve into the
+overall architecture
+and get a
+general idea
+of ​​the architecture of
+large language
+models and their
+applications.  To
+begin with, we all
+know that ChatGPT
+came out in late
+2022, and since then,
+chatbots and large
+language models have become
+very common and
+accessible to almost
+everyone.  At first, it
+was just a chatbot
+that could
+ask simple
+questions and
+get an answer,
+but over time we
+saw it being
+used in
+more and more
+areas.
+Machine translation is
+another very familiar
+application:
+a large language model
+can take text in
+one language and
+generate
+corresponding text in
+another, preserving the
+original meaning
+and context.  Thanks to
+more advanced
+language models, you
+probably feel
+that machine
+translators work
+much better today than they did 5
+or 10 years ago,
+right?  Another very
+important application
+is using
+large language
+models to help
+people write
+code.  This is a very early
+example of an AI assistant
+for programming.  This is
+GitHub Copilot.  That was
+quite a long time ago, several
+years ago.  Today,
+not only GitHub Copilot, but also
+other
+programming tools and AI
+assistants are becoming more and more
+advanced,
+being updated every
+few months or
+even weeks.
+Today, people
+use not
+only GitHub Copilot, but also Cursor,
+CodeX, Cloud Code, Gravity, and more.
+There are many
+powerful models to
+help with everyday
+programming tasks.
+Large language models
+also extend to
+different types of
+modalities.  We
+see that there are
+many different
+multimodal
+models for
+understanding images,
+videos, and also for
+multimodal
+generation, such as
+creating images,
+videos, and modeling
+the world for similar
+tasks.  So, they are
+very, very powerful not
+only in
+text-input-text-
+output tasks, but also in
+multimodality,
+working with
+images, video,
+audio, etc.  So in
+today's lecture,
+we will look at the basic
+concepts of
+transformer architecture, and
+also talk about
+several variants of the
+transformer model.
+After that, we
+will discuss large
+language models, such as the
+components and
+architecture of the
+attention mechanism in
+large language
+models.  And finally,
+we'll talk about
+some more complex topics,
+such as the application of
+large language
+models and
+multimodal
+language models.  So
+let's start with the first
+part: the basics of
+architecture.  To
+start, let's
+recall some
+natural language processing (NLP) tasks.
+So,
+natural
+language processing tasks fall into
+two different broad
+categories.  The first is
+discriminatory
+tasks.  For example,
+you have an input
+sentence and you want
+to get a rating of whether
+this feedback is
+positive or
+negative, or
+determine whether the person
+writing it is happy,
+angry, or
+upset.
+Use a language
+model to perform
+discriminative
+tasks among
+many
+emotion options.  And another very
+important area
+is generative
+tasks.  This is quite
+common in modern
+use cases of large
+language models: you
+have a sentence, a question,
+and the language model produces
+other tokens, words,
+sentences, and paragraphs
+to answer
+your question and
+supplement the
+original text.
+Before
+transformers became
+popular, other architectures were widely used in the field of
+NLP
+.
+For example, RNNs are
+recurrent neural
+networks.  RNNs have a
+hidden state that
+acts as a
+fixed-size working memory,
+making them very
+memory efficient
+because whenever
+new
+tokens arrive, they simply
+encode the input
+token into the existing
+memory state.  Therefore,
+memory consumption
+will not grow
+linearly with
+the number of new
+input tokens and
+longer
+sequences.
+However, the problem with
+RNN models is that
+they can have
+difficulty retaining
+information over
+long
+sequences.
+For example, if some
+words or tokens
+appeared at the beginning,
+and in newer tokens
+you need to
+refer to very
+distant ones.  Therefore,
+information exchange
+can be very
+complex, and
+sequential
+dependency also
+limits
+parallelization in both
+training and
+inferencing RNN models,
+as
+tokens need to be input one
+by one to
+build the state at
+each step.  So,
+convolutional neural
+networks are another
+very important and
+appropriate choice for
+modeling this
+kind of sequential
+dependencies.
+Additionally, they
+scale better during
+training
+because they have
+some parallelism.
+For example, you can
+apply
+convolutional kernels
+in parallel to different
+positions, just like we
+do in
+image processing.
+A limitation of CNN models
+in language
+modeling is that
+they are usually
+limited by the length of the
+context.  For example,
+we have a one-dimensional
+context window for a
+convolution kernel.
+Therefore, the length of the
+convolution kernel
+will be the local field of
+view.  And if you want to
+get a larger field
+of view, you may
+need to layer
+many different layers
+so you can
+account for
+distant tokens.  For
+discriminative
+tasks,
+bidirectional RNNs
+can
+use both the
+previous and the
+next context
+to encode the
+input data.  And for
+generation,
+unidirectional RNNs
+use only
+previous states,
+since future
+tokens have not yet been
+generated.  This is the
+difference in
+using RNN or
+LSTM to model
+different types of language
+tasks.  That is,
+discriminative and
+generative.  As we
+discussed earlier, the
+first big
+problem with RNNs is
+long-term
+interactions.
+The information must
+pass through all these
+tokens, the number of
+which corresponds to the
+total length of
+the sequence.  So, there
+can be many
+different tokens
+before the information
+gets to the
+current position.  This is
+required so that the
+current token can
+interact with
+previous ones.
+For example, if we
+want to refer to
+previous tokens,
+we need to
+go through the layers
+and states one by
+one, let's say
+we have n tokens in a
+sequence.  Therefore,
+at this position, if
+we want to get
+the information from the
+beginning, we need
+at least n steps.
+That's too many
+layers or steps to
+convey information
+to the current position.
+This is inefficient, and it is
+very difficult to extract
+information from very
+long distances.
+The second problem is
+limited parallelism
+.  For example, if we
+want to get the
+current state,
+say state two, we
+need to start with the
+first token,
+get state one,
+then state two, and so
+on.  So, if we
+are going to get
+state n, we need to
+perform
+the calculations step by
+step, in turn, a
+total of n times.  So,
+it's not exactly friendly
+to modern
+parallel
+processors.
+For example, to
+graphics processing units
+(GPUs).  Therefore, it can be
+very difficult to fully
+utilize
+the power of
+GPUs during
+training and
+inference
+.  So, let's now
+take a look at the
+Transformer architecture.
+It can overcome
+these limitations thanks to
+new
+processing pipelines.  In fact, it's
+all thanks to the
+attention pattern.  This
+lays the foundation
+for today's large
+language models,
+all sorts of
+incredible
+applications, models,
+powerful agents—
+all built
+on top of this
+large and
+original
+Transformer architecture.
+So, essentially,
+there are
+several key
+components in transformers.  In
+each
+transformer layer, at the
+very beginning there is a
+tokenizer that
+converts input
+words or sentences into a
+set of tokens.
+Each token
+is then mapped to the
+corresponding
+embeddings.
+For example, in
+original
+transformers, this is an
+encoder-
+decoder architecture.  Therefore, we
+have two different layers of
+embeddings.  One for
+incoming embeddings
+and the other for outgoing embeddings
+.  So, after these
+steps, the input tokens
+are converted into
+embeddings, which
+are actually vectors.
+Thus,
+deep learning models
+can easily
+process them.  After
+that, we get
+several layers of
+encoder or
+decoder.  Each
+layer typically contains the following
+modules: attention module,
+fully connected network,
+layer normalization,
+and residual connections.
+There are many different
+options, such as
+attention architecture,
+fully connected network,
+or MLP module.  From an
+architectural point of view,
+there are many
+options and different
+design solutions
+.  In addition to these modules,
+we also have
+positional encoding,
+which adds information
+about the location of the
+token in the current
+context.  Finally,
+we have a linear layer (head
+) to map the
+latent space
+of the model into
+word probabilities so that we can
+get the final
+prediction.
+Let's first
+look at the
+model tokenizer.
+A tokenizer usually
+maps a word into
+one or more
+tokens.  For example,
+this paragraph has 110 words,
+and they will be
+encoded
+into approximately 162 tokens.  So, with
+different
+tokenizers you
+will receive different
+numbers of tokens.
+Sometimes a single word
+is broken into
+multiple tokens, and
+sometimes a single token can
+contain multiple words.
+So, roughly speaking,
+one word can
+correspond to one
+token, but there is no
+strict limit here.    There
+are no
+strict restrictions here.  It just
+depends on
+which
+tokenizer you
+use.
+It is important to understand that it
+is the number of
+tokens, not
+the number of words, that
+determines the length of a
+sequence in this
+model.  So when you are
+processing a very
+long sequence
+but it has few
+tokens, it can
+sometimes be more efficient
+than processing a shorter-
+looking
+sequence that
+consists of a
+larger number of
+tokens.  So, after
+tokenization, we will
+need a numerical
+representation for
+each token.  We will
+compare the one-hot
+representation with
+our learned
+dense embedding.
+One-hot encoding is pretty
+simple, and I assume
+you are all familiar with it
+.  This means
+you have one
+entry for each
+element of the dictionary, and
+you will have a vector
+representing the current
+token.  The length of this
+vector, or its
+dimension,
+will be equal to
+the size of the dictionary.  This
+can be a very long
+vector where only one
+element is non-zero
+, pointing to the
+current token.  So
+this vector will be very
+large and very
+sparse.  This is not a
+very efficient
+representation for
+the tokens you
+are going to feed
+into the model.  Therefore, to
+solve this
+problem, an embedding layer was introduced
+, which
+maps each
+token into a continuous
+vector through a
+lookup table.  Essentially, each
+row of the embedding layer weights
+is an
+embedding vector for the
+corresponding token.
+Different tokens have
+different
+embedding vectors and
+represent different
+positions in the latent
+space, that is, in
+the space of embeddings.
+Word embeddings can be
+trained together with a
+general model
+to solve
+applied problems.
+There are also
+options for pre-
+trained
+word embeddings, such as Word2Vec
+or GloVe.  If you are
+interested, you can
+search for information
+on how
+to set up an
+embedding layer and how to
+break words into
+tokens.  There are very
+interesting algorithms that
+make this process
+generally efficient and
+effective.  And after
+embedding, we
+get token
+embeddings, which can be
+directly
+processed by the
+transformer layers, either the
+encoding layer or the
+decoding layer.
+So, first of all, we
+usually have an attention layer, a self
+-attention layer, which
+gives each token a
+direct path to
+every other
+token in the
+sequence.
+Thus, interaction can
+occur
+between
+different tokens
+within the same
+sequence,
+within the same request.
+And here we have
+the architecture of a very
+basic self-attention.
+First of all, we will
+design the embedding
+or hidden states into
+different factors.  We
+usually call
+them query, key,
+and value.  So
+, in short—QKV.  This is very
+similar to a
+search engine.  For example,
+a query is actually
+a text string in a
+search field.  A key
+is, for example, a title,
+description, or some very
+important key
+information about the video
+or other object
+you want to
+view.
+For example,
+a web page, etc.  And
+the value will be the
+corresponding
+video content or
+web page content.  So, you
+use a query
+to ask the
+search engine
+to provide a specific
+answer.  The
+search process is actually
+about
+matching a key with the
+current query, and
+the result will be
+the answer—the values
+that best
+match your
+search query.  In
+transformers, this
+idea is very similar, but the
+implementation may be slightly
+different.  A typical
+attention architecture in a
+transformer
+looks like multiplying a
+query vector by a
+key vector.  As
+a result, you
+get a dot
+product that
+reflects the
+similarity between
+the query and the key.  We
+also normalize
+this value using the
+square root of
+D, which is actually the
+dimension of the
+hidden states.
+For example, in a single-
+headed view, this
+should usually be the
+hidden size
+of the model.  And in a
+multi-headed view,
+the dimension D
+will usually be the dimension of
+the head.  For example, 128
+or 256, etc.  With
+this normalization,
+we can
+ensure that the
+overall distribution
+will be very suitable
+for the subsequent
+softmax, which
+actually converts the
+similarity vector,
+i.e. the
+similarity score, into
+a probability so that we
+can choose
+values ​​from different
+value vectors.  And
+after softmax, we can
+get the
+attention score, multiply it
+by the value vector
+corresponding to the current
+key, and sum
+all these weighted
+value vectors
+together to get the
+attention score for the
+current query.  And
+through such an
+attention computation scheme,
+it is easy to understand that
+the total
+computational complexity for the
+attention module will be O N
+squared.  Here is an
+example of an attention map
+for a
+machine translation task.
+So, if the color is
+white, it means that the
+attention score can
+be significantly higher.
+If the color is darker,
+it means that the
+attention score may
+be lower.  We
+see that there
+are quite
+distinct patterns in this attention map.
+For example, you can
+see the diagonal
+segments along the
+main diagonal
+here, right?  And there
+are also some reverse
+segments.  This means
+that during such
+a translation from
+English to
+French, some
+important tokens
+will have a higher
+attention score than the
+corresponding token in the
+other language.  And sometimes the
+attention layer can also
+determine the different
+word order in different
+languages.  That's why we
+sometimes see
+reverse segments here.
+Therefore, one
+attention map can
+only reflect
+one
+interaction pattern.  That's why
+we need
+multi-headed attention
+to model the different
+things we want the
+model to pay
+attention to, right?
+Multi-headed attention
+actually studies
+multiple projections of
+queries, keys, and
+values ​​in parallel,
+allowing different "
+heads" to capture
+different types of patterns
+or relationships.  We then
+combine the outputs of these
+goals and route
+them to a final
+linear projection.
+So, essentially, here
+we have a group of queries,
+keys, and values.  And
+each head performs a
+multiplication of Q by K to
+obtain an
+attention score, then a softmax and a
+multiplication by a vector of
+values ​​to
+obtain an
+independent
+final
+result.
+Thus, we have several
+heads that can be
+trained to focus
+on different types of
+patterns.  For example,
+some focus on
+local patterns, while
+others focus on modeling
+over long distances,
+etc., performing different
+functions.  So, here is an
+example of attention maps
+from different heads in
+one layer of the model.
+So, we see that
+attention maps
+highlight different
+positions.
+There are also different
+patterns of attention,
+indicating that
+multi-headed attention
+gives the module more
+freedom to
+focus.  Another
+very important aspect
+of design is
+attention masking or
+causal masking.
+In particular.  Global
+attention allows
+each token
+to see the entire
+sequence.  And
+causal attention
+masks future
+tokens, meaning that the
+current token can
+only address
+itself and previous
+tokens.  Therefore, in
+language model decoders, a
+triangular causal
+mask is usually used to generate the
+next token.  Which is what
+we see in this
+example.  Here we can see
+that, using the
+causal self-attention layer,
+later tokens
+can
+only refer to earlier ones.    The
+current token
+cannot access
+tokens that come
+after it, that is,
+future tokens.  And
+with unmasked
+global attention,
+each token can
+address all
+other tokens.  So,
+this design
+differs
+depending on the type of
+application.
+Causal masked
+attention is very important
+for modern
+generation tasks and various
+large language
+models.  It's all about
+the architecture of attention.
+Now I will talk about
+another very important
+part of the Transformer layer—the
+feedforward neural network (FFN),
+also called
+MLP.  Here is the basic design of the
+FFN module.  We have two
+different projection layers.
+The first layer projects the
+input embedding from
+dimension D into 4D, and
+then we
+use an
+activation function.
+This is usually a
+ReLU, GELU function, or other
+variants.  After the
+activation function, we
+reduce the latent
+dimensionality of the model
+using another
+projection layer.  To
+return to the
+original size of the
+hidden
+embedding state.  For example, a
+projection layer from 4D
+back to D. This type of FFN
+adds more
+functionality and
+nonlinear patterns
+inside each
+token.  Attention mixes
+information between
+different tokens, and FFN
+adds flexibility and
+nonlinear behavior
+within each
+token.  Finally, we
+have a
+normalization layer and
+residual connections
+around each
+attention layer and FFN.  These
+components
+make it easier
+to optimize deep
+Transformer networks, making
+training
+more stable.  Here is
+a visualization of
+layer normalization.
+So, this is
+different from
+batch
+normalization, which is
+often
+used in CNNs
+.  Transformers
+typically
+use
+layered normalization
+to perform
+normalization.  Layered
+normalization means
+that you perform
+normalization for
+each
+token embedding.  So,
+normalization
+occurs within the
+current token.
+We also have certain
+variable coefficients in the
+layer
+normalization module,
+such as gamma and
+beta.  So, these are the two
+parameters to be
+trained.
+This is required so that
+each
+normalization layer has
+different scales and
+offsets for better
+overall
+performance.  Here are
+two different types
+of designs regarding the
+layer normalization module
+.  This can be post-
+normalization or pre-
+normalization.  This
+essentially depends on
+where you
+insert the
+layer normalization operation
+.  In post-normalization,
+we see that it is
+added after the
+attention layer and residual
+coupling.  And also after the
+residual layer and the
+fully connected layer.
+In pre-normalization, we
+place layer
+normalization
+in the middle, right?
+Before the fully connected
+layer and before the
+attention module.  In
+practice,
+large language models now
+more often
+use
+prenormalization because it
+provides better
+training stability.  So now
+we have attention, a
+fully connected module,
+layered normalization,
+and residual connectivity
+to stabilize
+learning.  We also
+need positional
+embedding to
+train the model
+to distinguish tokens at
+different positions and
+distances.  For example,
+which tokens
+are far away and
+which are close.
+In fact, positional
+encoding can be
+explicit or implicit.
+There are many
+different
+design options.
+For example, a model
+can use a
+causal
+attention mask to determine the
+relative position
+between tokens.  This is another
+possible way to
+implicitly add
+positional
+encoding.  This means
+that there are many different
+approaches, and we
+will discuss the
+most important of them.
+Here is an overview of
+positional
+encoding methods, where we
+see both absolute
+and relative
+encoding.  So,
+let's consider
+absolute positional
+encoding, which
+assigns a unique
+coefficient to
+each
+token position and adds it
+to the
+token embedding.  So if you
+see the
+positional
+encoding factor in the
+current
+embedding, you
+will understand what the
+absolute position is in the
+overall
+sequence or
+query.  And we also
+have Okay.  So,
+after positional
+encoding, we also
+have a final
+prediction
+using a linear
+layer.  In summary,
+text is transformed
+into tokens, then into
+embeddings with
+positional
+information, and the
+transformer blocks
+use different
+types of
+attention mechanisms, fully connected
+layers, normalization, and
+residual connections to
+exchange information
+between tokens and
+add nonlinear
+activations.  As
+the transformer gets
+deeper, we can
+discover more and more
+relationships and
+information in
+the context, which
+allows us
+to generate the next
+token.  Here are some
+results from the
+original paper "
+Attention Is All You Need", which is the
+basis for
+transformers and
+modern large
+language models.  We
+see that the
+original
+transformer achieved
+higher BLEU scores
+than previously
+published systems
+, while using
+significantly fewer
+computational
+resources for
+training.  The BLEU score
+here measures the similarity
+between the generated
+translation and the
+reference one.
+The results
+demonstrate both
+better accuracy and
+better
+learning efficiency when
+switching to the
+transformer architecture
+compared to the
+existing ones.
+We have now completed our
+discussion of the basic
+transformer architecture and will
+move on to
+consider the various
+design options
+that have become very
+common in
+today's large
+language models.  There are a
+total of four
+dimensions along which
+you can create
+different
+model options.  For example, the
+first
+design dimension is the choice of the
+overall
+architecture between
+the encoder and
+decoder.  We can
+have an encoder plus a
+decoder, as in the
+original paper
+on the attention mechanism.
+We can have an
+encoder-
+decoder architecture.  For example,
+this is T5.  We can also
+have an
+encoder-only architecture.    A
+very important
+example is BERT.  And
+we also have
+decoder-only architectures like GPT and
+modern large language
+models.  So, for
+positional
+encoding, we can
+use
+absolute positional
+encoding, as we
+briefly covered
+in the
+previous few slides.
+We also have
+relative positional
+encoding.  Another
+important
+design aspect is
+KV cache optimization.
+For example, we have already
+discussed
+multi-head attention.  We can also
+use
+multi-query attention
+or group-query
+attention.  Today, people
+use,
+for example, linear
+attention, sparse
+attention, and many other
+variations of
+attention modules.  So, for the
+FFN layer, we can have, as
+before, two
+projection layers with an
+activation function
+in the middle, which
+corresponds to
+the very first design.
+We can also
+use
+different types, for example
+,
+gated linear units in
+FFNs.  We can also
+use more
+complex methods,
+such as a mixture of
+experts, and there are
+many other different
+solutions here.  So, we
+will start with the
+architectural
+division into encoder-
+decoder,
+encoder-only, and decoder-only
+transformers.  Each
+structure corresponds to
+different
+learning goals and
+attention patterns.  The
+encoder-decoder architecture
+actually represents the
+original
+transformer, where
+the encoder processes the
+source
+sequence and
+the decoder generates the
+target
+sequence
+one token at a time.    The
+T5 model
+uses this
+structure to
+express many
+different NLP tasks
+through a unified
+text-to-
+text interface.  The input text
+is encoded by the encoder,
+and then the decoder
+uses the
+resulting embeddings
+to generate
+subsequent tokens.
+So the query or
+source text
+first goes into
+the encoder, and then
+the decoder forms conditions
+based on the
+encoder's representation.  So this is
+the encoder, and this is
+the decoder.  It
+uses
+the representations
+provided by the encoder to
+further generate
+tokens.  This can be
+widely
+used in
+various applications,
+such as for
+translation,
+annotation, and other
+semantic tasks.
+All of these things can be
+put into this
+formulation.  BERT is
+another very important
+example when we
+discuss
+transformers.  It
+only uses an
+encoder that allows
+bidirectional attention,
+which means that
+attention maps are not
+causal or
+masked.  It's
+just full
+bidirectional attention.
+This means that every
+token can "see"
+every other one,
+regardless of
+whether it is the previous or the
+next token.  Its
+main purpose of
+pre-
+training is
+that if we,
+for example,
+mask out a few
+tokens, say 15% of the
+input tokens, and
+ask the model
+to recover them
+using both the
+left and right
+contexts.  Can
+the model reconstruct the
+original sentence and
+insert the correct
+words or tokens in the
+places we
+masked?  So, the
+pre-trained
+BERT model is then
+fine-tuned to
+solve specific
+tasks in different
+applications.  For GPT,
+the situation may be
+completely different.  This is a
+decoder-only architecture, which means
+that all the transformer layers
+will have a triangular
+attention mask, like this.
+So subsequent tokens
+can
+only refer to previous ones, and the
+current token
+cannot see what
+future ones will be.  This is
+also consistent with
+autoregressive
+character-by-character (
+stream-based)
+generation.  For GPT, the
+pre-
+training task is
+to predict the
+next token based on the
+previous ones, and smaller
+models
+are usually tuned for
+each task,
+while sufficiently large
+models
+cope well with
+new tasks,
+for example, following
+instructions or
+multiple examples
+in a prompt.  So if
+the model gets
+big enough, it
+can have
+truly impressive
+capabilities.  This is the
+same “
+emergent wisdom” that
+we keep
+talking about.  Now
+let's move on to another
+aspect of architecture choice—
+positional
+encoding.  Modern
+large language models
+often replace
+absolute encoding with
+methods that can
+directly
+represent relative
+distance.  In
+absolute
+positional
+encoding, as we
+said, you add to the
+input embedding a
+fixed
+positional embedding
+that depends only
+on the absolute
+position of the current
+token in the sentence.  Or
+in the entire incoming
+context.  The plus is that
+it is easy
+to implement, but the
+minus is that it is
+difficult to adapt for
+longer
+sequences.
+For example, if your
+model is trained on
+sequences no
+longer than 4 thousand tokens.
+So the model will not see
+absolute
+embeddings after these
+4 thousand tokens.  So
+it will definitely
+fail if the
+input sequence
+is longer than the
+predefined
+maximum length.
+For this, there are
+relative positional
+embeddings that
+provide information
+about relative
+distance, influencing
+attention estimates.
+By adding
+an offset or
+modifying the
+original queries and
+keys.  Initial
+queries and keys.
+Because relative
+positional encoding
+only takes into account the
+relative distance
+between different tokens.
+It is much easier
+to scale to
+longer sequences
+that the model has not seen
+during pre-
+training.  So, here is the
+first example of
+relative
+positional
+coding, which is the
+attention mechanism with
+linear displacement.
+In short, it can
+be called alibi.  The idea is to
+change the original
+absolute positional
+encoding to one that
+depends only on the
+corresponding
+relative distance.
+So, we see that
+we have an initial
+attention indicator, and we
+construct the
+alibi positional coding matrix here.  We'll
+just add these two
+things together.  For example
+,
+we will add -2 to the attention indicator between Q3 and K1,
+right?  This means that the
+relative distance
+between the third token and the
+first key will be
+two.  For this
+case, between Q5 and K1, we'll
+add -4 here.  Also in the
+alibi design we have
+different types of slopes.
+This means, for example
+, that different heads
+may have different
+strengths of such
+positional
+embedding.  For example,
+some heads are less affected by attention
+positional coding
+, while
+others are much
+more affected.  In this
+case, the attention head
+can be tuned to the
+local context,
+as this
+attention position indicator or
+long distance penalty
+can be very
+noticeable if the slope
+or parameter here is very
+large.  So, it
+will focus on the
+local context
+.  On the other hand, if
+this number is very small,
+it will be better
+to focus on
+distant tokens,
+since the impact of
+such positional
+encoding will be
+much weaker.
+Let's look at a
+more powerful and
+complex positional
+encoding—rotational
+positional encoding,
+or rope for short.
+It is very common
+and commonly
+used in
+many modern
+large language
+models.  For example, in
+new
+open source models,
+you can see that
+many of them still
+use rope-
+coding in their
+attention layers.  In
+rotational
+positional
+embedding, we
+first change the
+initial hidden
+states.  Suppose the
+hidden
+dimension of the input
+embedding is
+D. This means that
+the size of the query in the
+current head
+is also D. We
+will split it into two
+different parts, each
+of which will have
+dimension D
+divided by two.  So
+for each
+embedding we
+will get D/2 pairs of
+two-dimensional
+coordinates, right?
+For example, let's say X1
+and X2 are a pair, and X3 and X4 are another
+pair.  Here X1 is the
+first element of the
+current query, and X2 is the
+second element in the
+current query.
+So, we will transform the
+initial
+request token into D/2 pairs, where
+each pair will be a 2D
+coordinate.  Then we
+will apply rotation
+to these pairs.  For each
+pair we
+will use
+different rotation bases.
+So, the rotation... The rotation angle
+will be determined by the
+theta parameter
+given here.  For
+different pairs, such as the
+first pair,
+the value of theta will be
+very small.  And for
+subsequent pairs, where the
+dimensionality index is
+much larger.  So the
+rotation base...
+actually the value of
+theta is going to be very small
+because we're changing
+the multiplier inside
+the exponent.  This
+means that for
+different pairs of 2D
+coordinates we will
+have different types of
+rotation bases.
+Similarly, we
+will also consider the exact
+positions of m.  This is actually the
+token index of the
+current request.
+Considering these two
+factors together, we
+apply a rotation
+with parameter m
+multiplied by theta i,
+where i is the
+dimensionality index and m is the
+token index.  We
+will multiply this
+rotation by the current
+query elements and
+key.  You can
+easily prove that
+if you have,
+for example, a query at
+token position m and a
+key at
+token position n.  Then their
+position...when
+multiplying qm by kn,
+the contribution of their
+positional
+embeddings, i.e.
+their rotation,
+will depend only on the
+difference between m and n.  This is
+what relative
+position encoding means.
+So the product of QM by KN
+will actually depend
+only on the formula with
+the difference of M minus N,
+not on the specific
+values ​​of M and N. Here is a
+more general
+formulation of RoPE.  We
+see that
+we apply this,
+that is, it is a small
+rotation matrix.  We will
+apply a rotation with an
+angle of M theta-one to the
+first two dimensions,
+then M theta-two to the
+third and
+fourth dimensions, and so
+on.  In fact, we
+apply the
+rotation matrix to different
+two-dimensional
+coordinates.  In a real
+implementation, we don't
+perform matrix
+multiplication explicitly;  it
+can be just
+element-wise multiplication
+and some shifts,
+meaning we just
+rearrange and
+add certain
+elements to each
+other.  So there are
+very efficient
+ways to implement it
+instead of
+large-scale
+matrix multiplication.
+You can easily
+find such an
+efficient implementation
+, for example, in the
+small
+Llama architecture.  And here is
+the advantage of
+RoPE positional encoding.  It
+also provides a
+practical way
+to increase the length of the
+context.  We can
+use a
+technique called
+position interpolation
+and scale the
+initial
+position indices.  Thus, the
+longer sequence
+remains within the
+range of angles that
+the model has already seen during
+previous
+training.  Without
+additional training,
+this approach allows us
+to scale, for example, the
+Llama model from an
+initial
+context window of 2K to 32K, as
+outlined in this
+paper.  This is a
+visualization of
+context interpolation.  This means
+that you adjust, you
+can just
+scale
+the initial... the
+rotation angle basis, which is
+theta here.  If you
+make theta smaller,
+more
+tokens can fit in the context window or positional embedding window.  We
+have considered
+relative
+positional
+encoding methods, there are
+also other ways to
+introduce
+positional information into the model.
+For example, with a
+causal
+attention mask, the model can
+learn in a way
+from the mask itself to
+infer
+positional
+relationships between
+different tokens.
+So, there are some other
+developments here that we
+call OP, or nope, in the
+positional
+encoding design, and this is still
+used in
+many recent
+very advanced
+models, such as the Chimera
+case 3. So you can
+refer to the
+technical reports for
+details.  So, before we
+move on to the
+next section,
+let's take a 5-
+minute break.
+Okay, friends, let's
+get back to
+the lecture.  Let's
+continue
+the discussion with other
+techniques, such as
+KV cache design as a
+method for
+optimizing it.  We
+will talk about MQA and
+GQA to reduce
+the size of the KV cache so that we
+can save
+memory for the
+overall storage.
+First of all, let's
+look at what KV
+cache is and why do we
+need to
+optimize KV cache?
+Basically, when
+decoding a
+GPT-style model, the current
+query
+accesses the
+keys and also
+computes a final
+output with
+value vectors for
+each previous
+token.  Therefore, we
+need to store
+these past keys and
+values ​​in a space
+called the KV
+cache.  The cache
+avoids repeated
+calculations, but its
+memory grows
+linearly depending on the
+sequence length and
+batch size
+.  So, if there are
+more tokens, there will be more
+past KVs, which
+will result in more
+memory consumption.
+If we don't have a KV
+cache, the problem is
+that at each
+decoding step, every
+time we want to
+generate a new
+token, we need to
+enumerate all the
+previous keys and
+values ​​for each
+token.  So, as the
+sequence grows, these
+repetitions
+will create more and
+more
+overhead.  For example,
+if we do not
+use a KV cache, the
+computational
+complexity for
+each new
+token will still be O
+(N^2) because
+all previous keys
+and values, i.e. the
+entire attention map, need to be computed.  If
+each token has a
+cost of O(N^2), then the total complexity for
+generating the entire
+sequence
+would be O(N^3), right?  So,
+if we have a KV cache, we
+can
+reuse all the
+previously computed
+keys and values;
+for each new
+token, we compute
+only its new query,
+key, and value and
+add them to the keys
+and values ​​of the current
+sequence.  So,
+we can simply
+calculate the attention from the
+current request to
+all previous KVs
+that are already stored in the
+existing KV cache.  So the
+computational
+complexity for
+each token will be O
+(N), right?  And the overall
+complexity for
+generating
+the sequence will be O(
+N²).  Thus, you can
+significantly save
+computing
+resources and
+latency.  However, the KV cache
+is not free,
+especially from a
+memory perspective.  As we all
+know, we keep
+talking about how
+memory is very expensive in modern
+computing
+systems,
+and we can
+calculate how much
+memory is needed to
+store the KV cache.
+Take the
+Llama 2 7B model for example
+.  It has 32 layers,
+each layer has 32 heads
+, and the
+head dimension is 128. N
+is the length of
+the sequence, and
+since we have both K
+and V, we multiply the
+total size by
+two.  And each element,
+let's say,
+is stored in
+FP16 precision, meaning
+each element takes up
+two bytes, right?  So the
+total overall
+cache size will be
+equal to the batch size
+multiplied by N, which
+is, let's say, the average
+sequence length.  And this is
+512 kilobytes
+.  This means that each
+token will take up 512
+kilobytes.  So with a
+larger model, this
+problem becomes even more
+serious.  Because,
+as you know, we have
+more layers and more
+heads of attention.  So,
+for example,
+let's say we have
+Llama 2 7B.  Let's say we're
+still
+using MHA for
+Llama 2 70B (70 billion).
+So the KV cache size
+would be 2.5
+megabytes multiplied
+by the packet size, and
+then So let's say
+we have a
+packet size of 16. That's
+not a very big number, is
+it?  If you have your
+own model and the
+package size is only 16,
+that's not a very large
+package size.  You
+want a better,
+larger
+batch size to take full
+advantage of parallel
+computing.  So if
+you increase the
+packet size, you will see
+that the memory consumption
+will be very high.
+For example, if we
+have a
+sequence length of 4K
+tokens, that's also not
+very much, right
+?  If you
+are using GPT or
+cloud models, you
+may see that
+sometimes the model
+shrinks
+itself when it reaches,
+say, a
+context window of
+1 million tokens.  So
+4K tokens is a very,
+very short
+sequence
+today.
+So, we see that
+even with a
+batch size of only 16 and
+4k tokens
+each, we would
+need 116
+gigabytes of
+device memory for the KV cache
+if we
+use the
+Llama 2 model with 70
+billion parameters
+without KV
+cache optimization.  So a model with
+70 billion
+parameters
+is considered pretty
+small these days, right?
+Compared to large,
+advanced models
+that have trillions of
+parameters.  This
+means that if we
+want to
+reuse the KV
+cache, we need to
+perform a lot of
+optimizations to
+help us
+save memory.
+Here is another graph
+showing that
+KV cache memory consumption
+can be a very
+significant part of the
+overall
+memory consumption.
+We all know that in
+large language
+models, the
+model size can be
+significant when
+calculating the
+total
+memory footprint.  This is why we
+need to quantize
+large language models,
+for example, to 8 or 4
+bits per element or
+even less, to
+save memory for the
+model weights themselves.  But
+for the KV cache, we see
+that as the
+sequence length and
+packet size increase, it
+can easily
+exceed the
+memory consumption of the
+model weights themselves.
+Therefore, it is important
+to reduce
+memory usage by the
+KV cache.  So, here's a
+very important
+optimization that we
+call
+multi-query attention
+and group
+query attention.  In
+traditional MHA, i.e.
+multi-headed attention,
+we have, for example, n
+queries, the same
+number of keys and the
+same number of
+values ​​for each
+token, right?  And here
+we have multi-request
+attention, which means
+we still have a lot of
+requests.  But we
+only have one
+key head and one
+value head for each
+token and each
+layer, so we see
+that the total size of the KV
+-cache is reduced by a
+factor of n, assuming
+we
+had n heads initially.  And
+group query
+attention is a compromise
+between these two
+different designs,
+because if you
+compress the KV cache too much, you
+can degrade
+the performance
+of the model.  You may
+impair her
+intellectual
+abilities.  This is not what
+we want.  So
+we found a kind of
+middle ground.
+For example, we can
+group multiple
+queries to the same
+key.  So, in
+this figure we
+see that the first and
+second queries
+access the
+first key and
+then apply it
+to the corresponding
+value.  And the third and
+fourth
+refer to this,
+and multiply by this
+value.  So,
+let's say we have a
+group size, let's say a
+group size of two.
+So we can
+reduce the size of the KV
+cache by half.  So,
+if we have a
+group size, typically eight
+, we can reduce the KV
+cache by a factor of eight,
+right?  So here we
+have a figure that
+shows that with different
+types of GQA and different
+group sizes for
+GQA designs we can
+have less
+KV cache consumption.
+Here are the results of
+an experiment
+training the model on the
+same number of
+tokens and comparing
+its performance in the
+following tasks.
+We see that overall
+MQA can save
+more memory for the KV
+cache, but its
+performance
+will also suffer a very
+noticeable drop
+compared to the
+two CRSA architectures.
+Therefore, GQA matches
+the accuracy of MHA at a
+larger
+model size and also
+saves a large
+amount of KV
+cache memory.  So, that's all
+about KV
+cache optimization.  And
+recently we have also
+seen other
+types of KV
+cache optimizations, such as
+sparse
+attention and some other
+KV cache compression methods
+.  You can
+refer to the
+DeepSeek-V 3 paper as well as the
+NSA paper and the
+Native
+Sparse Attention paper from
+DeepSeek as they
+reveal many
+design details in
+their system or
+technical report.  So
+if you are interested in
+modern sparse
+attention for KV
+cache compression, please
+refer to their white
+papers.  And in the
+next step, we
+will talk about different
+FFN layer designs.  So,
+here is a very common
+MLP or FFN design.  Here
+is the very first design
+that we presented
+earlier, and now we
+can give an
+example of SwiGLU.  So
+instead of increasing the
+original
+channel size to 4D, we
+actually increase
+it by 8/3 times the
+original
+dimension.  So
+this design
+ensures that we have the
+same number of
+parameters
+compared to the
+original design.
+For example, we have a
+total of 8 times
+D squared,
+parameters for the two
+projection layers,
+right?  And here for each
+projection we will have 8/3 times
+D
+squared.  So, we
+have three layers.  So
+, in total,
+we will still
+have 8 multiplied
+by D in the square of
+the parameters.  So, we
+can keep the
+model capability at the same
+level as the initial
+FFN layer.  We also
+have here different types of
+activation functions and a
+gating function.
+So, in this
+SwiGLU block, we first
+project the input
+embedding
+using...We have
+three layers: one for the
+up-projection, one
+for the gate projection, and
+one for the
+down-projection.  So, we're
+doing gating
+here.  We multiply these two
+branches element by element,
+then do a little magic, and
+perform a projection
+to get the
+final result.
+This is the general
+architecture of SwiGLU, which is
+quite common in
+modern language
+models, for example in
+older versions like the
+Llama series.  Also, we
+replace the original
+activation function
+here with this...new
+FFN construct.  So
+we have two
+different
+activation functions here.  These two are
+very similar to each other.
+This is the original
+Swish activation feature
+.  In fact, it's X
+multiplied by the
+sigmoid activation.
+And this is an approximation of the
+GELU function with a very
+similar expression to the
+Swish function here.  For
+more
+information,
+please follow
+this link to
+learn more about the
+design of
+activation functions.  Finally, with
+all these
+Transformer architectural solutions, we
+can discuss
+large language models
+and what changes
+when they scale.
+Here is the emergence of powerful
+abilities.  Some
+capabilities
+only emerge
+once you reach a
+sufficiently large
+scale, and in this
+example we see
+that for these two
+tasks—
+modified
+arithmetic and
+word decoding—
+smaller models have
+zero accuracy, but
+grow dramatically
+after passing a
+computational
+threshold.  These graphs
+explain the term "
+emergent
+abilities," which is often
+used in
+the context of
+scaling laws, the emergence of
+intelligence, etc.    The
+traditional
+NLP workflow involves
+pre-training
+the model and then
+separately retraining the
+weights for each
+application task
+;  each new task
+requires labeled
+data,
+error backpropagation, and a
+new version of the model.
+However, by increasing
+the scale of the model, we
+can have a
+universal model
+for various
+application tasks.
+GPT-3 shows that a
+large enough
+model can
+adapt within a
+prompt without
+updating its weights.
+In few-shot training, we
+provide only a description of
+the task, as well as
+a few
+input-output demonstrations—
+in-context examples
+before a new query—
+so that the model can
+easily adapt
+to the new task.
+So, to summarize,
+we have large
+models that at this
+level demonstrate
+the ability for zero-shot and
+few-shot learning to
+perform various
+tasks.  In-context learning
+is a very important
+capability that
+increases as the
+model grows;  This means
+using a few
+examples (few-shots) to
+explain to the large
+language model what
+your
+task is.  So, with
+just a few such
+examples, the model
+can perform
+much better.  This
+ability becomes
+increasingly powerful as the
+model size increases.  Larger
+models can
+gain higher
+accuracy with
+additional
+demonstrations and
+examples.  Smaller
+models show
+very little
+improvement.  With
+enough examples, a
+large model
+can sometimes work well
+even without an explicit
+description of the task in
+natural language.  It
+simply learns by
+example: you don't
+tell the model what
+the task is, but
+it understands
+it from the
+examples provided and performs the
+same in subsequent
+queries.  LLaMA is a very
+important example
+among large
+open
+source language models.  This was one of the
+first series of models
+with open scales,
+released a few
+years ago.  It
+significantly improved the
+open base
+models over
+previous ones and
+used a
+decoder-only architecture with
+pre-norm, SwiGLU, and
+rotational
+positional
+encoding—all
+methods we
+discussed
+today.  The 7
+billion parameter model
+has a 4K hidden state
+, 32
+heads, and 32 layers, and the
+entire series initially
+covered models up to
+65 billion
+parameters.  We see
+that compared to
+previous
+open source models, the
+LLaMA family shows
+good results and
+becomes an excellent
+starting point
+for large
+open
+source language models.  Models with
+open scales.  And
+LLaMA 2 further
+increased the context
+window from 2K to 4K and was
+trained on approximately
+2 trillion tokens
+without any obvious signs of
+saturation.  We see
+that the loss function here
+continues
+to decrease.  This
+means that there is still
+potential for
+further
+optimization.  The
+70 billion parameter LLaMA 2 model
+uses
+grouped-query attention
+as an
+optimization technique to
+reduce the size of the KV
+cache.  We discussed
+this in previous
+slides.  So, if you
+remember, we
+said that if we don't
+optimize
+multi-head attention in
+Llama 2, the KV cache size
+will be very large.
+But with group
+query attention, the size of the KV
+cache is reduced to
+1/8 of its original size.
+Llama 3 is another
+family of models in this
+series.  It significantly
+expands the educational
+corpus.  It amounts to
+over 15 trillion
+tokens.  It also
+has some
+multilingual
+capabilities thanks to
+such a large
+corpus.  And
+it typically uses
+about 50 times
+more computation for
+training than Llama 2.
+So, the flagship
+model has over 400
+billion parameters
+.  This is a very large
+model in the
+open
+source model family.
+Even today,
+over 400 billion
+parameters—this is still a
+very large model
+among all models with
+open weights.  This
+family also
+extends the
+context length and
+uses
+supervised pretraining,
+deviant sampling,
+and direct
+preference optimization, DPO, during
+post-training, which is a
+very important and
+popular
+post-training method for
+large language
+models.  Mistral is another
+open source model family, and its
+7 billion model
+outperformed the
+Llama 2 models by 13 and 34 billion
+parameters at the time of release.  Here is a very
+well-known
+scaling rule.  It is
+based on
+observations of
+general laws:
+we need to
+scale both the
+model size and
+the amount of data for
+training to
+get a better
+balance between accuracy
+and computational
+cost.  If we
+only scale
+the size of the model without
+scaling the data, the
+model performance will quickly
+reach a plateau.  And if
+we increase the
+dataset but do not
+increase the number of
+parameters, the model will not
+be able to learn on
+such a large
+corpus, as
+this requires a
+larger model.  So,
+there is a relationship
+between
+model size,
+data volume, and
+accuracy.  The final
+section will cover two
+progressive directions
+.  First, we
+will see how language
+models can
+accept
+multimodal and
+embodied input,
+and then we will discuss
+expert mixture models.  Here is an
+example of
+multimodal
+language models.
+For example, GPT-4V can
+take visual
+input, understand
+what is depicted in
+the picture, describe the
+visual content,
+answer
+questions about it,
+and even make
+inferences based on the
+visual input.
+There are two common
+ways to combine
+vision and speech.  Flamingo
+adds layers of
+cross-attention
+that inject
+visual cues into the
+language model.  And Palm-E
+does it in a different
+way.  So, here's an
+example of Flamingo.  We
+have cross-
+attention between the visual
+input and the textual
+part.  This is required
+so that
+text embeddings
+can retrieve
+information from
+visual input.
+Images can
+generate large
+visual maps with
+variable spatial
+size.  The Perceiver resampler
+in Flamingo uses a
+fixed set of
+learned queries to
+process these features
+and compress them into a
+small fixed
+number of visual
+tokens.  This
+suggests that in the
+language model, namely
+in the decoder, the number of
+input
+image tokens is fixed
+.  Thus, the model
+can easily learn
+such information.  The
+Flamingo cross-attention layer
+provides a learned
+gate with a
+hyperbolic tangent.  This
+shutter starts from
+scratch.  So, the new
+visual pathway
+initially has no effect
+on the frozen language
+model, and learning
+gradually opens
+the shutter and regulates
+how much visual
+information enters the
+main stream.  This
+means that visual
+information is added
+to the main process
+gradually, otherwise
+the learning would be
+too difficult,
+similar to a
+warm-up.  In addition,
+the model supports
+multimodal
+learning in context.
+A prompt can contain
+multiple
+image-text pairs
+or examples
+followed by a new
+image.  The model
+uses
+examples in context
+to understand
+the task at hand.
+For example, let's
+look at the
+last line here.
+We provide
+an image that
+says 2 + 1. The text
+looks like 2 + 1
+equals 3. And then 5 + 6
+equals 11. Next, we
+input an image
+that tells the model
+exactly what to
+do.  The model can
+conclude that
+it needs to output the
+initial equation,
+formula, and final
+result.  All of this
+happens without a
+direct prompt, where
+we ask the model: "
+help me
+calculate this."  No, we do
+not have such a request.
+She simply
+learns from the
+original patterns.
+Because the image
+remains part of
+the context, Flamingo can
+support
+multi-pass
+visual dialogue.
+The following questions
+can be about the
+same
+image and
+based on
+information
+received earlier in the
+conversation.  This
+provides very
+flexible interaction with
+visual content
+.  This is another design,
+for example, PaLM-E follows the
+second
+design pattern.  It
+maps
+images,
+robot state, and other
+sensory data into
+embedding vectors
+that appear as
+tokens alongside
+text.  So, a single
+transformer can
+handle a flexible
+combination of speech, vision,
+and embodied state.
+So RT-2 actually
+extends this idea from
+understanding to
+controlling the robot.
+It represents the
+robot's actions as output
+tokens, allowing the
+visual-language
+model to generate
+control commands
+directly and
+transfer knowledge
+derived from web data
+to the robot's tasks.
+So, here's
+a demonstration.
+Using RT-2 for a
+robotic arm.
+So, you can
+just pick it up and
+move it.  And here is
+an application for
+handling rare
+events in autonomous
+driving.  For example,
+we have an image here.
+This isn't a common occurrence
+when you're driving on the road
+, is it?  There's a
+chair flying in
+the air.  This may
+appear in some
+Chinese
+application, but it is a
+very, very rare
+circumstance.  So, what
+if this happened?
+We need a very
+general model to
+understand and
+justify the current
+situation and give
+appropriate
+instructions on
+what you should do
+.  Of course?  You
+must immediately
+stop your
+vehicle and
+move to a safe
+distance from the
+truck due to the
+flying chair.
+Maybe more chairs will fly out of the truck
+.  So you
+need to stay
+away from danger.
+This is a very interesting
+example that
+demonstrates that such
+applications can
+be important and
+require powerful
+general
+multimodal
+language models to
+handle such
+rare cases.
+So, here are more examples
+that illustrate the
+generalization ability of visual-linguistic models.  And
+finally, we'll
+talk briefly about the mix of
+experts.  It will
+sparsely
+activate tokens
+to activate a
+specific expert for
+each token.
+For example, we can
+have a
+pre-input, post-
+attention, and pre-input router
+in the MLP layer, and it will find the
+FFN sublayers to
+process the current
+token without activating
+all these different options
+.  We always see that
+some recent
+models have, say
+, 30 billion
+parameters with 3
+billion
+activated.  This
+means that
+only 3
+billion parameters will be activated for each token,
+regardless of the
+total
+model size, say 30
+billion parameters
+.  Adding more
+experts
+increases the overall
+power of the model
+while keeping
+the number of
+activated
+experts per token
+approximately constant.
+So, we can
+reach a compromise
+between a more powerful
+model and the overall
+cost of inference.
+So we can
+use the
+lower cost of
+inference to
+get a more
+versatile, more
+powerful, and more
+productive model.  And
+here routing
+also requires an
+expert capacity limit: with six
+tokens and three
+experts, a
+capacity factor of
+one allows two
+tokens per expert.
+So, an overloaded
+expert may
+reject the token.  So
+a factor of 1.5
+allows three tokens
+per expert.  This
+reduces
+congestion by
+reserving
+unused
+capacity on less
+popular experts
+.  So there is actually a
+trade-off, for example,
+when choosing a different
+capacity factor
+you get a balance
+between redundancy and
+utilization.

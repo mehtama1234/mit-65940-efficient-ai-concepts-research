@@ -1,0 +1,2481 @@
+OK.  Hello everyone.
+Let's begin.  Take
+your seats.  This is a large
+group.  I'm really excited
+to talk about
+TinyML and efficient
+computing in AI again.  This is the fourth time I am
+giving this lecture
+.    I
+remember I started
+taking this course in 2022
+.  At that time, there were only 30 students in a very
+small classroom
+.  But it was the first
+semester when we
+launched the course, and it was in
+late
+November—
+early December that
+ChatGPT appeared.  And this
+field suddenly
+blossomed.  So the
+second year I
+taught this course,
+the number of students
+tripled to 90. And
+then when I
+taught it the
+third year, there
+were 180 students. And this
+time, there were 300 students.
+So thank you very much for
+coming.  I hope
+you learn a lot
+from this course about
+AI computing and
+deep learning infrastructure,
+which is desperately
+needed by the industry right now.
+All companies
+need
+professionals like you to
+maintain and
+train these models.
+This is in great demand.
+So I
+look forward to working with
+you throughout the
+semester and
+hope you
+learn a lot.  This course is
+very practical.  You
+won't see many
+equations, but you'll write
+a lot of code and do a
+lot of practical
+demos.
+At the end of the semester,
+having completed all five
+labs,
+you will be able to run a
+model with 7 billion
+parameters locally
+on your laptop.
+Here is a brief
+information about me.
+My name is Songkhan.  I
+joined MIT 8
+years ago.  I previously
+received my
+bachelor's degree from
+Tsinghua University
+and my PhD from
+Stanford.  I have been working
+on
+model compression and
+efficient
+computation in AI for
+over a decade.
+When I entered
+graduate school, it was
+2012,
+AlexNet had just come out with 60
+million
+parameters.  Today
+we are talking about hundreds of
+billions or even
+3 trillion
+parameters.  This is
+incredible growth
+over the last
+decade.  It is very
+exciting
+to watch this
+trend and share
+this journey with you.  I
+published an article
+about deep
+compression, which can
+reduce neural
+networks by an order of magnitude while
+maintaining accuracy,
+allowing for
+significant
+memory savings and
+efficient engines for
+accelerating
+sparse models.
+Over time, sparsity
+began to be supported
+at Nvidia, starting with the
+Ampere GPU architecture.  And
+then I created a
+startup to
+commercialize these
+technologies, which was
+acquired by Xilinx and AMD.
+After that, I
+joined MIT,
+working on
+several projects
+related to
+efficient
+AI computations,
+such as AWQ (
+Activation
+Weight Quantization), which
+has over 60 million
+downloads.  So,
+if you want to
+deploy these large
+language models
+locally on a device,
+this
+project will likely be
+useful to you.  Many of
+the technologies from this
+course have actually been
+commercialized.
+So this is a very useful
+course.  And not just my
+startup, but also
+my students' startups.  This
+year, Henry Vaughn's company Aigain AI
+was acquired by
+IPS.  I worked on Token
+Factory.  Two other
+students
+are also creating their own
+startups.  So, that's
+a lot of great
+opportunities.  You
+want to join
+this big
+trend with me.
+As
+the course is very large this year,
+this would not have been possible
+without the great
+support of our
+wonderful assistants.
+So let's
+invite them to the stage to
+introduce themselves.
+Let's start with Sean,
+our co-author of
+this course.  He is my graduate student
+and
+will be teaching part of
+this course.  Please,
+come out.  Just
+introduce yourself,
+tell us what
+you do, and
+your hobbies later.
+Good.  Thank you,
+Professor Khan.  Greetings to
+everyone.  My name is Shunya, and
+I am a
+fourth-year graduate student at MIT,
+under the supervision of
+Professor Song Han.
+This year is my first time co
+-authoring the
+course and I will be
+delivering about
+half of the lectures later.  I'm so
+happy to see so many
+people in this audience
+and I look forward to a
+great semester with
+all of you.  Thank you.
+Hello everyone.  I'm Jiaming
+Tang, a
+third-year graduate student in this
+lab, working
+on efficient
+machine
+learning systems.  I am happy
+to be one of your
+teaching assistants this
+semester.  Please feel free
+to ask
+any questions,
+I hope you
+enjoy it.  Thank you.
+Hello everyone.  I am Zhuoran
+Jiang.  I am a third-year graduate student
+working in the lab
+under
+Professor Khan,
+working on efficient
+multimodal
+systems and
+robotics.  If
+you have any
+questions about the course
+or other research
+ideas, please contact
+me.  I hope you
+enjoy the course.
+Thank you.
+Greetings to everyone.  I am Rida Wu.
+I am a second-
+year graduate student in the
+EECS department at MIT.  I work on
+protein-based
+models and AI for
+drug development.  My
+current research
+interests are in
+recursive
+self-improvement of
+language models and
+protein models.
+Welcome to the
+course.  Thank you.
+Hello everyone, my
+name is David.  I'm a
+future graduate student
+, and last summer at
+Google I worked on the
+search team to
+improve
+agent performance
+.  Glad to work with
+all of you.
+Hello everyone.  My
+name is Dasong Gao.  I
+work with Professor
+Sertak Karaman
+and Vivian Ze.  Our
+lab
+focuses on the
+collaborative
+design of
+algorithms,
+robotic
+algorithms, and
+hardware, i.e.
+chips.  I attended
+this course in 2024, and I
+will say in advance: it
+was extremely
+interesting.  So
+enjoy.
+Hello everyone.  I am Supriya.
+Sorry, this is my first time wearing
+glasses.  My
+eyes are a little wide.  Um, I'm a
+Master of
+Engineering (MEng) student.  I am an
+MEng student at C-Sail and
+IBM Research.  I am very
+interested in recursive
+agents, also RSI,
+evaluation and
+benchmarking.  If
+anyone wants to talk about it
+, I'm here.  Yes
+, thank you.
+Good.  We also have
+wonderful
+teaching assistants (TAs).  I'm
+sure that
+checking
+homework and conducting
+consultations will take
+a lot of energy, and we
+appreciate your
+support.  We are grateful
+for your help.  Yes.
+OK.  So,
+let's continue the lecture.
+Why do we need
+effective AI?  This
+graph shows the
+evolution of
+model size from 2017 to 2026
+, where blue represents
+model size and
+green represents available
+GPU memory.  We know
+that memory is becoming
+very expensive these days.  You
+can see that the model
+grows much
+faster than the
+GPU memory capacity.  On the
+supply side—the green
+line: from the P100 in
+2017, which had
+about 16 GB.  By the way,
+that was the year I
+graduated.  We
+were working with only 16 GB of
+memory in the GPU.  Then the V100
+— 32 GB, the A100 — 40 GB, and
+then the B200, which reached
+192 GB.  And the
+Rubin architecture has over 200 GB.  That's a
+very steady
+growth, but
+relatively small
+compared to
+GPU demand, right?
+For example, the
+2017-2018 Transformer had
+approximately 50
+million parameters
+.  And the first GPT model
+had only 0.1 billion
+parameters.  Then GPT-2 —
+1.5 billion.  Megatron—8
+billion.  Now GPT-3,
+later GPT-3—175
+billion.  Now people
+are talking about 2.7
+trillion parameters
+, or even 10
+trillion.  This is
+growing extremely
+fast, much
+faster.  And don't
+forget that this is a
+logarithmic scale.
+This is not a linear scale, but a
+logarithmic scale.
+So the gap between
+supply and
+demand for
+computing
+power is growing,
+right?  So we want to
+bridge this gap.
+So, we need
+efficiency.  We
+need
+model compression.  Make
+the model smaller so that
+we need
+fewer computational
+resources and to
+bridge the gap between
+computational supply and demand.  So the
+usual approach
+is that you
+train the model and
+then
+deploy it right away,
+right?  But this is very
+energy-intensive and
+also requires
+a lot of memory.  But
+here we will explore
+model compression techniques and
+efficiency enhancement techniques to
+make the model
+smaller while maintaining
+accuracy
+through pruning,
+quantization, and
+sparsity—
+many techniques that
+we will introduce
+later in the semester
+so that you can
+run a large
+language model
+locally on your laptop
+after
+all the lab
+work is complete.  So, I will provide a
+brief overview of the two
+methods that we will
+look at in detail.
+Just to give you
+an idea of ​​what
+we're talking about,
+right?  So we'll
+talk about
+pruning and
+thinning.  How do we
+remove many
+redundant connections,
+leaving a dense
+network, to make
+it sparse?  And this
+technology became
+extremely
+popular in 2015-2017
+, when the number of
+publications suddenly
+increased.  And it is widely
+used in
+the industry to
+make the model
+smaller.  So, let's
+do an overview of
+deep learning,
+okay?  Why are they so
+amazing?  We
+will talk about three
+aspects: from vision to
+language and
+multimodality.
+Let's start with
+vision models.  We'll go
+through several methods and
+programs to give
+you an idea of
+how to make them easier
+and faster at the same time
+.  So let's start
+with applications in
+vision.  Since 2012, when
+AlexNet appeared,
+neural networks
+have achieved superhuman
+classification accuracy on ImageNet.
+So, that's in a few
+years.  The
+error rate on Stanford's ImageNet is shown on the right
+.  In 2010,
+it was 28%, and
+then in 2012, there
+was a significant
+improvement.  Accuracy
+increased to 17-16% thanks to
+AlexNet.  And then GoogleNet
+dropped the figure to 6%
+, and ResNet only to 3%.
+So the human
+baseline
+is about 5%.
+So, there has
+been a
+lot of progress
+since the invention of AlexNet.
+So, it
+was a significant
+improvement at the time.  But it's not
+free,
+in fact.  High
+accuracy comes at the
+cost of high
+computation and
+MAC operations, right?
+So, we're going to
+represent the X-axis. MAC
+stands for "multiplication and
+accumulation," essentially
+.  Performing multiplication
+and addition.  The
+more values ​​on the
+X axis, the more
+calculations you have to
+spend on
+completing the task.  And the
+Y axis is accuracy.
+So, as a rule, to
+achieve higher
+accuracy, you need to
+spend a lot of
+computational
+resources.  So which
+angle is best?  We
+want fewer
+calculations with higher
+accuracy.  So, this is the
+upper left
+corner.  So how can we
+achieve this?  We're
+going to
+discuss and
+present these
+methods, right?  Through
+neural
+architecture search and
+hardware-aware neural network design,
+we
+can push the
+boundaries, for example,
+reducing computation
+and increasing
+accuracy, so you
+can
+use
+perhaps 14 times
+less computation but
+achieve the same or
+even higher
+accuracy.  So this is a
+trade-off curve that
+we will
+return to again and
+again.  With each new
+method, we will
+see a picture
+where we can reduce
+computation and
+increase accuracy.  And
+these apps, if
+we can make them
+small enough to
+fit on a
+phone, could have
+a lot of real-world
+applications,
+like tagging
+your photos while
+preserving your
+privacy
+by running a
+machine
+learning model locally on
+your phone.  So
+, you can
+categorize your
+summer moments,
+trips, dinners, or
+different places, or different
+categories like
+lakes, rocks, and
+geysers.  And running
+the model locally on
+the phone can also,
+for example,
+classify different
+faces, different people,
+and even perform
+skeleton prediction
+directly on the
+device.  For example,
+pose prediction,
+recognition of different
+joints.  This is a demo
+we had a few years
+ago, it ran
+locally on a
+Samsung phone with a Qualcomm
+Snapdragon chip.  And can we
+do even less?  Not
+only on the phone, but
+also on
+microcontrollers, MCUs,
+with a memory of only a
+few hundred
+kilobytes.  We can
+do inference,
+we can do
+detection.  Here,
+for example, is
+face and mask detection on the
+left side.  This is Ji and
+Jiaming.  These are graduates of
+our laboratory.
+One of them now
+works at Nvidia, the other at
+OpenAI, and this is also my
+TBD lab, one
+of the 18 people that
+Mark first hired back then.
+So, he developed a
+neural network
+called MCU net.
+It is so small
+that it can fit
+on a microcontroller
+with only a few
+hundred kilobytes of SRAM.
+This is an ARM
+Cortex-M 7 microcontroller that detected
+faces and masks
+when we were still in the midst of
+COVID.  On the right
+side, the same
+microcontroller
+detects a person, whether there is
+a person there, and not
+only classifies them,
+but also draws a
+bounding box around them.  And
+then we will take another
+step forward.
+Can we not only
+perform inference,
+but also conduct
+training and
+retraining
+directly on the
+peripheral
+device?  Because we
+can always
+adjust the model,
+right?  To
+constantly
+adapt to
+new data
+collected locally
+from sensors.  Whether it's
+audio, images, or
+text data, right?
+So we need
+on-device learning,
+as well as customization
+and continuous
+learning, right?
+This offers the benefits of
+better
+privacy,
+lower costs,
+customization, and
+even
+lifelong learning.  Since all
+data remains
+local on the device,
+you don't need to
+send it to the cloud.
+Truth?  So,
+confidentiality
+is also maintained.
+However, training is
+much more expensive than
+conclusion.  You
+need to perform
+not only forward propagation, but also
+back propagation.    The
+computational
+cost is three times
+higher compared to
+performing the inference.
+This makes it even more
+difficult to work in a
+memory-constrained environment.  Later in the
+course, we will talk
+about how to
+train on a device
+and reduce the amount of
+memory for training
+from over 600 MB to 141 KB.
+OK?  This is a
+three-order reduction
+thanks to several
+techniques, including
+scaling-aware quantization.  Good?
+How to scale
+parameters to
+fit in memory, and
+also
+use
+sparse layers and
+sparse tensor updates
+?  You don't need
+to update everything, just the
+necessary weights.
+Finally, a compact
+engine for learning.
+How to combine
+algorithm and system development
+to realize
+theoretical savings
+and measurable
+speedup?
+Of course?  So,
+even with just a
+few hundred
+kilobytes, you can get
+a lot done by
+taking this course.
+In fact, this video
+demonstrates this work.
+Training on a device
+using
+less than 256 kilobytes of
+memory.  We'll
+delve into this in more detail
+later in the course.  So,
+this is a microcontroller.
+We have a
+Cortex-M 7 microcontroller. It has a screen
+and two buttons.  A green
+button means that
+the person is not there.  And the
+red button
+means that the person is there.
+During initial
+testing, we
+randomly
+initialize the weights.
+Of course, the model
+cannot determine whether
+a person is present or not.  You
+can see it in the
+top right
+corner, right?  The results are
+practically arbitrary,
+random.
+Random labels are assigned.  We
+want to improve this
+with
+on-device learning.
+By pressing the red
+button if the person is there,
+and the green button if the person is
+not there.  OK.  So,
+we can collect
+the data and perform
+backpropagation.    There is
+no Internet.  Everything
+happens
+locally.  We make
+several samples.  And
+learning is already
+happening on the
+device.  Now we
+can
+test it.  Now
+it's green, so there's
+no person, and if it's
+red, it's a person.
+Now it can
+classify:
+human or not with a fairly
+high accuracy.  And
+all the
+backpropagation, the entire
+learning process,
+happened locally
+on the device.  Good.
+In addition to classification
+and detection, we
+can do more
+complex things.
+For example,
+image segmentation.  This is an article
+about Segment Anything, which has
+quite a big impact.
+So here you have a point on
+the right, that's where
+you're looking, and it
+segments the object that
+you're looking at.  This
+has many
+applications in the field of AR
+and VR.  But how do you make
+it faster so you
+can run it
+locally, for example
+on your glasses?
+That's why we developed this
+effective VIT Segment
+Anything, effective VIT SAM.
+Previously, the
+bandwidth on a
+GPU
+was about
+six, forty-six in
+this case.  And
+now we can
+reach, sorry,
+before it was
+about here.  This is a
+fairly low
+rate, only one
+frame per second.
+Now we can
+increase that
+to about hundreds of
+frames per second,
+between five and
+about 500 frames
+per second, with
+the accuracy remaining
+the same, but
+the speed being 48 times
+faster.  So, the same
+accuracy and 48 times
+faster.  Here are some
+demonstrations, like
+pillar segmentation,
+which is actually a very
+subtle and complex
+task.  And
+the segmentation of everything
+in the image on
+the right.  The initial
+time was around
+11 images per
+second, but now we
+can accelerate this
+on the same
+GPU with the same
+performance and
+accuracy to 182
+images per second.
+So we'll
+dive deeper into such
+methods later in the
+course.  So, so far
+we've talked about
+image understanding,
+like
+discriminative
+models, can we
+also generate
+images, since
+image
+and video generation is becoming
+extremely
+popular.  You
+may have heard of the MiniMax
+M3, which has gained a lot of
+popularity, an
+open source model for
+video generation, but
+they are very expensive in
+computational
+terms.  The initial
+Stable Diffusion model
+cost
+$600,000 to train.
+256 A100 graphics processors were used
+.  So, it's quite
+expensive.  This was just
+image generation,
+let alone
+video generation.  Therefore
+, these generative
+models are quite computationally expensive
+.  So here we
+compare different
+models.  One of them is the
+VIT model, okay?
+And this is a language model, a
+Llama model with 8
+billion
+parameters.  Flax is a
+model for
+image generation.  So that's
+already three times,
+actually 36 times
+more compared to
+using only VIT
+for
+image recognition.  And that's
+about three times more
+expensive than running a
+language model, if we're
+talking about
+floating-
+point operations, that is,
+calculations.  And
+video generation is
+actually even more expensive.
+So a video model with
+about six
+billion
+parameters is almost
+nine times more expensive
+than
+image generation.  And for
+transformers: the
+longer the generation, the
+more tokens are
+needed.    The
+computational
+complexity of the
+attention mechanism increases
+quadratically with
+the number of tokens.
+So, how do we
+save the number of
+tokens?  Can we
+use
+linear transformer
+, linear attention, or
+block sparse
+attention?  We will
+delve deeper into these topics
+in class.  This
+shows that as the
+resolution increases, the
+computations also
+increase
+extremely rapidly.
+Therefore, we will present
+methods for efficient
+image generation
+to reduce
+computational costs.
+For example, this early
+work by Muyang from our
+group called GAN
+compression, together with
+Professor Jun-Yang
+from CMU, allows us
+to reduce the computation
+by an order of magnitude through
+pruning.  Here is
+a demo comparing the
+original CycleGAN with
+GAN compression.  At first
+it was quite
+slow—12 frames
+per second.  And after
+acceleration, it can
+run at
+40 frames per
+second.  So, he
+turns a horse into a
+zebra.  But the basic
+version is extremely
+slow.  Another
+job is
+real-time image editing.  We
+call it AnyCostGAN,
+developed by Ji and
+Jun-Yang in 2021.
+These generative
+adversarial networks are
+quite
+computationally heavy and slow,
+which makes
+image editing difficult.  Okay, we
+realized that when
+people edit
+photos, they
+start with something
+rough, just to
+try it out—low
+resolution,
+low quality, to
+see the effect.  And only
+then can you
+run the full
+model.  So we have
+this little network.
+You can have different
+subcomponents.  You can
+use a very
+small version that
+runs extremely
+fast, allowing for
+rapid prototyping
+, such as making
+it smile
+by moving a slider
+to the right.  The more
+you drag the slider,
+the more she
+smiles.  You
+can also make
+her look younger
+by moving the second
+slider to the right.  And
+it's so fast that you
+can do it in
+real
+time or, as in this
+case, change
+hair color.
+Finally, when you are
+satisfied, you can
+click "finish
+" and the
+full model will run,
+using the shared
+weights.  So, you can
+use a
+small model for
+rapid
+prototyping and
+then run the
+full model to
+get the final
+result without
+duplicating the weights.  This is the
+second example.  We
+can make it
+older by moving the
+second slider
+to the left.  And we can
+do more,
+because aging is
+often associated with
+glasses, we can
+remove them.  Maybe
+add a mustache.  And this
+happens in
+real time.
+Finally, you can
+click "finish
+" to run the
+full model to
+get the
+final
+result.  Okay,
+that's how cost scan works.
+You can run a
+full model, or you
+can run a partial one.  They
+still look
+the same.  In the extreme
+case on the left, you
+get about a
+5.2x reduction in
+computation, but the quality of
+the images
+generated by the model
+remains quite
+high.  Here is another
+work on efficient
+image generation.
+We perform
+inpainting.  So, what is
+image inpainting?
+Inpainting is
+essentially adding
+certain elements
+by indicating
+where we want to
+add something new.
+For example, here we
+want to add a horse to the
+masked area,
+and the caption is
+a photo of a horse in a
+meadow.  The original
+model in stable diffusion
+requires 1800 poppies.  This
+takes 369 milliseconds.
+But after launching
+our accelerated
+model, we can
+do 500 gigabytes.
+And it takes less than
+100 milliseconds.  This is
+much faster.
+Similarly, we want
+to add a coconut
+tree right here.
+Fantasy beach
+landscape,
+our station's training.  So,
+the original versus our
+version: they still
+look pretty much
+the same, but we
+can do it
+about 4.8 times
+faster.  Later in the
+course, we will also
+introduce
+parallelism,
+multi-
+GPU inference, and
+multi-GPU training.  Here's
+an example:
+using a single
+GPU for output
+takes a few seconds.
+Using
+four takes three
+seconds, but with
+artifacts.  However,
+with proper
+communication methods,
+we can get the GPUs
+to communicate, eliminate
+artifacts, and
+generate one
+coherent image
+in just four
+seconds.  This is
+achieved through
+the use of
+distributed
+inference and
+parallelism.
+In fact, parallelism is
+very important for
+serving
+large language
+models today,
+as the models
+have trillions of
+parameters and no GPU
+can accommodate such a
+model.  Even a
+single node
+probably doesn't have
+enough memory
+to hold all the data
+along with the KV cache,
+right?  So, you
+need a connection.  So
+data transmission is
+very expensive.
+It's like cooking,
+right?  Computation is
+cheap, but
+data movement is
+expensive.  You want to
+move food from
+the store to
+the refrigerator, and from
+the refrigerator to the
+stove.  Therefore,
+data movement, such as
+memory
+or network access, are expensive
+operations.  So how do we
+compress data while it's being
+transmitted?  We will
+explore techniques such
+as
+gradient compression and
+gradient quantization that can
+reduce
+transmission overhead.
+So, after
+acceleration, we
+can run these
+diffusion models
+locally on the device.
+This is a Flux model with 12
+billion
+parameters running
+locally on a laptop.
+On the left—before
+acceleration, and
+on the right—after
+acceleration.  You
+can also apply
+ready-made LoRAs to
+get a different
+style, such as an
+animation or
+drawing, or even
+do local
+editing, such as
+drawing a house and
+adding windows to it
+.  So far we have seen
+many 2D
+generation tasks.  In fact,
+today people
+can also perform 3D
+generation
+using diffusion
+models, creating 3D
+objects from a reference
+image, and also
+generate videos.
+Creating
+photorealistic
+videos from scratch is a
+much more difficult
+task, as they
+need to be
+consistent.  But
+the model is also quite
+large.  This
+example shows a
+model with 5.6 billion
+parameters, but
+even
+larger models are now available.  This
+video was generated by
+me.  But
+this video took
+about a few
+minutes to create.  It's not
+real-time, but
+with acceleration
+we hope to
+make it faster.
+From 2D vision to 3D vision
+today: lidars are very
+popular and
+autonomous driving is
+almost a solved
+problem thanks to Tesla
+and many other
+companies, right?
+Deep learning
+helps a machine
+perceive its
+environment, but you
+don't want to carry an
+entire workstation in your trunk
+,
+right?  Therefore,
+efficiency matters
+, as does
+computing
+directly on the
+device.  This is our
+Fast and
+Light-Net demonstration: accelerating 3D
+perception
+through collaborative
+design of
+algorithms and systems.
+Initially, it
+operated at
+a speed of five
+frames per second.
+After our
+acceleration, it
+can run at
+47 frames per
+second while
+driving a car with
+lidar.  This is another
+work of our group,
+PV-fusion for 3D
+perception.  It
+performs data fusion
+from sensors.  In this
+case, the car
+already has several sensors
+: front, left,
+right, and rear,
+right?  So here we
+see exactly six
+cameras and one lidar.
+Okay, this is a point cloud
+created by a
+lidar sensor.  And
+on the right, the
+map segmentation is displayed with a
+top view.  So
+, we segment
+sidewalks in red
+, pedestrian
+crossings, the
+traffic zone in blue, and
+lane markings in
+purple.  It simply
+gives you a combination of
+data from all the sensors
+.  The camera provides dense
+data, the lidar provides
+sparse data, they are
+directed in different
+directions, but they can be
+combined to
+get a
+top view.  And perform
+recognition of
+each car.
+This is again a
+computationally
+difficult task, but
+we managed to
+implement it.  As
+you can see in the top
+right corner, we
+were able to put this in a
+mobile
+GPU so you don't
+need a whole
+trunk of computers.
+Now let's move from a
+technical perspective to
+language models.  So,
+ChatGPT appeared in
+2022.
+There is
+tremendous progress now,
+but they are very
+demanding on
+computing
+resources.  Today,
+probably the biggest
+headache is
+running out of
+subscription tokens,
+right?  Because these
+tokens are
+expensive.
+The happiest moment
+is when the GPT token limit
+is reset.  So how do we
+make it cheaper
+so that everyone can
+use
+more
+tokens and increase
+productivity,
+right?
+Code generation, Copilot, and many
+other amazing
+advances in the last
+few years in
+writing code.  And
+neural machine
+translation can
+translate
+different languages ​​very well, even
+locally on your
+phone.  In this
+area, we have been working
+on an efficient
+neural machine
+translation
+called Light Transformer to
+reduce the
+model size through
+pruning and
+quantization.  So it
+can be much
+cheaper, over 18
+times, while maintaining
+accuracy
+thanks to the new
+architecture,
+quantization and
+pruning together.  In
+addition, large language
+models exhibit
+very interesting phenomena,
+such as
+zero-shot and
+few-shot learning
+.  You can
+describe the task,
+for example,
+translate from
+English to
+French.  That is, you
+don't actually need to
+train a
+specialized
+model specifically for
+machine translation.
+She can translate
+it for you.  You can also
+use case-based
+learning
+.  For example,
+you can provide
+several
+translation examples: this is
+English, this is
+French,
+English,
+French,
+English,
+French.  You give a
+different English
+word and she can
+understand the task
+through
+learning from a few
+examples.  But this
+phenomenon, ahem, comes at a
+price in the form of the
+large size of the
+model.  So,
+for example,
+the capabilities of zero-shot,
+one-shot, few-shot grow
+with the number of
+parameters.  So, the
+more parameters,
+the higher the accuracy.
+So, high accuracy
+doesn't come for free.  And
+in fact, the curve
+shows diminishing
+returns.  You want to
+improve accuracy
+just a little, but to do so you
+have to
+significantly increase the
+number of parameters
+.  And this is a problem
+we need to
+solve.  And big
+language models
+experienced a wonderful
+moment
+called “
+thought chaining,” around the time of
+GPT-1.  I think this is
+one of the
+most amazing
+aspects of the last
+few years.
+For example, let's take
+this case:
+Roger had five
+tennis balls.  He
+buys two more cans of
+tennis balls.  There are
+three balls in each jar
+.  How many
+tennis balls does
+he have now?  And
+the answer is 11.  The model did
+not explain how she
+got that number.  Is
+n't that right?  Just
+enter this case.
+And then: there
+were 23 apples in the cafeteria.  If
+they used 20
+for lunch and bought
+six more, how many apples did
+they have left?  And
+it just gives
+an answer that is
+wrong.  But how do
+we make it
+right?  This is where
+the tip "
+chain of thoughts" helps.
+Instead of
+just giving
+the answer 11, in the
+case of tennis
+the model will say, "Oh,
+Roger started with five
+balls."  "Two cans
+of three tennis balls each
+is six."  "So, 5 + 6
+= 11."  "So the answer is
+11."  So, for the new
+case of the cafeteria
+and 23 apples, she
+can apply the
+chain of thought in a
+similar way.  So, there
+were originally 23 apples in the cafeteria.  They
+used 20. Okay
+, so they have
+23-20 left, which is
+three.  And they bought
+six more, so they have 3 + 6,
+which is nine.  So
+the answer is nine.
+Now we can
+answer correctly
+.  By simply making
+the model understand how
+to solve a task,
+it can be naturally
+directed to
+solve new
+problems.  This is what a "
+chain of thought" is.  So
+, what is the advantage here?
+Previously, you
+only needed to generate
+a few tokens,
+for example: "
+answer—11".  Now
+you need to generate a
+chain of tokens,
+much larger than
+before.  So it becomes
+more expensive.  Which
+further motivates us
+to pursue efficient
+computing in the field of AI.
+For example, these effects
+actually
+only occur when
+the number of parameters
+exceeds a certain
+threshold.  So here we
+see the scale of the
+model compared to the
+percentage of successful
+GSM8K solutions.  So the
+“chain of
+thought” strategy allows
+accuracy
+to increase dramatically only when the
+model size is
+above a threshold.  Where we
+need a whole rack of
+GPUs
+.  This is the basement of Building W,
+Building 36, where
+our laboratory is located
+.  You
+see a lot of
+GPU nodes that are connected together
+, so it's
+actually quite
+expensive.
+Cooling is also a
+big problem today.
+Water cooling is required
+.  There is not
+enough space.  And there is
+not
+enough electricity.  So we
+really need to
+reduce costs.  To
+achieve this, we
+are going to explore
+several methods.
+Let's do a
+quick review.
+For example,
+sparse
+attention speeds up the
+performance of a language model
+by cutting off
+unnecessary tokens.  As in
+a sentence, not every
+word is important.
+For example, to
+determine
+the tone of the sentence
+"As a visual
+treat, the film is
+almost perfect."
+It has 11 tokens.  We
+can reduce
+it to five tokens:
+"pleasure film
+perfect."  And then
+reduce it even further,
+to just two tokens:
+"the film is perfect."  And
+classify
+the tone as
+positive.  So,
+token redundancy is something we
+can solve.  We
+can
+analyze the
+attention map.  Attention is all
+that is needed, but it is not
+necessary to pay
+attention to every token.
+You can selectively
+pay attention to only
+a few tokens that are
+really needed.  In
+this case, "
+the stakes are many"—that's
+a lot.  They
+pay attention
+to each other, and "video"
+and "game" pay
+attention to each other.
+Of course?  But not
+all tokens, for example
+, some of them receive almost no
+attention.  So
+we can completely
+remove them.  So, these
+models are quite large.
+Some of them work
+in the cloud.  But it is very
+useful if you can
+run some of
+them on peripheral
+devices, which
+allows you to work with
+Copilot code autocompletion, office
+tasks, games and
+chats locally on
+laptops or
+cars, while
+maintaining
+privacy without
+access to the Internet.
+But deploying
+such large language
+models on
+peripheral
+devices is quite a
+challenge.  We
+solved this problem
+by
+quantizing,
+using fewer
+bits to
+represent weights and
+activations, only
+four bits.  So, we're
+going to learn
+two techniques.  One of
+them is called
+SmoothQuant.  We smooth out these
+outliers so you can
+deploy this language
+model locally on your
+phone or laptop,
+right?  This is actually
+my laptop, which is
+over 3 years old.
+Today they
+work even faster.
+Before this technique was used, there
+were so many emissions in activations
+that they were very difficult
+to quantize.  It's like
+using the same
+ruler to
+measure a giraffe and an
+ant.  But
+with SmoothQuant,
+you can make a giraffe
+shorter and an ant
+taller.  So overall
+they become
+flatter and easier
+to quantize.  And this is
+actually part of
+one of our
+lab projects—
+to implement such a
+quantization technique.
+And also develop an
+output engine,
+since computers
+are byte-
+aligned.  If you've
+studied
+computer architecture, you
+know that the smallest
+processing unit is 8
+bits.  This is a byte, right?
+But we quantize everything
+to 4 bits.  This is half a byte.
+So how do we run an
+inference based on this
+?  So we're going to
+implement this
+tiny chat engine
+that can run a 4-
+bit model
+locally on the device.
+After completing all
+five
+labs, you'll take
+home a tiny chat
+engine like this one
+that you can
+run locally
+on your laptop.
+We later 3D printed a
+small
+computer case
+to run this
+model with 7 billion
+parameters locally
+on a Jetson Orin Nano.  You
+can see the
+back panel of this
+little
+computer.  It's
+actually a pretty
+small device.
+Behind him is a Jetson Orin
+Nano.  We can also
+use a slightly
+larger version—Jetson
+Orin.  Let's see
+a demonstration of the
+model's performance on 7 billion
+parameters
+using AWQ.  This
+was done by our
+co-instructor
+Sean about 3 years
+ago.  And the speed... the
+output speed is
+quite high.
+About 30 tokens per
+second when working with a
+Llama 2 model on 7
+billion parameters
+.  And this is a model with 13
+billion parameters
+.  Here we compare
+the speed of operation on the
+GPU 4090. Without this
+technique, it operates
+at a speed of about
+50 tokens per second,
+and with this technique, it operates at 166
+tokens per second.  In
+this course, we
+will show you step by step
+how to speed up your
+work.  You will
+implement each
+technique yourself to see
+and measure
+acceleration.  So, we're
+halfway there.  We will
+take a break for 5-10
+minutes before
+returning.  Good?
+Okay, everyone, take
+your seats.  Come on,
+let's continue
+the discussion.  So, we
+talked about vision and
+language.  Now let's move on
+to multimodal
+models.  How
+to support different
+modalities?
+For example, is it possible
+to support
+image comprehension
+and language at the same time?  These are visual-
+linguistic models.  Good?
+So, you want
+to understand the image,
+describe it, and
+generate what's in
+it.  For example,
+here we're talking about
+finding out who
+painted this painting, and the
+basic model might
+say, "It's just the
+Mona Lisa," right?
+We can compress it
+using 4
+bits and also the
+AWQ technique.  I can say, "Oh,
+this is the work of Leonardo da
+Vinci."  Now,
+can you
+explain this meme in detail?
+If you naively
+quantize them and
+compress them to four
+bits, it won't work.
+The model will say that the
+food has
+small pictures of the
+Earth and other planets
+.  But after
+applying the
+AWQ technique, she will say, "This is a
+light and
+humorous take
+on the idea of ​​viewing the
+Earth from space,
+okay?"  This
+shows that many
+compression methods
+can be applied not
+only to speech
+models, but also to visual-speech ones
+.  The visual-linguistic
+model essentially
+combines visual
+tokens, okay?
+Everything is being tokenized.
+The image is a token.
+Video is also a lot of
+tokens.  You can
+combine them with
+text tokens.
+And you want to align
+the image and text in the
+same space.  You
+tokenize
+the image
+by passing it
+through a vision
+transformer and a
+projector.  This way we
+can
+use
+the alternation of images
+and text to train
+this visual-linguistic
+model.  The
+image-text pair is
+not enough,
+you need alternating
+images and text.
+Here are some examples
+of how a
+visual-
+linguistic model can work.
+Please tell me
+what is happening in the
+video.  And the VILA video language
+model can
+say: "There is a video of a
+football match where a
+player scores a goal."
+The crowd cheers as the
+player celebrates.  Or,
+watching this video,
+what is most likely
+to happen next?  And VILA
+replies: "In the video, a
+blender with strawberries
+."  The blender will probably
+be turned on to
+blend the strawberries into a
+smoothie.  It can also
+learn in
+context, for example: the
+first image is
+Boston, the second is
+Toronto, and on the
+last
+image Mira
+will say, "Oh, that's San
+Francisco."  So, this is a
+visual chain of
+thought.  Or even
+have a lot of knowledge about the
+world.  So where is it?  This is
+the city of Pompeii.  All of these
+amazing methods
+can be run
+locally on your device.
+So we can
+apply the
+AWQ technique and the tiny chat engine, which
+we will implement
+later this
+semester.  You can
+see this working
+locally on the MacBook.  What
+is the name of this
+painting?  The title
+of the painting is a portrait of the
+Mona Lisa, right?  In
+our homework
+assignment, we ask
+you to implement a
+language model, but we'll
+give bonus points
+if you also
+implement a visual
+language model, like this one ,
+that performs
+image recognition locally
+on your laptop.
+Recently, our
+robotics and
+physical artificial
+intelligence
+have developed significantly thanks to
+AI methods.  Here is our
+robot playing
+table tennis.
+Can play about
+three rounds.  This is
+the work of our
+assistant Jiamin.  This
+runs at
+15Hz on a laptop with an RTX 1590.
+Thanks to compression and
+efficiency-enhancing techniques, it
+can deliver
+this
+real-time interaction and
+make
+decisions quickly.  And this is another
+work by our
+assistants, Jiamin
+and Zhaoyang.  Action models
+for making
+coffee.  So, the robot has
+two arms.  He takes
+the capsule,
+opens the door with his left hand, and with his
+right he puts the capsule
+into the coffee machine, closes
+the door, and then
+moves the coffee
+cup.  You
+can actually see six
+videos.  The bottom is what the
+camera sees, and
+the top is what
+the model predicts,
+i.e. what should
+happen next.  He
+imagines what will happen
+in the future and
+tries to achieve
+that goal.  This is the
+model of action in the world.  You
+try
+to predict what
+will happen in the world,
+given the current
+state, and try
+to achieve a goal.  But
+generating images
+in real time is
+quite expensive.
+You need
+to predict every
+pixel.  That's why
+we need
+efficient methods to
+perform such
+tasks in real
+time and locally at
+work.  About 10
+years ago, deep
+learning beat
+Lee Sedol at Go,
+right?  This requires
+between 1,000 and 900
+general-
+purpose processors and nearly
+300 graphics
+processors.  Each game
+costs $3,000 in
+electricity bills.  So,
+it's quite expensive.  And
+AlphaGo, deep
+learning for
+scientific discovery,
+required 16 TPU V3s, which
+is about 128
+TPU V3 cores.  Really
+expensive.  That's what motivates
+us to study
+hardware, right
+?  Algorithm,
+hardware,
+and data
+are the three pillars of
+efficient computing
+for deep
+learning.  This is a quick
+overview of the
+support required to
+run these models
+on
+GPUs and
+efficient hardware
+platforms.  This is data
+on
+microprocessor development trends over 40
+years, from 1970 to 2020.
+So, microprocessors
+have evolved:
+the number of cores has been
+constantly increasing in recent years, as has
+the number of
+transistors,
+but the performance of
+one thread
+has almost stabilized.
+Typical
+power consumption in
+watts
+has also stabilized.
+Therefore, parallel
+processing becomes very
+important, and the joint
+design of
+algorithms and systems
+also becomes important, since
+Moore's Law by simply
+scaling
+transistors will not
+provide more
+computing
+power,
+software and
+algorithmic methods are needed.
+For example, this is the
+single-chip output performance of
+NVIDIA GPUs.  More than
+300x improvement in
+8 years, starting with
+P100, introduction of DP4A
+and HMMA tensor kernels
+in V100.  You
+use a single
+instruction to
+perform all the
+matrix multiplication, which
+saves a lot of
+instruction overhead.  And
+INT8 tensor cores and
+structural
+sparsity
+continue to
+drive
+GPU performance
+.  If you look at the
+cost breakdown of
+advanced
+technology nodes
+, you will see that the
+purple part is the
+main component
+.  This is, in fact, the
+software part of an
+advanced
+technological node
+from 65 nanometers
+on the left to 5 nanometers
+on the right.
+Software is becoming
+increasingly important.
+Therefore, this course is
+dedicated specifically to
+software
+.  We
+will
+use
+hardware, but
+we will not develop
+new hardware in
+this course.  We will
+study exclusively
+software methods: how to
+improve
+hardware utilization, how to
+increase the
+efficiency of models
+, make them smaller
+so that they require
+less memory and
+computation.  That's
+the story of cloud
+hardware for AI,
+right?  Ten
+years ago, P100, then
+V100, then A100,
+Ampere architecture,
+Hopper architecture,
+Blackwell, and now
+Rubin architecture,
+right?  This reflects
+FP16 performance in
+TIOPS.  From A100, it was
+about 300 TIOPS, and
+now it's 4,000 TIOPS.  Our
+memory bandwidth has also
+increased significantly from 2TB per
+second for the A100 to 22,000GB
+per second.  So, a
+significant improvement.
+So, this also significantly
+increased the
+power consumption.  And the amount of
+memory too.  But here are
+common hardware
+platforms for
+peripheral AI.    The
+Jetson series, well, they
+look like this.
+Productivity
+has also grown quite rapidly
+over the past few
+years.  And this
+energy consumption ranges
+from a few dozen
+watts to today's
+over 100 watts.  From
+robotics to
+self-driving
+cars, these are the chips
+for such
+applications.  Memory
+has also increased.
+Er, where Orin has about
+64 GB, while Thor already
+has 128 GB.  In terms of
+hardware, we
+also have DSPs, especially
+from Qualcomm.  This is the Snapdragon chip
+of the last few
+years.  It has low
+power consumption,
+only 10 watts.  Uh,
+the memory is about 16 GB,
+but
+the performance in terms of
+TIOPS is quite high.  Also,
+Apple's neural engine is a
+very
+energy-efficient
+solution, only
+about 6-8 watts, but
+produces over 30 TIOPS per
+second.  Additionally,
+we have
+microcontrollers for
+this extremely
+cheap scenario.
+The power
+we're talking about
+is a few
+hundred milliwatts for
+these embedded
+usage scenarios.  Where we
+are going to
+introduce MCU net and
+on-device learning methods
+that can
+even accommodate this
+inference and training
+using only
+a few hundred
+kilobytes of memory.
+So, this is an overview
+comparing cloud AI,
+mobile AI, and micro
+AI (Tiny AI).  We're talking
+about tens or hundreds of
+gigabytes of
+cloud storage.  And
+terabytes or
+petabytes of storage.  In
+contrast to mobile
+AI, we're talking about 4-10
+gigabytes of memory and
+hundreds of gigabytes of
+storage, compared to
+micro AI.  Which runs
+on hundreds of kilobytes of
+memory and maybe 1
+megabyte of flash
+memory.  So, these are the three
+pillars on which
+modern
+deep
+learning computing is based.  We have
+hardware support
+.  We
+need to collect
+a lot of data and
+develop new
+algorithms.  Previously, this
+required a lot of
+calculations, many
+engineers, and a lot of
+data.  So,
+by taking this course
+at the end of the semester,
+you
+will use
+less computing and
+fewer engineers
+because many
+processes can be
+automated, and
+less data to
+achieve the
+same accuracy.  So,
+to learn this, I will give
+you a brief overview of the
+course.  So, we will
+be holding lectures
+in this auditorium
+every Tuesday and
+Thursday from 4:00 PM to 5:30 PM with a
+10-minute break
+in between.  In keeping with
+MIT tradition, we
+will begin
+class 5
+minutes after the
+class begins.  Since the
+previous class
+ends at exactly
+4:00, we
+should probably start at 4:10.
+Consultations will be held
+every Thursday from 5:30 PM to
+6:30 PM right here in this
+auditorium.  So it will be
+easy
+to remember.  All
+teaching assistants will be here to
+help you with
+questions about the
+course and
+lab work.
+We
+use Piazza for discussions.
+Homework assignments and
+submissions
+will be done
+through Canvas.  Here is
+the mailbox for
+communication.  Because
+the course is full, we are
+not considering
+requests or
+exceptions for
+prerequisites and
+cross-registration.  The entire
+course consists
+of approximately three
+modules.  The first is
+efficient inference,
+the second is efficient
+learning, and then
+comes subject-
+oriented
+optimizations.  To
+conclude, we will
+consider pruning
+to reduce
+the number of parameters
+, quantization to
+reduce the precision of
+each parameter,
+neural
+architecture search to
+design
+hardware-
+oriented
+architectures, and
+distillation to
+learn a smaller
+student model
+from the teacher model.
+Regarding efficient
+learning, we will explore
+gradient descent methods,
+machine learning methods, and
+federated learning
+.  For subject-
+oriented
+optimizations, we
+will consider large
+language models,
+image
+and video generation, and
+point clouds.  Throughout the
+course, we
+will consider
+hardware-
+algorithmic co-
+design.  That's
+why we require
+prerequisites that
+include both machine
+learning and
+computer
+architecture.  It is the
+intersection of
+electrical engineering,
+computer science, and
+AI.  A related course in
+electrical engineering is
+computational
+structures 6.191 or 6.2
+6.44 (old title).  It is
+also associated with the
+Vivienne deep learning hardware architecture and the
+microcomputer laboratory project.  From the
+computer
+science side, computer systems architecture is very close
+.
+Software performance engineering is
+also
+closely related.
+Mobile and sensor
+computing
+are also directly
+related.  Introduction to
+Machine Learning,
+Advances in
+Computer Vision,
+Deep Learning, and
+Natural
+Language Processing are related
+courses to AI.
+We
+will conduct five
+labs during the semester.
+In fact, we have
+zero labs
+that will not
+be graded.
+So, there are six of them in total,
+but five of them will be
+counted.  The first
+lab—
+GPU basics and counting
+operations (FLOPS), which will be
+extremely useful for
+estimating how much
+memory
+the model will consume.  The second
+laboratory is about
+pruning, the third is about
+searching for neural
+architecture, and
+the fourth is about
+quantization.  And
+lab
+five is dedicated to
+deploying large
+language models on a
+laptop.  In fact,
+after the fifth
+lab, you
+should do especially well on
+the fourth and
+fifth together, since
+the fifth deals with the
+systems part, and
+the fourth deals with the
+algorithmic part.
+By combining them, you
+can deploy
+our chatbots on
+your laptop.  Our
+assistant has done a
+great job supporting
+Mac
+OS, Linux, and Windows operating systems.  This
+applies to both
+AMD and Intel processors,
+as well as Apple's ARM processors
+.  You will need
+a laptop with at least
+8 GB of
+RAM to complete
+this
+lab.  You also
+need to have
+at least 5 GB of
+free
+disk space.  So, the five
+labs
+together will account for
+70% of the overall grade,
+14% each.  The final
+project
+will be worth 30%
+—performed by a group
+of three to four
+students, including
+a proposal (5%) and
+a presentation with a
+final report (25%).
+We also provided a
+bonus for
+classroom surveys to encourage
+activity.  Here are
+the deadlines: You
+are allowed
+six
+days of late
+homework during the semester without
+penalty.  Here is
+more
+information about
+delay days.  Allowed
+days of delay
+are counted in
+calendar days.
+If you
+use half a
+day, it still
+counts as one
+full day.  And
+certain penalties are provided
+.  We
+strongly advise
+you to turn in your
+homework on time.
+The work is scored
+zero points if you
+exceed the
+delay limit by two
+days.  The
+evaluation rules are
+final.  We do not
+make exceptions.  So
+, here are five
+labs.
+The first is
+lab zero,
+getting started with PyTorch.
+Our co-instructor Sean will
+walk us through the
+basics of PyTorch in the
+next lecture.
+Lab one is
+dedicated to GPU fundamentals
+, the second to pruning, the
+third to searching for
+neural
+network architectures, the fourth to
+quantization, and the fifth
+to deploying large
+language models and the
+Tiny Chat system.  Here are
+some examples of
+final projects from
+previous semesters
+.  One of them,
+for example, SmoothQuant,
+dated 2022,
+has become a widely
+used
+quantization technique
+for large language
+models.  It was
+implemented in NVIDIA
+TensorRT-LLM.  The student who
+developed it now
+works at the
+Thinking Machine lab.  Many of
+our homework
+assignments and projects
+can be
+extremely valuable.
+This is just one example,
+and I hope that
+in a few years,
+some of your projects will
+have a big
+impact.  So, here are the
+main conclusions.  We
+learned about
+computational efficiency metrics in
+deep learning.
+After the course, we
+will know how to
+speed up
+model inference and training.
+Let's understand the
+trade-offs between
+different
+optimization methods.  And
+we will also get acquainted with the
+latest
+research
+trends.  We will
+read many articles
+and get closer to
+industrial practice
+.  And finally, we will gain
+practical experience
+in compressing and
+deploying large
+language models.
+Okay, that's all for today
+.  I
+'m looking forward to this semester.
+Thank you.
+Thank you.  All the best.

@@ -1,0 +1,65 @@
+{
+  "id": "course_concept:mcunet-sram-peak-activation-budgeting",
+  "title": "MCUNet & Peak-Activation SRAM Budgeting on Microcontrollers",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-10.txt",
+    "sha256": "22e6fef5d4945868ad472bafb3a878c02fe834a6a99b0b2ea6306f9a6a2937eb",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Co-designing TinyNAS (searching under hard SRAM and Flash limits) with MCUNetV2 patch-based inference that processes early high-resolution layers one small spatial tile at a time.",
+    "why_it_helps": "Slicing early high-resolution feature maps into small spatial patches cuts the peak live activation footprint by 4x to 8x so the layer fits inside a 256 KB microcontroller SRAM.",
+    "why_that_matters": "Microcontrollers have no gigabyte DRAM to spill into; if even one early layer's input plus output activation map exceeds fixed on-chip SRAM, the entire model crashes out of memory.",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Picture painting a huge mural on a tiny workbench: you cannot unroll the whole canvas at once, so you unroll one small square patch at a time, finish the early coats, and roll it forward.",
+    "disproof_test": "If an early high-resolution convolutional layer fits inside 256 KB SRAM using standard layer-by-layer execution without patch slicing or shrinking input resolution, then peak activation memory is not the binding boundary."
+  },
+  "mml": {
+    "question_and_purpose": "Why does a tiny neural network that easily fits in a microcontroller's storage still crash when it tries to run?",
+    "everyday_words": [
+      "shelf",
+      "desk",
+      "peak",
+      "patch",
+      "crash",
+      "fit"
+    ],
+    "layer_1_plain_answer": "A microcontroller has a larger storage shelf for weights but a tiny working desk for live sketches. Early image layers draw huge temporary sketches that overflow the desk and crash the run. Working on one small image patch at a time shrinks the peak sketch so everything can fit.",
+    "answer_changing_condition": "If the image resolution is already tiny or the chip has megabytes of working memory, full-frame layer-by-layer execution fits without patch slicing.",
+    "familiar_situation": "Editing a giant panoramic photo on a phone with almost no free RAM by cropping and filtering one strip at a time instead of loading the full uncompressed canvas.",
+    "what_analogy_does_not_preserve": "In a neural network, convolutional kernels have overlapping receptive fields across patch borders, so patch-based execution either recomputes border pixels or redistributes receptive fields to avoid heavy overlap.",
+    "transfer": {
+      "unfamiliar_puzzle": "An IoT sensor chip has 1 MB Flash and 256 KB SRAM. A quantized model's weights take only 300 KB, yet inference crashes on layer 2. Explain why it fails and how to fix it without losing input resolution.",
+      "same_mechanism_note": "Both cases hit boundary_constraint: peak live activation memory of early high-resolution layers violates the hard 256 KB SRAM ceiling even when weights fit in Flash."
+    },
+    "rubric": {
+      "strong": "Distinguishes Flash (static weight storage) from SRAM (peak live activation memory), identifies early-layer activation overflow, and proposes patch-based execution (MCUNetV2) or memory-aware search (TinyNAS).",
+      "partial": "Recognizes that intermediate activations exceed SRAM even though weights fit in Flash, without naming patch-based slicing or receptive-field redistribution.",
+      "misconception": "Tries to prune or quantize weights further from 300 KB to 150 KB, which shrinks Flash usage while leaving the layer-2 SRAM activation crash unchanged."
+    },
+    "precise_terms": [
+      {
+        "term": "Peak Activation Memory (SRAM Wall)",
+        "plain_meaning": "The largest temporary sketch that must sit on the chip's tiny working desk at once"
+      },
+      {
+        "term": "Patch-Based Inference (MCUNetV2)",
+        "plain_meaning": "Running early layers on one small spatial patch at a time so the peak sketch shrinks"
+      },
+      {
+        "term": "TinyNAS (Two-Stage Memory-Aware NAS)",
+        "plain_meaning": "Shaping the search space to match the chip's exact SRAM and Flash boundaries before searching"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec10 Slides 19-68: Running CNNs on Microcontrollers, MCUNet System-Algorithm Co-design, TinyNAS, MCUNetV2 Patch-based Inference"
+      ],
+      "evidence_boundaries": "Lecture 10 establishes the Flash vs SRAM imbalance on MCUs, TinyNAS two-stage search, and MCUNetV2 patch-based scheduling; Lab 3 applies MCUNet NAS to VWW.",
+      "verification_script": "none"
+    }
+  }
+}

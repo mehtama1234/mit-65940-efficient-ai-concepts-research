@@ -1,0 +1,1477 @@
+OK.  Hello everyone.
+Good afternoon.
+Let's begin.  Today
+we will talk about the
+third lecture,
+dedicated to
+effective
+machine learning.
+We will look at an
+important technique:
+pruning and
+thinning.  In the
+previous two
+lectures, we
+reviewed the basics: what
+neurons, connections, weights
+, operations (FLOPs) are, and how
+to calculate these
+performance metrics
+.  Today we
+move on to the first
+part of the course—
+effective
+inference.  For
+efficient
+inference techniques, we
+will look at how to
+reduce the number of
+parameters
+using pruning
+and sparsity,
+as well as how to reduce the
+bit width of
+each parameter.  This
+is quantization.  We
+will devote two
+lectures to sparsity
+and two lectures
+to quantization.  After
+that, we will hold
+two more lectures
+on
+Neural Network Architectures
+(NAS) search.
+Many different
+neural
+network architectures can be created to achieve the same accuracy.  Some of them are
+hardware-friendly
+, and some are
+not.  How do we
+design an
+architecture that
+provides the
+best balance between
+accuracy and
+efficiency?  Then
+we'll talk about the
+distillation of knowledge from the
+teacher model to the
+student model,
+how this
+knowledge is transferred.  Are there any
+questions?  We have a
+website efficientml.ai.  Everything is
+online.
+The materials will be
+published after
+the lecture.  Yes.  You can
+view them.
+Of course?  The
+lecture slides are mostly the same as
+last
+year, so you can
+go to previous
+lectures and
+view the slides and
+videos.  Next, after
+distilling the knowledge, we
+will look at MCU net—an
+example of how to
+deploy a
+computer vision model on a
+microcontroller.  And
+finally, we'll
+talk about tiny engine
+and parallel
+processing.  How to write
+your own
+output library to
+run a model on
+a microcontroller with 256
+KB of memory.  So
+let's review
+the concepts.  What
+is the bottleneck
+that makes AI so
+expensive?  This is
+moving data in
+memory.  Here we
+compare
+power consumption for
+various operations,
+including
+arithmetic operations
+, multiplication, caching,
+and
+memory accesses.
+Memory access consumes
+two orders of magnitude more
+energy than
+arithmetic
+calculations.  So, to
+make deep
+learning
+more efficient, we
+need to conserve
+memory.  If some
+weight is excess, we
+have to remove it.  We
+have to cut it off (
+prune it).  This is what
+motivates us to study
+pruning.  First, we
+will look at what
+pruning is and how to
+formulate it.  So,
+pruning
+essentially turns a
+dense model into a
+sparse one.  In general,
+we can
+formulate pruning
+as an attempt
+to minimize
+by trying to find a
+set of weight
+coefficients,
+okay?  The number of
+non-zero weights must
+be less than M. And we
+try to
+minimize the
+loss function.  So, L here
+denotes the objective
+function for training the
+neural network,
+i.e. the loss.  And X is the
+input data.  W is the
+initial weight.  And WP
+is the weight after
+pruning.  So we
+try to
+minimize the
+loss function by ensuring that
+the number of non-zero
+values ​​in WP, as seen
+in the second row, must
+be less than M. M is the
+target number of
+non-zero elements
+.  Since you
+only need to store these
+non-zero elements in memory, a
+smaller value of M
+saves
+memory.  Next, how do we
+determine the
+granularity of
+pruning?  This is the second
+part.  And in the third
+part, we
+will talk about
+pruning criteria,
+determining the
+pruning coefficient,
+and restoring
+accuracy after it.
+So, what is pruning?
+Pruning
+occurs naturally in the
+human brain.  This
+drawing shows
+development from
+infancy to 2–4
+years of age, then
+adolescence and
+adulthood.  The
+Y axis shows
+the number of synapses in
+the brain.  It starts
+with about 2,500
+synapses per neuron.
+As a child grows from
+infancy to 2–4
+years of age, this number
+peaks at about 15,000
+synapses per neuron.  And,
+interestingly, during
+adulthood and
+adolescence, this
+number no longer
+increases.  But do
+we have extra brains,
+according to this
+study?  According
+to this study in
+Nature, the number of
+neurons did
+not actually increase, but
+began to decrease
+during
+adolescence.  In fact,
+adolescence is the
+period when we
+go to school and
+acquire most of
+our knowledge.
+Therefore, pruning is an
+important mechanism
+for learning new things
+during the period
+when we acquire
+most of our knowledge throughout our
+lives.  As
+a person becomes an adult,
+the number of synapses
+per neuron
+stabilizes
+at around 7,000
+.  So you see,
+about half of
+the synapses in our
+brains have actually
+undergone pruning.
+So pruning is not a
+bad thing.  This is a
+natural process.
+What about neural
+networks?  How do we
+apply pruning
+to a neural network?
+So, before
+pruning, each
+neuron is connected to
+everything from the previous
+layer.  This is a dense
+network.  We can
+make a neural
+network smaller
+by removing these
+redundant synapses
+and neurons.  For example
+, we can prune
+synapses.  You can
+see in the second
+image on the right
+how the dense connection
+becomes sparse.  We
+remove a lot of
+unnecessary things.  We
+can also prune
+neurons.  For example, the
+middle neuron here is
+being pruned.  So,
+all input and output
+connections for that
+particular neuron
+are completely removed.  And
+how does this
+trimming process affect
+accuracy?  Imagine that
+you have 100% of the connections, you
+gradually
+cut them off, more
+and more, you can
+imagine that the weight
+will decrease.  So the
+more you crop,
+the lower the accuracy.    At
+about 50% you
+can probably still have
+acceptable accuracy.
+This is AlexNet.  Ahem.  On ImageNet, this
+was from my
+PhD
+thesis, learning
+weights and connections for
+efficient neural
+networks.  Actually, it
+was 11 years ago,
+NeurIPS NIPS 2015. So, I was
+experimenting with
+AlexNet.  The more you
+crop, the lower the
+accuracy you get.
+What about distribution?
+Initially, it
+approximately forms a
+normal distribution.
+But after trimming,
+we remove everything that is close to zero.
+So, this is very bad.
+We lose
+precision.  What we don't
+want to see.  What
+if we adjust the
+remaining weights?
+Let's say you trim
+80% of the parameters, like here.
+This is approximately 80%.
+You used to lose
+a lot of accuracy.  But
+after fine-tuning,
+you can restore
+accuracy.  Some of them
+may even have
+slightly higher accuracy
+due to less
+overtraining.
+For example, two
+medium green
+dots.  So now we
+can raise the
+cutoff ratio
+from 50% to 80%.  This is really
+good.  You can
+remove 80% of the
+model parameters without
+losing
+accuracy.  Here is the
+distribution after
+retraining.
+We see that
+the distribution is actually
+becoming smoother and more
+even.  And they
+have changed a little.  Some
+zero elements
+became non-zero
+due to
+retraining.  So the remaining scales
+adapt to each
+other to restore
+accuracy.  So, is 80% the
+limit?  Can we
+go further?  Even more?
+I have a question.  No.
+No, that's not true.  This did
+n't exist then.  That
+was 11 years ago.
+So, that's it for AlexNet.  For the
+convolutional layer, you
+can roughly
+trim maybe
+half.  For a
+fully connected layer (
+FC),
+approximately 90% can be cut off.  And for
+large language
+models, depending on
+the granularity,
+today
+channel
+clipping can
+remove about
+half, but not 90%.
+So, these models are very
+old.  And they have
+high redundancy
+.  Modern architectures are more
+compact and
+efficient.  We
+can learn about
+them through
+neural
+architectural
+search.  But still,
+50% is a good estimate
+for today's large
+language models.
+You see some kind of
+No, no structure.
+This is very random.  Um,
+the node is very
+random.  But
+later we will see
+how to structure them
+to obtain certain
+patterns.
+The problem with random
+patterns is that
+they are inefficient for
+GPUs.  This is very difficult
+to parallelize.  But we'll
+talk about
+the technique of how to make
+them structured.
+So, continuing
+our question,
+can we increase the
+cutoff ratio?  You can
+see on the right
+curve that we are moving it further to
+the right.  This means
+that we can cut off
+up to 90% of the parameters without
+losing accuracy.  And this is
+achieved like this: we
+iteratively remove
+a few connections,
+then retrain,
+remove some more, and
+retrain the
+remaining part again.  So,
+through this
+iterative
+clipping and
+retraining, you
+can gradually
+clip more and
+restore
+accuracy.  The idea
+is that you
+shouldn't cut everything
+to the extreme, but rather
+do it step by
+step.  And every time you
+can win a little.
+Ahem.  So, this was in
+my PhD
+thesis about 10
+years ago for
+models like AlexNet, VGG,
+GoogleNet, ResNet-50, and SqueezeNet.
+So, they can be
+cut off.  You can
+see the
+reduction ratio in the
+penultimate
+column is 9 to 12
+times.  For GoogleNet, which is
+already much more
+efficient than the others,
+you can see that it
+can be cut off less,
+but still significantly—
+by a factor of 3.5;  ResNet-50 is a more
+efficient
+architecture.  It
+can be cut off by
+about 3.4 times.  And
+SqueezeNet is about 3.2
+times.  Interestingly, after
+clipping, the number of
+parameters appears to be
+approximately the same
+order of magnitude.  Although before
+the cutoff, the sizes of the
+models
+varied greatly.  Some of
+them were tens or
+hundreds of megabytes, 1
+megabyte.  A million
+parameters, but after
+clipping they are
+roughly in the same
+range.  6, 10, 2, 7, 0.3,
+etc.  This means that
+for a
+task like this, you
+need approximately a
+certain amount of
+power to
+perform it.  So, that's it
+for
+image captioning.  We want
+to test whether
+pruning can harm
+accuracy.  This is the
+baseline on the left.    A
+basketball player in a white
+uniform plays with the ball.  And
+if you cut off 90%,
+the caption will be: a
+basketball player in a white
+uniform plays with a
+basketball.
+Second example:
+brown dog
+running across a
+grassy field
+versus after 90%
+pruning—brown
+dog running across a
+grassy area.
+Third example:
+a man is riding a
+surfboard
+on a wave.  This is the
+original signature.
+After 90% pruning:
+a man in a white
+suit rides a
+wave on the beach.  That's
+good.  But you can't
+go too
+far.  As
+intuition suggests, if
+you cut off too much,
+the model will start to "get drunk
+."  For example, here is a
+football player in
+red running across the
+field.  That's right.
+But if you cut off 95%
+—not 90%, but 95%—that's
+too much.  That is, you
+leave only 5% of the weight.
+The caption says: A man in a
+white shirt
+and a black and white
+shirt is running across a
+field.  He seems to be getting drunk.    Is
+n't that right?  So, there is a limit
+, and we can't
+cut off everything.  So,
+a little history.
+Pruning research
+began around
+1989 with the paper "
+Optimal
+Brain Damage," and
+then
+new
+work appeared every year until 2015,
+when I published
+a paper on deep
+neural
+network compression;  In recent
+years, it has become very
+popular, with a large
+number of citations and
+publications, especially
+with the emergence of large
+language models, where
+computation becomes a "
+bottleneck".
+Sparsity becomes
+extremely important
+.  So today,
+sparseness
+has also turned into
+sparse attention.  We'll
+talk about
+sparse attention in the
+second part of this
+lecture, where the
+attention mechanism, apart from QKV, doesn't have
+any weights, right?
+This is the QK transpose
+multiplied by V, right?    There
+are no scales there.  But there
+is still an opportunity
+to use
+sparsity when you
+don't need to pay
+attention to everything.  You
+only pay attention
+where it is necessary.
+This is another form of
+sparsity that we
+can
+use,
+although there
+are no weights in the attention mechanism.  You
+can also
+use
+sparsity and
+pruning in QKVO weights and
+two layers of FFN.  Don't
+worry if you don't
+understand.  We
+will talk more
+about
+deploying large
+language models in the second part of the lecture.  What
+about pruning in the
+industry?  Um, there are
+many hardware
+means of supporting
+sparsity.
+For example, my
+PhD
+thesis "
+Efficient
+Inference Engine"
+published at ISCA
+2016 proposed
+an architecture for
+directly
+implementing FFN layers using a
+sparse and
+quantized model.
+In fact, it was one of the
+five most
+cited articles in the 50
+years of ISCA's existence from
+1953 to 2023.    An
+efficient
+speech recognition engine has pushed this
+further to FPGAs.  And then Spark
+and Spartan, developed by
+Jukai and Henry from
+our group,
+advanced this to
+sparse attention and
+sparse
+matrix multiplication.
+Nvidia later adopted
+this "two
+out of four" sparsity, in which at least two out of
+every four
+elements
+must be
+zero.  So, this is
+the sparsity of "two out of
+four" when
+going from a dense
+matrix to a
+sparse one.  It is
+natively supported starting with the
+Ampere architecture,
+delivering twice the
+peak
+performance and
+1.5 times the measured
+acceleration.  All
+timings are also
+accepted, now AMD
+reduces the complexity of the
+model with minimal
+impact on accuracy.
+So, how do we
+define the
+granularity of
+sparsity?  As in the
+previous
+question, do
+we see any
+patterns after
+pruning?  OK.
+It's actually a
+random pattern,
+but can we
+allow it to have a
+specific pattern so that
+after trimming it can
+be very easy
+to process on the GPU.  So,
+we'll talk about
+the second part, which is
+about the
+granularity of
+pruning.  This is an example of a
+two-dimensional
+weight matrix.  It is dense.  And
+if we cut it,
+we paint it
+white.  The first
+example is
+fine-grained and
+unstructured
+sparseness.  White
+dots can be
+anywhere, anywhere.    There is
+no
+template here.  It's very
+flexible.  You can
+trim anything:
+if it's small or
+redundant, just
+delete it.  But
+the downside, as you can
+imagine, is that
+it's hard
+to speed up.  This is very
+irregular.  This is difficult
+to parallel.  With
+coarse-grained
+or
+structured
+pruning, an
+entire row can be pruned.
+For example, you can
+leave the first
+line.  You can
+leave the second
+line, and the third line is
+truncated here, and the
+fifth line is also
+truncated.  The fourth
+line is truncated.  And
+then you can
+only calculate the
+weights that remain
+non-zero.  So,
+how many rows did the matrix have before?
+We used to have
+eight lines.  And after
+trimming the lines, you
+only have five
+lines left.  And you can
+feed those five
+lines to the same
+GPU core for
+matrix multiplication.  You don't
+need to
+do anything.  The GPU can
+treat this as a
+regular dense
+model, right?
+So, it is very easy
+to speed it up.  It's just a
+smaller matrix.  It is
+still tight.
+Any CUDA kernel API
+you call can
+be the same
+CUDA kernel.  But you can
+imagine that this would be
+more difficult
+to maintain
+accuracy.  It would be more
+difficult to
+prune.  Because
+after deleting you
+have to delete the entire
+row.  And everything
+in that
+line must
+suffer.  If you
+want to delete this.
+So let's
+dig a little
+deeper by defining
+a few dimensions
+in the convolutional layer.
+You have CI—this is the input
+channel.  You have CO—that's the
+output channel.  You
+have KH—this is the size of the kernel in
+height.  You have KW—this is the
+kernel width
+.  Using these
+four dimensions, we
+can have many
+options.  So, in
+this example, we
+have two input
+channels.  Two channels,
+two columns.  And then
+we have three lines
+corresponding to the three
+output channels.  And the
+core size
+is three KH and KW.    There
+can be many
+different levels
+of detail.  The first
+is fine-grained
+pruning.  You can
+delete any
+weight in any
+channel, in any
+input channel, in
+any output
+channel.  This is completely
+random.  This is
+the most flexible, but
+it is the hardest
+to speed up.  And secondly,
+you can
+prune based on
+patterns.  For example,
+you can leave the
+middle element,
+top, left,
+right, etc.  And you have a
+fixed number of
+templates, so if
+you implement one
+core for one
+channel, you can
+reuse that
+limited number of
+cores for other
+channels.  You can also
+prune at the
+vector level.  For example,
+each 3 by 1
+or 1 by 3 element you either
+remove or don't
+remove for weight.
+You can also
+do pruning at the
+kernel level.  For a
+whole 3 by 3 kernel, you
+either keep it
+or discard it.  And the
+most coarse
+detail is
+pruning at the
+channel level.  For all
+the filters in the entire
+channel, these 3 by 3 by 3,
+you can remove them
+or leave them.  So,
+what are the pros and cons?
+Of course, as we just
+mentioned,
+fine-grained
+pruning is easy
+to do, easy
+to restore accuracy.
+You can potentially
+delete at a higher
+rate, but it's
+harder to speed up.
+Regular pruning
+to the right is easier
+to speed up, but harder
+to maintain
+accuracy and harder
+to achieve a high
+compression ratio.  So,
+fine-grained
+thinning
+probably provides the
+largest
+compression ratio
+, as we just saw
+for AlexNet, VGG, GoogleNet, etc.
+It can
+speed up work on
+specialized
+hardware,
+such as
+efficient
+inference engines, but not
+on GPUs.  So for
+pattern-based sparseness, if
+you apply a specific
+pattern, such as
+2:4 sparseness, you
+can still
+get a speedup
+.  For example, this is a dense
+matrix, and this is a
+sparse 2:
+4 matrix. Each group has
+four elements, as
+shown in the
+orange
+rectangle.  Each
+rectangle is a
+size four,
+okay?  And of these
+four elements,
+two must be
+zero.  And in the
+compressed matrix,
+only
+non-zero elements can be left.
+For example, before
+we had eight
+elements in a row,
+right?  And after
+compression, we
+only get
+four elements per
+row.  Green
+elements.  And we
+store the indices of
+these non-zero
+elements in a separate
+purple matrix.
+So, the total
+memory on the right is
+much smaller than in
+the middle.
+This usually allows you
+to maintain accuracy.  These are
+different models: ResNet,
+Xception, SSD, BERT, etc.  If
+we compare the accuracy of the
+dense and
+sparse versions in the
+last two
+columns, we see
+that they are almost the
+same.  The most
+coarse-grained
+configuration is
+channel-level thinning, which is
+the easiest to accelerate.
+You don't even
+need to change your
+hardware, you can
+use the
+same kernel.  The advantage is that
+it is easy
+to speed up by
+reducing the number of
+channels, leading to a
+neural network with
+fewer of them.
+But the downside is that
+you may get a
+lower
+compression ratio.  Later we
+will discuss how to find the
+sparsity coefficient for
+each layer.  You
+can, of course,
+trim each
+layer evenly.  For example, in
+this case, each
+layer is reduced to
+0.3.  That is, by 30%.  You
+can also
+allocate limited
+resources between different
+layers.  For example, the
+first layer is 0.5, the second
+layer is 0.3, the third layer is 0.7.
+Later we
+will talk about how to
+find these
+sparsity coefficients.
+In fact, if you
+choose the
+sparsity factor wisely, you can
+get a better
+compromise.  Here the X axis
+is the delay, that is,
+the speed.  The Y axis is
+accuracy.  You want
+lower latency
+and higher accuracy.
+So, the top left
+corner is a good position
+.  So,
+using the
+automatic
+compression method
+via pruning,
+you can find the
+best
+compression ratio for
+each layer.  Okay,
+now let's
+talk about how to
+determine
+pruning criteria.  There are so
+many weights to
+sift through.  And
+what are synapses?  And
+which neuron should we
+screen out?  Here is an example of a
+simple
+neural network layer,
+just one layer with
+three parameters.
+So Y is 10 X0
+minus 8 X1 plus 0.1 X2.
+How many weights are in it?
+Only three scales, right
+?  10, minus 8, 0.1.  For
+this neural
+network with three
+weights, if you need to
+screen out, that is,
+remove one weight,
+then intuitively, which one
+should be removed?
+Which one do you want
+to delete?  The last one, the
+last one, right?  0.1.
+Because it has the
+smallest magnitude, and,
+you know, has the smallest
+impact on the overall
+accuracy.  So this is
+magnitude-based pruning, the most
+intuitive, the
+simplest, and
+in fact,
+it's been widely used over the last 10 years
+.    The
+most
+straightforward approach is
+probably the easiest
+to implement in
+industry.  And
+complex methods
+actually become
+very difficult.
+Importance is simply
+proportional to
+the absolute value of
+the weight.  If the
+weight is small, simply
+delete it.  You
+can
+use the L1-
+norm.  You can
+use the L2
+norm.  So, if you
+use the L1-
+norm in this
+example, you have
+four weights: 3, -2, 1, and -5
+.  Using the L1-
+norm, you calculate
+it and get 3, 2, 1, 5.
+And you choose
+the smallest ones to
+remove, which are 1 and 2
+.  You delete them, which
+means you
+reset them.  So
+you are left with two
+weights: 3 and -5.  So, this is an L1-
+norm.  You can also
+use the L-
+norm, which is the
+use of
+absolute value
+.  You can also
+use the L1-
+norm if you want to
+do coarser
+pruning, for example
+at the whole string level
+.  And each row in
+this case has two
+elements.  So, to
+calculate the norm, you
+can sum the
+absolute values.
+For example, for the
+first row you have 3 +
+2, you get 5. For
+the second row you have 1 +
+5, you get 6. 3 and 5 are
+less than 6, so we
+truncate the first
+row.  So, all
+elements in the first
+row become
+zero, and all other
+elements in the second
+row are retained.
+We can also
+use the L2-
+norm.  Essentially, you
+can calculate the L2-
+norm of the first row,
+which is 3² + (-2)².  So,
+you can easily
+compare what is less
+than the threshold.  In general, you
+can also
+perform truncation
+using the Lp-
+norm.  So, W to
+the power of P, the sum of all
+the values, and then
+the root of the power is 1/P.
+There is also
+scaling-based clipping.  So
+you have N channels, and
+each channel can have a
+scaling factor, right?
+You can examine the
+scaling factor for
+each channel.  If
+the scaling factor of the
+first channel
+is 1.17,
+the second is 0.1, and the third is
+0.29, you can
+remove those with a
+lower factor
+because the model
+determines the importance of
+the channel through
+training.  And if she
+decides, “Okay, this one is
+n’t that important.
+The weight is only
+0.1.  She learned that the
+first channel may
+not be that
+important.  Therefore, we
+can sort the
+scaling factors of
+the channels and remove
+the channel with the smallest
+factor.  In this
+case, the first and
+second filters have
+very small
+scaling factors, so
+they are removed.  And we are
+left with only
+filter zero, filter
+three, etc.  The
+scaling factor can also
+be reused from the
+batch
+normalization layer.
+Remember, in
+batch
+normalization we
+subtract the
+mean and divide by the
+variance.  We have
+alpha and beta.
+Using the
+scaling factor and
+offset, we can
+determine the importance of
+the channel.  These are very
+simple heuristics
+based on the absolute
+value of the L1-norm or
+L2-norm.  There is a more
+complex approach—
+second-
+order truncation.  To
+minimize the error of
+the loss function.  We
+try to
+minimize delta
+L. Delta L
+is defined as
+the difference between the loss for the
+initial weight with
+input X and the loss for the
+weight after
+truncation WP.  WP is the
+initial weight minus
+delta W since
+some weights are removed.
+This is the delta W for the
+same X. We can
+use the
+Taylor series expansion.  Um,
+if you change to
+delta, um, the
+first order gradient times
+, um,
+delta I, and HII, which is
+second order,
+times WI
+squared, and the
+cross terms.  These are
+second-
+order members.  And later
+we'll have
+third-order terms, which
+we'll ignore because
+they're, um, too small
+.
+We can also ignore the first-order term
+because, um, after
+training, the model
+almost converged.  So
+the gradient, the
+first order gradient, is very
+close to zero.
+So, we can
+safely
+remove it.  We
+can also, um,
+ignore the
+cross terms
+.  So during
+optimization, we
+consider each
+parameter to be
+independent.  Therefore, we
+can neglect the
+cross terms
+.  So, all we have left is
+HII
+multiplied by WI
+squared.  In the square, it is a
+second-
+order term.  Um, that's what a
+Hessian is.  Um, but the
+Hessian is quite, um,
+computationally difficult
+.  Of course,
+certain
+approximations can be made.  Um, but
+in general, um, if
+the model is large enough,
+it's hard to, um,
+compute.  We
+can also thin out
+neurons, not just
+weights.  What does it mean
+if you thin out a
+neuron?  For a
+fully connected layer,
+if a neuron
+is sparse, it
+means that the entire
+row is sparse.
+That is, everything associated with it
+will be
+deleted.  Therefore, there
+will be
+one less row in the weight matrix.  For a
+convolutional layer,
+if a certain neuron is,
+um, sparse, that
+means all
+connections to it
+will also be zeroed.  So
+, this is, um, what's
+happening with the
+weight matrix?  And how do we
+determine which channel
+to thin?  We
+can
+use
+this
+zero-based thinning percentage.  After
+ReLU, which is a fairly
+popular
+activation function, after ReLU
+you generate a lot of
+zeros in the output
+activation.  As in this
+output, we have two
+data packets and three
+channels.  Each channel is
+four wide and
+four high.  Which
+channel should we
+thin in this
+case?  We're
+going to calculate
+this average
+percentage of zeros.  How about
+for the first channel,
+channel zero, how many
+elements do you have?
+So here we have
+five, we have five
+zeros.  And then in the
+second packet, which
+is right
+here, we have six zeros
+.  Um, so together we have
+5 + 6, that's the number of,
+um, zero
+elements.  And together
+we have 4*4*2, um, which
+is 32 elements.
+So the average
+percentage of zeros
+is 11/32 for
+channel one.  Um,
+channel zero,
+starting from zero.  What
+about channel one?
+So 5 + 7. So that's
+five zeros, and here
+you have seven zeros.  And 5 + 7/32,
+this is channel one.  And
+similarly, you can
+calculate that channel
+two is 14/32.  So, which one
+should we
+remove?  We should
+remove the one with the
+highest average
+percentage of zeros.  So,
+here we remove the
+last channel
+because it has the most
+zeros.  If we
+remove it, it
+will have the least
+impact.  So here we
+can also
+perform
+regression-based pruning.  Which is
+also aimed at
+minimizing
+reconstruction error.  So
+you have X—activation, and
+W after pruning—is the
+weight.  And then we
+can minimize
+the error between Z by
+first fixing
+one part and
+changing the other.
+We solve this problem by
+first fixing
+the weights and then
+determining the beta for
+each
+channel selection.  To log in, to
+activate.  And then we
+fix the activation and
+determine W to
+minimize the changes.
+So we iteratively
+fix W and change the
+weights, and then
+fix the weights and
+change the activation
+to minimize
+the error.  Okay, we have a
+pretty concise
+summary here.  We
+talked about what
+pruning is, its
+granularity, and the
+criteria for choosing
+pruning weights.  And before
+we go back,
+let's watch an
+interesting demo to
+reinforce what we learned
+today.  Oh, of course.
+So here we have
+activation and weights.  Here
+we are clipping the second
+channel in this
+example.  And we want to
+minimize the error
+between Z and Z with a tilde.  Here
+Z is equal to X times
+W,
+right?  It can
+consist of
+many channels.  Here
+we have four channels,
+so we sum
+from channel zero to
+channel three for
+each individual
+channel, right?  So
+imagine if
+you multiply X zero by W zero—
+that's a two-by-one measurement,
+that's one-by-eight, the
+result is a
+two-by-eight matrix
+, right?  And then X one
+multiplied by W one,
+you get another
+two times eight.  X two
+multiplied by W two, X
+three multiplied by W three
+.  So each time
+you get a
+partial result,
+and each one is the same
+size—two by eight.
+That's why we have this
+summary.
+How many terms are we
+summing in this
+example?  Four.  Yes, that's
+right.  Four.
+Okay, so far everything is
+clear.  And then, uh
+, we have a Z with a tilde.
+So, Z with a tilde is the
+shortened version.
+So the shortened
+version consists of
+the sum of C0 to Ci minus
+one.  Okay, and we
+want to make sure
+that the number of
+non-zero elements is
+less than n.  In this
+case, we want
+one of them to be
+shortened.  We want
+only three of them to
+remain
+non-zero.  Okay,
+that's our limitation.  We
+want to make sure
+we have
+less than three channels left.
+And which one should be
+shortened?  This
+is determined by beta,
+which is the coefficient
+for the lambda CI.  What is lambda
+CI?  In this case, CI
+is equal to four,
+right?  We have four
+input channels.  And we
+can choose to
+shorten channel
+zero, channel one,
+channel two, channel three.
+So, we have four
+choices.  This
+is beta.  If beta
+is zero, what does that
+mean?  That it's
+deleted, it's
+shortened, right?  This
+means that it is
+abbreviated.  Okay, and NC
+is the number of
+non-zero channels.
+So, in this case,
+NC is equal to three.
+We have three non-zero
+channels.  Okay, so far
+everything is clear.  And
+now we want
+to solve this problem.
+So, which one are we
+leaving behind?  This
+is determined by beta.  And
+we want to first
+fix W and
+solve for only
+beta for
+channel selection.  Okay,
+assuming the weight
+is fixed and you are just
+reducing the activation
+, which channel should you
+choose to
+minimize the error
+?  And then you fix
+the beta, assuming
+the channel, the input is
+fixed, you
+want to change the weight.
+And you want
+to solve for W to
+minimize the
+reconstruction error.  And
+then you can
+iterate between weight
+and activation, weight
+and activation, until you
+reach
+convergence.  So, this is how
+you solve this
+problem using
+regression
+reduction.  Regression
+means that you
+formulate the problem as an
+optimization function.
+You have an objective
+function, there are constraints,
+and you try to
+minimize that objective.

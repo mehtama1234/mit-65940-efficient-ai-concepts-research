@@ -1,0 +1,48 @@
+name: MIT 6.5940 Research & Signal Desk CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run zero-GPU verification labs
+        run: python3 experiments/run_all.py
+      - name: Validate all 5-Rung Why-Ladder + MML packets
+        run: |
+          python3 scripts/why_ladder.py validate-all analysis/why-ladder
+          python3 scripts/why_ladder.py audit analysis/why-ladder
+          python3 scripts/why_ladder.py index analysis/why-ladder
+      - name: Build & verify Signal Desk site
+        run: |
+          python3 scripts/build_site.py
+          python3 scripts/verify_site.py
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: validate-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

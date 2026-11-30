@@ -1,0 +1,66 @@
+{
+  "id": "course_concept:gpu-profiling-cuda-graphs-flashattention",
+  "title": "GPU Profiling, Kernel Launch Overhead & IO-Aware FlashAttention",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-02.txt",
+    "sha256": "d29a07d9ecf7f781a4cd1261a45977847c7503cb8b52ad8f1642038575fecae9",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Recording GPU timelines to capture launch gaps with CUDA Graphs and tiling attention blocks inside fast on-chip SRAM (FlashAttention) instead of materializing full score tables in off-chip HBM.",
+    "why_it_helps": "Capturing static sequences in one CUDA Graph removes repeated CPU-to-GPU launch stalls, while SRAM tiling computes exact attention in one fused pass without writing and rereading giant intermediate tables from slow HBM.",
+    "why_that_matters": "Repeatedly dispatching tiny kernels or shipping quadratic intermediate tables across off-chip memory wastes time on control and memory movement rather than useful arithmetic.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture a workshop where workers pause after every nail waiting for the boss to shout the next step, and carry half-built chairs back to the distant warehouse between every single screw.",
+    "disproof_test": "If fusing attention into on-chip SRAM tiles or replaying a CUDA Graph does not shrink idle timeline gaps or off-chip HBM bytes transferred on a profiler trace, then launch overhead and intermediate HBM traffic were not the bottleneck."
+  },
+  "mml": {
+    "question_and_purpose": "Why can two programs that do the exact same math finish at wildly different speeds on the same chip?",
+    "everyday_words": [
+      "step",
+      "trip",
+      "desk",
+      "warehouse",
+      "pause",
+      "bundle"
+    ],
+    "layer_1_plain_answer": "Doing the same math takes much longer if the chip pauses between every tiny step and makes extra trips to a distant warehouse. Keeping small chunks on a fast local desk lets the chip finish each bundle before writing back. Cutting pauses and warehouse trips speeds up the exact same math.",
+    "answer_changing_condition": "If each step is already huge enough to hide launch pauses and its scratch work fits on the fast desk, bundling and tiling add little extra gain.",
+    "familiar_situation": "Packing groceries by grabbing one item at a time from the checkout belt and walking to the car, versus loading a full basket at the counter and making one trip.",
+    "what_analogy_does_not_preserve": "A checkout basket can hold any mix of shapes, whereas on-chip GPU SRAM has a strict fixed kilobyte size that constrains tile dimensions and requires online rescaling of running sums.",
+    "transfer": {
+      "unfamiliar_puzzle": "A developer splits a 5-step image filter into five separate GPU calls that each write a full-resolution image back to main memory. Profiling shows the GPU is busy only 35% of the time. What two changes recover the lost speed?",
+      "same_mechanism_note": "Both cases hit waiting_or_movement: separate kernels pay repeated off-chip memory round-trips and host launch gaps that fusion and graph capture eliminate."
+    },
+    "rubric": {
+      "strong": "Recommends fusing the five elementwise steps into one tiled kernel so intermediate pixels stay in fast on-chip registers/SRAM, and capturing static launch sequences to remove host-side dispatch gaps.",
+      "partial": "Suggests fusing kernels to save memory reads or batching more images, without explaining the role of on-chip SRAM vs off-chip HBM or launch gaps.",
+      "misconception": "Tries to shrink the floating-point precision of the filter math first while keeping five separate memory round-trips untouched."
+    },
+    "precise_terms": [
+      {
+        "term": "IO-Aware Tiling (FlashAttention)",
+        "plain_meaning": "Keeping small blocks of data on the fast local desk to avoid warehouse trips"
+      },
+      {
+        "term": "CUDA Graph Capture",
+        "plain_meaning": "Bundling a fixed list of small chip steps into one replayable command to remove pauses"
+      },
+      {
+        "term": "Kernel Fusion",
+        "plain_meaning": "Combining back-to-back math steps so intermediate results never leave fast local storage"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec02 Slides 50-78: Efficiency of Neural Networks, Latency vs. Throughput",
+        "Lab 1 GPU Basics: Chrome trace profiling, CUDA Graphs, and FlashAttention"
+      ],
+      "evidence_boundaries": "Lec02 introduces layer-level efficiency and latency vs throughput; Lab 1 concretizes profiling timelines, CUDA Graph replay, and FlashAttention IO-awareness.",
+      "verification_script": "experiments/run_all.py"
+    }
+  }
+}

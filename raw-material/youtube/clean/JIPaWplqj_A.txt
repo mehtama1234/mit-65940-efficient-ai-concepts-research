@@ -1,0 +1,2306 @@
+So, good day
+everyone.  Welcome
+back,
+let's begin
+today's lecture.
+This is a great lecture for a
+course on TinyML and
+efficient computing
+in AI.  Starting
+today,
+I will be giving the
+next few
+lectures.  Let me
+briefly introduce myself again
+: my name is Song Han,
+I am a graduate student in the
+EECS department at MIT,
+working under the
+supervision of
+Professor Song Han.
+As you already know, I
+am also a
+co-organizer of
+this course.  The topic
+of today's lecture is the distillation of
+knowledge.
+This is essentially a new
+chapter after
+we covered
+pruning, quantization,
+and neural
+architecture search.  So,
+let's dive into the topic.
+Today we will
+learn what
+knowledge distillation is,
+define its concept,
+as well as basic
+concepts such as the
+teacher model, the
+student model, and what
+information we
+need to reconcile
+between these roles.
+That is, actually, between
+the teacher and the students.
+We will also look at
+various
+distillation methods, such as
+matching logits,
+weights, activations, etc.
+After that, we will
+discuss different
+techniques such as
+self-distillation and
+online distillation, and
+also talk about
+different applications
+such as
+image segmentation and
+object detection.  And
+finally, we will briefly
+discuss
+network augmentation.
+So, there are a lot of
+aspects
+related to the
+distillation of knowledge.
+First of all, let's
+start with
+motivation.  We've talked a lot
+about
+efficient neural
+networks, efficient
+deep learning, and the
+main theme is that
+we've
+witnessed the development of
+our AI models.  We
+also see that
+hardware resources
+may vary
+across platforms;
+even the largest
+cloud GPUs, such as the B300, are
+still limited by
+memory capacity.
+Not to mention smaller
+microcontrollers and
+mobile
+computing
+devices.
+The restrictions there are much
+stricter.  So on
+tiny chips, we
+can have just a
+few hundred
+kilobytes of
+device memory instead of
+tens or hundreds of
+gigabytes.  So, on
+cloud GPUs, we can
+run large
+models like ResNet,
+large vision
+transformers, and
+of course, large language
+models.  But on
+tiny devices,
+we need very
+small networks
+like MCU Net and MobileNet V2 tiny.
+We'll
+look at these models in more detail
+in the next lectures,
+but for now the main thing
+you need to know:
+these are very, very
+small,
+specialized
+models for
+mobile
+deployment.  And the
+main question here is
+how
+to train these smaller
+models without significant
+loss of accuracy, and that
+is the main goal and
+concept of
+knowledge distillation that
+we will
+look at today.  And as you
+know, tiny
+models are very difficult
+to train because
+they tend
+to undertrain on
+large
+datasets.  So, here we
+have two different
+learning curves.  On the left, you
+can see that
+ResNet 50 has approximately 80%
+accuracy on the
+training set
+and 76% accuracy on the
+validation set.  But
+for the smaller MobileNet V2, we
+can only achieve
+about 50% accuracy on the
+training set
+and about 47% on the
+validation set.  This is an
+example of simply
+training a larger
+model and a smaller
+model.  So we see
+that a smaller, tiny
+model is much harder
+to train.  Here we have
+an illustration of a basic
+knowledge distillation setup.
+Essentially, we
+are providing the same
+input data to
+different models.  One
+of them is the teacher model
+, and the other is the student model
+.  Both networks
+produce their
+own output
+logits.  For example,
+a student will produce a
+result,
+let's say this is an
+example of
+image classification.  The
+student model will predict what the
+input
+image is, and the teacher model
+will also give its prediction
+for the input
+image.  However,
+when we perform
+knowledge distillation,
+the only difference
+is that
+in addition to
+classification losses, we
+also have
+distillation losses from the
+teacher model.
+Thus, we gain
+control from the
+teacher model to
+better train the
+student model to match the
+underlying distribution.
+Here is a more intuitive
+example.
+We have an input
+image of a cat.  We
+feed it into both the
+teacher network and the
+student network.  You
+see that the
+teacher model produced
+logits: cat—5, dog
+—1.  So, after
+softmax normalization, we
+will get a
+probability of 98% and 2%.
+But for the learning network,
+although the model
+is still able
+to classify correctly,
+the logits look like
+this: cat—3, dog—2.
+So, after
+normalization,
+the probability
+is approximately
+70% and 25%.  We see that
+while both models
+can predict the
+correct output,
+their level of
+confidence may
+be different.  So, we
+see that the smaller
+models have a
+much
+lower confidence level than the larger
+model.  So, with just a
+supervised
+classification loss function,
+the model still can't
+learn too much
+information, but with
+knowledge distillation loss, we can
+somehow
+transfer the distribution and
+confidence from the
+larger model to the
+smaller one.  Okay, before we
+define the
+loss function, we
+need to introduce a
+concept.  So, at a
+temperature of
+unity, we
+use the
+normal
+softmax distribution, as you see in the
+second column here.
+So this is the initial
+probability distribution, but
+if we increase
+the temperature to 10 from the
+initial value
+, we see that
+the distribution becomes
+much more
+normalized.  So,
+at higher
+temperature it is
+more like a
+uniform distribution
+.  So here we
+are going to
+present a
+formal definition of
+knowledge distillation.
+So, we will take softmax
+with temperature as an
+example, and the model
+will generate the output
+logit zi to
+get the probability
+using the
+softmax function here.  And
+the temperature is
+the denominator in
+the formula in the
+exponential expression
+.  And here we have different
+classes and different
+class labels, and we divided the
+output logits by
+temperature and then
+calculated the softmax.  So
+you can see
+that if we have a higher
+temperature, the
+softmax distribution will be
+much more
+normalized and
+uniform.  Therefore,
+at lower
+temperatures, the distribution
+will have more
+peaks.  And at higher
+temperatures,
+the distribution will be
+flatter.  So the goal of
+knowledge distillation
+is that at a
+fixed
+temperature, we're
+going to equalize the
+class probabilities of
+both the student
+model and the
+teacher model
+so that the student
+model can learn
+from the confidence and
+probabilities from the
+teacher model.
+So she can
+get a better
+prognosis in a larger
+number of incoming
+cases.  Now that
+we have a basic
+definition of
+knowledge distillation,
+let's ask a broader
+question.  What
+information
+can the student model learn from the
+teacher model?
+Here are the different options.
+For example, we can
+directly
+map the output
+logits from the
+teacher model
+to the student
+model.  This is the example
+we just
+talked about.  And then
+we also have more
+different options here.
+For example, we can
+match input
+weights.  We can also,
+sorry, intermediate
+weights.  And we
+can also map
+intermediate features, as
+well as activations, and
+some other options,
+including gradients,
+sparsity structures, and
+relational information
+.  So, we'll talk
+about them one by one.
+The simplest method
+is to reconcile the
+original logits.  In
+addition to the usual
+classification loss function, we
+compare
+the teacher and student distributions.  We
+can use,
+say, the cross-
+entropy
+loss function or the
+Kullback-
+Leibler divergence between two
+different distributions.
+We can also
+use the
+simplest way
+to compare the difference
+between the teacher model
+and the student model—this is the L2
+loss function.  So we
+apply a
+distillation loss function between
+the logits of the
+teacher model and the logits of
+the student model.  As
+a result, the student
+can learn based on the
+teacher's distribution given the
+same input
+data, such as the
+input image.
+Good.  This is what is
+involved in
+matching the
+output logit distribution.
+Now we will talk
+about the coordination of
+intermediate weights.  This
+can be a bit more
+complicated than
+matching the original
+data, because as you
+know,
+the teacher and student models
+can have different
+tensor shapes.
+For example, we may
+have a larger, deeper,
+or broader model of
+the teacher that
+instructs a smaller,
+shallower, and narrower
+model of the student.  Therefore, we
+cannot
+directly
+match the weights between the
+teacher model tensor and the
+student model tensor.  So how
+can we
+monitor
+using
+intermediate scales?  We
+can take
+different approaches.
+For example, we can
+use a
+projection layer to
+match the size of the
+weight matrix channels
+between the student model and the
+teacher model.  We
+can also
+use
+techniques such as
+low-rank
+approximation, but we will
+focus
+mainly on the
+projection method.  Here is an example
+with a projection layer to
+match intermediate
+weights between the student model
+and the teacher model.
+In this figure, we
+have a blue
+projection layer that
+maps the input
+tensor of weights of the
+student model to the size of the
+teacher model.
+During training, we
+will train both the
+learner model and
+the projector, and get the
+final result of the
+weights after projecting the
+learner model.  We
+compare the difference
+between the projected
+student weights and the
+original weights of the
+larger
+teacher model,
+using,
+for example, an L2
+loss function.  Please
+note that during
+training, we
+need to
+use an
+initial
+classification loss function
+to control
+the learning of the learner model.
+Otherwise, it may
+simply retrain
+on the weight distribution of the
+larger model
+instead of
+learning from real
+examples.  Yes, any
+questions?  Good.
+So the question is
+why don't we
+just use the
+teacher model, why do we need the
+student model?  I think
+some of the motivation here is
+that,
+for example, if we
+talk about
+distillation,
+doing it from a
+larger
+teacher model to a smaller one,
+the advantage is
+that we get
+more compressed,
+tiny models that
+can be deployed on
+mobile devices.
+And the motivation here is very
+similar to what we've
+done before,
+like pruning,
+quantization, and other
+kinds of
+compression techniques to
+make the model
+smaller.  And later in
+this lecture we will also
+talk about
+distillation from the
+same model or
+distillation from itself
+.  So, it is also
+about how to make
+the accuracy higher and
+the model more efficient
+to achieve a better
+ratio of
+accuracy to latency
+or accuracy to
+speed using
+distillation methods.  Yes.  Mhm.
+This is mainly for
+training during
+distillation.  So there will be
+no projection layer during output
+.  Yes.  I think in
+this example we're
+focusing
+mostly on the
+linear layers, and in
+reality it
+seems to be a convolutional
+neural network.  So
+in this example, we
+mainly
+compare convolutional
+kernels between the
+student model and the
+teacher model.  Since
+there are different channels,
+we need,
+for example, to
+scale the output
+channel of the student model
+to match
+the size of the output
+channel of the
+teacher model.  Then you
+can compare the
+two weight matrices element
+by element.  Yes, yes,
+yes.  Yes.  Okay, that
+was about mapping
+intermediate weights,
+now we're going to talk
+about mapping
+activations or
+mapping
+intermediate features.  So
+, instead of
+comparing different
+parameters of the
+student model and the
+teacher model, we
+can also compare
+feature maps or
+activations.  The intuition
+here is that
+if we have the same
+input data for the
+teacher model and the
+student model, the intermediate
+activations of both
+models should be
+somewhat similar
+to demonstrate
+that these models
+perform similar
+tasks by extracting
+similar features.  So this is
+also a very
+effective way of
+controlling between the
+teacher-modeler and the
+student-modeler.  Now we
+will talk about more
+advanced or
+complex
+distillation methods, and first of all
+let's
+discuss
+gradient matching.  So here
+we have an example of
+image prediction, and we
+see that we have two
+different images.
+On the left we see the
+original input
+image, and on the right the
+tension map.
+So, here "tension
+" has a different definition
+than what we
+call
+attention in
+transformers or
+language models.
+Essentially, it's about
+how much the input
+activation will affect the
+final outcome.
+More precisely, more
+formally, we can
+define an
+attention map using a
+gradient.  So, if
+the gradient in a certain
+area is higher, it can be
+assumed that even a
+small change in that
+area will significantly
+affect the result.
+This means that if we
+later change the
+input distribution in
+this highly "heated
+" region, the end
+result could be
+completely different.  So,
+using the gradient,
+we can define an
+attention map, and we
+see that more
+attention is paid to,
+for example, the
+animal's face, specifically the eyes
+and nose.  Therefore, to
+perform
+distribution matching, we can
+ask the
+student model to learn based on the
+attention map distribution from the
+teacher model.  This
+means that we
+are going to
+build a
+distillation of attention between the
+teacher map and the
+student map so that they
+focus on
+similar things.  And here is an
+example.  We can see that
+in the second two rows,
+you can see that the
+accurate models
+focus on
+similar areas in
+different layers.  So,
+here is a
+distillation diagram between the
+intermediate
+attention maps.  We see that,
+in addition to the initial
+classification loss function, we
+have additional
+supervision for different
+layers and activations.
+That was about
+gradient distillation, now
+we'll talk about
+sparsity patterns.
+Because we
+use
+activation functions
+such as ReLU,
+some
+sparsity naturally occurs in the feature maps.  This
+means that,
+for example, if
+there are negative values ​​in the input feature map
+, the
+ReLU function
+converts them to zero
+, leaving only
+positive values.
+Thus, we
+obtain
+sparsity in the
+activation matrix.  And what
+we need to
+do is
+match
+the teacher and student distributions for
+non-zero values,
+or rather, for
+sparseness patterns.  So,
+if we match the
+sparsity patterns, we can
+assume that the students
+will also learn
+something from the
+teacher's distribution and have
+similar results.  And
+finally, we'll
+talk about
+reconciling
+relational
+information.  So it's kind of a more
+complex relationship
+between different layers and
+even different
+input examples.
+So, first of all,
+let's look at the
+relationship between the layers.
+Although the teacher model and the
+student model may
+have different numbers of
+layers, different depths,
+widths, and
+channel sizes, they can
+be divided into
+different residual
+modules so that each
+module has similar
+input and output.  So, we
+can generalize
+the relationship between the input and
+output of the stages
+using the dot
+product.  For example, in the
+teacher model, we
+can perform
+a mapping between
+the input and output of the same
+residual module.
+After that, we can
+get the dot
+product of the different
+input matrices, and we
+will get the relationship between
+two different
+images, two
+different activations,
+which are before the
+residual relationship,
+before the residual
+block, and after the
+residual block.  And
+we can do the
+same for the
+learner models, and we will also
+get the relationship between the
+input feature map
+and also the feature map of the
+particular
+residual module
+here.  So, by comparing
+the connection between different
+layers, we can
+simply describe
+the relationship between
+different layers.  And this
+kind of mapping of
+relationships between features
+can also be
+applied to
+different input
+examples.  For example,
+here we have a
+convolutional distillation
+for each input
+example, and we
+can also simply
+formulate different
+relationships between different
+examples.  So,
+let's take a look at
+this picture.  Here we
+have different input
+images, and we
+have a relationship between
+different pairs.  So,
+for example, if
+example one in the
+feature space
+is to the left
+of example two.  In the
+teacher's drawing, for the
+student model, there will be the same
+connection.
+So, for example, we
+have T1 on the left, T2 on the right, and
+T3 on the bottom.  And for the
+student model, we also
+store the following
+connections: S1 on the left, S2
+on the right, and S3 on the bottom.  So
+, we need to
+map this type of
+spatial relationship
+in the hidden
+space so that after
+this mapping, we
+can also
+use
+the relationship between different
+input examples
+to better supervise the
+learner model.  And
+mathematically, we
+can calculate the
+pairwise distance between
+different input
+examples.  Well,
+for example,
+let's say we
+have n different
+input images, and
+we combine them
+two by two, so how many
+pairs will we have?  This would be
+n times n minus
+one and divided by
+two, right?  So we have a
+lot of pairs, and there's a
+distance between each
+pair, between the two
+samples in each
+pair, and we can
+just calculate the
+distillation loss
+between all of these
+distances for
+the teacher and the student to
+somehow provide
+supervision of the
+teacher's relationship between the input
+images and the
+student images.
+Good.  So, that's all
+about what we talked a lot
+about, what
+exactly are the features we're
+going to
+compare.  We
+considered the output
+logits, weights,
+intermediate activations,
+gradients and
+sparsity patterns, as
+well as the relationships between
+different examples
+and different layers.  And
+then we will move on to
+self-distillation and
+online distillation.
+So, do you have
+any questions here?
+Okay, let's move
+on.  So, first of
+all, let's
+talk about
+self-distillation.
+The model will learn
+from... earlier we
+talked about the
+student model learning
+from a stronger,
+larger
+teacher model, and now we're
+going to talk about how
+models can
+learn from
+themselves, or rather, from
+models that have the same
+tensor shape as the
+student model.  Previously, we
+had a teacher model that was
+larger than the student model
+, but here we keep the
+student model the same
+size as the
+teacher model.  And why would we
+need, you know
+, the student model to
+have the same
+tensor shape as the
+teacher model?  The motivation
+here is that
+if we are going to
+distill
+from a larger
+fixed
+teacher model, the cost
+can be very
+high, meaning
+we need to
+train a separate
+teacher model
+before training the smaller
+student model that we
+actually want to
+deploy.  And that,
+of course, can be
+very expensive, especially
+for large language
+models today.  So
+in this section, we
+will talk about how
+you can perform
+self-distillation with a
+student model of the same
+size to
+achieve better
+accuracy.  So, first
+of all, let's start with this
+article called "Born
+Again Networks."  It
+uses the
+same architecture
+for both teacher and
+student.  It can be
+divided into many
+different generations during the
+learning phase.  And
+in the first, uh,
+generation, or
+step zero, we
+see that we're training
+a neural network without
+any supervision or
+distillation.  We simply
+train using an
+initial,
+for example,
+classification loss function.  And
+then we move on
+to the second generation.
+And now we have the
+initial
+teacher model that we
+got after the
+first generation of
+training.  In this
+generation, we
+initialize a new
+student model with the same
+size and
+architecture.  And here
+we use
+two types of losses.  So,
+the first is the initial
+classification loss function, and the second is
+the loss from
+the distillation of the teacher
+obtained at step
+zero or in generation
+zero.  And we can
+move on to the
+next step and
+so on, getting a
+chain of
+teacher models and
+student models that perform
+self-distillation.
+Finally, during
+deployment, we
+can
+use the
+final learner model
+to perform
+predictions in the
+initial task
+.  We can also
+use an
+ensemble of models from
+multiple generations for
+combined
+forecasting to
+get better
+accuracy.  So,
+experiments
+show that
+self-distillation
+allows the final
+student model
+to learn much
+better than the initial
+teacher model without
+any supervision.
+Even if there is
+no
+bigger or stronger
+teacher model in the whole process.  This
+was about
+self-distillation, and
+now we're going to talk
+about online
+distillation, which
+means that the
+teacher model no longer has to
+be
+fixed during
+student learning.  And here
+we will take deep
+peer learning as an
+example.  This is a
+representative of the
+online distillation method that
+we will
+talk about.  In this
+example, we train
+two different networks
+together for the same
+task, and when we
+train network one,
+for example, update
+it, we use
+network two as a teacher
+for distillation.  So,
+the network
+will learn from both the
+task result and the
+teacher's losses.  And then, in the
+next step, we'll
+update network two and
+use network
+one as the teacher.  And so
+on, we can
+update both
+models within our
+distillation pipeline,
+and both models
+can act as
+teacher and student
+at different stages.
+So, as a result, both
+network one and
+network two can
+learn better than
+learning solely
+on the initial
+task.  It's worth
+noting that we don't
+have to make
+network one and network
+two with the same
+architecture.  They
+can be different
+models, have different
+sizes and different
+architectures.  They
+can simply
+learn from each
+other.  So, the basic
+concept is
+that during
+online distillation,
+you can learn from your
+colleague.  Here are some
+results for an
+online
+distillation example.  We see
+that on both CIFAR-10 and
+CIFAR-100, mutual
+learning improves
+both networks
+compared to
+independent training of
+submodels.  In other
+words, the model,
+called a teacher,
+also benefits from
+teaching their students.
+So the roles of teacher and
+student can
+change between these
+two different
+models.  Finally, we will
+combine online
+distillation with
+self-distillation.
+The goal is to
+generate
+useful
+teacher predictions during a
+single
+training cycle without
+maintaining a separate
+pre-trained
+model.  Here is an example of
+an article titled "BION
+teacher."  Here we see
+that throughout the entire
+distillation process
+we use
+only one model.
+So, the model itself
+can
+serve as both teacher and
+student.  This means that
+it is both
+self-distillation and
+online distillation.  In
+this paper, the authors
+implement various
+classification layers
+in the intermediate stages of the
+original
+convolutional neural
+networks.  Previously, we
+performed
+classification only
+once after all
+layers of the convolutional
+neural network.  But
+now we will have
+classification
+heads in the middle of the
+neural network.
+This way, we
+can have different
+layers of classification.  We
+can have layer one,
+layer two, layer three, and so on
+, all the way to the
+final layer.  As
+you can imagine
+, the final layer
+will produce the most
+accurate forecast, while the
+intermediate layers will produce somewhat
+weaker forecasts.  So
+, we can
+use the
+final prediction as a
+teacher for
+intermediate
+classifiers to
+improve their
+accuracy.  As
+a result, we see
+that this type of
+distillation can
+make the end
+result of
+the final layer work
+significantly better than that of the
+initial base
+level.  And we also have
+intermediate layers,
+intermediate
+classifiers that
+outperform the base
+model with the final
+output.  This means
+that when the model is
+confident enough,
+we can
+use
+intermediate features for
+classification and
+allow the model
+to finish its work
+earlier.  So, we
+can save
+computational
+resources and time to
+make the model
+more efficient and
+accurate.  OK.  This
+was the first part of
+the lecture.  Next, we
+will talk about
+the application of
+distillation in various
+real-world tasks.
+We will start with
+object detection.  And
+then we'll look at
+distillation for other
+tasks.  So, in an
+object detection task, we
+predict both the object class and the
+bounding box.
+Therefore, the distillation here is
+much more complicated,
+as we have
+multiple objects and
+multiple targets to
+predict, rather than
+just classifying a
+single image.
+But the basic principle
+remains very
+similar to what we
+discussed earlier using the
+image classification example.  We can
+simulate the
+teacher's intermediate features, his
+class predictions, and
+also the
+localization results.  Let's
+take a look at this
+diagram.  In the
+object detection example,
+we need to
+perform both
+frame prediction and
+classification of what
+is
+inside that frame.
+So we have two different
+aspects to
+distill.  To
+simulate features,
+the teacher and student feature maps
+may have different
+channel dimensions,
+so we will add another one-to-
+one convolution.  This means that
+the size of the convolution kernel
+is equal to one.  This is
+similar to a
+fully connected layer for
+adjusting
+the number of channels.
+Thus, the input
+features of the teacher and
+student will be able to be
+coordinated by
+the number of channels.
+After that, we can
+simply reduce the L2-
+loss between the two
+tensors to
+match the intermediate
+features.
+Object detection may also
+contain many
+background areas and
+relatively few
+foreground objects.
+If we apply a
+uniform
+loss distribution to both the background and
+foreground
+, the distillation loss function
+will be
+dominated by the background
+due to the large
+number of background
+pixels.  Therefore, we
+need to apply
+weighted distillation,
+which means giving
+more weight to
+foreground objects and
+less weight to background
+classes.  So here we
+can provide
+stronger control
+for the
+foreground objects, and
+we just keep the weights for the background
+smaller so that it doesn't
+affect
+the distillation too much, because we don't
+care what's
+in the background.
+We are more interested in
+the objects in the
+foreground, which we
+need to detect and
+classify.
+OK.  Here we
+need to distill
+not only classification
+but also regression of the
+bounding boxes.
+So, a teacher should
+only guide a student when he is
+truly better than the
+student.  So here's the
+loss function in the
+top right
+corner.  So we have a
+regression for the student, a
+regression for the teacher,
+and the original
+true data label.  We
+see that if the
+student's prediction is very
+close to the
+original
+true value.  And
+if he is much
+better or not
+much worse than
+the teacher.  For example,
+we have a threshold
+value of M. So if
+the difference of the student plus M is
+greater than the
+teacher's prediction.  Then we will
+use
+the teacher's losses.  Otherwise,
+we will not
+apply
+any control to the
+bounding box.
+But here's another approach
+instead of
+regression control.  We
+can also turn
+regression into a regular
+classification problem.
+We can simply
+divide the
+original
+image into different
+blocks, and the coordinates
+will fall into
+different cells of these
+blocks.  Then the only thing
+we need to do
+is predict exactly where
+the coordinate is located on the
+original
+feature map.  After this,
+the model only needs
+to predict the
+original
+pixel coordinates
+in the input
+feature map.  Now it
+only needs
+to predict the index of
+the cell in which the
+original
+coordinate is located.  So,
+after this, the problem
+essentially becomes
+classification, and we
+can
+use the
+same distillation loss function
+as in the
+image classification problem.  Okay,
+now we'll talk
+about
+localization distillation, which
+compares the probability distributions
+predicted by the teacher
+and the student model for
+each coordinate.  We
+see it this way: at the top
+we have
+the teacher's distribution, and at the bottom we have the
+student's distribution.  We
+see that there
+are
+two distinct peaks in the teacher's distribution, but
+only one in the student's distribution
+.  So, we can
+imagine that the
+teacher's distribution could contain
+more information.  This is what
+we need to
+learn from the
+teacher's distribution, and we can
+apply,
+for example, a
+divergence loss function
+to make sure that the
+student's distribution
+matches the
+teacher's distribution.
+OK.  So, this is an
+example of
+image segmentation, where we
+will segment
+an image based on its
+semantic content.
+For example, we
+are going to determine
+which part, say
+, is a cat and which is
+a dog.  Let's
+take a 5-minute
+break, and then
+move on to
+consider semantic
+segmentation.  Okay,
+back to the
+lecture, and we'll
+continue our
+discussion of
+semantic
+segmentation.  So, the
+basic definition of
+semantic
+segmentation is that
+you make a
+prediction for each
+pixel.  For example,
+if there are
+dogs and cats in the image and they are
+running on the grass.  We
+need to predict
+, for example, that this
+pixel is a cat, this one is
+a dog, and this one is the sky,
+grass, or something else.
+So, we
+just need to make a
+prediction for each
+pixel.  This is exactly what we
+do during
+semantic
+segmentation of the input
+image.  In such
+tasks, we can
+use a
+similar
+knowledge distillation approach to
+train the student model to
+better cope with
+such a new
+task.    An
+intuitive
+way
+to do this is
+to apply a
+distillation loss function to the
+input data,
+since we are
+performing
+classification at the
+pixel level.  In addition to the
+initial
+distillation loss function, we
+add a
+discriminator network to
+provide an
+adversarial
+loss function.  This is done
+so that
+the discriminator can
+distinguish between what was
+predicted by the student and
+what by the teacher.    The
+student's task is to
+deceive
+the discriminator so that
+it cannot
+distinguish the result of
+the teacher's work from the
+result of the
+student's work.  This way we
+get a certain
+competitive lens
+that helps the model
+learn better and be
+more resilient.
+In fact, this is
+the concept behind
+generative
+adversarial networks.
+They
+are called GANs for short.
+Maybe some of you have
+already heard of them.  Here is a
+scientific article from
+our group.  It
+is called
+GAN compression.  And
+essentially, it's about
+how to use the
+distillation loss function to
+make a GAN model
+faster, more
+efficient, and more
+accurate.  So, in
+this case, the
+teacher generator
+has more channels and the
+student generator has
+fewer, because we
+want the
+student model to run
+faster than the
+teacher model.  So it is
+much smaller than the
+teacher model.  Next,
+we will use a
+1x1 convolution layer, or you
+can think of it
+as a fully connected layer,
+to match the size of the
+channels between the
+student model and the
+teacher model.  The learner model
+will also use a
+reconstruction loss function
+relative to the target
+image and an
+adversarial
+loss function from
+the discriminator.  So,
+all three of these goals
+will be added together
+to allow a
+much smaller
+generator
+to approach the
+quality of the
+teacher's output.  Here is a
+demo of GAN compression, and above that
+we have an
+example for CycleGAN.
+So, the speed of the
+original CycleGAN
+is approximately
+12 frames per second.  And
+below, we increased
+the frame rate by more
+than three times.  So you
+can see that
+you can see
+that it
+performs
+generation much faster.  For example,
+the task is to
+transform the
+initial horse into a
+zebra.  So you see
+that the bottom option
+performs
+image generation much faster.  Okay,
+here's another example of
+interactive
+image editing where
+the user simply
+changes the edges to
+transform the
+original shoes into a
+different design.  We
+see that with the
+original CycleGAN,
+such a transformation
+is
+slower and is not truly
+interactive in
+real time.  You
+may notice a
+fairly noticeable
+delay between the
+user's action and the
+generated
+image's response.  And with the
+GAN compression method,
+we see that
+the model on the right
+runs much
+faster and responds better
+than the original
+model.  You
+can also see that the
+output quality
+remains very
+close to the
+original model.
+This makes it more
+practical for
+real-time interactive image editing and
+precise
+image editing applications.  So, we
+covered
+object detection, semantic
+image segmentation, image generation,
+and
+image editing.  Now
+let's look at
+natural language processing.  Here is
+the architecture of the
+transformer model, which
+provides another useful
+target for distillation.
+Because we have an
+attention map here.  So, in
+addition to
+matching the
+initial
+hidden cues,
+the student can also
+mimic the
+token-to-
+token attention distribution of the teacher in
+modern
+transformers.
+For example, we can
+see that the
+first line at the top is the
+teacher's attention map.
+So, for the model in the
+second row, we
+have a student
+model with
+distillation after
+training, and in
+the last row, a
+student model without
+distillation.  We see
+that the distribution of the first
+student model is
+much closer to the
+original
+teacher.  And here's, um, an
+example of
+knowledge distillation for large
+language models and
+visual-language
+models.  So we
+see that pruning and,
+uh, pruning and
+distillation are very,
+very important and are usually
+used
+together.  For example, we
+want to, uh, reduce
+the number of, uh, we
+want to reduce
+the number of parameters
+and, uh, do it without,
+uh, without, uh, losing
+significant accuracy.
+So we can just
+, uh, crop the
+original model
+to a smaller size.
+For example, we can
+trim, uh, these are
+the results of the Mini
+Chung, and we can
+trim the Nano Chung from
+billions to 8
+billions to
+almost
+halve the number of
+model parameters.  And
+then we
+use, uh,
+distillation,
+apply the
+distillation loss function to the
+smaller model to
+maintain very
+high accuracy on the
+tests.  So here we
+can
+use
+both, uh, uh,
+both, uh, super, uh,
+both stages of
+distillation: the
+pre-
+training stage and the post-
+training stage.  And we can also
+use
+original data from
+people, as well as
+generate
+synthetic data for
+distillation purposes.
+So we see that with a
+smaller
+model size, with, uh, fewer
+training
+tokens, the Mini Chung
+8 billion model achieves
+almost the same or
+very, uh, similar
+accuracy, compared to
+the original
+larger models
+or the same model of the same
+size but
+trained on more
+tokens.  And
+here on this slide,
+it shows how Mini
+Chung creates, uh, a
+student model.
+So, first of all
+, uh, pruning is done
+with the help of
+the teacher.  We have the same
+inputs, but smaller,
+uh,
+transformer layers, and we
+can
+use
+different kinds of, uh,
+distillation loss functions.  Here we
+have, for example, the
+distillation loss function from the
+MLP layers.  We
+can also have a
+distillation from the
+final language
+head (LM head), and
+we also have a
+logit loss function.  We
+applied different
+types of loss functions
+to better control
+the learning.  Of course,
+of course, we also
+have, we
+can also apply the
+attention map loss function to distillation
+when training a
+smaller model.    The
+original model
+can
+be used as a
+teacher in this
+pipeline, and
+distillation can
+reconcile both the
+final output and
+intermediate features, as
+we did in
+previous slides,
+for example, for
+image generation,
+image classification, etc.  So,
+now we have learned a lot
+about
+knowledge distillation for
+computer
+vision, language processing, and
+generative models
+.  And the last topic
+concerns
+network augmentation.
+Mostly it's about
+how we train smaller
+models with better
+accuracy.  This is a very,
+very important technique
+for increasing the
+productivity of
+tiny models.
+Here is a common approach
+to augmentation for
+training
+deep learning models.  And
+of course, most of
+you have probably already heard
+of
+data augmentation.  This is a very
+important technique during
+training to
+address the problem of
+overtraining.
+For example, you can
+do
+cutouts, which means
+you can simply
+remove a few
+pixels, a few
+blocks from the
+original
+input image,
+and you can also
+blend two different
+images together.
+So, for example,
+you have a cat and a dog, and
+you can mix them
+to create a new
+example.  When you
+do this, let's say
+the cat has a label of 1 0 and
+the dog has a label of 0 1.
+So after blending,
+we can average
+the labels and also
+average
+the image.  We can
+create a new
+example with a target
+final
+prediction value of 0.5 and 0.5.
+Thus, we have
+more diverse
+input distributions in the
+training phase.  Here is
+another
+data augmentation method
+called
+AutoAugment.  It looks for
+different types of policies and
+changes geometric
+parameters, selects
+color, contrast and
+other
+image properties,
+for example, you can
+crop, rotate
+and display
+the image.  Such things
+.  The key idea behind AutoAugment is
+that
+instead of
+manually developing a policy, it
+performs an
+automatic search
+to find the best one
+for a specific
+dataset or
+model.  Another
+well-known regularization method is
+dropout
+during model training
+to avoid
+the problem of
+overfitting.  This
+effectively means that
+during training we
+randomly
+select some
+neurons that will have
+zero outputs.  This
+reduces co-adaptation
+and helps the model with
+high accuracy
+avoid
+overfitting on the
+training set.
+There are also other
+types of
+exclusion methods, especially
+for convolutional
+neural networks, for
+tasks such as
+image classification.  For example,
+the first one is
+spatial dropout, which
+removes entire
+feature maps from certain
+channels, which, you know, is
+more specifically
+designed for
+image tasks.  So
+this is a very
+intuitive design
+because sometimes
+convolutional neural
+networks can have
+very similar
+information from
+spatial
+activations that are closely
+related.  And
+here is another method called
+DropBlock.  It
+essentially removes some
+continuous areas
+from the original
+feature map, or you can
+imagine it as
+removing certain
+blocks from the original
+input images.  This is a
+structural version of
+DropBlock that prevents
+neural
+networks from focusing on one
+specific area,
+instead
+paying attention to the entire
+map of the input
+image across different
+samples.  And for
+large models
+like ResNet-50, these
+methods can
+work very well.
+For example, Mixup, AutoAugment,
+and DropBlock improve the
+baseline accuracy
+on ImageNet.  You
+can see this in
+the picture at the top right.
+So, we see that
+after implementing
+this kind of
+data augmentation
+or
+model training augmentation methods,
+better accuracy can be achieved
+on the
+test set.  But
+for smaller models,
+the conclusion may be
+completely different.  If you
+apply this kind of
+augmentation to the
+data or model,
+for example, removing
+some neurons in a
+smaller model,
+the output can be
+very different, which is
+also not difficult
+to understand, since the
+biggest problem
+with large models is that
+they can
+overtrain on the
+dataset.  But for
+smaller models, the
+biggest problem is
+that
+sometimes the dataset is
+simply too
+large for the model
+to learn.  So, if you
+augment the data
+or remove some
+neurons from a smaller
+model, it can actually
+make the training process much more difficult
+.  So a smaller
+model can't
+learn very well.
+So, the observation
+here suggests
+that tiny networks
+may suffer from
+undertraining rather than
+overtraining.
+They don't have
+enough capacity
+to, you know,
+process all the
+input data, take
+all the knowledge that's
+in the
+data set.  So instead of making
+learning more difficult, we
+need to give the
+tiny model
+extra capacity
+or more flexibility
+to make
+learning or supervision easier.
+This brings us to
+network augmentation.
+This is a different direction
+compared to
+dataset augmentation
+, and the final
+deployed model
+remains
+tiny, but during
+training we
+can make the smaller
+model larger, i.e.
+we are expanding the model
+during training.
+For example, we can
+simply add a few
+extra channels
+or layers that
+will give the smaller
+model additional
+degrees of freedom.  And this
+can help,
+probably will help a
+smaller model
+avoid, for example,
+local minima
+during optimization.
+And after training, we
+simply remove any
+new neurons, channels,
+or weights that we
+applied to the
+smaller model during
+training.  Therefore,
+the size of the model will not
+change compared
+to the original
+model before
+training began.  So, this is a
+more detailed
+discussion of this
+type of
+network addition.  So during
+training, we can
+run both the base
+network and the
+selectively augmented one,
+which in this example
+is wider.  Therefore, the
+common base weights
+will receive
+the gradient from both the
+base target and the
+augmented
+path, so that they can be
+controlled by both the
+original
+loss function and
+the losses introduced by the
+augmented model.
+This ensures that after the
+training process is complete, we
+return the model to
+its original
+size.  We return
+the tensor to its
+original form so that
+the model can
+work
+properly.  So, we
+need to keep the
+original
+loss function for the base
+problem, not just the
+loss of the augmented
+network.  And at different
+steps, we
+can also choose different
+sizes of additions.
+Sometimes the temporary
+augmented network
+may be larger,
+wider, or deeper, and
+sometimes it may be
+closer to the
+original model.
+So, these things can be
+adjusted at different
+stages of learning.  And the
+internal weights are
+always there, but we want
+to make sure that the weights
+of the original model
+are always preserved
+in the augmented network.
+We do not remove
+any weights from the
+original model.
+And here are some
+results for the
+article about NetAug.  It
+simply means
+adding to the network.  You
+can tell
+by the name.  And we see
+that this provides
+better accuracy than the
+original
+baseline without any
+additions, both on the
+training and
+validation
+samples.  Therefore, higher
+accuracy during
+training indicates
+that temporal
+capacity reduces
+the problem
+of undertraining.  And the higher
+validation accuracy
+suggests that
+the improvement can
+be carried over from
+the training to the
+validation sample,
+even if we
+remove the extra
+weights added during
+training.  And here are
+some experiments
+for a larger network using the
+network augmentation method.
+In fact, you can
+see that
+augmentation can
+improve the accuracy of
+the model during
+training, while slightly
+reducing the accuracy of
+validation.  This is also
+expected because
+for a larger model
+like ResNet-50, the
+main problem is
+not undertraining but
+overtraining.  So
+if you increase
+the size of the model and
+apply augmentation to it
+, it will
+actually
+exacerbate the
+overfitting problem somewhat.  So you
+can see that
+the accuracy in the
+training phase is better, but
+the accuracy in the
+validation phase is much
+lower.  And network
+augmentation...So we
+see that network
+augmentation is a
+complement to
+knowledge distillation.  Here are the
+results
+of comparing the
+initial base,
+knowledge distillation only, and
+network
+augmentation only, and
+finally we combine
+network augmentation
+with knowledge distillation,
+and we see that all of these
+methods help the
+initial model
+perform better on a
+particular task
+, and they can be combined
+to make the model even more
+effective.  Here is an
+example of results
+for transfer
+learning.  Compared to
+knowledge distillation
+or simply
+additional training
+over more
+epochs for the
+original task
+, accuracy on ImageNet
+may be similar,
+but network
+augmentation improves the
+transferability of the model
+to datasets
+such as Food-101, Flowers-102,
+pets,
+Pascal-VOC, etc.  This
+indicates that
+the model learns more
+universal features,
+which allows
+it to be better adapted to
+different tasks.  We
+see that while sometimes
+knowledge distillation and
+increasing the number of
+training epochs can
+degrade accuracy,
+network augmentation
+shows good
+results on all
+these benchmarks for
+smaller models.  The
+same idea also
+carries over to
+object detection,
+as in the task we
+discussed earlier.
+With a fixed
+computational
+budget, network
+augmentation improves
+detection accuracy.
+Conversely, for the target
+accuracy, it
+reduces the required
+computational
+cost.  So, the
+initial work
+focused on
+vision models.  So an
+interesting open
+direction is to
+test network
+augmentation when
+training compact
+large language
+models and
+multimodal
+vision models.  We
+may also
+present some
+project ideas for
+your final
+assignment in this
+course.  Good.  So,
+let's summarize
+today's lecture.
+Today we talked
+about knowledge distillation,
+which is
+using a
+teacher model to
+help a
+student model learn
+better, so that we can
+potentially get
+a smaller, more efficient
+model, or a model with
+better accuracy, without
+resorting to high
+data inference overhead.  We also
+talked about
+what elements we
+would compare
+during distillation.
+I remember that first
+we discussed the basic
+matching of the output
+logits, then the
+intermediate matching of the
+weights, and also
+the matching of
+the activations.  We also
+looked at
+gradient matching, which
+implements an
+attention map for training
+convolutional neural
+networks.  Additionally, we
+discussed
+relationships,
+such as relational
+mapping between
+different layer types
+and different input
+examples.  After
+that, we talked
+about self-distillation
+and online distillation.
+This essentially means
+that we don't need a
+larger fixed
+teacher model for
+distillation.  We can
+use the
+model itself as a teacher to
+train a smaller
+model to improve the
+overall accuracy of the
+task
+or to help the model
+learn better.
+We also discussed
+knowledge distillation in
+areas such as
+image segmentation,
+image editing, and
+object detection.
+We touched a little on
+large language
+models, and you may
+know that
+distillation is
+very popular for
+them right now, especially for
+open
+source models.  There are
+many open
+practices there.  And finally, we
+talked about
+network augmentation,
+which helps to better
+train a small
+model for a particular
+task to
+solve the problem of
+undertraining.  That's all for
+today's lecture, and
+in the next one we
+will present an example of
+co-
+designing
+MCU-net algorithms and systems for TinyML on
+microcontrollers.
+OK.  Thank you all and
+I hope
+to see you at the
+next lecture.

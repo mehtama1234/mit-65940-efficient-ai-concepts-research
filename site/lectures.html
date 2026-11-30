@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lectures — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link is-active">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    
+    <h1>19 Fall 2026 Lectures (Source-Pinned)</h1>
+    <p>Every lecture below is pinned to its extracted official MIT 6.5940 Fall 2026 slide text SHA-256 hash and mapped to its Why-Ladder packets.</p>
+    <table class="sd-table">
+      <thead><tr><th>#</th><th>Lecture &amp; First-Principles Summary</th><th>Slide Evidence</th><th>Why-Ladder Packets</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Lec 01</strong></td>
+          <td><strong>Introduction: Frontier AI, Efficient by Design</strong><br/><small>Why efficient AI computing matters across both cloud data centers and edge platforms (MCUs, Jetson Orin/Thor, laptops), spanning image/video/code generation, TinyChat, VLMs, and the three pillars of deep learning efficiency.</small></td>
+          <td>91 slides<br/><small><code>8d3bc58a2b…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#roofline-arithmetic-intensity-wall">roofline-arithmetic-intensity-wall</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 02</strong></td>
+          <td><strong>Basics of Neural Networks &amp; Efficiency Metrics</strong><br/><small>Core layer primitives (convolution, pooling, ResNet-50) and why #Parameters and MACs alone fail to predict wall-clock latency: latency vs. throughput, arithmetic intensity, memory-bandwidth walls, and Lab 0/1 foundations.</small></td>
+          <td>86 slides<br/><small><code>d29a07d9ec…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#roofline-arithmetic-intensity-wall">roofline-arithmetic-intensity-wall</a><a class="sd-pill" href="concepts.html#gpu-profiling-cuda-graphs-flashattention">gpu-profiling-cuda-graphs-flashattention</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 03</strong></td>
+          <td><strong>Pruning and Sparsity (Part I)</strong><br/><small>Pruning granularities (fine-grained, pattern, vector, kernel, channel) and synapse-importance criteria (magnitude, scaling-based, second-order OBD/OBS, percentage-of-zero, regression-based).</small></td>
+          <td>71 slides<br/><small><code>d4703d158d…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#structured-nm-pruning-sparse-hardware">structured-nm-pruning-sparse-hardware</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 04</strong></td>
+          <td><strong>Pruning and Sparsity (Part II): Ratios &amp; Sparse Hardware</strong><br/><small>Finding per-layer pruning ratios (sensitivity analysis, AMC, NetAdapt), iterative pruning and fine-tuning, and hardware/system support for sparsity (EIE, CSC/CSR, 2:4 sparse MMA, weight-stationary dataflow, TorchSparse).</small></td>
+          <td>119 slides<br/><small><code>7c332be003…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#structured-nm-pruning-sparse-hardware">structured-nm-pruning-sparse-hardware</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 05</strong></td>
+          <td><strong>Quantization (Part I): Number Formats &amp; Linear Arithmetic</strong><br/><small>Floating-point vs. integer formats, K-Means weight quantization (Deep Compression), affine linear quantization r = S(q - Z), and integer-only quantized matrix multiplication and fully-connected layers.</small></td>
+          <td>70 slides<br/><small><code>266a993a60…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#linear-quantization-granularity-qat">linear-quantization-granularity-qat</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 06</strong></td>
+          <td><strong>Quantization (Part II): Granularity, PTQ, QAT &amp; Mixed Precision</strong><br/><small>Quantized convolution, Post-Training Quantization (PTQ), per-tensor/channel/group granularity, dynamic-range calibration (Min-Max, KL/entropy, MSE), Quantization-Aware Training (QAT &amp; STE), Binary/Ternary (BNN/TTQ), and HAQ mixed precision.</small></td>
+          <td>80 slides<br/><small><code>f12a86891a…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#linear-quantization-granularity-qat">linear-quantization-granularity-qat</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 07</strong></td>
+          <td><strong>Neural Architecture Search (Part I): Primitives &amp; Search Spaces</strong><br/><small>Efficiency-accuracy frontiers, primitive ops (group conv, depthwise separable conv, inverted bottleneck), classic mobile blocks, and transitioning from manual design to automated NAS search spaces and search strategies.</small></td>
+          <td>75 slides<br/><small><code>b8298723ad…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#once-for-all-supernet-decoupled-nas">once-for-all-supernet-decoupled-nas</a><a class="sd-pill" href="concepts.html#edge-hardware-co-design-naas">edge-hardware-co-design-naas</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 08</strong></td>
+          <td><strong>Neural Architecture Search (Part II): Once-for-All &amp; NAAS</strong><br/><small>Fast accuracy estimation via weight-sharing supernets, decoupling training from hardware search with Once-for-All (OFA) progressive shrinking across diverse devices, and joint model-accelerator search (NAAS).</small></td>
+          <td>108 slides<br/><small><code>e55c56572d…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#once-for-all-supernet-decoupled-nas">once-for-all-supernet-decoupled-nas</a><a class="sd-pill" href="concepts.html#edge-hardware-co-design-naas">edge-hardware-co-design-naas</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 09</strong></td>
+          <td><strong>Knowledge Distillation &amp; Tiny-Model Augmentation</strong><br/><small>Distilling dark knowledge from soft teacher logits and intermediate features, self-distillation (Born-Again NNs), distillation for detection/segmentation/LLMs/VLMs, and NetAug capacity augmentation for tiny networks.</small></td>
+          <td>84 slides<br/><small><code>0d3e731c48…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#knowledge-distillation-capacity-transfer">knowledge-distillation-capacity-transfer</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 10</strong></td>
+          <td><strong>MCUNet: TinyML on Microcontrollers</strong><br/><small>Running CNNs under 256 KB SRAM and 1 MB Flash limits: system-algorithm co-design (MCUNet), two-stage memory-aware TinyNAS, and MCUNetV2 patch-based inference to break the early-layer peak-activation SRAM wall.</small></td>
+          <td>93 slides<br/><small><code>22e6fef5d4…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#mcunet-sram-peak-activation-budgeting">mcunet-sram-peak-activation-budgeting</a><a class="sd-pill" href="concepts.html#edge-hardware-co-design-naas">edge-hardware-co-design-naas</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 11</strong></td>
+          <td><strong>TinyEngine &amp; Parallel Processing</strong><br/><small>Ahead-of-time model-specific code generation (TinyEngine), memory-aware scheduling, in-place depthwise convolution, loop tiling, loop unrolling, SIMD, multithreading, CUDA/Tensor Cores, im2col, and Winograd convolution.</small></td>
+          <td>79 slides<br/><small><code>8a58d3a044…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#compiler-codegen-tinyengine-parallelism">compiler-codegen-tinyengine-parallelism</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 12</strong></td>
+          <td><strong>Transformer and Large Language Models</strong><br/><small>Transformer architecture, tokenization, causal attention masking, decoder-only GPT prefill vs. decode regimes, KV-cache bottlenecks, Multi-Query / Grouped-Query Attention, and multimodal LLMs.</small></td>
+          <td>87 slides<br/><small><code>fc4b4b9c19…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#gpu-profiling-cuda-graphs-flashattention">gpu-profiling-cuda-graphs-flashattention</a><a class="sd-pill" href="concepts.html#paged-kv-cache-and-serving-memory">paged-kv-cache-and-serving-memory</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 13</strong></td>
+          <td><strong>LLM Quantization and Deployment Techniques</strong><br/><small>Systematic LLM activation outliers, SmoothQuant per-channel migration, Activation-Aware Weight Quantization (AWQ), QServe (W4A8KV4), PagedAttention KV-cache block mapping, prefix sharing, and continuous batching.</small></td>
+          <td>83 slides<br/><small><code>0b624a981a…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#llm-outlier-quantization-awq-smoothquant">llm-outlier-quantization-awq-smoothquant</a><a class="sd-pill" href="concepts.html#paged-kv-cache-and-serving-memory">paged-kv-cache-and-serving-memory</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 14</strong></td>
+          <td><strong>LLM Post-Training, PEFT &amp; Multimodal Adaptation</strong><br/><small>RLHF and RL workflows for reasoning LLMs, parameter-efficient fine-tuning (BitFit, LoRA, QLoRA), visual language models (VILA, VILA-U), and prompt engineering for LLMs and diffusion.</small></td>
+          <td>88 slides<br/><small><code>95811b0141…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#efficient-llm-post-training-peft">efficient-llm-post-training-peft</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 15</strong></td>
+          <td><strong>Long-Context LLMs &amp; Unified Serving</strong><br/><small>LongLoRA context extension, Needle-in-a-Haystack evaluation, StreamingLLM attention sinks for infinite streaming, DuoAttention (retrieval vs. streaming heads), and LServe hierarchical paging for unified long-context serving.</small></td>
+          <td>88 slides<br/><small><code>df710c2fff…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#long-context-sparse-attention-lserve">long-context-sparse-attention-lserve</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 16</strong></td>
+          <td><strong>Efficient Vision Transformers &amp; Visual Autoregression</strong><br/><small>High-resolution dense prediction bottlenecks, window &amp; linear attention, EfficientViT-SAM, SparseViT, locality-aware parallel decoding, Visual Autoregressive modeling (VAR), and HART hybrid visual generation.</small></td>
+          <td>109 slides<br/><small><code>26100c2356…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#efficient-vit-and-diffusion-acceleration">efficient-vit-and-diffusion-acceleration</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 17</strong></td>
+          <td><strong>Diffusion Models (Part I): Latent Compression &amp; Linear Attention</strong><br/><small>DDPM foundations, conditional &amp; latent diffusion, Deep Compression Autoencoder (DC-AE), SANA high-resolution linear-attention image generation, SANA-Video, ForeAct, and LongLive 2.0.</small></td>
+          <td>77 slides<br/><small><code>0516a414a8…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#efficient-vit-and-diffusion-acceleration">efficient-vit-and-diffusion-acceleration</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 18</strong></td>
+          <td><strong>Diffusion Models (Part II): Sparse Video &amp; W4A4 Quantization</strong><br/><small>Sparse VideoGen for video diffusion acceleration, Radial Attention for long video generation, W4A4 quantization (SVDQuant) with outlier smoothing/low-rank branches, and progressive residual quantization.</small></td>
+          <td>83 slides<br/><small><code>69c96fc591…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#efficient-vit-and-diffusion-acceleration">efficient-vit-and-diffusion-acceleration</a></td>
+        </tr>
+        <tr>
+          <td><strong>Lec 19</strong></td>
+          <td><strong>Distributed Training (Part I): Parallelism &amp; Collective Comm</strong><br/><small>Data, Tensor, Pipeline, and Sequence Parallelism; Parameter Server vs. Ring and Recursive-Halving All-Reduce; and ZeRO-1/2/3 &amp; FSDP memory-state sharding.</small></td>
+          <td>103 slides<br/><small><code>9354f73187…</code></small></td>
+          <td><a class="sd-pill" href="concepts.html#distributed-parallelism-dp-tp-pp-zero">distributed-parallelism-dp-tp-pp-zero</a></td>
+        </tr></tbody>
+    </table>
+    
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

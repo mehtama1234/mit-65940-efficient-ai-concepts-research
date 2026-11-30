@@ -1,0 +1,72 @@
+{
+  "course": "MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)",
+  "source_url": "https://hanlab.mit.edu/courses/2026-fall-65940",
+  "playlist_url": "https://www.youtube.com/playlist?list=PLH7PIPKvCm38",
+  "themes": [
+    {
+      "id": "hardware_roofline_and_io_aware_execution",
+      "title": "Hardware Roofline & IO-Aware Execution",
+      "plain_question": "Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?",
+      "lectures": [1, 2, 11],
+      "labs": ["Lab 0", "Lab 1"],
+      "primary_limits": ["waiting_or_movement", "boundary_constraint"],
+      "subtheme_ids": [
+        "roofline-arithmetic-intensity-wall",
+        "gpu-profiling-cuda-graphs-flashattention",
+        "compiler-codegen-tinyengine-parallelism"
+      ]
+    },
+    {
+      "id": "model_compression_and_precision",
+      "title": "Model Compression & Representation Precision",
+      "plain_question": "How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?",
+      "lectures": [3, 4, 5, 6, 9],
+      "labs": ["Lab 2", "Lab 4"],
+      "primary_limits": ["information", "waiting_or_movement", "sample_support"],
+      "subtheme_ids": [
+        "structured-nm-pruning-sparse-hardware",
+        "linear-quantization-granularity-qat",
+        "knowledge-distillation-capacity-transfer"
+      ]
+    },
+    {
+      "id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Hardware-Aware Search & Extreme-Edge TinyML",
+      "plain_question": "How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?",
+      "lectures": [7, 8, 10],
+      "labs": ["Lab 3"],
+      "primary_limits": ["boundary_constraint", "sample_support"],
+      "subtheme_ids": [
+        "once-for-all-supernet-decoupled-nas",
+        "mcunet-sram-peak-activation-budgeting",
+        "edge-hardware-co-design-naas"
+      ]
+    },
+    {
+      "id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Efficient Generative AI: LLMs, Long Context, ViTs & Diffusion",
+      "plain_question": "What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?",
+      "lectures": [12, 13, 14, 15, 16, 17, 18],
+      "labs": ["Lab 4", "Lab 5"],
+      "primary_limits": ["waiting_or_movement", "information", "sample_support"],
+      "subtheme_ids": [
+        "llm-outlier-quantization-awq-smoothquant",
+        "paged-kv-cache-and-serving-memory",
+        "long-context-sparse-attention-lserve",
+        "efficient-llm-post-training-peft",
+        "efficient-vit-and-diffusion-acceleration"
+      ]
+    },
+    {
+      "id": "distributed_training_and_production_serving",
+      "title": "Distributed Training & Production Serving Systems",
+      "plain_question": "When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?",
+      "lectures": [19],
+      "labs": ["Final Project"],
+      "primary_limits": ["waiting_or_movement", "feedback_or_delay", "incentive_or_proxy_gap"],
+      "subtheme_ids": [
+        "distributed-parallelism-dp-tp-pp-zero"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,830 @@
+{
+  "course": "MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)",
+  "theme_count": 5,
+  "subtheme_count": 15,
+  "lecture_count": 19,
+  "themes": [
+    {
+      "id": "hardware_roofline_and_io_aware_execution",
+      "title": "Hardware Roofline & IO-Aware Execution",
+      "plain_question": "Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?",
+      "lectures": [
+        1,
+        2,
+        11
+      ],
+      "labs": [
+        "Lab 0",
+        "Lab 1"
+      ],
+      "primary_limits": [
+        "waiting_or_movement",
+        "boundary_constraint"
+      ],
+      "subtheme_ids": [
+        "roofline-arithmetic-intensity-wall",
+        "gpu-profiling-cuda-graphs-flashattention",
+        "compiler-codegen-tinyengine-parallelism"
+      ]
+    },
+    {
+      "id": "model_compression_and_precision",
+      "title": "Model Compression & Representation Precision",
+      "plain_question": "How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?",
+      "lectures": [
+        3,
+        4,
+        5,
+        6,
+        9
+      ],
+      "labs": [
+        "Lab 2",
+        "Lab 4"
+      ],
+      "primary_limits": [
+        "information",
+        "waiting_or_movement",
+        "sample_support"
+      ],
+      "subtheme_ids": [
+        "structured-nm-pruning-sparse-hardware",
+        "linear-quantization-granularity-qat",
+        "knowledge-distillation-capacity-transfer"
+      ]
+    },
+    {
+      "id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Hardware-Aware Search & Extreme-Edge TinyML",
+      "plain_question": "How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?",
+      "lectures": [
+        7,
+        8,
+        10
+      ],
+      "labs": [
+        "Lab 3"
+      ],
+      "primary_limits": [
+        "boundary_constraint",
+        "sample_support"
+      ],
+      "subtheme_ids": [
+        "once-for-all-supernet-decoupled-nas",
+        "mcunet-sram-peak-activation-budgeting",
+        "edge-hardware-co-design-naas"
+      ]
+    },
+    {
+      "id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Efficient Generative AI: LLMs, Long Context, ViTs & Diffusion",
+      "plain_question": "What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?",
+      "lectures": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "labs": [
+        "Lab 4",
+        "Lab 5"
+      ],
+      "primary_limits": [
+        "waiting_or_movement",
+        "information",
+        "sample_support"
+      ],
+      "subtheme_ids": [
+        "llm-outlier-quantization-awq-smoothquant",
+        "paged-kv-cache-and-serving-memory",
+        "long-context-sparse-attention-lserve",
+        "efficient-llm-post-training-peft",
+        "efficient-vit-and-diffusion-acceleration"
+      ]
+    },
+    {
+      "id": "distributed_training_and_production_serving",
+      "title": "Distributed Training & Production Serving Systems",
+      "plain_question": "When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?",
+      "lectures": [
+        19
+      ],
+      "labs": [
+        "Final Project"
+      ],
+      "primary_limits": [
+        "waiting_or_movement",
+        "feedback_or_delay",
+        "incentive_or_proxy_gap"
+      ],
+      "subtheme_ids": [
+        "distributed-parallelism-dp-tp-pp-zero"
+      ]
+    }
+  ],
+  "subthemes": [
+    {
+      "id": "roofline-arithmetic-intensity-wall",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "Roofline Arithmetic Intensity & Memory-Bandwidth Walls",
+      "lectures": [
+        1,
+        2
+      ],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/roofline-arithmetic-intensity-wall.json"
+    },
+    {
+      "id": "gpu-profiling-cuda-graphs-flashattention",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "GPU Profiling, Kernel Launch Overhead & IO-Aware FlashAttention",
+      "lectures": [
+        2,
+        12
+      ],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/gpu-profiling-cuda-graphs-flashattention.json"
+    },
+    {
+      "id": "compiler-codegen-tinyengine-parallelism",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "Compiler-Level Codegen & Patch-Based Execution (TinyEngine)",
+      "lectures": [
+        11
+      ],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/compiler-codegen-tinyengine-parallelism.json"
+    },
+    {
+      "id": "structured-nm-pruning-sparse-hardware",
+      "theme_id": "model_compression_and_precision",
+      "title": "Unstructured vs. Structured N:M Pruning & Sparse Hardware PEs",
+      "lectures": [
+        3,
+        4
+      ],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/structured-nm-pruning-sparse-hardware.json"
+    },
+    {
+      "id": "linear-quantization-granularity-qat",
+      "theme_id": "model_compression_and_precision",
+      "title": "Linear Quantization Granularity, Dynamic Range & QAT",
+      "lectures": [
+        5,
+        6
+      ],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/linear-quantization-granularity-qat.json"
+    },
+    {
+      "id": "knowledge-distillation-capacity-transfer",
+      "theme_id": "model_compression_and_precision",
+      "title": "Knowledge Distillation & Dark-Knowledge Capacity Transfer",
+      "lectures": [
+        9
+      ],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/knowledge-distillation-capacity-transfer.json"
+    },
+    {
+      "id": "once-for-all-supernet-decoupled-nas",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Once-for-All Supernets & Decoupled Hardware-Aware NAS",
+      "lectures": [
+        7,
+        8
+      ],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/once-for-all-supernet-decoupled-nas.json"
+    },
+    {
+      "id": "mcunet-sram-peak-activation-budgeting",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "MCUNet & Peak-Activation SRAM Budgeting on Microcontrollers",
+      "lectures": [
+        10
+      ],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/mcunet-sram-peak-activation-budgeting.json"
+    },
+    {
+      "id": "edge-hardware-co-design-naas",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Joint Model-Accelerator Co-Design (NAAS & Depthwise Primitives)",
+      "lectures": [
+        7,
+        8,
+        10
+      ],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/edge-hardware-co-design-naas.json"
+    },
+    {
+      "id": "llm-outlier-quantization-awq-smoothquant",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "LLM Activation Outliers, SmoothQuant & Activation-Aware Weight Quantization (AWQ)",
+      "lectures": [
+        12,
+        13
+      ],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/llm-outlier-quantization-awq-smoothquant.json"
+    },
+    {
+      "id": "paged-kv-cache-and-serving-memory",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Paged KV-Cache, Block Mapping & Continuous Batching in LLM Serving",
+      "lectures": [
+        13
+      ],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/paged-kv-cache-and-serving-memory.json"
+    },
+    {
+      "id": "long-context-sparse-attention-lserve",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Long-Context Attention Sinks, Streaming & Unified Serving (LServe)",
+      "lectures": [
+        15
+      ],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/long-context-sparse-attention-lserve.json"
+    },
+    {
+      "id": "efficient-llm-post-training-peft",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Memory-Efficient LLM Post-Training, Low-Rank Adaptation & Alignment",
+      "lectures": [
+        14
+      ],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/efficient-llm-post-training-peft.json"
+    },
+    {
+      "id": "efficient-vit-and-diffusion-acceleration",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Linear-Attention ViTs & Diffusion Acceleration (Progressive Residual Quantization & Caching)",
+      "lectures": [
+        16,
+        17,
+        18
+      ],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/efficient-vit-and-diffusion-acceleration.json"
+    },
+    {
+      "id": "distributed-parallelism-dp-tp-pp-zero",
+      "theme_id": "distributed_training_and_production_serving",
+      "title": "3D Distributed Training Parallelism (DP, TP, PP, ZeRO) & Communication Overlap",
+      "lectures": [
+        19
+      ],
+      "fundamental_limit": "feedback_or_delay",
+      "why_ladder_packet": "analysis/why-ladder/distributed-parallelism-dp-tp-pp-zero.json"
+    }
+  ],
+  "lectures": [
+    {
+      "lecture_number": 1,
+      "title": "Introduction: Frontier AI, Efficient by Design",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "subthemes": [
+        "roofline-arithmetic-intensity-wall"
+      ],
+      "slide_count": 91,
+      "slide_text_path": "raw-material/slides/text/lec-01.txt",
+      "slide_text_sha256": "8d3bc58a2bb78d2ef486f35620550160f43eec6bafc7958a6cb9f04b4395a62c",
+      "video_url": "https://www.youtube.com/watch?v=tY75czj43_4",
+      "brief_path": "analysis/lectures/lec-01.md",
+      "summary": "Why efficient AI computing matters across both cloud data centers and edge platforms (MCUs, Jetson Orin/Thor, laptops), spanning image/video/code generation, TinyChat, VLMs, and the three pillars of deep learning efficiency.",
+      "sample_slide_headings": [
+        "Song Han",
+        "Deep Learning for Image Classification",
+        "Efficient Image Recognition on Phones",
+        "Promptable Image Segmentation",
+        "Efficient Image Generation",
+        "Efficient 3D Perception",
+        "Efficient Neural Machine Translation",
+        ": a lightweight LLM inference engine",
+        "Vision-Language Models",
+        "Vision-Language-Action Models",
+        "Architectural support for quantization/pruning",
+        "Current Landscape of Deep Learning"
+      ]
+    },
+    {
+      "lecture_number": 2,
+      "title": "Basics of Neural Networks & Efficiency Metrics",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "subthemes": [
+        "roofline-arithmetic-intensity-wall",
+        "gpu-profiling-cuda-graphs-flashattention"
+      ],
+      "slide_count": 86,
+      "slide_text_path": "raw-material/slides/text/lec-02.txt",
+      "slide_text_sha256": "d29a07d9ecf7f781a4cd1261a45977847c7503cb8b52ad8f1642038575fecae9",
+      "video_url": "https://www.youtube.com/watch?v=CzGTQseaM38",
+      "brief_path": "analysis/lectures/lec-02.md",
+      "summary": "Core layer primitives (convolution, pooling, ResNet-50) and why #Parameters and MACs alone fail to predict wall-clock latency: latency vs. throughput, arithmetic intensity, memory-bandwidth walls, and Lab 0/1 foundations.",
+      "sample_slide_headings": [
+        "Basics of Neural Networks",
+        "Efficient Deep Learning Techniques are Essential",
+        "Deep Neural Network",
+        "Convolution Layer",
+        "Strided Convolution Layer",
+        "Pooling Layer",
+        "Transformer",
+        "VGG-16",
+        "Efficiency Metrics",
+        "Throughput",
+        "Number of Parameters (#Parameters)",
+        "Number of Activations (#Activations)"
+      ]
+    },
+    {
+      "lecture_number": 3,
+      "title": "Pruning and Sparsity (Part I)",
+      "theme_id": "model_compression_and_precision",
+      "subthemes": [
+        "structured-nm-pruning-sparse-hardware"
+      ],
+      "slide_count": 71,
+      "slide_text_path": "raw-material/slides/text/lec-03.txt",
+      "slide_text_sha256": "d4703d158d7764ca3b791aefb65f662ef1374694cc3bfd662c9ade8530bfc864",
+      "video_url": "https://www.youtube.com/watch?v=IlPSXPrchrM",
+      "brief_path": "analysis/lectures/lec-03.md",
+      "summary": "Pruning granularities (fine-grained, pattern, vector, kernel, channel) and synapse-importance criteria (magnitude, scaling-based, second-order OBD/OBS, percentage-of-zero, regression-based).",
+      "sample_slide_headings": [
+        "Pruning and Sparsity",
+        "Part 1 of This Course: Efficient Inference",
+        "Memory is Expensive",
+        "Neural Network Pruning",
+        "Pruning Happens in Human Brain",
+        "Pruning in the Industry",
+        "Section 2: Pruning Granularity",
+        "Pruning at Different Granularities",
+        "Section 3: Pruning Criterion",
+        "Selection of Synapses to Prune",
+        "Magnitude-based Pruning",
+        "Scaling-based Pruning"
+      ]
+    },
+    {
+      "lecture_number": 4,
+      "title": "Pruning and Sparsity (Part II): Ratios & Sparse Hardware",
+      "theme_id": "model_compression_and_precision",
+      "subthemes": [
+        "structured-nm-pruning-sparse-hardware"
+      ],
+      "slide_count": 119,
+      "slide_text_path": "raw-material/slides/text/lec-04.txt",
+      "slide_text_sha256": "7c332be00382da419c14618bc60e11165d69502c7a31265fa8b48e481ab4026e",
+      "video_url": "https://www.youtube.com/watch?v=y-WU7PVj0cg",
+      "brief_path": "analysis/lectures/lec-04.md",
+      "summary": "Finding per-layer pruning ratios (sensitivity analysis, AMC, NetAdapt), iterative pruning and fine-tuning, and hardware/system support for sparsity (EIE, CSC/CSR, 2:4 sparse MMA, weight-stationary dataflow, TorchSparse).",
+      "sample_slide_headings": [
+        "Pruning and Sparsity",
+        "Selection of Neurons to Prune",
+        "Automatic Pruning",
+        "Finetuning Pruned Neural Networks",
+        "System & Hardware Support for Sparsity",
+        "Dataflow",
+        "PE PE PE PE",
+        "Top-5 most cited papers in 50 years of ISCA",
+        "System Support for M:N Sparsity",
+        "Weight-stationary computation, separate matmul for diﬀerent weights",
+        "Computation with grouping: balancing overhead and regularity",
+        "TorchSparse++: Overlapped memory and computation"
+      ]
+    },
+    {
+      "lecture_number": 5,
+      "title": "Quantization (Part I): Number Formats & Linear Arithmetic",
+      "theme_id": "model_compression_and_precision",
+      "subthemes": [
+        "linear-quantization-granularity-qat"
+      ],
+      "slide_count": 70,
+      "slide_text_path": "raw-material/slides/text/lec-05.txt",
+      "slide_text_sha256": "266a993a6091b8ee446bd61f5b10ac8f9d5558b6235540868d4e880460c2adba",
+      "video_url": "https://www.youtube.com/watch?v=Qg_3N8pdK9s",
+      "brief_path": "analysis/lectures/lec-05.md",
+      "summary": "Floating-point vs. integer formats, K-Means weight quantization (Deep Compression), affine linear quantization r = S(q - Z), and integer-only quantized matrix multiplication and fully-connected layers.",
+      "sample_slide_headings": [
+        "Quantization",
+        "Low Bit Operations are Cheaper",
+        "Integer",
+        "Floating-Point Number",
+        "What is Quantization?",
+        "Neural Network Quantization",
+        "Before Quantization: Continuous Weight",
+        "After Quantization: Discrete Weight after Retraining",
+        "Huffman Coding",
+        "Deep Compression Results",
+        "Deep Compression on SqueezeNet",
+        "What is Linear Quantization?"
+      ]
+    },
+    {
+      "lecture_number": 6,
+      "title": "Quantization (Part II): Granularity, PTQ, QAT & Mixed Precision",
+      "theme_id": "model_compression_and_precision",
+      "subthemes": [
+        "linear-quantization-granularity-qat"
+      ],
+      "slide_count": 80,
+      "slide_text_path": "raw-material/slides/text/lec-06.txt",
+      "slide_text_sha256": "f12a86891a40743162c20e494d230abe9ea4d076f964d5daa94b94acfb56d4e7",
+      "video_url": "https://www.youtube.com/watch?v=lPKZZyQxQXY",
+      "brief_path": "analysis/lectures/lec-06.md",
+      "summary": "Quantized convolution, Post-Training Quantization (PTQ), per-tensor/channel/group granularity, dynamic-range calibration (Min-Max, KL/entropy, MSE), Quantization-Aware Training (QAT & STE), Binary/Ternary (BNN/TTQ), and HAQ mixed precision.",
+      "sample_slide_headings": [
+        "Quantization",
+        "K-Means-based Weight Quantization",
+        "Linear Quantized Convolution Layer",
+        "Symmetric Linear Quantization on Weights",
+        "VS-Quant: Per-vector Scaled Quantization",
+        "Dynamic Range for Quantization",
+        "Quantization-Aware Training",
+        "Binary/Ternary Quantization",
+        "Binarization",
+        "Accuracy Degradation of Binarization",
+        "Mixed-Precision Quantization",
+        "Solution: Design Automation"
+      ]
+    },
+    {
+      "lecture_number": 7,
+      "title": "Neural Architecture Search (Part I): Primitives & Search Spaces",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "subthemes": [
+        "once-for-all-supernet-decoupled-nas",
+        "edge-hardware-co-design-naas"
+      ],
+      "slide_count": 75,
+      "slide_text_path": "raw-material/slides/text/lec-07.txt",
+      "slide_text_sha256": "b8298723ad49c04d4c0320c98db7a7c7fcea229fa8f68deebdaadc42c1eb5add",
+      "video_url": "https://www.youtube.com/watch?v=47nNIPj3B98",
+      "brief_path": "analysis/lectures/lec-07.md",
+      "summary": "Efficiency-accuracy frontiers, primitive ops (group conv, depthwise separable conv, inverted bottleneck), classic mobile blocks, and transitioning from manual design to automated NAS search spaces and search strategies.",
+      "sample_slide_headings": [
+        "Neural Architecture Search",
+        "Trade-off Between Efficiency and Accuracy",
+        "Recap: Primitive Operations",
+        "Classic Building Blocks",
+        "•Depthwise convolution is an extreme case of group convolution where the group number equals",
+        "•Depthwise convolution has a much lower capacity compared to normal convolution.",
+        "From Manual Design to Automatic Design",
+        "Manually-Designed Neural Networks",
+        "Illustration of NAS",
+        "•Search space is a set of candidate neural network architectures.",
+        "Search Space",
+        "Input"
+      ]
+    },
+    {
+      "lecture_number": 8,
+      "title": "Neural Architecture Search (Part II): Once-for-All & NAAS",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "subthemes": [
+        "once-for-all-supernet-decoupled-nas",
+        "edge-hardware-co-design-naas"
+      ],
+      "slide_count": 108,
+      "slide_text_path": "raw-material/slides/text/lec-08.txt",
+      "slide_text_sha256": "e55c56572dad54e113ca3379b8511079325d3cb1344fbd7caf3f5dca1a928bcc",
+      "video_url": "https://www.youtube.com/watch?v=vQ6YFJ2FlM4",
+      "brief_path": "analysis/lectures/lec-08.md",
+      "summary": "Fast accuracy estimation via weight-sharing supernets, decoupling training from hardware search with Once-for-All (OFA) progressive shrinking across diverse devices, and joint model-accelerator search (NAAS).",
+      "sample_slide_headings": [
+        "Neural Architecture Search",
+        "Accuracy Estimation Strategy",
+        "ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware [Cai et al., ICLR 2019]",
+        "Incorporate Hardware Feedback into NAS",
+        "Latency Prediction",
+        "Diverse Platforms and Efficiency Constraints",
+        "Once for All Network: Train 1019 networks at the same time",
+        "Zero-Shot NAS",
+        "Encoding Non-numerical Parameters",
+        "NAAS outperforms human design",
+        "Anycost GAN",
+        "Once-for-All for Quantum AI"
+      ]
+    },
+    {
+      "lecture_number": 9,
+      "title": "Knowledge Distillation & Tiny-Model Augmentation",
+      "theme_id": "model_compression_and_precision",
+      "subthemes": [
+        "knowledge-distillation-capacity-transfer"
+      ],
+      "slide_count": 84,
+      "slide_text_path": "raw-material/slides/text/lec-09.txt",
+      "slide_text_sha256": "0d3e731c48702e05256a6ae337592d31aa9f0cb19e658062e33559e38892da64",
+      "video_url": "https://www.youtube.com/watch?v=JIPaWplqj_A",
+      "brief_path": "analysis/lectures/lec-09.md",
+      "summary": "Distilling dark knowledge from soft teacher logits and intermediate features, self-distillation (Born-Again NNs), distillation for detection/segmentation/LLMs/VLMs, and NetAug capacity augmentation for tiny networks.",
+      "sample_slide_headings": [
+        "Knowledge Distillation",
+        "Illustration of knowledge distillation",
+        "What to match?",
+        "Matching intermediate weights",
+        "Matching intermediate attention maps",
+        "Self and Online Distillation",
+        "Online Distillation",
+        "KD for Semantic Segmentation",
+        "Interactive image editing demo",
+        "Conventional Approach",
+        "NetAug: Learning Curve",
+        "NetAug: Transfer to Object Detection"
+      ]
+    },
+    {
+      "lecture_number": 10,
+      "title": "MCUNet: TinyML on Microcontrollers",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "subthemes": [
+        "mcunet-sram-peak-activation-budgeting",
+        "edge-hardware-co-design-naas"
+      ],
+      "slide_count": 93,
+      "slide_text_path": "raw-material/slides/text/lec-10.txt",
+      "slide_text_sha256": "22e6fef5d4945868ad472bafb3a878c02fe834a6a99b0b2ea6306f9a6a2937eb",
+      "video_url": "https://www.youtube.com/watch?v=vyd1bFxPjL8",
+      "brief_path": "analysis/lectures/lec-10.md",
+      "summary": "Running CNNs under 256 KB SRAM and 1 MB Flash limits: system-algorithm co-design (MCUNet), two-stage memory-aware TinyNAS, and MCUNetV2 patch-based inference to break the early-layer peak-activation SRAM wall.",
+      "sample_slide_headings": [
+        "MCUNet and TinyML",
+        "What is TinyML?",
+        "Deep Learning Going “Tiny”",
+        "Running CNNs on Microcontrollers",
+        "DRAM/Flash",
+        "MCUNet: System-Algorithm Co-design",
+        "Problem: what is the right search space?",
+        "Outperforming Manual & NAS Models",
+        "In memory",
+        "Tiny Object Detection",
+        "Audio Deep Learning Applications on Tiny Devices",
+        "CNN for Small-footprint Keyword Spotting"
+      ]
+    },
+    {
+      "lecture_number": 11,
+      "title": "TinyEngine & Parallel Processing",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "subthemes": [
+        "compiler-codegen-tinyengine-parallelism"
+      ],
+      "slide_count": 79,
+      "slide_text_path": "raw-material/slides/text/lec-11.txt",
+      "slide_text_sha256": "8a58d3a044187dc1d195335d8478c1d43f42e3d43eb7f6cf5c0e5068e2809900",
+      "video_url": "https://www.youtube.com/watch?v=EHsWS2OYk0g",
+      "brief_path": "analysis/lectures/lec-11.md",
+      "summary": "Ahead-of-time model-specific code generation (TinyEngine), memory-aware scheduling, in-place depthwise convolution, loop tiling, loop unrolling, SIMD, multithreading, CUDA/Tensor Cores, im2col, and Winograd convolution.",
+      "sample_slide_headings": [
+        "TinyEngine and Parallel Processing",
+        "Introduction to Edge AI",
+        "Challenge: Limited Resource on Edge Devices",
+        "Memory Hierarchy",
+        "Parallel Computing Techniques",
+        "Loop Tiling",
+        "Introduction to Instruction Set",
+        "SIMD Programming",
+        "CUDA Programming",
+        "Matrix multiplication intrinsics (MMA)",
+        "Inference Optimizations",
+        "Depthwise Conv2d, 3x3"
+      ]
+    },
+    {
+      "lecture_number": 12,
+      "title": "Transformer and Large Language Models",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "gpu-profiling-cuda-graphs-flashattention",
+        "paged-kv-cache-and-serving-memory"
+      ],
+      "slide_count": 87,
+      "slide_text_path": "raw-material/slides/text/lec-12.txt",
+      "slide_text_sha256": "fc4b4b9c19d518e47cc9dce1b9ff08f530bcffaa4c36ac3a9dd5a377cb1129a9",
+      "video_url": "https://www.youtube.com/watch?v=q0WQyW1inqk",
+      "brief_path": "analysis/lectures/lec-12.md",
+      "summary": "Transformer architecture, tokenization, causal attention masking, decoder-only GPT prefill vs. decode regimes, KV-cache bottlenecks, Multi-Query / Grouped-Query Attention, and multimodal LLMs.",
+      "sample_slide_headings": [
+        "Transformer and LLM",
+        "I. Transformer Basics",
+        "Transformer",
+        "Multi-Head Attention (MHA)",
+        "Transformer Block",
+        "II. Transformer Design Variants",
+        "Decoder-only (GPT)",
+        "KV Cache Optimizations",
+        "Scaling Up Unlocks More Capabilities",
+        "Llama 3",
+        "Multi-modal LLMs",
+        "Vision Language Model"
+      ]
+    },
+    {
+      "lecture_number": 13,
+      "title": "LLM Quantization and Deployment Techniques",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "llm-outlier-quantization-awq-smoothquant",
+        "paged-kv-cache-and-serving-memory"
+      ],
+      "slide_count": 83,
+      "slide_text_path": "raw-material/slides/text/lec-13.txt",
+      "slide_text_sha256": "0b624a981a9bcd015184544f4322875dea480b8b6038bef89f5770690ac48c76",
+      "video_url": "https://www.youtube.com/watch?v=8TbTEyeQd8I",
+      "brief_path": "analysis/lectures/lec-13.md",
+      "summary": "Systematic LLM activation outliers, SmoothQuant per-channel migration, Activation-Aware Weight Quantization (AWQ), QServe (W4A8KV4), PagedAttention KV-cache block mapping, prefix sharing, and continuous batching.",
+      "sample_slide_headings": [
+        "LLM Deployment Techniques",
+        "Quantization",
+        "Understanding the Quantization Difficulty of LLMs",
+        "Ablation Study on the Migration Strength α",
+        "SmoothQuant is Accurate and Efficient",
+        "W4A16 for Single-batch serving",
+        "AWQ: Activation-aware Weight Quantization MIT HAN Lab33",
+        "AWQ: Activation-aware Weight Quantization MIT HAN Lab40",
+        "QServe: W4A8KV4 Quantization and System Co-design for Eﬃcient LLM Serving",
+        "Contextual Sparsity",
+        "•Diﬀerent routing mechnisms",
+        "•Time To First Token (TTFT): Measures how quickly users begin to see model output after"
+      ]
+    },
+    {
+      "lecture_number": 14,
+      "title": "LLM Post-Training, PEFT & Multimodal Adaptation",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "efficient-llm-post-training-peft"
+      ],
+      "slide_count": 88,
+      "slide_text_path": "raw-material/slides/text/lec-14.txt",
+      "slide_text_sha256": "95811b0141e99d642dd40c6de929da73522204c86b9cae0ab14ef93018c80b7c",
+      "video_url": "https://www.youtube.com/watch?v=hd2vvVN4EO8",
+      "brief_path": "analysis/lectures/lec-14.md",
+      "summary": "RLHF and RL workflows for reasoning LLMs, parameter-efficient fine-tuning (BitFit, LoRA, QLoRA), visual language models (VILA, VILA-U), and prompt engineering for LLMs and diffusion.",
+      "sample_slide_headings": [
+        "LLM Post-Training",
+        "Supervised Fine-Tuning (SFT)",
+        "The Rise of Reasoning LLMs",
+        "•Rollout consumes up to 85% of RL step time",
+        "TinyTL: Lite Residual Learning",
+        "LoRA",
+        "Bit-Delta",
+        "VILA: Visual Language Model",
+        "VILA for Science",
+        "VILA-U: Unified Visual Language Model",
+        "VILA-U: Understanding Results",
+        "Prompt Engineering for Language Models"
+      ]
+    },
+    {
+      "lecture_number": 15,
+      "title": "Long-Context LLMs & Unified Serving",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "long-context-sparse-attention-lserve"
+      ],
+      "slide_count": 88,
+      "slide_text_path": "raw-material/slides/text/lec-15.txt",
+      "slide_text_sha256": "df710c2fff02b3f3e06f9c93fb97d4177a3cdb5d8d321f873b5b35548b59e5b4",
+      "video_url": "https://www.youtube.com/watch?v=_sHTMuOQY5A",
+      "brief_path": "analysis/lectures/lec-15.md",
+      "summary": "LongLoRA context extension, Needle-in-a-Haystack evaluation, StreamingLLM attention sinks for infinite streaming, DuoAttention (retrieval vs. streaming heads), and LServe hierarchical paging for unified long-context serving.",
+      "sample_slide_headings": [
+        "Long-Context LLM",
+        "LongLoRA: Efficient Fine-Tuning of Long-Context LLMs",
+        "KV Cache Optimizations",
+        "The “Attention Sink” Phenomenon",
+        "Streaming Performance",
+        "Attention Sinks in Other Transformers",
+        "DuoAttention: Fit 3.3 Million Tokens in a Single GPU",
+        "Optimization-Based Identification of Retrieval Heads",
+        "Decoding Memory and Latency Improvements",
+        "The Limits of Previous Methods",
+        "LServe: Unified Sparse Attention for Long-Context LLMs",
+        "Reusable Page Selector"
+      ]
+    },
+    {
+      "lecture_number": 16,
+      "title": "Efficient Vision Transformers & Visual Autoregression",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "efficient-vit-and-diffusion-acceleration"
+      ],
+      "slide_count": 109,
+      "slide_text_path": "raw-material/slides/text/lec-16.txt",
+      "slide_text_sha256": "26100c235612fb1f65f53a852bb3b003c72e3a08e225d4d6f9928b3c5f69d184",
+      "video_url": "https://www.youtube.com/watch?v=6nVaH8cZDqU",
+      "brief_path": "analysis/lectures/lec-16.md",
+      "summary": "High-resolution dense prediction bottlenecks, window & linear attention, EfficientViT-SAM, SparseViT, locality-aware parallel decoding, Visual Autoregressive modeling (VAR), and HART hybrid visual generation.",
+      "sample_slide_headings": [
+        "Vision Transformer",
+        "Segment Anything",
+        "Linear Attention",
+        "EfficientViT-SAM",
+        "From Perception to Generation",
+        "Codebook in Vector Quantization",
+        "Flexible Parallelized Autoregressive Modeling",
+        "1.Context Attention: lets tokens attend to past context",
+        "How existing orders fail",
+        "Visualizations",
+        "VAR Image Generation: Challenges",
+        "HART: Hybrid Image Tokenization"
+      ]
+    },
+    {
+      "lecture_number": 17,
+      "title": "Diffusion Models (Part I): Latent Compression & Linear Attention",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "efficient-vit-and-diffusion-acceleration"
+      ],
+      "slide_count": 77,
+      "slide_text_path": "raw-material/slides/text/lec-17.txt",
+      "slide_text_sha256": "0516a414a805d2539532c5d60ff1ab7d414a1b619f84f0d4fa75c5103300b024",
+      "video_url": "https://www.youtube.com/watch?v=Vpztdp3O0cg",
+      "brief_path": "analysis/lectures/lec-17.md",
+      "summary": "DDPM foundations, conditional & latent diffusion, Deep Compression Autoencoder (DC-AE), SANA high-resolution linear-attention image generation, SANA-Video, ForeAct, and LongLive 2.0.",
+      "sample_slide_headings": [
+        "Diffusion Model",
+        "https://cvpr2022-tutorial-diﬀusion-models.github.io",
+        "https://stanford.edu/~shervine/teaching/cs-229/cheatsheet-supervised-learning",
+        "Background",
+        "Lecture Plan",
+        "Denoising Diffusion Probabilistic Models (DDPM)",
+        "q(xt|xt−1):=𝒩(xt;1−βtxt−1,βtI)",
+        "Deﬁne ¯αt=",
+        "Conditional Image Generation",
+        "Latent Diffusion",
+        "Deep Compression Autoencoder for",
+        "Deep Compression Autoencoder (DC-AE)"
+      ]
+    },
+    {
+      "lecture_number": 18,
+      "title": "Diffusion Models (Part II): Sparse Video & W4A4 Quantization",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "subthemes": [
+        "efficient-vit-and-diffusion-acceleration"
+      ],
+      "slide_count": 83,
+      "slide_text_path": "raw-material/slides/text/lec-18.txt",
+      "slide_text_sha256": "69c96fc591c43bed8bbd2ea315d4d812eacde5e78815cb0e028addf60ff73adb",
+      "video_url": "https://www.youtube.com/watch?v=211AhMi_Yds",
+      "brief_path": "analysis/lectures/lec-18.md",
+      "summary": "Sparse VideoGen for video diffusion acceleration, Radial Attention for long video generation, W4A4 quantization (SVDQuant) with outlier smoothing/low-rank branches, and progressive residual quantization.",
+      "sample_slide_headings": [
+        "Diffusion Model",
+        "Two sparse patterns: spatial and temporal",
+        "Faster and sharper than prior methods",
+        "Similar tokens attend to one another",
+        "Permutation is the source of gains",
+        "Radial Attention mask: decaying diagonal width w.r.t frame distance",
+        "Radial Attention can be seamlessly integrated into style LoRA",
+        "Aggregate outliers with smoothing",
+        "End-to-end efficiency evaluation",
+        "Our DeltaQuant: leverage spatiotemporal similarities!",
+        "Raw KV-cache resists low-bit quantization",
+        "Big error cuts, tiny latency cost"
+      ]
+    },
+    {
+      "lecture_number": 19,
+      "title": "Distributed Training (Part I): Parallelism & Collective Comm",
+      "theme_id": "distributed_training_and_production_serving",
+      "subthemes": [
+        "distributed-parallelism-dp-tp-pp-zero"
+      ],
+      "slide_count": 103,
+      "slide_text_path": "raw-material/slides/text/lec-19.txt",
+      "slide_text_sha256": "9354f731879f050f295297cec4f93ab012c615e39bbd40d0e18593c72f6d4959",
+      "video_url": "https://www.youtube.com/watch?v=pU6l6sDQ_SA",
+      "brief_path": "analysis/lectures/lec-19.md",
+      "summary": "Data, Tensor, Pipeline, and Sequence Parallelism; Parameter Server vs. Ring and Recursive-Halving All-Reduce; and ZeRO-1/2/3 & FSDP memory-state sharding.",
+      "sample_slide_headings": [
+        "Distributed Training",
+        "0 1 2 3 4 5 6 7 8 9",
+        "Distributed Training is Necessary",
+        "Parallelization Methods in Distributed Training",
+        "Pipeline Parallelism",
+        "GPU 2",
+        "Parameter",
+        "Communication Primitives",
+        "Naive All-Reduce Implementation - Sequential",
+        "Naive All-Reduce Implementation - Parallel Reduce",
+        "Recursive Halving All Reduce",
+        "Pipeline Parallelism Workflow"
+      ]
+    }
+  ]
+}

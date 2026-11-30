@@ -1,0 +1,2952 @@
+So, good day
+everyone.  I think we can
+start.  Today we
+will talk about the
+fourth lecture, which is
+dedicated to pruning
+and sparseness.  This is the
+last part of the
+pruning section.
+Let's
+review what we have already
+learned.  We learned
+what pruning is—
+transforming a dense
+neural network into a
+smaller one.  Before that,
+let's look at the big
+picture: modern AI is
+very big, and we
+want to compress it
+to fit on
+mobile devices,
+at the edge, and in the
+cloud.  We want to be
+able to reduce
+costs.  These tokens are
+too expensive.  How
+to minimize costs
+and serve
+as many
+requests as possible for a
+fixed
+computing budget?  One of
+the dimensions is to
+reduce the number of
+parameters,
+converting a large
+model into a smaller one,
+while maintaining
+accuracy.  We talked
+about pruning and
+its different granularities.
+We can perform
+pruning with coarse or
+fine granularity
+.  We also
+discussed
+pruning criteria: L1-
+norm, sorting and
+removing the smallest
+values, L2-norm, etc.
+Pruning
+is used
+quite widely.
+For example, the number of
+publications
+related to
+pruning and
+sparseness has
+increased dramatically after 2016,
+over the past 10 years.
+The number of publications is
+very large.
+Additionally, Nvidia has introduced
+this technique to the
+industry.
+Sparsity
+is natively supported in
+A100 GPUs.  This is called a
+sparse
+tensor kernel.  We're
+going to
+talk about this in
+today's lecture,
+specifically about the
+2:4 sparsity.
+That is, out of every
+four elements,
+two must be
+zero.  Since
+these are zeros, they do not
+need to be stored.
+Any number
+multiplied by zero
+equals zero, so there is
+no need to
+perform calculations
+and store these
+values.  This is
+the advantage of native
+hardware support for
+sparsity.  But,
+as you might
+guess,
+hardware support for
+sparsity is
+tricky.  This is not so
+simple, as it is
+harder to implement
+parallelization,
+the structure becomes
+irregular, and we
+will talk about
+designing
+specialized
+hardware to
+accelerate
+sparse and
+compressed models.
+To give you an idea
+of ​​what
+collaborative design of
+algorithms, systems, and
+hardware looks like.  So,
+in general, we can
+formulate pruning
+this way.  We
+try to
+minimize the loss
+with the constraint that
+the number of zeros in the
+post-pruning weights,
+denoted as WP, is
+less than M. We also
+considered different
+pruning granularities: from the
+most
+irregular to the
+most regular.
+And the trade-off is that
+fine-grained
+thinning provides the
+most flexible
+way to find
+zeros.  You can
+remove any
+weight or pattern, but
+the difficulty is that
+it is difficult to speed up
+due to the highest
+irregularity of the
+structure.  But
+everything is very
+organized.  This
+is called
+coarse-grained
+thinning.  You
+get the best
+granularity, it's
+easy to speed up, you don't
+even have to
+change the underlying
+hardware library
+, but
+the limitation is that you
+have to
+decide whether to remove the
+entire channel or not.  Therefore
+, the
+thinning ratio will be
+lower.  This is the example
+we discussed
+last time: how
+to choose what to
+delete.  For example,
+using
+amplitude as a basis for
+thinning is a very
+simple heuristic
+approach.  Just
+sort them out.  If
+the value is small, then
+delete them.  Like here,
+if the one and two are
+small, then just
+delete them.  We
+also talked about
+how to delete neurons,
+right?  If a neuron
+is deleted, the
+entire row is deleted
+, as all
+connections and synapses
+associated with that
+neuron
+will also be removed.  So,
+we see that the entire line
+has been deleted.  So you are
+left with a smaller
+matrix to
+calculate.  What is
+the advantage of this?  You
+don't need to write
+custom kernels, and it's
+very easy
+to speed up.  So in
+today's lecture
+we will discuss two
+parts.  The first is how
+to determine the
+thinning ratio.
+Last time we
+had a question: how do
+you determine exactly how much to
+remove
+for each layer, right?
+And then we'll talk
+about how to
+retrain and
+restore accuracy.
+Because people
+spend a lot of
+effort trying to
+improve accuracy
+by 1%.  And if you
+thin out the model and
+lose all the
+gains, that's not a good thing
+.  So we'll
+talk about how to
+retrain the model so
+we can fully
+restore accuracy.
+So, section one: the
+thinning ratio.  How do we
+find these
+sparsity coefficients for
+each layer?  Naively,
+when we thin a
+model, we can
+uniformly reduce
+each layer to the
+same number of
+channels, right?  Or to the
+same percentage of
+non-zero channels.
+This is called
+uniform
+compression.  Each layer
+is compressed
+evenly.  Well, as
+our
+intuitive approach shows,
+different layers can
+have different
+sensitivities.  Some of
+them can be very
+sensitive to
+thinning.  If
+you remove even
+a little, the accuracy can
+drop significantly.  Some
+layers may not be
+very sensitive to
+pruning.  You can
+trim a lot,
+but the accuracy can still
+be quite
+high.  So this is a more
+intelligent way
+to maintain different
+ratios for
+different channels.  And
+how much of a
+difference can it make?
+So, on the right, we
+have plotted the delay
+relative to the accuracy
+of ImageNet.  Ideally, we
+want low
+latency, which is the left
+side, and
+high accuracy, which is the
+top left corner.  This is what
+we want
+ideally.  If we
+do uniform
+pruning, which is the left
+case, we get
+this black curve.  So,
+at around 120 ms,
+the accuracy is
+approximately 70.5%.  And if you
+gradually trim it down
+to 90 ms, the accuracy
+drops to 69%.  And if you
+trim even more,
+you get a
+delay of 50 ms.  It's
+much faster, but
+the accuracy also gets
+worse, right?
+So, this is a uniform
+sample.  It's very
+simple.  Each layer is
+simply
+trimmed evenly.  But if you
+wisely choose
+different
+sparsity coefficients for
+different layers, you can
+achieve much
+better results.
+So, using an
+automated
+approach to
+model compression, AMC, we can
+do much
+better.  For example, at
+70 ms we can
+achieve almost the same
+accuracy as before,
+for example, 70.5% by the
+top-1 metric.  Almost the
+same accuracy as
+before.  Previously it
+was around 120 ms.
+Now it's only 70 ms.
+Or, to put it another way,
+if both models
+have a latency of 50 ms,
+with uneven
+pruning, you can
+get over 69%
+accuracy.
+Compared to
+uniform
+pruning, where you
+will get less than 67%.
+This is the motivation why
+we need
+uneven
+pruning.  So, how do
+you find the
+pruning factor for each
+layer?  It's very important
+to determine which layer
+we should trim
+more and which one we should trim less,
+right?  If a layer is
+very sensitive, you
+just trim it a little
+and the accuracy
+immediately drops dramatically.    Do
+you want to trim
+more or less?
+Less, right?  Otherwise,
+the accuracy will drop
+too much.  But
+if you crop a certain layer
+heavily and
+still
+maintain accuracy, do you
+want to crop
+more or less?  You
+want to trim
+more, yes.  So, you
+can trim a lot
+without compromising
+accuracy.  This is a
+sensitivity analysis that we're
+trying to do
+to determine which
+layer is very sensitive
+so we can trim
+it less, and which layer is
+very robust so we can
+trim it more.
+So how do we do
+this kind of
+sensitivity analysis?  I'll give you 1
+minute to think
+before I show you
+the answer.  How do we
+perform this kind of
+sensitivity analysis?
+So, of course we
+can Oh, okay.  Here is
+the answer.
+Randomize the weights in
+each layer.  This is one
+of the options.  Um, we
+can also just
+do some pruning, right
+?  Just delete
+some entries.  You
+can also
+randomize them.
+Maybe this is another
+good approach.  Um,
+so here we are
+pruning
+certain layers.  And the
+more we remove,
+the lower the accuracy will become
+, right?
+So, we started with what the
+accuracy is here.  That's
+about 80 86, right?
+More than 86. And then
+we started with pruning
+by 10%, 20%, 30, 40%.
+Accuracy doesn't
+change much.  Until we
+remove more
+than accuracy for the
+entire network.  So, this is
+the accuracy for the entire
+network.  Well, we're
+only pruning one
+specific layer,
+okay?  Zero layer, L0
+, layer zero.  So, the
+higher the level
+of pruning, the more
+accuracy is lost
+, right?  Thus, we
+obtain the sensitivity
+for the first layer.  We
+can do something
+similar for the second,
+fourth, and
+third layers.
+For example, the green
+layer, is it more
+sensitive or less
+sensitive?  He's less
+sensitive, right?
+Because at 70% or 80%
+pruning, accuracy is
+still well
+preserved.  So,
+it is less sensitive
+than the first layer.  And so
+on, we can
+try a third
+layer, a fourth layer.
+They have different
+sensitivities.  The fifth
+layer and all that.  So
+here we can find
+layers that are less
+sensitive to pruning,
+like this green layer.
+Whereas some layers are
+very sensitive to
+pruning, like this
+blue layer.  And what we
+can do is
+set a threshold, and
+if we can't
+lose more than
+this much accuracy, we'll
+see how much we
+can remove.
+For example,
+using this
+threshold, the
+pruning level can be
+the intersection of the
+sensitivity curve and the
+horizontal
+threshold, and the pruning coefficient can be obtained from the
+vertical
+intersection
+.  As for the
+blue layer, what is the
+pruning coefficient there?  So we
+have an intersection between
+the threshold and the blue
+line, we can
+get about 70
+percent because
+it is very sensitive.
+Whereas for the green,
+purple, and
+red lines, we
+see that the intersection
+from this threshold to the
+line is
+about 90%.  So,
+you can actually
+crop...This could
+be one
+way to determine
+how much you can
+crop a particular
+layer.  It's very simple.
+No retraining is
+required.  You simply
+run a direct
+distribution to
+check the accuracy.
+But the disadvantage is that you
+have to
+test
+the accuracy many times.  So, for
+each layer,
+you need to
+crop several times
+to see this curve
+, and then repeat
+this for each layer.
+So these are some overhead
+costs.  Is this
+optimal for the
+sparseness percentage?
+Maybe not, because
+we consider each
+layer independently,
+right?  When we
+clip one layer,
+we assume that the
+other layers do not
+affect each
+other.  But,
+for example, if the
+first and seventh layers
+interact, then
+strong pruning of both
+can significantly reduce
+accuracy.  This is quite
+possible.  So, this is one
+of the drawbacks.  We did not
+consider the interaction
+between layers.  So
+can we go
+beyond such simple
+heuristics?  Of course, yes.
+We will show several
+automated
+approaches instead of
+this
+rule-based approach to
+automatically
+find
+sparsity for
+each layer.  So, how
+...Let's
+define this first.  We
+want to get the
+overall
+compression ratio.  For example,
+we want to
+minimize the model,
+reduce it by a factor of 2 or 3
+.  This is the goal we
+want to achieve—the
+overall
+compression ratio.  And what is our
+goal?  What is our
+scope for action?  Just
+choose a
+clipping ratio for each
+layer, right?  For example, have
+you used
+slash commands in the Codex lately?  You
+want to set
+limits.  You want
+to set a goal, right
+?  I'm adapting the lecture
+to tell you
+how to define a problem in the agent era
+so that you can easily
+work with AI
+agents when you're
+trying to
+do something.  So here you
+just set a goal and
+a constraint, namely: the
+overall compression ratio is given
+, right?  And please
+give me the
+clipping factor
+for each layer so that
+I can achieve the
+best accuracy.  And the
+slightest delay, right
+?  So, the
+sensitivity analysis
+we just conducted
+ignores the interaction
+between layers.  Therefore, it
+is not optimal.  But
+if you have many
+networks and each one
+has to be processed
+manually, it will
+cost you to
+hire many
+engineers.  So, here's an
+example.  You have
+three clients who
+give you three models.
+You might
+need three
+engineers, each
+working hard to
+reduce them.
+But if you have a lot of
+customers who
+need to cut
+different models, you'll
+need an entire
+army of engineers.  This is
+very laborious.  But
+if you had such a
+mechanism, right?
+You press a button,
+sit back and wait for the
+model to work—it
+automatically
+shrinks—that would be what
+we
+need.  So, this is an
+automatic
+reduction.  We want
+to develop a “
+push-button” solution
+to bridge this
+gap.  Previously, we
+needed a
+machine
+learning expert and a
+hardware expert.  Now
+we want to
+democratize this
+technique so that
+non-technical
+specialists,
+using this
+hardware-
+oriented AutoML,
+can also
+develop
+reduction and
+compression algorithms.  This is how we
+phrase it.  We
+formulate
+reduction as a
+reinforcement learning problem.  So,
+the action is to find the
+best
+reduction ratio for
+each layer.  This is
+the space for action.
+Compression is a
+specific
+rarefaction for
+a given layer.  Since there are
+many layers,
+you need to find an action
+for each layer.
+The embedding is
+essentially the dimension of a
+particular layer, such as
+the number of
+NCHW images,
+the number of channels,
+the height, the width—all
+dimensions of that
+layer must be fed
+to the agent to
+determine the best
+reduction factor.  A
+reward is also needed.
+Of course, you want
+high accuracy,
+right?  So, the lower
+error.  That's why
+we
+use a
+negative
+error value in this case.  You also
+want fewer
+operations (FLOPs).  So you
+also want to
+penalize for the
+number of transactions.
+So, once you have defined the
+action space, the
+investment, and
+the reward, you can
+feed this to a
+reinforcement learning engine
+to
+get the optimal
+solution.  We will not
+go into
+the details of
+reinforcement learning in
+this course.  But we
+will consider why
+we define
+the reward as a
+function of the error
+and the logarithm of
+operations, and not simply the
+number of
+operations.  Here is
+such a
+curve constructed.  The X-axis is
+operations, that is,
+how many calculations are
+required.  The Y axis is the
+top-1 accuracy.  People
+have roughly figured out that
+to achieve higher
+accuracy, you first
+need to
+increase the number of
+operations just a little.  But once you
+get to a
+good enough level of
+accuracy, it
+takes
+a lot more
+computation to increase it even slightly, right?
+So this is a logarithmic
+relationship,
+approximately
+logarithmic.  This is purely an
+engineering experience, there is
+not
+much theory behind it.  Therefore,
+based on this
+observation, we
+define this
+reward as alpha
+multiplied by
+the logarithm of the number of
+operations (flops),
+since accuracy and
+flops are related by a
+logarithmic
+relationship.  So, this is a
+summary of AutoML for
+model compression and
+state determination,
+including
+layer indices, number of
+channels, kernel size,
+and number of
+operations (flops).  Why is this
+important?  You can
+imagine if the
+kernel size is large enough,
+the number of channels is
+quite large.  If
+you just reduce them
+a little, like by 10
+% or 15%.  You
+can actually significantly
+reduce the calculations
+and number of
+parameters.  That's why
+we need to
+feed these
+characteristics of
+each layer to the
+decision-making mechanism, right?  Action
+is a continuous
+number that is a
+pruning ratio,
+for example, 10% or 71%,
+from 0 to 1. Why 0 to
+1?  You don't want
+the pruning to be negative
+.  And the agent is a DDPG agent, a
+deep
+deterministic
+gradient strategy algorithm.
+And it can
+maintain a
+continuous space of
+action.  And the reward,
+if the constraint
+is met, can be
+minus the error, minus the
+error rate.  Isn't that right
+?  If you have a
+target constraint on
+the size of the model.
+Otherwise, if
+it is not followed, it
+could be minus
+infinity.  Or
+if you're not sure
+what the limit is and
+just want
+to achieve the lowest
+possible latency, you
+can also
+use the
+previous
+reward function, which is
+minus the error and
+the logarithm of flops, if you're
+not sure what the
+limit of flops is.  We
+can also optimize the
+latency constraints
+using a
+pre-built
+lookup table.    A
+lookup table
+means that for
+each layer, if
+you have a certain number of
+channels, what is the latency
+for that layer.
+Since you don't
+need to
+run
+the model on the device every time
+to estimate the latency
+—that's pretty slow—
+you
+create this
+latency lookup table in advance.  For
+so many
+channels, that's a lot of
+delay.  For so
+many output
+and input channels, that's the
+delay.
+So you can also
+use this
+lookup table to
+optimize latency
+, not just flops,
+because here we are optimizing
+flops, i.e. the relationship between
+flops and accuracy.  But on
+real hardware
+, what is the relationship between flops
+and latency?  More
+flops—more latency.
+But doubling the flops
+might not mean
+doubling the latency,
+right?  So you
+need to measure this
+to determine
+because people
+optimize for the
+ultimate goal, which is
+to speed up work,
+not just reduce
+the number of operations.
+Therefore, actually
+optimizing latency
+is also important.
+So, regarding the details of DDPG,
+what is the method behind
+it?  This is beyond the
+scope of this lecture.
+Maybe you should
+listen to a lecture
+related to
+reinforcement learning, or
+just ask the
+AI ​​agent for details.
+So, let's see how
+this automated
+approach compares
+to a human-based approach
+, like
+in this
+example where the human
+was me when I was
+pruning ResNet-50 10 years
+ago in 2017 while
+working on my
+PhD.  I
+managed to
+prune ResNet-50 to 29%.
+Okay, without compromising
+accuracy.  And
+here's the breakdown for
+each block,
+starting with
+convolution one, res block
+one, res block two,
+res block three, res block
+four, and the
+fully connected layer.
+How much pruning can I
+do for
+each layer without
+losing accuracy.  Well, it
+took me
+about a week of
+trial and error
+to perform the
+sensitivity analysis.  You want
+to test
+the sensitivity.  You
+need to set a
+threshold value.  You
+must change
+this threshold.  A lot of
+handwork.  But with the
+Auto ML approach,
+in just a few hours, this
+algorithm can
+prune ResNet-
+50 to only 20% of the
+model size.  For
+each block,
+each layer, you
+can see that the
+orange
+bar is significantly
+lower than the blue one.  And at
+that time, AI agents
+weren't quite
+popular yet, but I
+think, and I really
+recommend that you
+go back, find a
+cloud subscription or
+open one,
+ask the same
+question and
+see
+how much it can
+improve the outcome
+for you.  This could
+be a very interesting
+final project.
+Although I think that
+maybe it's too
+little for the final
+project.  I believe that
+today AI can
+do this in just a
+few hours with
+the help of AI agents.
+So it's very
+promising
+to use
+as much as possible of what
+AI can do for
+you.  But you want
+to understand
+the concept first by doing
+it once on your
+own, right?
+So I always get
+asked the question:
+Should we
+use AI
+to do
+homework?
+How much should we
+rely on AI when
+executing a project,
+right?  So, when you
+go to work
+after graduation, you
+will have many
+opportunities
+to use these
+agents and
+tools.  But in
+class, it's an
+opportunity for you
+to learn the concept,
+right?  Just
+try doing it
+yourself.  The best
+way to learn
+a concept is
+to try it out
+, to do it,
+right?  In the worst
+case, if you can't
+handle it, I'll
+help, but don't
+just copy the
+result.  You have to
+go step by step
+to see the train of
+thought, how the AI ​​did it
+for you, and understand
+every detail.  Em.  So
+I think this is a
+rare opportunity,
+while you are still in
+university,
+to learn a concept
+through these well-
+chosen homework
+assignments.  For example,
+we spent a lot of
+effort trying
+to polish all
+our
+homework.  For example,
+Jiaming did one of
+the tasks on
+AWQ quantization for
+large language
+models.  This was the
+best paper at the
+ICLR conference 2024 or
+2025.
+Four or five.  We
+really put
+a lot of effort into this,
+trying to
+minimize the amount of
+work and time you
+spend on the
+task, but
+maximize what
+you can
+learn in the process.
+So don't just
+leave it up to AI to
+do it.
+Just
+go through each
+step carefully, filling in
+each gap
+yourself.
+At least
+do your best first and
+understand what we
+are trying to get
+you to fill out in this
+block.  So what
+did the AI ​​find?  Let's take
+a look.  We always
+try
+to interpret the
+result.  I think that's a
+good habit to have when
+you're using AI
+or these automated
+tools.  Just
+to prevent a
+"garbage
+in, garbage
+out" situation.  He can
+do anything for you
+.  But
+in reality, you have to
+interpret what the
+AI ​​is doing, look
+at the
+output, and
+analyze whether
+it makes sense.  So, that's 50
+layers of ResNet-50.  And that's the
+density for
+each layer, right?
+You can see
+several curves, there are
+peaks and valleys,
+corresponding to
+four different
+stages.  That's why we have
+these four lines.  And
+in general, these are peaks and
+ridges.  The peaks
+correspond to the
+agent automatically
+learning these convolutions
+one by one.
+In fact, they have
+less redundancy
+compared to
+3-by-3 convolution.
+Because in 3-
+by-3 convolution there are nine elements in the channel
+, while in
+1-by-1 convolution there is only
+one element.  So these
+1-to-1 convolutions have
+less redundancy.
+Therefore, they were cut
+less.  They are very
+sensitive.  You only have
+one item in the feed
+.  If you
+trim it, it becomes
+zero, right?  That's
+why, actually, the RL agent
+decided that we should
+trim less.  What
+about the rest, those
+below?  We investigated
+this and found that they
+correspond to
+3 by 3 convolutions. And they
+can be pruned to a
+lower density.  What
+does lower
+density mean?  This means
+you trim
+more, remove
+more weight
+coefficients.  This
+corresponds to the lower
+parts, like this
+layer and this layer, these
+lower ones.  They
+correspond to 3
+by 3 layers and can be
+trimmed much more
+heavily.  They're very
+regular, because, you know,
+ResNet 50 has 1 by 1, 3 by 3, 1
+by 1, and then again 1 by
+1, 3 by 3, and 1 by 1. So it
+follows this
+regular pattern
+that fits them well.
+So it's a good habit.
+When you
+use
+automated
+agents to
+produce
+results, always
+interpret them and
+conduct ablation
+studies to
+understand why
+certain
+patterns occur and
+try to
+explain them.  So, we
+compare the model,
+number of operations,
+accuracy, latency,
+acceleration, and
+memory when
+deploying the model
+on a Samsung phone with a
+Snapdragon processor.  This is
+the original MobileNet with 569
+million transactions.
+The accuracy of the first
+option was
+70.6%.  The latency
+is about 190
+milliseconds.  This is the
+basic level,
+taking up about 20 MB.
+Using the AMC
+agent to reduce
+the number of operations
+by 50%, you can reduce
+the MAC from 569 to about 285.
+So, about
+a two-fold, or rather, 1.8
+-fold speedup:
+from 119 ms to 64 ms.  That's
+pretty good.
+Memory
+has also been reduced from 20 to 10 MB
+.  Additionally, delay
+time can be used as a reward
+.  So you can
+get exactly
+double the acceleration
+.  This is actually quite
+difficult to do
+manually, right?  So
+if you want exactly
+50%...Where's my mouse?  Here
+she is.  If you want
+exactly 50% of the transactions, here
+you can get
+exactly 50%.  If you
+want exactly 50%
+delay.  And now it
+can give you exactly
+twice the
+acceleration.  This would be
+extremely
+difficult if you were
+manually adjusting
+each layer,
+trying different
+thresholds.  It can be
+time-consuming, but such
+automated
+tools are very
+useful.  You can
+compare what happens
+if we just
+train a smaller model,
+such as 0.75 MobileNet,
+scaling the channels of
+each layer by 75%.
+In fact, you might
+get a worse
+tradeoff between
+accuracy and
+latency.  So,
+the accuracy of top-1 drops from 70
+something to just 68. And
+the speedup is also
+lower than this
+automated
+pruning approach,
+automated
+model compression.
+Okay, that's one
+approach.  Maybe
+we should consider
+another one.  This is NetAdapt from
+Vivian's group, my
+colleague at MIT.  I really
+like this
+job.  This is an
+iterative
+progressive
+pruning method that
+allows you to determine
+how much to
+prune, find
+the best
+pruning ratio for each
+layer to meet
+global
+resource constraints
+such as latency or
+power consumption.  And
+this process
+is performed
+iteratively.  We can
+, for example, take the
+delay constraint
+as an example.  For example
+, we want
+to capture a certain
+amount of delay,
+how much do we need to
+clip for each
+layer?  So, we
+start with a full
+model, and then through
+NetAdapt we can reduce
+the number of layers,
+the number of filters
+that are
+horizontally.
+The number of layers is
+vertical.  And for
+each iteration, we
+just want to
+reduce the accuracy by a
+certain threshold.  We
+manually determine the
+delta R, which is the
+delay reduction
+for each iteration.
+And from the initial model,
+we'll
+iterate through
+all the layers, from A to Z in
+this figure.  And
+then we
+prune the layer so that the
+delay reduction
+matches our
+initial delta
+based on the previously
+created
+lookup table.  The
+lookup table means that
+when we reduce this
+layer by 25%, what will be
+the delay, by 50%—what is the
+delay, by 75%—what is the
+delay.  This way
+, at runtime you
+can
+reuse this
+lookup table.
+Otherwise, you would have to
+connect your mobile
+phone every time to
+take measurements.  This is very
+time-consuming,
+but creating a
+lookup table,
+assuming each
+layer is independent, is a
+useful way
+to help you
+conduct this
+experiment.  So
+here we
+prune each layer
+to reduce the
+overall delay by
+delta R. For example,
+iteration A, we started
+with the first layer, we pruned a little bit
+, but
+maybe too little
+, and it doesn't match
+delta R. So here we
+have to prune
+a little bit more.  And in
+step C, we do
+a little more
+thinning.
+Eventually, we've
+reached our
+delta R requirement. And then we
+move on to the
+next layer.  In
+iteration D, we'll
+thin it out
+until it reaches
+this delta R. And then we'll
+do a
+short-term
+retraining of the model, for
+about 10 thousand
+iterations, and measure the
+latency after that.
+And then we can
+select and thin out
+the layer that has the
+highest accuracy in
+this case.  So,
+for example, if
+thinning the
+first layer
+gives the best accuracy when achieving the goal
+, we will
+choose the first
+layer.  And if the tenth
+layer meets the
+delta R target, but still
+gives the highest accuracy,
+you would choose the tenth
+layer.  So we will
+repeat this
+process until the delay reduction
+satisfies the final
+constraint.  Here we have a
+hyperparameter—delta R.
+You want to reduce
+the delay by this
+amount, and then
+figure out which layer to
+thin out.
+The heuristic is that
+you need to
+thin out the layer
+that provides
+the highest accuracy, which is
+quite logical.  You
+want to get the
+same latency reduction and
+thin out the layer
+that provides the
+best accuracy.
+Why do we
+only use
+short-term
+model training?
+Because we can't
+afford a full
+re-training because
+we have to repeat it
+many times.  You
+see this training at
+about 10,000
+iterations.  It
+happens
+inside this
+cycle.  This
+happens within the
+for loop.  So for
+each iteration you
+have to do this.
+This is why you
+use
+short-term
+iterations to
+get closer to the
+results of full
+pre-training.
+And finally, we
+run
+long-term
+retraining just
+once to fully
+restore accuracy at the
+very end.  So,
+this iterative
+thinning
+allows us
+to get a whole set of
+models with different
+costs.  In this
+process, we started with a
+latency of about 11 ms
+and ended up with
+3 or 4 ms.  And
+here we compare
+NetAdapt, marked in
+red, to other
+approaches like MorphNet
+or multipliers that
+apply a
+fixed value,
+like 70%, to all
+layers, which is actually
+worse than the previous
+curve.  The advantage of
+having a series of
+models is that,
+for example, in
+full
+battery mode, you can
+use
+the option from the top
+right corner.  When you are
+in low
+battery mode, you can
+work in the lower
+left corner.  You can
+reduce latency and
+power consumption,
+sacrificing a little
+accuracy to make the battery
+last longer.  So
+, this is the first part.
+Let's take a
+break before
+moving on to the second
+section.  Let's take a
+break for 5–10 minutes
+.  Okay, let's get back
+to talking about
+pruning and
+fine-tuning.  We
+discussed how to find the
+optimal
+sparsity for
+each layer, and now
+we want to restore
+accuracy.  We want to
+be able to
+fine-tune the model
+and answer the
+question: how is this
+different from the
+initial training of the
+model?  After
+pruning, the accuracy
+of the model may
+decrease, especially
+with aggressive
+compression, when
+accuracy drops.  So
+this is the purple curve before
+the pruning starts.  But
+with proper
+pruning, we can
+raise it up,
+that is, increase
+accuracy at the
+same
+compression ratio.  Or, with the
+same accuracy, we
+can compress
+the model even more.
+When
+fine-tuning
+the model, it is important
+to remember the
+need to
+reduce the
+learning rate.  Why do we
+need to reduce
+the learning rate
+during fine-tuning
+compared to
+initial learning
+?  Because during
+pruning, the model is already
+convergent.  We are
+pruning a model that is
+already in a
+local minimum.
+You don't need an
+initial
+learning rate, usually
+1/100 or 1/10
+of the initial rate is enough.
+Another trick is to
+use
+iterative
+pruning.  Let's consider
+pruning followed by fine-
+tuning as
+one iteration.  We
+need to perform
+several such
+iterations.  Instead of
+compressing the model too much and
+losing accuracy
+that is difficult to recover
+due to disruption of the
+model dynamics.    It is
+very difficult to restore a model in this condition
+.  But if
+you compress gradually, it is
+quite possible to restore accuracy.
+For example, you
+remove 30% and then
+retrain the
+weights.  In the next
+iteration, you can
+remove 50% and retrain the
+weights.  And next
+time you can
+remove 70% and then
+retrain the weights,
+instead of
+removing up to 70% right away.
+Of course, it helps
+when you take
+small steps
+each time.  So
+here we can
+actually shift the
+green curve from a
+single
+deletion to a
+red curve, which
+means multiple
+deletion iterations.  I'm
+trying to catch
+this camera as it
+follows me.
+Um, okay.  And when we
+do pre-training
+, we want
+to ensure proper
+regularization.  We
+can penalize these
+non-zero parameters.
+We can
+encourage smaller
+parameters so that in the
+next iteration
+we can remove them,
+right?  Therefore,
+L1 regularization or
+L2 regularization is most often used for further training.  And these
+methods give quite
+similar results.
+For example, if you
+are using fine-grained
+removal based on
+the magnitude of the weights, you
+can apply
+this L2 regularization to the
+weights.  Some articles
+on
+network facilitation use
+L1-regularization for
+channel scaling factors.  Remember,
+we studied the
+channel coefficient
+for each channel and
+then removed
+the channels that have a
+lower coefficient in
+that channel.  So,
+they can
+use L1-
+regularization.  There is
+no science here.
+It's more about
+engineering.
+Thus, we can
+restore the accuracy of the
+deleted model
+by iterative
+deletion and
+retraining.  So
+now we can
+get a sparse
+and cropped model
+that is much smaller
+than before.  And the
+next question:
+so far, all
+the savings we have
+received are
+theoretical—this is
+a reduction in model weights, a
+reduction in the number of
+operations.  How do we
+convert this
+theoretical
+savings into
+actual measured
+acceleration?  This is one
+key question.  We are
+only
+halfway there.  The other
+half is
+actually implementing
+the acceleration in
+hardware.  So I
+will present three
+papers on system
+and hardware
+support for
+accelerators for
+sparsity.
+We will devote the rest of the course to
+software
+.  So this is
+probably the only
+half hour where we
+talk about
+hardware
+accelerators to
+give you an idea of ​​the
+joint design of the
+system, the algorithm, and the
+hardware.  I am
+going to present
+three works.  The first is an
+efficient
+inference engine, a
+specialized
+accelerator that
+can support both
+sparsity of weights
+and sparsity of
+activations.  The next one
+is the Nvidia kernel, which is a
+general approach
+to working with
+sparsity of weights M
+to N, for example, two to
+four.  And finally,
+the software approach, uh
+, torch sparse and the
+point accelerator
+for working with, uh, uh,
+torch sparse—this is
+the software approach, and the
+point accelerator
+is the hardware approach
+for working with the
+sparseness of
+activations.  So, in
+this section, we will
+get an idea
+of
+general-
+purpose approaches
+compared to
+specialized
+software and
+hardware solutions
+.  How are they
+different and how do we
+, uh, use
+them depending on your
+needs and what are the
+tradeoffs?  Okay,
+let's start with an
+efficient
+EIE inference engine to
+maintain
+sparsity of weights and
+sparsity of
+activations.  So,
+again, the
+proposed
+paradigm is that
+instead of
+training a model
+and then immediately
+deploying it for
+inference, which can
+be slow and
+energy-intensive,
+we now want to
+train it,
+compress it, and then
+accelerate it using
+specialized
+hardware to
+achieve faster
+inference and greater
+energy efficiency.    The
+rule of thumb
+is that
+anything multiplied by
+zero equals zero,
+right?  So you
+can save
+floating
+point operations by not performing
+them.  You can also
+save memory.
+You don't need to
+keep this.  And
+finally, uh, we don't
+need to keep the
+scales perfectly accurate.
+You can only, uh, you
+can store
+low-
+precision scales.  We
+will cover this in the
+next lecture on
+quantization.  So,
+zero multiplied by
+anything equals zero
+.  This is the sparsity of the
+scales.  If the weight
+is zero, we don't
+need to perform any
+calculations with it.  You
+can get, uh,
+90% static
+sparsity for a
+fully connected layer.
+This means you
+can save 10
+times more
+calculations because
+you don't have to
+calculate any of
+them.  If 90% of them are
+zero, then you
+only need 10% of
+the calculations.  And in terms of
+memory usage,
+you can have 5
+times less capacity.
+Why 5 times less, and
+not 10?  Right.  Yes,
+you should also
+maintain indexes.  Uh
+, either in the CSR approach
+or in the CSC approach.  You
+have to keep
+an index that points
+to where they
+are.  And then
+you have, uh, sparse
+activations.  Typically,
+you can remove 70% of
+the activations to
+make them
+sparse.  So, 70%
+means 30% density.
+So about 3 times
+less calculations.  And
+finally, uh,
+using weights and
+quantization together, you
+can quantize them down
+to 4 bits.  We
+will talk about this in the
+next lecture and
+also in the
+homework.  You can
+have, um, so 4-bit
+versus 32-bit—that's
+actually an
+eight-fold
+savings.  But
+today, uh, people
+don't
+use 32-bit
+as the base standard anymore.
+You already have 16-bit
+half-precision as a
+base.  So, in this
+case, you can
+save about
+4 times.  If
+you multiply them together,
+these savings are
+multiplicative.
+You can combine
+them together to
+get the best
+result.  Have
+a question?  Yes, that's a
+valid observation.
+So for weights, we
+call it
+static because you
+can
+use the
+same
+sparsity pattern for
+any input,
+whether
+it's the first
+image or the first
+sentence or the second
+image or the second
+sentence, you can
+share one
+sparsity pattern across
+weights.  That's why we
+call it
+static.  And in terms of
+dynamics, activation
+means that different
+images, different
+languages, different input
+sentences can have
+different outputs, which
+after ReLU are non-zero
+.  Therefore, we call the
+activation sparsity dynamic
+, since there
+can
+be a different
+sparsity pattern for each input.  You
+can't hardcode it
+.  Well, for
+weights you can
+hardcode it,
+for example when we
+store the index you
+can
+reuse it
+for different inputs.
+So, which is easier?
+Static or
+dynamic?  What is easier
+to accelerate with hardware?
+Static.  Yes, because
+it can be done at
+compile time.  You
+know that the sparsity pattern is
+simpler.  But
+dynamic is more difficult
+because you
+have to make
+decisions on the spot.
+Very good question.
+This is a very valid
+observation.  You
+can actually
+use
+lower precision for
+indices.  For example,
+if you are sure that
+the distance between a
+non-zero element
+and another element
+is less than 16, you can
+use 4
+bits to
+represent it.  What
+if the distance between a
+non-zero and the
+next non-zero
+element is greater than 16
+?  And you still want to
+use only
+four bits to
+represent delta
+, delta distance.  Yes
+, you can add a
+dummy zero to
+still
+use
+four bits to
+represent
+the distance.  And also you
+remain mathematically equal
+in terms of calculations.  Oh,
+very good questions.
+Depending on
+understanding
+sparsity savings,
+dynamics vs.
+statics, and
+indexes, the
+memory savings can
+potentially be
+more than 5x.
+Okay, let's
+see how we
+implement this.  Usually
+we can divide
+the matrix into multiple PEs
+for a processor
+core.  In this case,
+we break this
+matrix-
+vector multiplication into four PEs,
+processor elements.
+So, PE zero
+is responsible for the first
+line and the fifth line.
+PE, uh, the first PE
+is responsible for
+purple, that is, the
+second line and the sixth
+line, and so on.  We
+also have blue PE and
+orange PE.  So,
+we can
+parallelize them by
+splitting the lines.  And
+you see that we have, uh
+, a lot of zeros in
+this case.  So
+when we store them
+in memory, we
+only need to store those non-zero
+elements.  For example,
+we only store those
+W00s that are non-zero,
+right here.  I can't see the
+mouse cursor.  And also
+W01, then W42, W03, etc.
+When we perform
+a calculation, if we
+notice that one
+activation element
+is zero, we
+can simply
+skip it in
+hardware.  And if
+it is non-zero,
+for example, A1, we
+translate it to
+all PEs containing
+non-zero elements,
+such as W01, W21, and W71.
+We will simply
+skip the next zero element.  We will multiply another
+non-zero element
+by all the
+non-zero elements in
+this column.  And
+finally, we add
+bias and
+add to the
+result.  Here's how we
+implemented it in
+hardware.  So
+you have a queue of activations
+, you can
+filter out those
+non-zero elements, and
+then feed them into a
+SRAM bank of pointers
+to indicate where the
+corresponding weights are.
+You have the addresses of the beginning
+and end of the column to
+compare to
+determine if you are
+looking for something to the end
+.  And then you decode
+the weight, decode
+the address, multiply and
+add.  And finally,
+you update the original
+activation
+by passing it through the
+ReLU activation function.
+And it goes
+through the
+first non-zero
+element detector because you
+want to skip those
+zero elements.
+So this is one PE that
+you put
+a lot of effort into, but
+only do one
+multiplication and one
+addition.  So from that
+perspective, there's a lot of overhead in this
+case
+.  But
+what do we get
+in return?  We
+actually benefit
+from not having to
+store
+zero elements,
+saving memory
+for activations and for
+weights.  So, here are these
+tests (benchmarks).
+They are actually
+quite old.  You
+can store
+the density of activations
+and weights, both.
+The density of the scales
+is approximately
+10x, or 9%.
+Activation density is approximately
+3x.  So together you can
+multiply them among
+themselves.  For example, A*B,
+the sparseness of A
+is about 90%, the
+density is about 10%
+.  For B, the density
+is about 30%.
+You can
+multiply them to
+get the total
+savings.  That's why
+they are
+multiplicative.  Uh,
+10x here, 3x
+here, you can
+get 33x here
+.  Well, for some
+layers that are not currently
+used, uh, the
+output is dense, you
+don't have
+activation sparsity.  So,
+the savings come
+only from
+the sparsity of the weights.  And
+that's just
+a visualization of
+how much you can
+get from
+using
+specialized
+equipment in general on
+the right.  Um,
+compared to other
+specialized
+equipment,
+the savings from EIE are
+actually quite
+significant.  But here I want to
+warn you, don't
+just look at
+energy efficiency,
+but also at
+bandwidth and
+latency.  In fact,
+the ability to
+generalize is of
+great importance,
+especially over the last
+decade that I have
+been in this community.
+Um, neural
+architecture
+has evolved so much, hasn't
+it?  So, one model is
+no longer relevant
+after 10 years.  But for a
+modern GPU like the A100,
+which was released 5-6
+years ago but is still available
+today, the rental price,
+as Jensen mentioned, is
+even higher than when
+it was released.  It's
+like, it was like wine.
+The longer you
+hold it, the
+more valuable it actually becomes.  And
+this is due to
+the ability to adapt
+and the ability to
+generalize.  Models
+continue
+to evolve, and the
+same device can
+continue
+to evolve.  So I
+think it's extremely
+important to not only
+pay attention to
+efficiency, but also
+pay attention to
+generalizability, and
+how well it
+generalizes to new
+model architectures,
+and whether it's able to
+launch them when everyone
+can
+use them.  And just
+like a car, a
+rental
+car, why does a
+rental
+car have
+value, why does a
+rental house
+have value.  Anyone
+can live in a house,
+right?  And anyone
+can drive a
+car, so you
+can rent
+the same car to
+anyone.  It has
+value.  And similar
+for GPU.  Um, anyone can
+use it
+, whether
+you're running a
+speech model, a
+visual speech
+model, a VOA model, a VRN
+model.  People can
+train on the
+same equipment,
+they can perform
+inferences on the
+same equipment.  This
+has value.  And
+many of you, if
+you're a
+hardware developer, an
+accelerator developer, or a
+developer,
+you'll want to pay
+attention to this in
+the future, this
+ability to
+generalize.  But
+some of them, if
+you have the ability
+to specialize them without
+losing the ability
+to generalize, that's the
+perfect part.  But
+it's really very difficult
+, it turns everything into
+art.  I think that's the
+beauty behind it
+.  It's difficult to achieve
+both outcomes, but
+it's also your
+opportunity to
+innovate in the
+future.  It was
+in 2023, when the
+50th anniversary of the
+ISCA conference, the
+International
+Conference on
+Computer
+Architecture, was celebrated.
+Many papers have been analyzed, and the five
+most cited
+articles are listed here.
+Some of them are very
+popular.  You may
+recognize this one.  The second
+is TPU, a Google article about
+TPU, an analysis of
+the performance of a
+tensor processor
+in a data center.  Some of
+them date back to 1995, 1993
+, and this article
+about EIE that we
+talked about is also in the
+top five.  I wrote an
+article about a
+retrospective of what
+we learned
+during this process and I
+want to share it with
+you.  At that time, all the
+authors were from
+Stanford.  My
+supervisor,
+Professor Bill Daly,
+Professor Mark
+Horowitz, they're in
+different places now, and we've
+analyzed
+the advantages and disadvantages of
+this accelerator.
+This demonstrates that
+specialized
+equipment can
+make sparse
+operations very
+cost-
+effective.
+Sparse operations are
+difficult because they are
+irregular, but
+specialized
+equipment provides a
+speed boost
+if the density is above
+50%.  You can
+use
+sparsity in both weights
+and activations.  Not
+only does it save
+energy by
+skipping zero weights,
+but it also saves cycles
+because we don't
+calculate them.  Not only
+saving energy,
+but also speeding up
+work.
+Fine-grained
+rarefaction can
+be very well
+supported to
+achieve a higher
+rarefaction ratio.
+Additionally, thinning
+and sparsity
+can be combined for
+cumulative
+memory savings.  The EIE of
+10 years ago had
+many flaws.
+It is not easy
+to apply to
+vector processors
+.  We were wasting a lot of
+resources on just one
+multiplication and one
+addition.  It's hard
+to parallelize, isn't
+it?  But
+collaborative
+design can be used to
+improve this.
+For example,
+using
+structural
+sparsity like 2
+out of 4. There is a lot of
+overhead for
+flow control and
+storage like those
+pointers and
+indexes.  There are
+ways to
+improve them.
+For example, an idea
+we discussed:
+using lower
+precision to
+encode the distance
+between adjacent
+non-zero weights
+or using
+padding.  At that time,
+EIE only supported
+fully connected layers.
+Actually,
+it's not bad today.  All
+language models
+consist of
+fully connected layers.
+EIE was supposed to fit everything into
+SRAM.  This is very practical
+for tiny ML, but not for
+large language
+models.  When I
+prepared this slide in
+2024, that was exactly how it was
+.  But today
+storing everything in
+SRAM is becoming popular
+for decoding.
+For example, Nvidia
+acquired the company for a
+lot of money last year.  They have
+very low latency
+because they can
+place the model in
+SRAM.  And for decoding,
+it's just a
+memory limitation.  You
+choose all the weights,
+generate one token,
+and if everything fits
+in SRAM, that's just
+perfect.  But
+in reality, the problem is
+scalability.
+If the model has
+about 2 billion
+parameters, you
+need a whole rack of
+chips to hold
+those weights.  It's actually
+quite expensive.  But from
+different points on the
+product curve between
+responsiveness and
+latency, this could
+be a good approach.
+And you will see such
+racks in the future.
+Later, we will
+summarize the lesson in
+one sentence.    The
+first principle of
+effective
+AI computing is to be lazy, right?
+To be lazy.
+Try to avoid
+redundant
+zero calculations.
+Just avoid them.
+Quickly reject
+work if it is
+zero;  if
+the activation is zero, you
+don't need to
+perform any
+weight calculations.  Or
+postpone work.
+This principle
+also applies to
+generative AI, such
+as spatial
+sparsity in
+image generation.
+In Transformers you
+have
+token sparsity.  You can
+use
+progressive
+quantization.  We
+will talk about this in
+future lectures.
+For video, you
+can also have temporal
+sparsity.
+Adjacent shots have
+a lot in common.  You
+don't need to
+list everything.  And
+for a point cloud, you will
+also have
+spatial
+sparsity.  This is
+very popular in
+autonomous driving,
+and since not all of the
+space is occupied, you
+can have
+spatial
+sparsity.  We
+predict that in
+the future,
+AI models will be
+sparse at
+different levels
+of detail and
+structures.  Feel free
+to explore this in
+your final
+projects for large
+language models,
+visual-language
+models,
+world models, etc.  The lessons and
+techniques we
+cover in this
+course only give you a
+fundamental foundation
+to get started.  It is quite
+possible that you will
+be able to develop
+much more advanced
+technologies based on this
+.  For example, how
+to find the
+sparsity coefficient, how
+to conduct additional training.
+I look forward to seeing
+interesting solutions in the
+final projects.
+Good.  So, let's
+continue talking
+about a more general
+approach from Nvidia,
+using
+2:4 sparsity to
+accelerate this
+model.  We talked
+about M:N sparsity
+in the last lecture.  In
+this case, it is
+a sparsity of 2:4. Out of
+every four
+elements, two are
+zero, so
+only two non-zero
+elements need to be stored.  Like in this
+case: we have eight
+columns on the left, but
+because of the 2
+:4 sparsity, we
+only need to store
+four columns on
+the right.  Because two of them are
+zeros.  And the number of
+lines remains the
+same.  We still have
+eight lines here and
+eight lines there.  We
+need a purple
+matrix.  What is this?
+It stores
+indices that indicate
+which element a
+value corresponds to.
+For example, in
+the upper left
+corner, these non-zero
+weights could come
+from one of four
+different places, right?
+So we need
+two bits to indicate
+whether it's position one,
+two, three, or four,
+right?  Therefore, for this
+we need two bits
+.  Similarly for
+others.  So, for
+each of them, we
+need to store
+two-bit indices
+to indicate where they
+are.  And when
+we do
+matrix multiplication, this is the
+initial approach.  And
+this is the
+2:4 sparseness approach. Any
+questions?  No, this is just
+one example.
+Today we also
+have, for example,
+8:4 sparseness. Oh,
+sorry,
+4:8 sparseness. Yes
+.  So, this is the initial
+approach.  You have this
+8x8 matrix in
+green multiplied by
+this 8x4 matrix in
+red.  You
+simply take the
+corresponding row from the
+green matrix and the
+corresponding column
+from the red matrix,
+do the dot product
+for the
+top left
+corner, get
+the result in
+yellow, and return
+it.  Understand
+?  This is a normal
+matrix multiplication
+on the left.  And on the right
+is the right side.
+You have a compressed version
+, not the full matrix.
+Now you have a
+compressed version where
+the number of non-zero
+elements in the row is
+halved
+due to the 2
+:4 sparsity, as well as the corresponding
+indices.  And here
+the number of elements
+in row one
+no longer matches this.
+Here you have eight
+elements, and now
+only four.  How
+would you perform the
+dot product of
+four elements
+against eight?
+Luckily, you have this
+pointer.  You have these
+indexes.  So these are the
+four elements that
+you will
+use for the dot product
+with
+eight elements.
+And you use
+two bits from the indices
+as a selector.
+Of course?  So you
+have this selector to
+choose which of these
+eight elements to
+select.
+Of course?  So you
+only select those
+non-zero elements
+that correspond to
+non-zero weights.
+Thus, you
+choose
+four
+non-zero elements from these eight.  And
+perform the dot
+product with the
+appropriate weight.  You
+get one
+output
+here.  Of course?  So
+you save memory by
+not storing these
+null elements.  And
+you also save on
+dot products
+by calculating only
+half of them.  Here
+we compare
+the performance of INT8
+CoolSparse and CoolBLAS for
+different dimensions
+in sparse and
+dense versions.
+The acceleration
+varies from 1.2
+times to about 1.9
+times.  If
+the dimension is too
+small, overhead
+will prevail.  Therefore,
+the acceleration
+is only 1.2
+times.  But when
+the dimension is larger,
+closer to the right
+side, the acceleration
+approaches the
+theoretical economy
+, i.e. 2x.  And on the right, the
+accuracy drop between the dense
+version of FP16 and the
+sparse version of
+FP16 is shown.  In fact, the drop in
+accuracy is very
+slight.  For example,
+ResNet 50: 76.1 vs. 76.2—there
+is practically no drop in accuracy.  And
+this goes very well
+with
+quantization.
+The comparison of the second
+and third columns
+is a comparison of
+sparse FP16 and
+sparse INT8.  When
+quantizing the model
+to INT8, the accuracy of the model
+remains
+balanced.  Which
+we will
+learn more about in the
+next lecture on
+quantization.  Finally,
+let's talk
+about another approach—a
+programmatic approach
+using Torch Sparse
+.  And a hardware approach,
+an accelerator, to
+maintain the
+sparseness of
+activations.
+Sparse convolution is
+very popular for
+working with
+point clouds.  The difference between
+regular convolution
+and sparse
+convolution is
+that for
+regular convolution,
+the deeper the layer, the
+denser
+the data becomes.  Initially, only
+a small portion of
+the data is non-zero.
+Wait a minute.
+Yes, only a small
+part is non-zero,
+but as you
+go through
+many layers, the
+density increases, and
+eventually everything becomes
+dense.  And for a
+sparse convolution, the
+sparsity pattern of the
+input and output
+activations is actually
+the same.  So, this is
+the entrance, this is the exit.    The
+input
+and output sparsity patterns are the same.
+We perform convolution
+only where the
+output is non-zero
+.  So this maintains the
+sparseness structure of the output
+in different layers,
+instead of
+becoming increasingly
+dense like here.  So
+how do we accelerate and
+handle this type of
+workload?  So, the
+regular convolution is
+on the left, and the sparse
+convolution is on the right.
+For a regular
+convolution, you have to
+perform the operation on
+all nine
+kernel elements,
+right?  But for a
+sparse convolution,
+you will
+only work with those
+non-zero
+elements.
+For example, here,
+on the right, P0, Q0
+correspond to W00, we
+will perform the calculation
+.  There will
+be no calculations for this case,
+since there is nothing in the output
+.  So you
+can skip it.
+Similarly here, in
+this particular
+spot on the right, there is
+nothing.
+Similarly here, and
+only here, P0, Q1, W-1-1
+will have a valid
+calculation.  So the
+arithmetic
+intensity is
+much lower in
+the case of sparse
+convolution, only two
+matrix multiplications for a
+3 by 3 kernel. An existing
+implementation of
+sparse convolution
+for GPUs would bundle all
+these calculations for
+all these non-zero
+elements together.
+For example, here we
+take P0 and P3 at the input
+, multiply them by W-1-1 and
+get P sum 1 and P
+sum 4. And then we
+will choose P1 to
+multiply by W-1 0. And for
+W00 there will be more
+interactions with the inputs
+for P0, P1, P2, P3 and P4.  Next
+, W10,
+only one element interacts with it.
+For W11,
+two elements will interact with it
+.  So you
+see it's very
+unbalanced.
+Some of them have
+only one
+associated element
+.  Some of them have
+four associated
+elements.  That's why we're
+going to
+use
+this type of grouping
+so that the GPU can achieve
+good
+parallelization.
+Otherwise, it simply sits
+idle due to
+too little
+workload.  He is
+simply "starving."
+So grouping
+actually
+matters a lot.  For example,
+here is an example without
+any grouping.
+Some of them have a
+heavy
+workload.  Some of
+them have very low
+load.  If we
+perform dense
+convolution, it is similar to
+grouping by
+largest element
+.  So you get
+a lot of
+computational
+overhead, it's the worst
+option.  But you have the
+best
+regularity of
+computation because
+you
+only need to call one
+core, one dense
+core, one size.  But
+with adaptive
+grouping, you
+can intelligently
+group them together with
+similar
+group size and similar
+computational volume.  So here
+you only waste
+two elements, two
+empty elements out of 28.
+You have a very acceptable
+computational
+cost, but much
+better regularity
+of the calculations compared
+to the first case, where you
+have to
+deal with different
+sizes.  So, we
+actually went through
+the options of how many
+groups we needed.
+Starting with many
+groups where everything is
+independent, you can
+reduce their
+number, then the
+regularity
+will improve and
+the speed will increase, but
+once you
+cross a threshold and the
+groups become too
+few, everything suddenly
+becomes too dense
+and the efficiency will drop.
+Why does this happen?
+Because the larger
+the group, as in the
+average case,
+the more
+redundancy is needed
+, as in all white on the
+dotted lines;  these
+computational cycles
+are wasted
+because you are not computing
+anything useful, it is
+empty data that you are
+just stitching
+together for batch
+processing.  This shows
+that with
+adaptive
+clustering you can
+get a higher
+teraoperations per
+second rate and good
+speedup.
+Let me also
+talk about
+another hardware
+development to
+accelerate
+point cloud processing.  With the
+availability of
+hardware, we
+can design
+more aggressively for
+specialization.
+For example, this is the input
+point cloud, and this is the
+output point cloud.
+And in the middle is the core.
+For example, W11
+needs to be moved to the
+lower left corner.
+So this corresponds to W-
+1-1, correct?  So
+remember that you
+need to shift it when folding
+.  And W-1-1
+actually needs to be
+moved to the bottom
+left corner.  And what
+inputs and
+outputs interact with each
+other?  Now we
+can turn
+this into a
+merge sort problem.
+So, we have five
+inputs from P0
+to P4, and also five
+outputs from Q0 to Q4.
+So what you can
+do is
+move them first.  You
+denote a shift
+by adding
+the index 1 1. So one
+one becomes two two, two
+four becomes three five.
+And then you do merge sort
+.
+Starting with one one
+, two two, two two, two
+four, three four,
+three two.  You rank
+them and perform the merge
+.  Identical elements
+are easily detected
+by
+hardware,
+for example, two two and
+two two.  So you
+find, oh, okay, P0
+and Q1, the intersection between
+blue and, uh,
+orange,
+you can actually
+find that
+intersection right away.  And you
+can also find the
+intersection between P3 and Q4.  And
+similarly for W11, you
+can move it
+to the top left corner and
+by doing this sort of
+merge sort,
+it's easy to find, uh,
+which input and which
+output correspond to
+each other.  So without
+going any further,
+we can, um, just
+look at the
+acceleration result.  This is
+an acceleration that
+can be obtained using
+specialized
+equipment.  This is just, uh
+, an aperitif.  We won't go
+too deep
+into
+hardware design
+in
+this class, but we
+can give you
+an idea of ​​co-
+designing
+hardware, systems,
+and algorithms to
+use
+different approaches to
+accelerate
+sparse and
+sparse models.
+To summarize, uh, we
+talked about
+automated
+ways to find the
+thinning ratio for
+different layers, the IMC method
+compared to the
+NetAdapt method, and
+the support of systems and
+equipment for
+different granularities
+.  And starting in the
+next lecture, we'll
+look at, uh,
+numeric types and
+quantization, and
+common approaches to
+quantization.  And this is a
+link to
+today's
+material.  And now is a
+good time to
+start reviewing the
+lab work.
+We are going to
+post all
+lab work
+on the website, as well as
+on our internal
+resources and an
+external
+website.  You can
+go to efficientml.ai
+to find all the
+lecture slides, all the
+lecture videos, and all the homework
+assignments.
+Enjoy your
+first
+lab.  Thank you.

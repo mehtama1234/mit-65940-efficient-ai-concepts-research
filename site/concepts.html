@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why-Ladder Briefs — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link is-active">Why-Ladder (15)</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    <h1>15 Validated 5-Rung Why-Ladder + MML Briefs</h1>
+        <article class="sd-card" id="compiler-codegen-tinyengine-parallelism" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Compiler-Level Codegen &amp; Patch-Based Execution (TinyEngine)</h2>
+          <p><strong>Everyday Puzzle:</strong> Why can compiling a model&#x27;s exact code ahead of time run much faster and in less memory than a general runtime?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: rulebook, custom, copy, space, reuse, fast)</small>: A general runtime carries a thick rulebook and checks what to do at every single layer, wasting time and memory space. Compiling custom code for one fixed model drops unused rules and writes results in place without extra copy buffers. That reuse keeps the chip fast inside tight space.</p>
+          <p><strong>Answer-Changing Condition:</strong> If the device must dynamically load arbitrary unknown models on the fly, a general runtime is required because custom compiled code only fits one fixed graph.</p>
+          <p><strong>Simple Picture:</strong> Picture a factory worker reading a 200-page generic manual before every single bolt versus having a custom jig built for that exact car part with zero wasted motion.</p>
+          <p><strong>Analogy Limit:</strong> A lighter toolbox only saves carrying weight, whereas compiler codegen also restructures inner math loops (tiling, unrolling, SIMD lanes) to match CPU cache lines and registers.</p>
+          <p><strong>Disproof Test:</strong> If an ahead-of-time compiled binary uses the same peak SRAM and runs at the same cycle count as a generic runtime interpreter on an MCU, then interpreter overhead and buffer scheduling were not limiting execution.</p>
+          <ul><li><strong>Ahead-of-Time Codegen (TinyEngine):</strong> Generating custom model-specific C/assembly code that strips out the generic runtime rulebook</li><li><strong>In-Place Depthwise Convolution:</strong> Overwriting the input buffer channel-by-channel to avoid keeping two full copy buffers in space</li><li><strong>Loop Tiling, Unrolling &amp; SIMD:</strong> Reshaping nested loops so small chunks stay in fast registers and process multiple numbers per cycle</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> An embedded audio wake-word model runs on a tiny ARM Cortex-M chip via a generic runtime and misses its 20 ms latency budget by 3x while running out of SRAM. Without changing model weights, what software-stack change recovers the budget?</p>
+            <p><strong>Strong:</strong> Proposes ahead-of-time model-specific code generation (like TinyEngine) with memory-aware scheduling, in-place depthwise convolution, loop tiling/unrolling, and SIMD instructions to eliminate interpreter overhead and extra buffer copies.</p>
+            <p><strong>Partial:</strong> Suggests compiling the code in C++ or turning on SIMD, without mentioning eliminating runtime graph metadata or in-place activation buffer reuse.</p>
+            <p><strong>Misconception:</strong> Assumes changing Python to C++ alone fixes peak SRAM without changing buffer allocation or loop tiling.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-11.txt</code> · SHA-256: <code>8a58d3a044187dc1…</code></small></p>
+        </article>
+        <article class="sd-card" id="distributed-parallelism-dp-tp-pp-zero" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">feedback_or_delay</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>3D Distributed Training Parallelism (DP, TP, PP, ZeRO) &amp; Communication Overlap</h2>
+          <p><strong>Everyday Puzzle:</strong> When a model is too big for one GPU, how do you split training across many chips without spending all your time waiting on network wires?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: split, wire, bubble, wave, copies, wait)</small>: Splitting one giant model across chips means every chip must send updates over wires before moving on. Plain data copies waste memory, while naive stage splits leave chips sitting in an empty wait bubble. Sharding extra copies, matching split style to wire speed, and sending steady small waves keeps every chip busy.</p>
+          <p><strong>Answer-Changing Condition:</strong> If the entire model and its optimizer states already fit on one GPU with a large batch, multi-GPU model splitting adds pure wire delay with zero benefit.</p>
+          <p><strong>Simple Picture:</strong> Picture an assembly line across two buildings: workers at the same table can hand parts back and forth every second, but shipping across the street only pays off if you send full crates in steady waves so nobody sits idle.</p>
+          <p><strong>Analogy Limit:</strong> Kitchen stations only pass food forward, whereas neural network training must also pass backward gradients in reverse order, creating a two-way pipeline schedule (like 1F1B) and weight-sync barriers.</p>
+          <p><strong>Disproof Test:</strong> If placing Tensor Parallelism across slow Ethernet nodes achieves the same scaling efficiency as keeping it inside an NVLink node, then interconnect synchronization delay is not governing parallelism placement.</p>
+          <ul><li><strong>Tensor Parallelism (TP):</strong> Splitting individual layers across chips on fast local wires inside one server</li><li><strong>Pipeline Parallelism (PP) &amp; Bubble Fraction (p-1)/(m+p-1):</strong> Splitting sequential stages across servers and feeding many small waves to shrink idle wait bubbles</li><li><strong>ZeRO-1/2/3 &amp; FSDP:</strong> Sharding optimizer states, gradients, and weights across data-parallel chips instead of holding redundant copies</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A team trains a 70B model across 8 servers (8 GPUs per server, fast NVLink inside each server, slower Ethernet between servers). They put 8-way Tensor Parallelism across the 8 servers and training crawls. How should they remap DP, TP, and PP?</p>
+            <p><strong>Strong:</strong> Moves 8-way Tensor Parallelism inside each 8-GPU NVLink server, uses Pipeline Parallelism (with microbatch count m &gt;&gt; p to shrink the (p-1)/(m+p-1) bubble) and/or ZeRO/FSDP Data Parallelism across the 8 servers, overlapping communication with compute.</p>
+            <p><strong>Partial:</strong> Recognizes that Tensor Parallelism needs fast intra-node links and suggests switching it inside nodes, without addressing pipeline bubble size or ZeRO state sharding.</p>
+            <p><strong>Misconception:</strong> Assumes adding more microbatches fixes Tensor Parallelism over slow Ethernet or tries to run pure unsharded Data Parallelism for a 70B model on 80 GB GPUs.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-19.txt</code> · SHA-256: <code>9354f731879f050f…</code></small></p>
+        </article>
+        <article class="sd-card" id="edge-hardware-co-design-naas" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Joint Model-Accelerator Co-Design (NAAS &amp; Depthwise Primitives)</h2>
+          <p><strong>Everyday Puzzle:</strong> Why does designing the neural network and the AI chip separately leave speed and battery life on the table?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: box, bay, fit, match, waste, together)</small>: A chip has fixed grid bays and small local storage, while a network picks box sizes for its layers. When teams pick them separately, awkward box sizes leave half the chip bays empty and waste energy. Designing both together makes the layer sizes match the chip&#x27;s exact layout.</p>
+          <p><strong>Answer-Changing Condition:</strong> If the hardware chip is already fabricated and fixed in silicon, you can only adapt the network and compiler schedule to fit its existing bays.</p>
+          <p><strong>Simple Picture:</strong> Picture designing shipping containers and cargo ships together: if boxes are an odd width that leaves a third of every ship bay empty, shrinking the boxes slightly wastes space unless ship bays and boxes match.</p>
+          <p><strong>Analogy Limit:</strong> Kitchen shelves only care about static volume, whereas AI accelerators also depend on dataflow scheduling (weight-stationary vs output-stationary) and layer-to-layer activation reuse.</p>
+          <p><strong>Disproof Test:</strong> If searching the neural network and the accelerator architecture separately achieves the exact same latency-energy frontier as joint co-search, then cross-boundary coupling between model dimensions and hardware array geometry is negligible.</p>
+          <ul><li><strong>Neural Accelerator Architecture Search (NAAS):</strong> Searching neural network layer shapes and chip bay/buffer layouts together in one loop</li><li><strong>Depthwise Separable Convolution:</strong> Splitting spatial filtering and channel mixing into two smaller steps that trade arithmetic for memory reuse</li><li><strong>Array Utilization / Mapping Dataflow:</strong> How cleanly a layer&#x27;s box dimensions fill the chip&#x27;s physical compute grid without idle bays</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A custom silicon startup builds a 32x32 systolic array chip, then runs an off-the-shelf mobile network whose early layers have 18 channels. Utilization sits near 55%. How should co-design address this?</p>
+            <p><strong>Strong:</strong> Points out the mismatch between 18 channels and the 32-wide array boundary; recommends aligning channel counts to multiples of array width (or co-searching array dimensions and dataflow alongside the model).</p>
+            <p><strong>Partial:</strong> Notes that 18 does not divide 32 cleanly and wastes lanes, without connecting to joint model-hardware co-design or dataflow mapping.</p>
+            <p><strong>Misconception:</strong> Assumes increasing the network&#x27;s depth or pruning individual weights inside the 18 channels will fix the 32-wide array underutilization.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-08.txt</code> · SHA-256: <code>e55c56572dad54e1…</code></small></p>
+        </article>
+        <article class="sd-card" id="efficient-llm-post-training-peft" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Memory-Efficient LLM Post-Training, Low-Rank Adaptation &amp; Alignment</h2>
+          <p><strong>Everyday Puzzle:</strong> How can you specialize a giant language model on a single GPU without paying to store full training updates for billions of weights?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: freeze, sheet, small, change, merge, memory)</small>: Full training must track huge optimizer tables for every single weight, overflowing GPU memory. Instead, you freeze the giant base model and train a small side sheet of low-rank changes. When training ends, you merge that small sheet back into the base weights with zero slowdown.</p>
+          <p><strong>Answer-Changing Condition:</strong> If you are teaching a brand-new language or massive new knowledge base rather than a focused skill, a small low-rank sheet may underfit compared to full weight updates.</p>
+          <p><strong>Simple Picture:</strong> Picture clipping a thin transparent tracing sheet over a printed map to draw new bike lanes instead of reprinting the entire wall-sized atlas from scratch.</p>
+          <p><strong>Analogy Limit:</strong> Spreadsheet deltas edit isolated cells directly, whereas LoRA constrains weight updates to a low-rank product of two thin matrices (A times B) across every entry of a layer.</p>
+          <p><strong>Disproof Test:</strong> If a domain adaptation task requires rewriting dense world knowledge across the entire model and rank-64 LoRA trails full fine-tuning even at equal compute, then low-rank updates lack sufficient capacity for that shift.</p>
+          <ul><li><strong>LoRA (Low-Rank Adaptation):</strong> Freezing base weights and training a small low-rank side sheet that merges back cleanly</li><li><strong>QLoRA (Quantized LoRA):</strong> Storing the frozen base model in 4-bit precision while training higher-precision LoRA adapters</li><li><strong>RLHF / Reasoning RL Post-Training:</strong> Refining model behavior after pretraining using human preferences or verifiable reasoning rewards</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A hospital wants to adapt an open 32B model for 20 different clinical departments on one 48 GB GPU without storing 20 separate 64 GB checkpoints. What adaptation strategy solves both training memory and multi-tenant storage?</p>
+            <p><strong>Strong:</strong> Recommends QLoRA (4-bit frozen base model + low-rank LoRA adapters) so training fits in 48 GB and all 20 departments share one base checkpoint with tiny swappable adapters.</p>
+            <p><strong>Partial:</strong> Suggests LoRA or fine-tuning only the last layer, without noting quantized base storage (QLoRA) or zero-overhead merging/multi-adapter sharing.</p>
+            <p><strong>Misconception:</strong> Assumes you must shrink the 32B model to 3B first because a 32B model cannot be fine-tuned on a 48 GB GPU.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-14.txt</code> · SHA-256: <code>95811b0141e99d64…</code></small></p>
+        </article>
+        <article class="sd-card" id="efficient-vit-and-diffusion-acceleration" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Linear-Attention ViTs &amp; Diffusion Acceleration (DC-AE, SANA, Sparse VideoGen &amp; W4A4)</h2>
+          <p><strong>Everyday Puzzle:</strong> How can high-resolution image and video generators run in seconds on a laptop instead of minutes on a data-center GPU?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: shrink, token, nearby, detail, branch, fast)</small>: High-resolution images and videos create huge grids of visual tokens that explode all-pairs work across every step. Deep compression shrinks the grid first, and sparse attention focuses on nearby visual context instead of every distant pixel. Adding a tiny clean branch holds sharp outlier detail so 4-bit math stays fast.</p>
+          <p><strong>Answer-Changing Condition:</strong> If an image requires ultra-dense pixel-exact global matching across tiny text everywhere, aggressive token compression or sparse windows can miss fine artifacts.</p>
+          <p><strong>Simple Picture:</strong> Picture sketching a movie storyboard by first shrinking each frame to its essential shorthand, only comparing nearby motion instead of every pixel in every frame, and keeping a tiny high-precision note for the few sharp edges.</p>
+          <p><strong>Analogy Limit:</strong> Video codecs compress an already-finished recording, whereas DC-AE, SANA, and Sparse VideoGen must preserve enough latent structure for a generative denoiser to synthesize new scenes from noise.</p>
+          <p><strong>Disproof Test:</strong> If compressing latent space 32x in DC-AE or quantizing diffusion weights and activations to W4A4 with a low-rank branch visibly blurs fine text or structure compared to FP16, then too much spatial information was discarded.</p>
+          <ul><li><strong>Deep Compression Autoencoder (DC-AE) &amp; SANA:</strong> Shrinking image grids 32x-64x into compact tokens paired with linear attention for fast generation</li><li><strong>Sparse VideoGen &amp; Radial Attention:</strong> Skipping weak distant pixel pairs in video diffusion so attention focuses on nearby spatial-temporal motion</li><li><strong>SVDQuant (W4A4 + Low-Rank Branch) / Progressive Residual Quantization:</strong> Absorbing extreme outliers in a tiny high-precision branch so the main 4-bit math preserves sharp detail</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A 3D medical imaging model processes 512x512x64 scans using dense global self-attention and runs out of memory. Standard 4-bit quantization ruins edge contrast around tumors. What two visual-efficiency ideas apply directly here?</p>
+            <p><strong>Strong:</strong> Recommends stronger spatial downsampling/compression (DC-AE style) paired with linear or locality-aware sparse attention (EfficientViT/Radial Attention) to tame token count, plus low-rank outlier absorption (SVDQuant) or progressive residual quantization to keep 4-bit edge fidelity.</p>
+            <p><strong>Partial:</strong> Suggests downsampling the scan or using windowed attention, without addressing how to preserve 4-bit outlier contrast.</p>
+            <p><strong>Misconception:</strong> Assumes reducing denoising steps alone solves the quadratic per-step memory explosion of 3D global attention.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-17.txt</code> · SHA-256: <code>0516a414a805d253…</code></small></p>
+        </article>
+        <article class="sd-card" id="gpu-profiling-cuda-graphs-flashattention" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>GPU Profiling, Kernel Launch Overhead &amp; IO-Aware FlashAttention</h2>
+          <p><strong>Everyday Puzzle:</strong> Why can two programs that do the exact same math finish at wildly different speeds on the same chip?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: step, trip, desk, warehouse, pause, bundle)</small>: Doing the same math takes much longer if the chip pauses between every tiny step and makes extra trips to a distant warehouse. Keeping small chunks on a fast local desk lets the chip finish each bundle before writing back. Cutting pauses and warehouse trips speeds up the exact same math.</p>
+          <p><strong>Answer-Changing Condition:</strong> If each step is already huge enough to hide launch pauses and its scratch work fits on the fast desk, bundling and tiling add little extra gain.</p>
+          <p><strong>Simple Picture:</strong> Picture a workshop where workers pause after every nail waiting for the boss to shout the next step, and carry half-built chairs back to the distant warehouse between every single screw.</p>
+          <p><strong>Analogy Limit:</strong> A checkout basket can hold any mix of shapes, whereas on-chip GPU SRAM has a strict fixed kilobyte size that constrains tile dimensions and requires online rescaling of running sums.</p>
+          <p><strong>Disproof Test:</strong> If fusing attention into on-chip SRAM tiles or replaying a CUDA Graph does not shrink idle timeline gaps or off-chip HBM bytes transferred on a profiler trace, then launch overhead and intermediate HBM traffic were not the bottleneck.</p>
+          <ul><li><strong>IO-Aware Tiling (FlashAttention):</strong> Keeping small blocks of data on the fast local desk to avoid warehouse trips</li><li><strong>CUDA Graph Capture:</strong> Bundling a fixed list of small chip steps into one replayable command to remove pauses</li><li><strong>Kernel Fusion:</strong> Combining back-to-back math steps so intermediate results never leave fast local storage</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A developer splits a 5-step image filter into five separate GPU calls that each write a full-resolution image back to main memory. Profiling shows the GPU is busy only 35% of the time. What two changes recover the lost speed?</p>
+            <p><strong>Strong:</strong> Recommends fusing the five elementwise steps into one tiled kernel so intermediate pixels stay in fast on-chip registers/SRAM, and capturing static launch sequences to remove host-side dispatch gaps.</p>
+            <p><strong>Partial:</strong> Suggests fusing kernels to save memory reads or batching more images, without explaining the role of on-chip SRAM vs off-chip HBM or launch gaps.</p>
+            <p><strong>Misconception:</strong> Tries to shrink the floating-point precision of the filter math first while keeping five separate memory round-trips untouched.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-02.txt</code> · SHA-256: <code>d29a07d9ecf7f781…</code></small></p>
+        </article>
+        <article class="sd-card" id="knowledge-distillation-capacity-transfer" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Knowledge Distillation &amp; Dark-Knowledge Capacity Transfer</h2>
+          <p><strong>Everyday Puzzle:</strong> Why can a tiny model learn much more from a big teacher&#x27;s guesses than from the exact right answers alone?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: guess, close, hint, label, small, learn)</small>: A hard answer label only tells a small model what is right and hides what is close. A big teacher&#x27;s soft guess shows which near-miss choices look alike on each example. Those extra hints help the small model learn cleaner borders from the exact same data.</p>
+          <p><strong>Answer-Changing Condition:</strong> If the teacher is barely better than random or too huge for the student to mimic, its soft guesses add noise instead of helpful hints.</p>
+          <p><strong>Simple Picture:</strong> Picture learning bird spotting from a flashcard that only says &#x27;hawk&#x27; versus an expert who says &#x27;90% hawk, 9% falcon, 0% penguin&#x27; so you immediately learn which features separate close look-alikes.</p>
+          <p><strong>Analogy Limit:</strong> A human teacher writes verbal explanations, whereas knowledge distillation only passes numerical class scores or hidden feature maps scaled by a temperature knob.</p>
+          <p><strong>Disproof Test:</strong> If a student trained on softened teacher targets from a strong teacher achieves no higher test accuracy than the same student trained on hard one-hot labels with the same data budget, then soft-target dark knowledge is not adding supervision.</p>
+          <ul><li><strong>Temperature-Scaled Soft Logits (Dark Knowledge):</strong> Softened teacher guesses that reveal which wrong classes are close cousins</li><li><strong>Feature-Based / Logit-Based Distillation:</strong> Matching either the teacher&#x27;s final guesses or its intermediate internal representations</li><li><strong>NetAug (Network Augmentation):</strong> Putting a tiny model inside wider training subnetworks so it borrows extra capacity during training without adding test-time cost</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A medical startup has only 4,000 labeled X-rays and must ship a tiny model on a handheld scanner. Training the tiny model directly on the 0/1 labels underfits badly. How does distillation help without collecting new scans?</p>
+            <p><strong>Strong:</strong> Recommends training or using a large teacher ensemble to produce temperature-softened probabilities (and/or intermediate feature targets) for the 4,000 scans so the small scanner model gets richer per-sample supervision.</p>
+            <p><strong>Partial:</strong> Suggests using a bigger model to help train the small model, without explaining softened targets or why hard labels discard inter-class similarity.</p>
+            <p><strong>Misconception:</strong> Assumes distillation compresses the teacher&#x27;s weights directly by deleting layers rather than transferring behavior through soft targets.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-09.txt</code> · SHA-256: <code>0d3e731c48702e05…</code></small></p>
+        </article>
+        <article class="sd-card" id="linear-quantization-granularity-qat" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Linear Quantization Granularity, Dynamic Range &amp; QAT</h2>
+          <p><strong>Everyday Puzzle:</strong> How can shrinking 32-bit decimal weights down to 4-bit or 8-bit whole numbers keep a model&#x27;s answers intact?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: ruler, tick, round, group, outlier, fit)</small>: Quantizing replaces fine decimals with a small ruler that has only a few evenly spaced ticks. One huge outlier stretches the ruler so small numbers round to zero and lose their meaning. Giving each small group its own fitted ruler keeps enough ticks where the numbers actually live.</p>
+          <p><strong>Answer-Changing Condition:</strong> If all numbers in a layer already fall in a tight, flat band with no outliers, one shared ruler fits just as well as many group rulers.</p>
+          <p><strong>Simple Picture:</strong> Picture measuring both an ant and a skyscraper with one ruler that only has sixteen tick marks: if you use one shared ruler, the ant rounds to zero, whereas giving each its own ruler preserves both.</p>
+          <p><strong>Analogy Limit:</strong> Separate rulers for unrelated measurements never get multiplied together, whereas quantized neural network layers must rescale integer dot products back into matching units inside fused integer kernels.</p>
+          <p><strong>Disproof Test:</strong> If per-tensor 4-bit quantization preserves the exact same output error as per-group 4-bit quantization on layers containing 50x channel outliers, then dynamic-range stretching is not the cause of accuracy collapse.</p>
+          <ul><li><strong>Affine Linear Quantization (r = S(q - Z)):</strong> Mapping continuous numbers onto evenly spaced integer ticks using a scale S and zero-point Z</li><li><strong>Per-Channel / Per-Group Granularity:</strong> Giving each row or small group of numbers its own fitted ruler so outliers do not crush neighbors</li><li><strong>Quantization-Aware Training (QAT &amp; STE):</strong> Simulating rounding during training so weights adjust to survive low-bit ticks</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A sensor team compresses audio filter weights to 4 bits using one global max value across all 128 frequency bands, and quiet bands turn to silence. What quantization change restores the quiet bands without adding more bits per weight?</p>
+            <p><strong>Strong:</strong> Recommends switching from per-tensor to per-channel or per-group scaling (and optionally clipping extreme outliers via MSE/KL calibration) so each band gets its own tight quantization range.</p>
+            <p><strong>Partial:</strong> Identifies that loud bands are distorting the scale of quiet bands, without naming per-channel/per-group granularity or clipping calibration.</p>
+            <p><strong>Misconception:</strong> Concludes 4-bit integers are fundamentally too small for audio filters and insists on keeping 16-bit floats everywhere.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-06.txt</code> · SHA-256: <code>f12a86891a407431…</code></small></p>
+        </article>
+        <article class="sd-card" id="llm-outlier-quantization-awq-smoothquant" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>LLM Activation Outliers, SmoothQuant &amp; Activation-Aware Weight Quantization (AWQ)</h2>
+          <p><strong>Everyday Puzzle:</strong> Why does standard 4-bit or 8-bit rounding break large language models, and how does shifting scale between inputs and weights save them?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: spike, shift, weight, balance, keep, exact)</small>: Large language models have a few huge input spikes that stretch the rounding scale and wipe out quiet values. Because you multiply inputs by weights, you can shift part of each spike onto its matching weight and keep the final product exact. That balance lets small whole numbers hold the meaning.</p>
+          <p><strong>Answer-Changing Condition:</strong> If a model has flat, well-behaved inputs with no large channel spikes, plain uniform rounding works without any shift.</p>
+          <p><strong>Simple Picture:</strong> Picture two people splitting a heavy trunk across a narrow bridge: shifting half the load from the overloaded person onto the person walking empty-handed keeps the total cargo identical while letting both cross safely.</p>
+          <p><strong>Analogy Limit:</strong> A pocket calculator scales two single numbers, whereas SmoothQuant and AWQ must pick one fixed per-channel scale factor offline across an entire calibration dataset so scales fold cleanly into adjacent layers.</p>
+          <p><strong>Disproof Test:</strong> If uniform per-tensor INT4 quantization matches SmoothQuant or AWQ perplexity on a 7B+ LLM with strong activation outlier channels, then outlier-driven dynamic range distortion is not the cause of degradation.</p>
+          <ul><li><strong>SmoothQuant (Per-Channel Migration):</strong> Shifting spike scale from activations onto weights with factor s so both stay balanced for INT8/INT4</li><li><strong>Activation-Aware Weight Quantization (AWQ):</strong> Scaling up the ~1% salient weight channels guided by input activation size to cut rounding error</li><li><strong>Systematic Activation Outliers:</strong> A tiny fixed set of channels in large LLMs that carry 50x-100x larger values than neighbors</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A team quantizes a 13B model&#x27;s weights to 4 bits using weight magnitude alone, and chat quality collapses. Inspection shows 1% of input channels have 60x larger activations than the rest. What change fixes 4-bit quality without keeping those weights in 16-bit?</p>
+            <p><strong>Strong:</strong> Explains that activation magnitude identifies salient weight channels, and proposes per-channel activation-aware scaling (AWQ) or SmoothQuant migration so scaling up salient weights reduces their relative rounding error without mixed-precision hardware overhead.</p>
+            <p><strong>Partial:</strong> Notes that activation outliers hurt quantization and suggests protecting outlier channels, without explaining the mathematically equivalent scaling transform between activations and weights.</p>
+            <p><strong>Misconception:</strong> Tries to clip or delete the 1% largest activation channels, which destroys the model&#x27;s core features.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-13.txt</code> · SHA-256: <code>0b624a981a9bcd01…</code></small></p>
+        </article>
+        <article class="sd-card" id="long-context-sparse-attention-lserve" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Long-Context Attention Sinks, Streaming &amp; Unified Serving (LServe)</h2>
+          <p><strong>Everyday Puzzle:</strong> How can a language model read book-length inputs without storing and rescanning every word in every head?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: head, cover, recent, search, memory, skip)</small>: In a long document, most attention heads only look at the opening cover words and the most recent lines. Only a small fraction of search heads actually hunt through the distant past. Letting local heads skip old pages slashes memory and reading time while keeping long-range recall sharp.</p>
+          <p><strong>Answer-Changing Condition:</strong> If a task forces every single head to cross-reference random distant tokens simultaneously, skipping old pages in any head will hurt recall.</p>
+          <p><strong>Simple Picture:</strong> Picture a research team reading a 1,000-page file: instead of forcing every person to carry all 1,000 pages everywhere, two archivists keep the full index while everyone else only keeps the cover page and the last two pages.</p>
+          <p><strong>Analogy Limit:</strong> Humans decide consciously who checks the archive, whereas DuoAttention learns continuous gate weights on calibration data to classify each head as retrieval or streaming.</p>
+          <p><strong>Disproof Test:</strong> If compressing streaming heads to sink-plus-window causes needle-in-a-haystack recall to drop to near zero even when retrieval heads retain full KV history, then attention roles are not separable across heads.</p>
+          <ul><li><strong>Attention Sinks (StreamingLLM):</strong> Opening cover tokens kept permanently in memory so softmax attention has a stable place to dump unused weight</li><li><strong>DuoAttention (Retrieval vs. Streaming Heads):</strong> Splitting heads so only search heads keep full history while local heads keep sink plus recent words</li><li><strong>LServe (Unified Long-Context Serving):</strong> A unified system combining hierarchical paging and block-sparse attention to accelerate both prefill and decode</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A live customer-support voice agent runs for hours without restarting. A naive sliding window that drops the very first tokens causes output gibberish after turn 50. Why did dropping the start break it, and what fixes infinite streaming?</p>
+            <p><strong>Strong:</strong> Identifies the attention-sink phenomenon (softmax requires probabilities to sum to 1, dumping excess score onto initial tokens) and proposes keeping the first few sink tokens alongside the sliding window (StreamingLLM / DuoAttention).</p>
+            <p><strong>Partial:</strong> Notes that dropping the beginning of the prompt breaks the model and suggests keeping the system prompt pinned, without explaining softmax attention sinks.</p>
+            <p><strong>Misconception:</strong> Assumes the model simply ran out of positional embeddings and needs a larger GPU to hold the entire multi-hour transcript.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-15.txt</code> · SHA-256: <code>df710c2fff02b3f3…</code></small></p>
+        </article>
+        <article class="sd-card" id="mcunet-sram-peak-activation-budgeting" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>MCUNet &amp; Peak-Activation SRAM Budgeting on Microcontrollers</h2>
+          <p><strong>Everyday Puzzle:</strong> Why does a tiny neural network that easily fits in a microcontroller&#x27;s storage still crash when it tries to run?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: shelf, desk, peak, patch, crash, fit)</small>: A microcontroller has a larger storage shelf for weights but a tiny working desk for live sketches. Early image layers draw huge temporary sketches that overflow the desk and crash the run. Working on one small image patch at a time shrinks the peak sketch so everything can fit.</p>
+          <p><strong>Answer-Changing Condition:</strong> If the image resolution is already tiny or the chip has megabytes of working memory, full-frame layer-by-layer execution fits without patch slicing.</p>
+          <p><strong>Simple Picture:</strong> Picture painting a huge mural on a tiny workbench: you cannot unroll the whole canvas at once, so you unroll one small square patch at a time, finish the early coats, and roll it forward.</p>
+          <p><strong>Analogy Limit:</strong> In a neural network, convolutional kernels have overlapping receptive fields across patch borders, so patch-based execution either recomputes border pixels or redistributes receptive fields to avoid heavy overlap.</p>
+          <p><strong>Disproof Test:</strong> If an early high-resolution convolutional layer fits inside 256 KB SRAM using standard layer-by-layer execution without patch slicing or shrinking input resolution, then peak activation memory is not the binding boundary.</p>
+          <ul><li><strong>Peak Activation Memory (SRAM Wall):</strong> The largest temporary sketch that must sit on the chip&#x27;s tiny working desk at once</li><li><strong>Patch-Based Inference (MCUNetV2):</strong> Running early layers on one small spatial patch at a time so the peak sketch shrinks</li><li><strong>TinyNAS (Two-Stage Memory-Aware NAS):</strong> Shaping the search space to match the chip&#x27;s exact SRAM and Flash boundaries before searching</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> An IoT sensor chip has 1 MB Flash and 256 KB SRAM. A quantized model&#x27;s weights take only 300 KB, yet inference crashes on layer 2. Explain why it fails and how to fix it without losing input resolution.</p>
+            <p><strong>Strong:</strong> Distinguishes Flash (static weight storage) from SRAM (peak live activation memory), identifies early-layer activation overflow, and proposes patch-based execution (MCUNetV2) or memory-aware search (TinyNAS).</p>
+            <p><strong>Partial:</strong> Recognizes that intermediate activations exceed SRAM even though weights fit in Flash, without naming patch-based slicing or receptive-field redistribution.</p>
+            <p><strong>Misconception:</strong> Tries to prune or quantize weights further from 300 KB to 150 KB, which shrinks Flash usage while leaving the layer-2 SRAM activation crash unchanged.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-10.txt</code> · SHA-256: <code>22e6fef5d4945868…</code></small></p>
+        </article>
+        <article class="sd-card" id="once-for-all-supernet-decoupled-nas" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Once-for-All Supernets &amp; Decoupled Hardware-Aware NAS</h2>
+          <p><strong>Everyday Puzzle:</strong> How can you find a custom neural network for dozens of different devices without spending thousands of GPU hours training each one?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: train, share, slice, device, checks, once)</small>: Classic search trains every candidate network from scratch, which wastes huge compute whenever a new device appears. Instead, you train one large parent network once so smaller slices share its learned weights. Then a fast search picks the best slice for each device using quick speed checks.</p>
+          <p><strong>Answer-Changing Condition:</strong> If you only ever deploy to one fixed chip and never change latency budgets, a single direct hardware-aware search can be simpler than training a full supernet.</p>
+          <p><strong>Simple Picture:</strong> Picture tailoring one adjustable jacket with zip-off sleeves and liners once, instead of weaving a brand-new bolt of cloth from scratch for every single customer who walks into the store.</p>
+          <p><strong>Analogy Limit:</strong> Downscaling a movie never changes how the actors move, whereas shrinking a neural network&#x27;s depth, width, and kernel size creates interference between subnetworks unless progressive shrinking schedules them carefully.</p>
+          <p><strong>Disproof Test:</strong> If subnetworks sliced from a progressively shrunk supernet rank no better than random guesses compared to training each candidate from scratch, then weight sharing does not preserve architectural ranking.</p>
+          <ul><li><strong>Once-for-All (OFA) Supernet:</strong> One shared parent network trained once so millions of smaller slices work without retraining</li><li><strong>Progressive Shrinking:</strong> Gradually training smaller slices inside the parent network from largest to smallest to prevent interference</li><li><strong>Hardware Latency Lookup Table / Predictor:</strong> A fast estimator that predicts a slice&#x27;s real device speed without benchmarking every candidate live</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A robotics company ships the same vision task across five drone chips with different battery and latency caps. Engineering time is bogged down retraining five separate models every quarter. How does decoupled supernet search change their workflow?</p>
+            <p><strong>Strong:</strong> Proposes training one weight-sharing supernet (via progressive shrinking) once per data refresh, paired with hardware-specific latency lookup tables/predictors to extract all five drone subnetworks without retraining each from scratch.</p>
+            <p><strong>Partial:</strong> Suggests using Neural Architecture Search or pruning a large model for each drone, without explaining weight sharing or decoupling training from hardware search.</p>
+            <p><strong>Misconception:</strong> Assumes you must run a separate reinforcement learning NAS loop from scratch for each of the five chips.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-08.txt</code> · SHA-256: <code>e55c56572dad54e1…</code></small></p>
+        </article>
+        <article class="sd-card" id="paged-kv-cache-and-serving-memory" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Paged KV-Cache, Block Mapping &amp; Continuous Batching in LLM Serving</h2>
+          <p><strong>Everyday Puzzle:</strong> Why does serving many chat users at once run out of GPU memory long before the chip&#x27;s math units are full?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: slot, empty, block, share, room, fit)</small>: Each chat builds a growing memory note, but nobody knows its final length ahead of time. Reserving one giant empty slot per user wastes most of the chip&#x27;s memory room. Breaking notes into small blocks lets you fill empty gaps, share common starts, and fit far more users.</p>
+          <p><strong>Answer-Changing Condition:</strong> If every request has a known tiny fixed length and zero shared prompts, static slots waste almost no room and block tables add small overhead.</p>
+          <p><strong>Simple Picture:</strong> Picture a hotel that used to block off an entire 30-day wing for every guest just in case they stayed a month, switching to assigning one open room per night from a shared desk ledger.</p>
+          <p><strong>Analogy Limit:</strong> Hard drive pages are read sequentially by the OS, whereas GPU attention kernels must gather scattered KV blocks in parallel inside fused CUDA kernels with low latency.</p>
+          <p><strong>Disproof Test:</strong> If every user request in a serving workload always generates the exact same fixed maximum token count with no shared prompts, then contiguous pre-allocation has zero fragmentation waste over PagedAttention.</p>
+          <ul><li><strong>PagedAttention (Virtual KV Block Table):</strong> Splitting growing memory notes into small fixed blocks scattered across free memory room</li><li><strong>Prefix Sharing (Copy-on-Write KV Blocks):</strong> Letting multiple requests point to one shared copy of identical starting prompt blocks</li><li><strong>Continuous (Iteration-Level) Batching:</strong> Swapping finished requests out and new ones in at every token step instead of waiting for the longest reply</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A code-assistant service serves 1,000 developers who all share the same 8,000-token system instructions and repo header, with replies ranging from 20 to 1,500 tokens. GPU memory is 95% full at batch size 12. What two KV-memory changes multiply concurrent capacity?</p>
+            <p><strong>Strong:</strong> Recommends PagedAttention (allocating KV memory in small fixed blocks on demand to eliminate max-length fragmentation) plus prefix caching/copy-on-write block sharing so the shared 8k-token header is stored once.</p>
+            <p><strong>Partial:</strong> Suggests caching the shared prompt or using dynamic batching, without explaining non-contiguous block paging to eliminate internal fragmentation.</p>
+            <p><strong>Misconception:</strong> Assumes buying a GPU with faster FLOPs (same memory size) will let more concurrent developers fit in memory.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-13.txt</code> · SHA-256: <code>0b624a981a9bcd01…</code></small></p>
+        </article>
+        <article class="sd-card" id="roofline-arithmetic-intensity-wall" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Roofline Arithmetic Intensity &amp; Memory-Bandwidth Walls</h2>
+          <p><strong>Everyday Puzzle:</strong> Why can a model with fewer math steps still run slower on a fast chip than a heavier model?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: math, carried, wait, reuse, hallway, speed)</small>: Every number must be carried from slow storage before the chip can do math on it. If the chip does only one quick math step per number carried, the workers wait by the hallway most of the time. Real speed rises only when each carried number gets reused across many math steps.</p>
+          <p><strong>Answer-Changing Condition:</strong> If a layer reuses each loaded number enough times to cross the chip&#x27;s balance point, hallway waiting stops and raw math speed becomes the true ceiling.</p>
+          <p><strong>Simple Picture:</strong> Picture a fast chef who can chop ten vegetables per second, standing idle because a single narrow hallway only lets one helper walk one carrot from the pantry every second.</p>
+          <p><strong>Analogy Limit:</strong> In a kitchen you only carry soap once, whereas on a GPU you can overlap some data fetching with math using small fast on-chip buffers and batching across many inputs.</p>
+          <p><strong>Disproof Test:</strong> If cutting off-chip memory bandwidth in half leaves single-token decode latency unchanged while math units stay busy, then data movement is not the limiting wall.</p>
+          <ul><li><strong>Arithmetic Intensity (FLOPs/Byte):</strong> How many math steps the chip finishes for each byte carried from memory</li><li><strong>Roofline Ridge Point:</strong> The reuse threshold where hallway waiting ends and raw math speed takes over</li><li><strong>Memory-Bandwidth Bound:</strong> The regime where fast math cores sit idle waiting for numbers to arrive from storage</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> A team replaces a standard 3x3 layer with a smaller layer that has half the math count, yet phone inference latency gets worse. Explain why cutting math did not cut wall-clock time.</p>
+            <p><strong>Strong:</strong> Identifies that the smaller layer has lower arithmetic intensity (fewer ops per byte fetched), pushing execution into the memory-bandwidth-bound region of the roofline so cores wait on data movement.</p>
+            <p><strong>Partial:</strong> Notes that FLOPs do not equal latency or mentions memory overhead, without linking operations-per-byte reuse to the chip&#x27;s bandwidth vs compute ceiling.</p>
+            <p><strong>Misconception:</strong> Assumes fewer math operations always guarantee lower latency and blames compiler bugs or noisy timers instead of memory traffic.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-02.txt</code> · SHA-256: <code>d29a07d9ecf7f781…</code></small></p>
+        </article>
+        <article class="sd-card" id="structured-nm-pruning-sparse-hardware" style="margin-bottom:1.25rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">draft_awaiting_meaning_review</span>
+          </div>
+          <h2>Unstructured vs. Structured N:M Pruning &amp; Sparse Hardware PEs</h2>
+          <p><strong>Everyday Puzzle:</strong> Why can deleting half the weights in a neural network fail to make it run any faster on a GPU?</p>
+          <p><strong>Plain Answer</strong> <small>(everyday words: zero, pattern, skip, map, row, fast)</small>: Deleting weights at random leaves zeros scattered all over the table. To skip those zeros, the chip must read a bulky map of where each real number hides, breaking fast row reads. Keeping a neat repeating pattern lets the chip skip zeros cleanly and stay fast.</p>
+          <p><strong>Answer-Changing Condition:</strong> If you build custom sparse hardware that decodes compressed columns directly, or reach extreme sparsity above 90%, unstructured skipping can recover real speed.</p>
+          <p><strong>Simple Picture:</strong> Picture a bus with half its seats empty at random versus dropping every second bus completely: random empty seats still force the driver to drive the whole heavy bus down the road.</p>
+          <p><strong>Analogy Limit:</strong> Human eyes skip blank words effortlessly, whereas SIMD GPU warps execute in lockstep and stall an entire lane group if even one thread still has a non-zero weight.</p>
+          <p><strong>Disproof Test:</strong> If a standard GPU executes a 50% randomly pruned matrix faster than a 2:4 structured matrix of the same size without custom sparse hardware, then irregular memory indexing is not the limiting penalty.</p>
+          <ul><li><strong>N:M Structured Sparsity (2:4):</strong> A neat repeating pattern keeping at most N non-zero numbers in every block of M</li><li><strong>Channel / Coarse-Grained Pruning:</strong> Removing whole rows or columns so the remaining table stays completely dense</li><li><strong>Compressed Sparse Column (CSC) Index Overhead:</strong> The bulky pointer map needed to locate scattered non-zero weights</li></ul>
+          <details class="sd-rubric">
+            <summary><strong>Transfer Puzzle &amp; Hidden Rubric</strong></summary>
+            <p><strong>Puzzle:</strong> An edge team prunes 60% of individual weights in a speech model and confirms accuracy holds, yet mobile inference speed drops by 8%. What pruning change fixes the wall-clock time?</p>
+            <p><strong>Strong:</strong> Explains that irregular 60% sparsity adds index lookup overhead and breaks SIMD vectorization; recommends structured channel/filter pruning or hardware-supported 2:4 N:M sparsity.</p>
+            <p><strong>Partial:</strong> Notes that unstructured pruning is hard for hardware to accelerate, without specifying structured channel or N:M patterns or the index/coalescing cause.</p>
+            <p><strong>Misconception:</strong> Recommends pruning even more random weights to 70% assuming the speedup will automatically appear once fewer multiplications remain.</p>
+          </details>
+          <p><small>Source: <code>raw-material/slides/text/lec-04.txt</code> · SHA-256: <code>7c332be00382da41…</code></small></p>
+        </article>
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+{
+  "course": "MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)",
+  "course_url": "https://hanlab.mit.edu/courses/2026-fall-65940",
+  "playlist_url": "https://www.youtube.com/playlist?list=PLH7PIPKvCm38",
+  "lecture_count": 19,
+  "slides_ingested": 19,
+  "transcripts_ingested": 7,
+  "lectures": [
+    {
+      "lecture_number": 1,
+      "title": "Introduction",
+      "slide": {
+        "pdf_name": "Lec01-Introduction.pdf",
+        "pdf_sha256": "246995bbc8b776134be2e4e1bf1da48e187a6a1b5af117c071e61bb8e81e9dc9",
+        "text_path": "raw-material/slides/text/lec-01.txt",
+        "text_sha256": "8d3bc58a2bb78d2ef486f35620550160f43eec6bafc7958a6cb9f04b4395a62c"
+      },
+      "video": {
+        "id": "tY75czj43_4",
+        "title": "Introduction",
+        "webpage_url": "https://www.youtube.com/watch?v=tY75czj43_4",
+        "vtt_path": "raw-material/youtube/vtt/tY75czj43_4.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/tY75czj43_4.txt",
+        "clean_transcript_sha256": "14583e4659a93fb854bc1b296d4d95fca5358791655ec2f5d8777db59a23eb5e",
+        "word_count": 8075
+      }
+    },
+    {
+      "lecture_number": 2,
+      "title": "Basics of Neural Networks",
+      "slide": {
+        "pdf_name": "Lec02-Basics-of-Neural-Networks.pdf",
+        "pdf_sha256": "87827dbe2c13d9d5bb89c585f355c3d5aa9335d3c50b2da0d07b645ec15808ab",
+        "text_path": "raw-material/slides/text/lec-02.txt",
+        "text_sha256": "d29a07d9ecf7f781a4cd1261a45977847c7503cb8b52ad8f1642038575fecae9"
+      },
+      "video": {
+        "id": "CzGTQseaM38",
+        "title": "Basics of Neural Networks",
+        "webpage_url": "https://www.youtube.com/watch?v=CzGTQseaM38",
+        "vtt_path": "raw-material/youtube/vtt/CzGTQseaM38.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/CzGTQseaM38.txt",
+        "clean_transcript_sha256": "292249cda9441c7045858bd4f12c3516e49a6523a0e9e0d8b4d5b08912011f8a",
+        "word_count": 7662
+      }
+    },
+    {
+      "lecture_number": 3,
+      "title": "Pruning and Sparsity (Part I)",
+      "slide": {
+        "pdf_name": "Lec03-Pruning-I.pdf",
+        "pdf_sha256": "bf98a624123fb11df20ae85040f48ff823cb2f13faf28f56466560a74e97ecbe",
+        "text_path": "raw-material/slides/text/lec-03.txt",
+        "text_sha256": "d4703d158d7764ca3b791aefb65f662ef1374694cc3bfd662c9ade8530bfc864"
+      },
+      "video": {
+        "id": "IlPSXPrchrM",
+        "title": "EfficientML.ai Lecture 8 - Neural Architecture Search (Part II) (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261007",
+        "duration": 4155,
+        "webpage_url": "https://www.youtube.com/watch?v=IlPSXPrchrM"
+      }
+    },
+    {
+      "lecture_number": 4,
+      "title": "Pruning and Sparsity (Part II)",
+      "slide": {
+        "pdf_name": "Lec04-Pruning-II.pdf",
+        "pdf_sha256": "9d1b7bc2930d9827e0373a60050471c105a399689fcf2da150a5b3f72f348a0e",
+        "text_path": "raw-material/slides/text/lec-04.txt",
+        "text_sha256": "7c332be00382da419c14618bc60e11165d69502c7a31265fa8b48e481ab4026e"
+      },
+      "video": {
+        "id": "y-WU7PVj0cg",
+        "title": "Pruning and Sparsity (Part II)",
+        "webpage_url": "https://www.youtube.com/watch?v=y-WU7PVj0cg",
+        "vtt_path": "raw-material/youtube/vtt/y-WU7PVj0cg.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/y-WU7PVj0cg.txt",
+        "clean_transcript_sha256": "ead72c4851a7a0f16938b63e5543a19bf166ab98560121a81fc65f4239b11dd6",
+        "word_count": 9685
+      }
+    },
+    {
+      "lecture_number": 5,
+      "title": "Quantization (Part I)",
+      "slide": {
+        "pdf_name": "Lec05-Quantization-I.pdf",
+        "pdf_sha256": "4fff7b10688d72f7784cfd5f41ed7110e9a3c256b853b9852c17e7245759de43",
+        "text_path": "raw-material/slides/text/lec-05.txt",
+        "text_sha256": "266a993a6091b8ee446bd61f5b10ac8f9d5558b6235540868d4e880460c2adba"
+      },
+      "video": {
+        "id": "Qg_3N8pdK9s",
+        "title": "Quantization (Part I)",
+        "webpage_url": "https://www.youtube.com/watch?v=Qg_3N8pdK9s",
+        "vtt_path": "raw-material/youtube/vtt/Qg_3N8pdK9s.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/Qg_3N8pdK9s.txt",
+        "clean_transcript_sha256": "e7ad738b9ec405badf86d7d571952cbb27ee3a5bd2d6c063ee2d40c8dc957d43",
+        "word_count": 8541
+      }
+    },
+    {
+      "lecture_number": 6,
+      "title": "Quantization (Part II)",
+      "slide": {
+        "pdf_name": "Lec06-Quantization-II.pdf",
+        "pdf_sha256": "d8335e6fb8221fabe9f32ab9ecf797ba10066f177dee6996e99ea61ba937a181",
+        "text_path": "raw-material/slides/text/lec-06.txt",
+        "text_sha256": "f12a86891a40743162c20e494d230abe9ea4d076f964d5daa94b94acfb56d4e7"
+      },
+      "video": {
+        "id": "lPKZZyQxQXY",
+        "title": "EfficientML.ai Lecture 7 - Neural Architecture Search (Part I) (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261002",
+        "duration": 3644,
+        "webpage_url": "https://www.youtube.com/watch?v=lPKZZyQxQXY"
+      }
+    },
+    {
+      "lecture_number": 7,
+      "title": "Neural Architecture Search (Part I)",
+      "slide": {
+        "pdf_name": "Lec07-Neural-Architecture-Search-I.pdf",
+        "pdf_sha256": "74795fd9f3e4fa23d6ab3941773027f9d13990f249c2ddd36c6af42054bae3c5",
+        "text_path": "raw-material/slides/text/lec-07.txt",
+        "text_sha256": "b8298723ad49c04d4c0320c98db7a7c7fcea229fa8f68deebdaadc42c1eb5add"
+      },
+      "video": {
+        "id": "47nNIPj3B98",
+        "title": "Neural Architecture Search (Part I)",
+        "webpage_url": "https://www.youtube.com/watch?v=47nNIPj3B98",
+        "vtt_path": "raw-material/youtube/vtt/47nNIPj3B98.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/47nNIPj3B98.txt",
+        "clean_transcript_sha256": "73175c0b350f599bc8367b888f02db98edbc5052a745583de81a948ce327956d",
+        "word_count": 5064
+      }
+    },
+    {
+      "lecture_number": 8,
+      "title": "Neural Architecture Search (Part II)",
+      "slide": {
+        "pdf_name": "Lec08-Neural-Architecture-Search-II.pdf",
+        "pdf_sha256": "7f4b5dc2f0e435158c060bfde4a81a3186bcfba8fc2794e1a28db6696564fc15",
+        "text_path": "raw-material/slides/text/lec-08.txt",
+        "text_sha256": "e55c56572dad54e113ca3379b8511079325d3cb1344fbd7caf3f5dca1a928bcc"
+      },
+      "video": {
+        "id": "vQ6YFJ2FlM4",
+        "title": "EfficientML.ai Lecture 12 - Transformer and LLM (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261023",
+        "duration": 4593,
+        "webpage_url": "https://www.youtube.com/watch?v=vQ6YFJ2FlM4",
+        "vtt_path": "raw-material/youtube/vtt/vQ6YFJ2FlM4.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/vQ6YFJ2FlM4.txt",
+        "clean_transcript_sha256": "590d000e3fde816633205048ce596b518a9622230dbef28cdfd3a0f821631588",
+        "word_count": 8599
+      }
+    },
+    {
+      "lecture_number": 9,
+      "title": "Knowledge Distillation",
+      "slide": {
+        "pdf_name": "Lec09-Knowledge-Distillation.pdf",
+        "pdf_sha256": "2e85e3718792acd8b324a3b942687086f631dd5bc1a3f4e755cced95976dda64",
+        "text_path": "raw-material/slides/text/lec-09.txt",
+        "text_sha256": "0d3e731c48702e05256a6ae337592d31aa9f0cb19e658062e33559e38892da64"
+      },
+      "video": {
+        "id": "JIPaWplqj_A",
+        "title": "EfficientML.ai Lecture 9 - Knowledge-Distillation (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261011",
+        "duration": 3509,
+        "webpage_url": "https://www.youtube.com/watch?v=JIPaWplqj_A"
+      }
+    },
+    {
+      "lecture_number": 10,
+      "title": "MCUNet: TinyML on Microcontrollers",
+      "slide": {
+        "pdf_name": "Lec10-MCUNet.pdf",
+        "pdf_sha256": "59158b44e20b5d35cb9ee393776fa61806aad40122245e6fe6185c1ffa7a3d95",
+        "text_path": "raw-material/slides/text/lec-10.txt",
+        "text_sha256": "22e6fef5d4945868ad472bafb3a878c02fe834a6a99b0b2ea6306f9a6a2937eb"
+      },
+      "video": {
+        "id": "vyd1bFxPjL8",
+        "title": "EfficientML.ai Lecture 10 - MCUNet and TinyML (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261016",
+        "duration": 3755,
+        "webpage_url": "https://www.youtube.com/watch?v=vyd1bFxPjL8"
+      }
+    },
+    {
+      "lecture_number": 11,
+      "title": "TinyEngine and Parallel Processing",
+      "slide": {
+        "pdf_name": "Lec11-TinyEngine.pdf",
+        "pdf_sha256": "84a7c8e3bee153a009338ce7075d76dc73a94f062eca33c9bccd9d94ae042f62",
+        "text_path": "raw-material/slides/text/lec-11.txt",
+        "text_sha256": "8a58d3a044187dc1d195335d8478c1d43f42e3d43eb7f6cf5c0e5068e2809900"
+      },
+      "video": {
+        "id": "EHsWS2OYk0g",
+        "title": "EfficientML.ai Lecture 11 - TinyEngine and Parallel Processing (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261021",
+        "duration": 4532,
+        "webpage_url": "https://www.youtube.com/watch?v=EHsWS2OYk0g"
+      }
+    },
+    {
+      "lecture_number": 12,
+      "title": "Transformer and LLM",
+      "slide": {
+        "pdf_name": "Lec12-Transformers-and-LLM.pdf",
+        "pdf_sha256": "53d85692ff6f737cc4f0da4d54db2c82149e2b021c5d93d93fb37a9c632a6322",
+        "text_path": "raw-material/slides/text/lec-12.txt",
+        "text_sha256": "fc4b4b9c19d518e47cc9dce1b9ff08f530bcffaa4c36ac3a9dd5a377cb1129a9"
+      },
+      "video": {
+        "id": "q0WQyW1inqk",
+        "title": "EfficientML.ai Lecture 15 - Long-Context LLM (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261104",
+        "duration": 4120,
+        "webpage_url": "https://www.youtube.com/watch?v=q0WQyW1inqk"
+      }
+    },
+    {
+      "lecture_number": 13,
+      "title": "LLM Quantization and Deployment",
+      "slide": {
+        "pdf_name": "Lec13-LLM-Deployment.pdf",
+        "pdf_sha256": "af65f84f81286792969922f91f1f4816c47fab957b76f8d3efe2ebf5f96689d3",
+        "text_path": "raw-material/slides/text/lec-13.txt",
+        "text_sha256": "0b624a981a9bcd015184544f4322875dea480b8b6038bef89f5770690ac48c76"
+      },
+      "video": {
+        "id": "8TbTEyeQd8I",
+        "title": "EfficientML.ai Lecture 13 - LLM Deployment Techniques (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261028",
+        "duration": 4159,
+        "webpage_url": "https://www.youtube.com/watch?v=8TbTEyeQd8I"
+      }
+    },
+    {
+      "lecture_number": 14,
+      "title": "LLM Post-Training",
+      "slide": {
+        "pdf_name": "Lec14-LLM-Post-training.pdf",
+        "pdf_sha256": "56066e27d9b438c8a21a5c45341631ff2505b9dddae524603ca0baf8c5b8ad6d",
+        "text_path": "raw-material/slides/text/lec-14.txt",
+        "text_sha256": "95811b0141e99d642dd40c6de929da73522204c86b9cae0ab14ef93018c80b7c"
+      },
+      "video": {
+        "id": "hd2vvVN4EO8",
+        "title": "EfficientML.ai Lecture 14 - LLM Post-Training (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261030",
+        "duration": 4567,
+        "webpage_url": "https://www.youtube.com/watch?v=hd2vvVN4EO8"
+      }
+    },
+    {
+      "lecture_number": 15,
+      "title": "Long-Context LLM",
+      "slide": {
+        "pdf_name": "Lec15-Long-Context-LLM.pdf",
+        "pdf_sha256": "0942d57441506e5b15cb976ed039e0f70e7427a7c59f26db7e8ca3e7655a21fc",
+        "text_path": "raw-material/slides/text/lec-15.txt",
+        "text_sha256": "df710c2fff02b3f3e06f9c93fb97d4177a3cdb5d8d321f873b5b35548b59e5b4"
+      },
+      "video": {
+        "id": "_sHTMuOQY5A",
+        "title": "Long-Context LLM",
+        "webpage_url": "https://www.youtube.com/watch?v=_sHTMuOQY5A",
+        "vtt_path": "raw-material/youtube/vtt/_sHTMuOQY5A.en.vtt",
+        "clean_transcript_path": "raw-material/youtube/clean/_sHTMuOQY5A.txt",
+        "clean_transcript_sha256": "8394802c2f237b070d7b21faae3f684090178f3ba640f25234c616ec83f1babc",
+        "word_count": 7836
+      }
+    },
+    {
+      "lecture_number": 16,
+      "title": "Vision Transformer",
+      "slide": {
+        "pdf_name": "Lec16-Vision-Transformers.pdf",
+        "pdf_sha256": "a0a18f59e3846852aa35b70800c886b2daf110e037808e3c5429d0d8d2ba6a6d",
+        "text_path": "raw-material/slides/text/lec-16.txt",
+        "text_sha256": "26100c235612fb1f65f53a852bb3b003c72e3a08e225d4d6f9928b3c5f69d184"
+      },
+      "video": {
+        "id": "6nVaH8cZDqU",
+        "title": "EfficientML.ai Lecture 16 - Vision Transformer (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261106",
+        "duration": 4692,
+        "webpage_url": "https://www.youtube.com/watch?v=6nVaH8cZDqU"
+      }
+    },
+    {
+      "lecture_number": 17,
+      "title": "Diffusion Model (Part I)",
+      "slide": {
+        "pdf_name": "Lec17-Diffusion-Models-I.pdf",
+        "pdf_sha256": "f8cdd47e3744fda31c558bbf0dad202eb75f1b72413a5c9dede63235c993e7db",
+        "text_path": "raw-material/slides/text/lec-17.txt",
+        "text_sha256": "0516a414a805d2539532c5d60ff1ab7d414a1b619f84f0d4fa75c5103300b024"
+      },
+      "video": {
+        "id": "Vpztdp3O0cg",
+        "title": "EfficientML.ai Lecture 17 - Diffusion Model (Part I) (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261111",
+        "duration": 3969,
+        "webpage_url": "https://www.youtube.com/watch?v=Vpztdp3O0cg"
+      }
+    },
+    {
+      "lecture_number": 18,
+      "title": "Diffusion Model (Part II)",
+      "slide": {
+        "pdf_name": "Lec18-Diffusion-Models-II.pdf",
+        "pdf_sha256": "146e87472d206e09dadd9a051b3d844be2627cb1df47324029aa237f732b3028",
+        "text_path": "raw-material/slides/text/lec-18.txt",
+        "text_sha256": "69c96fc591c43bed8bbd2ea315d4d812eacde5e78815cb0e028addf60ff73adb"
+      },
+      "video": {
+        "id": "211AhMi_Yds",
+        "title": "EfficientML.ai Lecture 18 - Diffusion Model (Part II) (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261113",
+        "duration": 3962,
+        "webpage_url": "https://www.youtube.com/watch?v=211AhMi_Yds"
+      }
+    },
+    {
+      "lecture_number": 19,
+      "title": "Distributed Training (Part I)",
+      "slide": {
+        "pdf_name": "Lec19-Distributed-Training-I.pdf",
+        "pdf_sha256": "571a9a8b1800767bb62c8b67a9305f63692948618040ad0f66ccfcd773affd4f",
+        "text_path": "raw-material/slides/text/lec-19.txt",
+        "text_sha256": "9354f731879f050f295297cec4f93ab012c615e39bbd40d0e18593c72f6d4959"
+      },
+      "video": {
+        "id": "pU6l6sDQ_SA",
+        "title": "EfficientML.ai Lecture 19 - Lec19-Distributed-Training (Part I) (MIT 6.5940 Fall 2026)",
+        "upload_date": "20261118",
+        "duration": 3159,
+        "webpage_url": "https://www.youtube.com/watch?v=pU6l6sDQ_SA"
+      }
+    }
+  ]
+}

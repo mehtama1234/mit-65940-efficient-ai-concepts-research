@@ -1,0 +1,66 @@
+{
+  "id": "course_concept:linear-quantization-granularity-qat",
+  "title": "Linear Quantization Granularity, Dynamic Range & QAT",
+  "kind": "course_concept",
+  "provenance": {
+    "source": "raw-material/slides/text/lec-06.txt",
+    "sha256": "f12a86891a40743162c20e494d230abe9ea4d076f964d5daa94b94acfb56d4e7",
+    "inspection_scope": "selected_sections_read"
+  },
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "why_ladder": {
+    "what_changed": "Mapping continuous FP32 weights and activations onto low-bit integers (`r = S(q - Z)`) with per-channel or per-group scaling, calibrated clipping ranges, and quantization-aware training via straight-through estimators.",
+    "why_it_helps": "Assigning a separate scale factor to each channel or small group prevents one extreme outlier from stretching the rounding step size across the entire tensor, while fake quantization during training lets weights adapt around rounding noise.",
+    "why_that_matters": "Every lost bit cuts the number of representable levels in half, so a single oversized range wastes nearly all integer buckets and destroys signal information unless range and granularity match the data.",
+    "fundamental_limit": "information",
+    "simple_picture": "Picture measuring both an ant and a skyscraper with one ruler that only has sixteen tick marks: if you use one shared ruler, the ant rounds to zero, whereas giving each its own ruler preserves both.",
+    "disproof_test": "If per-tensor 4-bit quantization preserves the exact same output error as per-group 4-bit quantization on layers containing 50x channel outliers, then dynamic-range stretching is not the cause of accuracy collapse."
+  },
+  "mml": {
+    "question_and_purpose": "How can shrinking 32-bit decimal weights down to 4-bit or 8-bit whole numbers keep a model's answers intact?",
+    "everyday_words": [
+      "ruler",
+      "tick",
+      "round",
+      "group",
+      "outlier",
+      "fit"
+    ],
+    "layer_1_plain_answer": "Quantizing replaces fine decimals with a small ruler that has only a few evenly spaced ticks. One huge outlier stretches the ruler so small numbers round to zero and lose their meaning. Giving each small group its own fitted ruler keeps enough ticks where the numbers actually live.",
+    "answer_changing_condition": "If all numbers in a layer already fall in a tight, flat band with no outliers, one shared ruler fits just as well as many group rulers.",
+    "familiar_situation": "Storing both daily temperature in degrees and a person's height in inches using a 16-level scale: giving each measurement its own min-max range keeps useful detail.",
+    "what_analogy_does_not_preserve": "Separate rulers for unrelated measurements never get multiplied together, whereas quantized neural network layers must rescale integer dot products back into matching units inside fused integer kernels.",
+    "transfer": {
+      "unfamiliar_puzzle": "A sensor team compresses audio filter weights to 4 bits using one global max value across all 128 frequency bands, and quiet bands turn to silence. What quantization change restores the quiet bands without adding more bits per weight?",
+      "same_mechanism_note": "Both cases hit the information limit: a global scale wastes quantization levels on empty range caused by loud bands, whereas per-band (per-channel) scaling restores resolution."
+    },
+    "rubric": {
+      "strong": "Recommends switching from per-tensor to per-channel or per-group scaling (and optionally clipping extreme outliers via MSE/KL calibration) so each band gets its own tight quantization range.",
+      "partial": "Identifies that loud bands are distorting the scale of quiet bands, without naming per-channel/per-group granularity or clipping calibration.",
+      "misconception": "Concludes 4-bit integers are fundamentally too small for audio filters and insists on keeping 16-bit floats everywhere."
+    },
+    "precise_terms": [
+      {
+        "term": "Affine Linear Quantization (r = S(q - Z))",
+        "plain_meaning": "Mapping continuous numbers onto evenly spaced integer ticks using a scale S and zero-point Z"
+      },
+      {
+        "term": "Per-Channel / Per-Group Granularity",
+        "plain_meaning": "Giving each row or small group of numbers its own fitted ruler so outliers do not crush neighbors"
+      },
+      {
+        "term": "Quantization-Aware Training (QAT & STE)",
+        "plain_meaning": "Simulating rounding during training so weights adjust to survive low-bit ticks"
+      }
+    ],
+    "evidence": {
+      "source_spans": [
+        "Lec05 Slides 12-62: Floating-Point Formats, K-Means Quantization, Linear Quantization & MatMul",
+        "Lec06 Slides 10-77: PTQ Granularity, Dynamic Range (Min-Max/KL/MSE), QAT, Binary/Ternary, HAQ Mixed-Precision"
+      ],
+      "evidence_boundaries": "Lectures 5 and 6 derive integer-only linear arithmetic, granularity trade-offs, PTQ calibration, QAT, and HAQ mixed precision; outlier MSE reduction is verified in experiments/run_all.py.",
+      "verification_script": "experiments/run_all.py"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "course": "MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)",
+  "subtheme_count": 15,
+  "subthemes": [
+    {
+      "id": "roofline-arithmetic-intensity-wall",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "Roofline Arithmetic Intensity & Memory-Bandwidth Walls",
+      "lectures": [1, 2],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/roofline-arithmetic-intensity-wall.json"
+    },
+    {
+      "id": "gpu-profiling-cuda-graphs-flashattention",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "GPU Profiling, Kernel Launch Overhead & IO-Aware FlashAttention",
+      "lectures": [2, 12],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/gpu-profiling-cuda-graphs-flashattention.json"
+    },
+    {
+      "id": "compiler-codegen-tinyengine-parallelism",
+      "theme_id": "hardware_roofline_and_io_aware_execution",
+      "title": "Compiler-Level Codegen & Patch-Based Execution (TinyEngine)",
+      "lectures": [11],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/compiler-codegen-tinyengine-parallelism.json"
+    },
+    {
+      "id": "structured-nm-pruning-sparse-hardware",
+      "theme_id": "model_compression_and_precision",
+      "title": "Unstructured vs. Structured N:M Pruning & Sparse Hardware PEs",
+      "lectures": [3, 4],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/structured-nm-pruning-sparse-hardware.json"
+    },
+    {
+      "id": "linear-quantization-granularity-qat",
+      "theme_id": "model_compression_and_precision",
+      "title": "Linear Quantization Granularity, Dynamic Range & QAT",
+      "lectures": [5, 6],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/linear-quantization-granularity-qat.json"
+    },
+    {
+      "id": "knowledge-distillation-capacity-transfer",
+      "theme_id": "model_compression_and_precision",
+      "title": "Knowledge Distillation & Dark-Knowledge Capacity Transfer",
+      "lectures": [9],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/knowledge-distillation-capacity-transfer.json"
+    },
+    {
+      "id": "once-for-all-supernet-decoupled-nas",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Once-for-All Supernets & Decoupled Hardware-Aware NAS",
+      "lectures": [7, 8],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/once-for-all-supernet-decoupled-nas.json"
+    },
+    {
+      "id": "mcunet-sram-peak-activation-budgeting",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "MCUNet & Peak-Activation SRAM Budgeting on Microcontrollers",
+      "lectures": [10],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/mcunet-sram-peak-activation-budgeting.json"
+    },
+    {
+      "id": "edge-hardware-co-design-naas",
+      "theme_id": "hardware_aware_search_and_extreme_edge_tinyml",
+      "title": "Joint Model-Accelerator Co-Design (NAAS & Depthwise Primitives)",
+      "lectures": [7, 8, 10],
+      "fundamental_limit": "boundary_constraint",
+      "why_ladder_packet": "analysis/why-ladder/edge-hardware-co-design-naas.json"
+    },
+    {
+      "id": "llm-outlier-quantization-awq-smoothquant",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "LLM Activation Outliers, SmoothQuant & Activation-Aware Weight Quantization (AWQ)",
+      "lectures": [12, 13],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/llm-outlier-quantization-awq-smoothquant.json"
+    },
+    {
+      "id": "paged-kv-cache-and-serving-memory",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Paged KV-Cache, Block Mapping & Continuous Batching in LLM Serving",
+      "lectures": [13],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/paged-kv-cache-and-serving-memory.json"
+    },
+    {
+      "id": "long-context-sparse-attention-lserve",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Long-Context Attention Sinks, Streaming & Unified Serving (LServe)",
+      "lectures": [15],
+      "fundamental_limit": "waiting_or_movement",
+      "why_ladder_packet": "analysis/why-ladder/long-context-sparse-attention-lserve.json"
+    },
+    {
+      "id": "efficient-llm-post-training-peft",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Memory-Efficient LLM Post-Training, Low-Rank Adaptation & Alignment",
+      "lectures": [14],
+      "fundamental_limit": "sample_support",
+      "why_ladder_packet": "analysis/why-ladder/efficient-llm-post-training-peft.json"
+    },
+    {
+      "id": "efficient-vit-and-diffusion-acceleration",
+      "theme_id": "efficient_generative_ai_llms_vits_diffusion",
+      "title": "Linear-Attention ViTs & Diffusion Acceleration (Progressive Residual Quantization & Caching)",
+      "lectures": [16, 17, 18],
+      "fundamental_limit": "information",
+      "why_ladder_packet": "analysis/why-ladder/efficient-vit-and-diffusion-acceleration.json"
+    },
+    {
+      "id": "distributed-parallelism-dp-tp-pp-zero",
+      "theme_id": "distributed_training_and_production_serving",
+      "title": "3D Distributed Training Parallelism (DP, TP, PP, ZeRO) & Communication Overlap",
+      "lectures": [19],
+      "fundamental_limit": "feedback_or_delay",
+      "why_ladder_packet": "analysis/why-ladder/distributed-parallelism-dp-tp-pp-zero.json"
+    }
+  ]
+}

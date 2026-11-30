@@ -1,0 +1,13 @@
+{
+  "course": "MIT 6.5940 (Fall 2026) Signal Desk",
+  "files": {
+    "index.html": "2d7e109c7ace3dc4671b9ec83f88dba1701b9e10f3e09bf541c58460d5d9aed6",
+    "themes.html": "67e9270f8ea471af239929dd931082f18847dcf473e79af0a9a1848290038211",
+    "lectures.html": "4869fc91cd0159fcb39f111a07f9947412ebfa3cc36cd4ad9cda1017c720a3df",
+    "concepts.html": "7be51faf52bf4fa53c9aba9d1db4dfd7cc52567a78483da8e30777c5c20de6dc",
+    "labs.html": "05f25e85dc9272101e4f90ba20330ee7b11808a240816ab6f601eed39b3b4719",
+    "reader.css": "2226437ab782563d9209f18372d050a613bba16111d1ddad15fa3b1a346609a5"
+  },
+  "packet_count": 15,
+  "lecture_count": 19
+}

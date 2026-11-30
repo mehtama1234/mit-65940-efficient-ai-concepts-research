@@ -1,0 +1,2702 @@
+So, good day
+everyone.  Welcome
+to the eighth lecture on
+effective
+machine learning.
+This is the second lecture
+dedicated to
+neural
+architectural
+search.  I'll quickly
+summarize what we've already
+learned.  We talked
+about pruning to
+reduce the number of
+parameters.  We
+talked about
+quantization to
+reduce the bit
+depth of the weights,
+the precision for each
+parameter, and the weights.  And
+then we discussed
+how to create a new
+architecture, instead of
+reducing
+and compressing the existing one.
+This is neural
+architectural search.
+We care about the
+compromise between these
+four aspects.  It's
+latency, low
+latency, high
+throughput.
+For storage, we
+want low
+memory footprint, low
+memory overhead.  As
+well as low
+power consumption and
+high accuracy.    It is
+usually difficult
+to achieve all of this at the
+same time.  But the goal of
+neural
+architectural
+search is to push the
+boundary of this Pareto-
+optimal curve.
+So, in the last
+lecture we talked
+about primitive
+operations.  About what the
+basic building
+blocks are, how to count
+flops and memory for
+each of them.  I
+remember, I believe you have
+already completed the first
+homework.  You
+should already be an
+expert in how to
+count flops and
+parameters.  We introduced
+basic NAS concepts,
+including what a
+search space is, how
+to design it, and
+search strategies.  In
+this lecture, we
+will talk about
+efficient and
+hardware-based NAS.
+Since neural
+architectural search is
+very expensive, how do we
+reduce the
+search cost?  And how to make the
+found
+model work
+quickly?  I will first
+introduce the
+accuracy estimation strategy and
+then move on to
+hardware NAS, zero-shot NAS,
+and collaborative search of
+neural architectures
+and hardware.  And we
+will discuss several
+applications of this
+technique: in language
+models, GANs,
+point clouds, pose estimation,
+etc.  So, let's start with the
+accuracy assessment strategy.  Why do we
+need an
+accuracy estimate?  Because this is a
+pipeline for NAS, we
+start with the
+search space.  This is a common
+space where we
+are going to find a
+needle in a haystack.  And
+then we choose a
+search strategy.  It
+can be many things
+, as we learned in the
+last lecture:
+grid search, random
+search,
+reinforcement learning,
+gradient descent,
+or evolutionary
+search.  We propose
+an architecture and we
+need to collect
+data on its accuracy,
+right?  For accuracy,
+we can either
+train from scratch, which is
+the most accurate but very
+expensive, because
+training a large
+language model is
+very expensive.  Or we
+can inherit
+weights.  You train
+a lot of weights, don't
+throw them away,
+inherit them.  And
+then we can also
+use
+a hyper-network to
+predict the weights
+to predict
+the accuracy.  Do it
+quickly.  So that we can
+get accuracy as well as
+latency.  And
+then you can
+pass that on to the
+search strategy to
+start the next
+round of search.  Well, this is the
+first example of
+accuracy assessment,
+just teaching it from
+scratch.  Okay,
+the controller
+suggested
+the architecture, you
+train from scratch,
+get accuracy, and
+then you return
+the gradient and update
+the architecture.
+The disadvantage is the very
+high cost of
+training.  Therefore, people
+usually train it
+on small
+datasets to simulate
+and evaluate
+performance on
+larger datasets.
+For example, training
+on CIFAR-10 to
+try about
+12,000 model architectures
+and see which one
+performs best.  This
+required 22,000
+hours of GPU work.  So
+even on small
+data sets, this
+method is quite expensive.
+Well, what about large
+data sets?
+Using this
+method to search for
+neural architectures
+on a large scale
+becomes too costly.
+The second method is
+weight inheritance.  You are
+not training from scratch, but
+trying to
+reuse
+previous weights as much as possible.
+For example, if you have a
+narrower model and you
+want to get a
+wider one, don't train the
+wider model from scratch.
+For example, we can divide this weight T
+in half.  Each becomes
+half of T. Then we
+can divide
+one weight into two, one
+node into two, and the
+result will be
+mathematically
+equivalent.  So, this is how
+we can
+move from a network to a
+wider network.  You have a
+narrower network, you
+want to make it
+bigger, you can
+initialize it
+using this
+"from the network to the
+wider" approach.  What if you
+want to make it
+deeper?  How can we
+initialize and
+reuse the
+previous model?
+So this yellow one—this is the
+original model.
+We can insert a
+layer of identity.
+Okay,
+identity mapping.  The input and
+output are exactly the same
+.  And then we insert the
+identity mapping after the
+original layer.
+Now one layer becomes
+two layers,
+okay?  And
+the result is
+mathematically
+equivalent.  So, in
+this way,
+with net-to-net, we
+can achieve both a
+transition to a broader
+and a deeper
+network.  So, having
+such a powerful
+tool, we can
+use LSTM
+to predict
+width, depth, and
+then you can
+use this
+approach of going to a
+wider and deeper
+network.  Each time, you
+can decide
+which approach
+to take: moving
+to a wider or deeper
+network, and then
+transforming
+the architecture.  And
+since there is
+no need
+to train from scratch at each iteration,
+many weights
+are initialized
+by
+reusing
+previous ones, so
+convergence will be
+much faster.  And
+now the third approach is
+to use a
+hypertext network.  So, what is a
+hypernetwork?  You
+predict the weights of
+the network.  You don't
+do weight training.
+Training is a
+slow process.  You
+predict weights.  From
+training to
+conclusion, you
+perform only one
+logical inference.
+Therefore, at each
+step, a random
+model architecture
+is selected from the
+search space.  And
+then the hypernetwork
+will generate the weights.  Okay
+, so the weights on the right
+side of the model
+are generated.  They don't
+train, so it's
+faster.  And what do we
+use to
+predict these
+weights?
+Detailed
+node embedding is used.
+These embeddings
+are obtained by
+propagating
+the graph through a graph
+neural network,
+because the architecture
+of the model is essentially a
+graph, right?
+For example, in the
+top right, each
+operator is a node, and the
+computational flow
+, the data flow, is
+an edge.  This forms a graph.
+And you can
+run it
+through a graph
+neural network to
+extract
+the characteristics of that
+architecture.  And after
+getting
+the features, you
+can pass them
+through a joint MLP to
+predict the weights
+on each edge.  And
+then you have the
+neural network
+architecture, as well as
+its weights.  So, on the left,
+you see that there is
+no color here, it is
+black and white.  On the right
+side it is colored.
+The color means
+it has scales.  And the weights
+are obtained by
+prediction.  You
+predict weights
+based on features
+, which are built-in
+features of a graph
+neural network.  This is a
+very ingenious idea,
+but it is not
+very widely
+used at the moment.
+Okay, let's
+continue talking
+about
+hardware considerations.  So
+why do we need to
+consider
+hardware?  It is very
+difficult to create one
+universal model
+for different hardware
+platforms.  Like
+adaptation for Raspberry Pi
+compared to
+adaptation for GPU.
+They require a
+completely different amount of
+memory, and the trade-off
+between computation and
+memory usage on CPUs, GPUs, and
+phones is also
+different.  But we want to
+have a specialized
+model.
+Specialization is
+usually more efficient
+: have a dedicated
+model for Raspberry Pi, a
+separate model for GPU, a
+separate one for CPU, and a
+dedicated
+mobile model.  But
+you know, creating
+specialized
+models is expensive.
+You have to
+develop different
+networks.  You
+have to train
+many times.  How do we
+effectively
+design a
+specialized
+model architecture?
+The traditional approach,
+due to the high
+training costs, usually
+requires many
+hours of GPU work.
+For example, NASNet
+requires 40,000 hours of
+GPU work.  DARTS
+requires 100 GB of
+GPU memory.  Therefore, previous
+works relied
+on auxiliary
+tasks.  For example,
+you are looking for
+architecture on CIFAR-10.
+Like on a small
+data set and then
+porting that to a
+larger set.  Or you
+first try a
+small architecture search space
+,
+for example with shallow
+depth, and then
+iterate over the basic
+block.  Or you can
+conduct training
+for only
+a few epochs, just
+one or two epochs.  But
+training for a
+short time: if
+the model works well
+now, it doesn't mean
+it will work
+well after
+convergence.  So, this is
+problematic.  This is
+only an approximation.  Or
+you could
+use FLOPS
+or the number of
+parameters as a
+measure of
+performance,
+right?  So, these are all
+auxiliary tasks.  And
+in fact, we want
+to achieve a direct
+approximation.  Therefore, we do
+not want to
+use
+auxiliary tasks.
+We want to work
+directly with the
+target
+dataset, target
+hardware, and
+target task.
+This work effectively
+creates an over-
+parameterized
+network.  It has
+many different
+components.
+For example, you
+only need one
+convolutional layer, but
+you provide four
+options.  It could
+be a 3-by-3 convolution, a 5-
+by-5 ​​convolution, an identity mapping,
+or a
+3-by-3 pooling. You give
+a lot of options and
+then train them all
+.  And how do we control
+which one to
+use?  We
+teach not only
+weight, but also
+architectural
+parameters along with
+weight.  Therefore, we
+assign a
+probability to each path.
+For example,
+the probability of choosing a
+3 by 3 convolution is alpha,
+and the probability of choosing a
+5 by 5 convolution is beta,
+and so on.  During
+execution, we
+choose the path with the
+highest probability
+.  But as we learn,
+we can update
+them all.  These two
+images show
+how we iteratively
+update the weights on the left
+(in green), as well
+as the architectural
+parameters—the
+alpha and
+beta probabilities—during the second
+iteration.  So,
+at the same time, you
+are teaching not only weights
+, but also the architecture itself
+.  Thus, we
+can simplify NAS
+to a single
+learning process
+that trains both weight
+and architectural
+parameters.  And then we
+can remove
+redundant paths
+based on architectural
+parameters.  During
+inference, we
+allow
+only one path to be active
+, reducing the
+memory footprint from O(N) to O(1).
+So, this is the difference between
+using proxy
+tasks and
+executing tasks directly.
+For example, we previously
+needed CIFAR-10, but
+now we can
+train
+directly on
+ImageNet.  Previously, we
+used a
+limited
+search space, for example, with
+very shallow depth.
+Now we can
+afford a
+wider scope for
+architectural design.  Previously,
+we could
+only afford a few epochs of
+training, but now
+we can perform a
+full training session.
+Previously, we
+used FLOPS
+or number of
+parameters as a
+reward, but now
+we can
+use
+latency profile as a
+direct reward.  And
+how good is
+this method?  So, the X-axis
+is MAC, that is, the amount of
+computation, and the Y-axis
+is latency.  An interesting
+observation
+is that
+many methods have a
+very low
+MAC score, but
+are actually
+slower.    The
+starting point is
+MobileNet V2, which is marked with a
+blue dot
+here.  This is a blue dot,
+approximately 580
+million MACs and
+about 140 milliseconds
+.  However,
+the models found, such as NASNet or
+MobileNet, although having a
+lower MAC score, are
+actually slower
+.  The latency is
+almost 190 milliseconds.
+This shows that
+MAC usage does not
+reflect the real
+performance of
+the
+hardware.  Something with a
+low MAC score
+can actually have
+very high latency.
+And also the relationship
+between latency and
+number of operations (
+FLOPs) is quite different for
+different dimensions.  We
+can scale the
+hidden dimension as well
+as the number of
+layers.  If we
+scale the
+hidden dimension, the
+latency hardly
+increases, right?  As
+you can see, the yellow curve is
+almost completely flat.
+This is because the GPU has a
+high level of
+parallelism.  If you
+increase the
+hidden
+layer dimension from 160 to 300,
+the latency does not
+increase much because the GPU
+has a very high
+degree of parallelism.
+But if you
+increase the depth,
+i.e. the number of
+layers, the latency
+increases very quickly,
+almost linearly,
+because it
+causes more
+kernel calls, and they are more
+expensive.  In the end, both the
+yellow and blue dots
+have very similar
+FLOPs, but
+very different latency.
+So, this is another
+example of
+FLOPs not
+reflecting speed
+.  You can have higher
+FLOPs, but not
+necessarily lower
+speed.  Here is
+another example for
+different equipment.
+You scale different
+dimensions, and the result
+turns out to be
+radically different.
+Both of these graphs
+show
+the scaling of the
+hidden dimension.
+So, for the Raspberry Pi,
+the latency
+plotted on the Y axis
+increases almost
+linearly with the
+hidden dimension.
+But on a GPU, latency
+doesn't scale
+quite like the
+hidden dimension.  This is
+because the Raspberry Pi has
+very limited
+parallelization.  Therefore,
+if you increase the
+hidden dimension,
+the system becomes
+limited by
+computational
+power.  Therefore,
+the delay simply
+increases linearly
+depending on the
+hidden dimension.
+Whereas on a GPU you
+scale the
+same dimension, but
+thanks to high
+parallelization the
+latency doesn't
+change.  This
+shows that
+we need to
+design different
+dimensions for different equipment.  We have to
+approach
+design very
+differently because
+their parameters are
+significantly
+different.
+Additionally, we need to
+implement
+feedback from the
+hardware into this
+NAS loop.  This means we
+need to measure
+latency, not just
+count flops.
+Every time we
+propose a new
+neural network architecture, we
+have to measure
+the latency and feed
+it back into our algorithm.  But
+this can be quite
+expensive, as
+many
+latency metrics need to be collected in parallel.
+You need multiple
+devices.  So
+the solution is to
+create a
+model.  When you
+have a new
+architecture, you
+feed it to a
+neural network or
+model, and it can
+predict latency
+.  To train this
+model, we first
+prepare a dataset
+with
+latency metrics.  It's
+architecture and
+delay,
+architecture and
+delay—there are many
+such pairs.  And we
+use them
+to train this
+delay model.  So
+when you have a new
+architecture, it
+can quickly
+help you
+predict
+latency.  How do we
+build all this
+infrastructure?
+In fact, layered
+delay prediction works
+quite well.    The
+total delay
+will be equal to the sum of
+the delays of all layers.
+But recently
+this method is not entirely
+correct due to the
+mega-kernel approach.  You
+can combine all the
+layers into one core.  But
+without a mega core, you
+can predict the
+latency layer by layer and
+just add them.
+Therefore, we create a
+delay lookup table.
+Architecture operation,
+operator delay,
+second
+operator delay, etc.  When
+you have a new
+operator, you can
+refer to the
+lookup table to
+get its
+delay.  The estimated
+latency
+using the layered
+approach correlates quite well
+with the actual
+measured latency,
+almost like Y equals X.
+We can also
+use a
+latency prediction model.  So, this is a
+hyper-neural network
+, where you take input
+data including
+kernel size, width,
+resolution,
+these characteristics, and
+then train a
+latency prediction model
+using the
+architecture-latency pair
+to predict the
+latency itself.  This
+method also
+works great on the
+Raspberry Pi's ARM processors.
+So this is Y equals X. The
+predicted
+latency
+fits
+this trend pretty well Y
+equals X. We've found
+that these
+specialized
+models work pretty well
+for a variety of
+hardware.  This is
+a comparison of the
+hand-crafted
+MobileNetV2 in blue
+and ProxylessNAS in red with the
+same accuracy of
+about 74.7, it can
+be 1.8 times faster
+, reducing latency
+and moving the limit to the
+left corner.  And on the
+right side,
+the speed
+on the GPU is shown.  The interesting thing is that with
+GPU, CPU and mobile
+phone, we
+can now quickly
+get a
+specialized
+model for different
+platforms.  This chart
+shows the different
+platforms: a
+CPU model, a GPU model,
+well, a CPU model, and a
+mobile model, and
+measures the
+corresponding latency.
+We see that the model
+designed for GPU
+runs fastest on
+GPU, 5.1 ms, but it does
+n't perform as well on CPU.
+This is 200 ms versus 138 ms in the
+CPU-specific model.  So the diagonal
+numbers are the lowest
+because it is a model
+specialized for a
+specific
+hardware, which
+shows how
+important it is to develop
+specialized
+models for different
+hardware platforms.
+Let's look
+at the learning process
+as we learn both the
+weight parameters and the
+architecture parameters.  It is
+constantly
+evolving.  So,
+on top is the model for the CPU,
+on the bottom is the model for the GPU.
+We see that the model
+for the GPU automatically "
+understands" that it should
+be wider.
+Of course?  Because
+GPU has a higher level of
+parallelism.
+At the same time, the model for
+the CPU is deeper because
+we
+cannot afford to
+make it very
+wide for each layer.  Therefore, it
+must use
+many layers in measuring
+depth.  But in the
+GPU model, the end
+result is less
+deep, but
+broader.  It
+used
+many large cores,
+like the 7-
+by-7 red core, while the
+CPU model tends to
+use
+smaller cores, like 3-by-3
+.  So, this
+specialization
+actually meets
+the requirements for different
+equipment characteristics.  Later,
+people applied this
+idea to large
+language models from
+Nvidia.  This way, you
+can design
+one large language
+model and then
+quickly get
+different subnetworks that are
+suitable for different
+GPUs.  You have a mobile
+GPU, a desktop GPU, and a
+data
+center GPU.  Now you can
+quickly adapt
+the model for each of
+them.  But when you have
+different hardware
+platforms like GPUs, TPUs,
+DSPs, or accelerators, how do you
+quickly develop a
+specialized
+model for all of them?
+Previously, we
+had to
+perform many
+search steps.  For
+each search stage,
+we needed to
+train the model
+by performing forward and
+backward passes.
+If the model was good,
+we stopped.  And during the
+post-
+training iterations, we
+performed the forward and
+reverse passes again.  This is
+all very expensive.  Not to
+mention that
+when there are
+many devices, we need to
+go through all of them.
+This adds another cycle
+to the job.  When there are
+many devices,
+the cost of training
+becomes extremely
+high.  When
+using different
+hardware platforms,
+the limitations
+vary greatly.  Whether in
+cloud AI,
+mobile, or micro
+AI—the difference in
+computing
+resources is huge.
+So can we
+train one
+network, just
+once, and then
+adapt it for
+different platforms?
+Instead of
+training each
+network from scratch,
+can we train
+multiple models
+at once?  The
+previous approach is shown above
+.  You train
+the network, you get
+accuracy and latency.
+If the result is
+bad, throw it away
+.  If it's good,
+continue
+training another
+network.  This requires
+a lot of time to
+learn.  Now we
+want to
+train one
+universal network, as shown below.
+You only train her
+once.  It
+is activated
+sparsely.  It has
+different paths that
+can work
+independently.  Then we
+choose a subnet,
+get the accuracy and
+latency, iterate,
+and choose the best one.
+This is an animation
+showing the
+random sampling process
+during training of this
+universal network
+.  It contains many
+daughter networks that are
+activated
+selectively.  That is, you
+activate only
+part of the subnet.
+For different hardware
+platforms, you can
+choose a different
+subnet without
+having to
+retrain.
+For example,
+you can choose a larger
+subnet for H100.  For the GPU 4090, a
+desktop GPU, you can
+choose a
+medium-sized network.
+On Jetson Orin, a mobile
+GPU, you can choose a
+small subnet.    What
+is interesting is that one
+network can contain
+many different
+subnets.  And even more
+interestingly, they
+can work
+independently of each
+other.  And why
+can they work
+independently?  Because
+during training, at
+each iteration, you
+choose a different
+subnet.  You can
+do a random
+sample, you can start
+small and then
+move on to larger ones.
+But in any case,
+you choose a different
+subnet,
+encouraging the model
+to have different subnets
+that can operate
+independently.
+Similarly, on different
+microcontrollers,
+for example, the Cortex M7, which
+has 512 KB of SRAM and 2 MB of
+flash, you
+choose the larger
+model.  This smaller one, 320
+KB SRAM, 1 MB
+flash, as opposed
+to the tiny version, the
+Cortex M4, which has 256 KB SRAM
+and 1 MB flash.
+Just like for new phones and
+old
+phones, you want
+to be inclusive.
+For people with older
+phones, you don't
+want the model to
+break completely,
+but you can
+run a smaller
+model on the old
+phone and a larger one
+on the new one, and you
+only need to train one model,
+instead of storing
+multiple copies:
+large, medium,
+small.  Now you
+only need one
+model to
+sample from.
+Similar case:
+full battery,
+low battery or
+power saving mode;
+When you run out of
+memory, you don't want
+the app to completely
+"crash", you can
+switch it to
+power saving mode.
+So it can
+run a smaller
+subnet, maybe with a
+little lower
+accuracy, but it will
+still be able to
+operate independently,
+instead of
+draining
+the battery quickly.  So the
+once-for-
+all network actually
+contains a surprisingly
+large number of
+subnetworks, in fact,
+you can train 10 to the
+19th power of subnetworks
+simultaneously.  You
+train once and
+then get
+many options to
+reduce
+development costs.  Above is a
+“once for
+all” network, and below you
+get 10 to the 19th
+power of different
+affiliate networks
+for free.  And what
+dimension do we train or
+choose?  When we
+mention subnet.
+Actually, it
+comes down to a few
+different dimensions.  You
+can gradually
+reduce the
+kernel size, depth,
+resolution,
+and also the width.
+The first line shows a
+gradual decrease in
+the size of the kernel.  You
+start with a 7 by 7 core
+, and a 5 by 5 core is the
+middle part of a
+7 by 7 core. Got it?  You don't
+get 25 more
+pixels, you just
+inherit the average of
+25 weights from the larger
+7 by 7 kernel (49 values).
+Of course?  So you
+skip this through a
+25-
+input to 25-output transformation,
+which transforms the
+middle part of the
+7-by-7 kernel into a 5-by-5 ​​kernel. And
+then you have another
+9-by-9 transformation matrix to
+take the nine
+center weights from the
+5-by-5 ​​kernel and
+transform them into the
+original 3-by-3 kernel.
+So this way you
+use one
+copy of the weights and now
+you immediately get 7-
+by-7, 5-by-5, and 3-by-3
+for free.  The
+Once-for-all network also
+gradually reduces
+the number of layers.  So
+, we start with a full
+depth of four layers
+.  And then we can
+reduce the depth.  You
+can get
+the output directly
+on the third layer, not the
+first.  Or you
+can also
+reduce the depth
+by allowing the output on the
+second layer.  After
+just two coats, they
+come out.  So now
+you can
+support four
+layers, three layers, and two
+layers at the same time in this example
+.  You can also
+reduce the width,
+i.e. the number of
+channels.  So here
+we have four channels:
+gray, orange,
+blue, and green.  We
+sort the importance of
+each channel,
+okay?  From
+least important to
+most important.  And
+then we
+reorganize them
+according to the
+sorting results.  Let's put the
+most important
+first.
+For example, the green
+layer has an
+importance score of 0.85, so
+we put it
+first.  And
+next time we
+only choose three out of
+four, okay?
+We sort them again
+according to
+importance.  How do we
+calculate
+importance?  A very
+simple approach is
+to use the L2
+norm, as we learned
+during the
+pruning lecture.  We can then
+reorganize them
+based on importance.
+The most important one is
+green.  The second most
+important is
+orange.  And then
+we combine them
+together.  Now, after
+sorting
+the channels like this, we can
+have a network with two
+channels—the two
+best, green and
+orange, or a
+version with three
+channels by adding
+blue, or a version with
+four channels
+by also adding gray.
+So, now you can
+get different
+models at the same time.  You
+can get
+models with different
+core sizes,
+different depths,
+different weights, and
+different widths.
+Of course, you
+can also reduce the
+resolution.
+Using
+high
+resolution or low
+resolution.
+Since the resolution is
+independent of the
+model weight, you can
+simply change that as
+well.  So, the
+once-and-for-all network
+will gradually prune
+along these four
+dimensions, including
+elastic resolution
+and
+elastic
+kernel size from 7 by 7 to 5 by 5
+and down to 3 by 3. It
+can also have elastic
+depth.  In this
+case, you could
+have four layers, three
+layers, or two layers.
+It also supports
+elastic width.
+Four
+channel width, three
+channel width or
+two channel width.  Let's
+see how
+this
+"once and
+for all" approach performs compared
+to a specialized
+model designed
+specifically for this
+equipment.  So, these are the
+results measured
+on the FPGA.  The first two are
+MobileNetV2 and AmnesNet.  And the
+"once and
+for all" network
+can actually operate at a
+much higher
+GOPS per
+second.  The
+last figure
+shows the
+trade-off curve between
+operations per byte,
+memory computational and arithmetic intensity,
+compute intensity, and GOPS per
+second.  Actually, we're
+moving it to the
+top corner.  This
+means that we
+increase the number of
+flops with a similar
+number of operations
+per byte.  This means
+we can
+shift the per-
+byte operations slightly to the right, which is
+desirable because you
+get the same
+number of bytes from
+memory, but now
+you can do
+more calculations.  Is
+n't that right?  We're shifting this
+to the right.  This
+means that you
+read the same
+amount of bytes, but
+now you can
+perform
+more operations on them.  So
+, thanks to this, the
+GOPS per
+second indicator improves
+.  And this solves the
+"
+memory wall" problem for
+hardware.  So, "
+once and for all"
+means that you can
+adapt to all
+different kinds of
+hardware platforms.
+We tested
+Samsung, Google, LG phones,
+MediaTek GPUs, Intel processors, and
+Xilinx FPGAs.  The blue curve is
+MobileNetV3 and MobileNetV2.  And
+the red one is the “
+once and for all” network.  You
+can see that it
+consistently outperforms
+these baseline models,
+moving into the upper
+left corner.  Okay,
+let's take a
+break before we
+move on to how to
+apply this
+"once and
+for all" approach to large
+language models.
+Okay, let's
+continue our
+discussion of finding
+neural
+architecture for
+large language
+models.  Have a question?  We
+discussed the
+search algorithm in
+the last lecture, right
+?  You can
+use,
+for example, an
+evolutionary algorithm
+.  You test
+accuracy, latency, and
+then evolve
+the model by
+mutation,
+crossover, and
+select the best
+model that
+provides high
+accuracy and low
+latency, then
+perform mutation and
+crossover for the
+next iteration.
+This is one of the options.
+And you can also
+use
+gradient search,
+random search, or
+gradient descent.
+You can watch
+the last 10 minutes of the
+previous lecture.
+So, training this
+model is quite expensive,
+right?  Even on
+ImageNet, this is very expensive,
+let alone
+large language models.
+How do we apply
+this traditional
+approach to today's
+large language
+models?  I'll show you
+our work at NeurIPS 2025
+last year,
+called Jet Nemo Tron—
+it's a hybrid large
+language model
+developed using
+neural
+architecture search.  The X-axis
+is the
+generation throughput,
+tokens per second on a
+logarithmic scale,
+measured on H100 with a
+context length of 64. The
+Y-axis is MMIU pro, i.e.
+accuracy.  Yellow
+dots are
+full-focus models, like the
+Llama 3 or Qwen 2.5.  The blue
+part is linear
+and hybrid approaches
+such as Mamba or RWKV, Gemma
+3, etc.  Nemo
+can actually increase
+throughput
+by 47 times.  And the accuracy is
+even better.  No
+loss of accuracy
+compared to the
+Qwen3 model, but much
+faster.  And it's
+designed using
+neural
+architecture search on top of a
+pre-trained
+large language
+model.  One idea
+is, how do we
+choose between full attention and
+linear attention?
+We
+will look at full attention in the second
+part of the lecture.  The KV cache
+will
+grow linearly as the
+context length increases.  The more
+text is displayed,
+the more memory
+it consumes.
+In contrast, linear
+attention requires only a
+fixed amount of
+memory.  It is very
+fast, but less
+accurate.  So the goal is
+to combine the best of
+both worlds: get
+the accuracy of full
+attention and the
+efficiency of
+linear without
+learning from scratch.  This
+choice is very similar to
+finding a neural
+architecture for a ConvNet,
+where we choose between
+3x3, 5x5, 7x7 convolutions, or
+pooling.  Now, if
+we
+have different options for each layer,
+we can
+use
+full attention (
+orange) or
+linear attention (blue).    You
+can also
+use
+sliding window attention,
+paying attention to only the
+last few
+tokens.  The attention of the
+sliding window is like
+3x3, 5x5, 7x7 convolutions.
+You can now
+use
+full attention,
+sliding window attention, and
+linear attention.  We
+can train
+a supernetwork that
+randomly
+chooses between these
+options and
+use the
+approach to
+determine which
+ones to keep.  So, this is what
+we explored
+.  In fact, many
+layers can
+use
+linear attention,
+indicated in blue.  Only
+a subset, like
+oranges and yellows,
+require full
+attention or
+sliding-window attention.
+Even a small
+fraction of full attention
+or sliding
+window attention can significantly
+increase the power
+of the model and help
+achieve high
+accuracy.  So, there
+are four steps in this work
+.  We start with the
+placement of full
+attention to decide
+where exactly to apply
+these full
+attention mechanisms.  In the orange
+part, we train
+the supernetwork and then
+perform ray
+search.  In fact,
+only two or three layers
+require full
+attention.  And for linear
+attention, there are also
+a lot of
+options.  You can
+use Mamba,
+gated delta net, and we found
+that gated delta net is the
+most accurate.
+We also developed a
+new JET unit.
+By using
+linear attention, we
+sacrifice a significant
+amount of power,
+but adding
+multiple convolutions,
+especially dynamic
+convolutions driven by
+the input, helps.
+Dynamic means
+that the weights depend on the
+input data.  This
+actually compensates for
+the loss of power
+due to linear focus.
+Finally, we
+perform hardware
+lookup, specifically
+optimizing the KV
+cache size to keep
+it fixed, and
+only tuning the
+head dimension
+for accuracy.  So,
+here is the result.  Basic
+models include Qwen
+2.5, Qwen 3, Llama 3.2, Jamba, Mamba,
+RWKV.  The KV cache for the first
+few models is
+quite large
+because they
+use full
+attention.  And the averages are
+much smaller
+because they
+use
+linear attention.    The
+last two lines are
+Demo Chung, about 100-200
+megabytes compared
+to 1800 megabytes.
+The throughput of the
+first models is
+quite low,
+as their full
+attention runs
+slowly, around 40-60
+tokens per second.
+But Demo Chung can
+reach 2800 tokens
+per second.  It
+matches
+the speed of linear
+attention, while being
+much more precise
+.  You can
+see this in the
+last three
+rows and three
+columns regarding
+the accuracy of IMMA, LU.  Which one is
+here.  The basic
+model with full
+attention has about 60
+points.  We are actually
+above 60. While the
+average models
+show quite
+low results.
+Linear attention gives
+about 25 or 41. This is the
+disadvantage of linear
+attention.  But here we
+get the best of
+both worlds: high
+accuracy and high
+speed.  This shows
+that neural
+architecture search also
+greatly helps
+modern large
+language models.
+Since training is
+expensive, can we
+do without
+it altogether and perform a
+zero-shot NAS?  Zero-shot means
+you don't need to
+teach anything.  You
+just assume,
+actually, having
+the architecture, you
+just evaluate
+how
+good it is.  So,
+instead of proposing a
+model architecture and
+using GPUs
+for long-term
+training, you
+get an
+accuracy estimate.  Now, when
+you are given a
+model architecture,
+you just look at
+it, do a
+quick analysis, and
+evaluate it without
+training.  And can
+we then
+directly
+assess the accuracy?
+Therefore, here we
+present two
+approaches.  One
+is called Zen-NAS.  And the
+other one is Grad-Sign.  Zero-shot NAS.
+Of course?  So how does
+Zen-NAS work?  There are two
+intuitive ideas.  One is that
+when you have two
+inputs, you add a
+small perturbation, X
+becomes X plus delta,
+okay?  You feed these
+two inputs into the model and
+try
+to determine what the
+difference is.  Trying
+to see the difference.    A
+good model
+should be able
+to distinguish between different
+input data.  Although this is a
+small input
+perturbation, a good
+model should be very
+sensitive to it.
+So we hope that the
+logarithmic difference
+will be significant.
+Otherwise, if
+given a bad
+model architecture,
+the difference between the two
+inputs is very small,
+hence it is not very
+sensitive, which means it is a
+bad
+architecture.  This is just a
+heuristic.  The second
+heuristic shows
+the variance of batch
+normalization.  In a
+good model,
+the variance should be
+large so that it
+can distinguish between
+data.
+Zen's final score is the sum of these
+two indicators.
+The first is
+how much the
+output varies
+with input
+disturbance.  The second is
+the variance of
+normalization.  You
+want your Zen score to
+be as high as possible.
+The second method
+is called Grad-Sign.
+It shows that for
+these two different
+models, the gradients of
+different samples have the
+same sign.  This is a
+beautiful phenomenon.  Isn't that right
+?  Therefore, a good model
+should have
+denser local
+minima for the samples,
+as shown in the
+figure on the right.  This
+means that the distance
+between the local
+minima, theta-one
+and theta-two, should be
+smaller.  In this case,
+the sign
+of the gradient should be
+the same over a large area.  So, on the
+right side, the
+red gap is
+quite small.  It
+has much
+denser local
+minima for the samples.
+And the left model is worse
+because in the central
+area it is red, which
+means the gradient is
+different.  So, essentially,
+we just go
+through all the samples and
+then through all the layers.  And the
+sign and sigma, uh,
+count, uh,
+gradients with the
+same sign.
+If they all have the
+same sign, then
+the result
+will be equal to n, which is,
+uh, a good
+indicator.  But this
+zero-shot method was
+developed several
+years ago.  I don't know
+how this works in
+the context of today's
+large language
+models.  Try to
+apply them.  So,
+so far we've talked about
+how to search for
+the architecture of a
+neural network.  And
+one of the natural
+extensions is the question:
+can we
+design
+neural network architecture and
+hardware architecture together
+?  Okay, let's move on to
+this algorithm and the
+co-
+design of
+hardware for
+searching for
+neuro-hardware
+architecture.  Therefore, both
+neural architecture and
+accelerator architecture have a
+large
+design space, and they are
+closely related.  They
+both affect
+the efficiency and
+speed of the
+model execution.  We start
+by designing
+the
+hardware,
+fixing it, then
+designing a new
+architecture,
+gathering feedback,
+redesigning the
+hardware,
+redesigning the new
+architecture, and so on.
+Neural architecture
+is the various components
+and layers, and
+hardware
+accelerator architecture is the
+data path, memory,
+computation,
+data transfer, etc.  So,
+there is a lot of
+room for
+design.
+Let me
+list the key
+dimensions.  Three
+components: at the bottom
+you have the accelerator,
+then you need to
+build a
+compiler on top of
+it, and then
+run the neural
+network.  For
+an accelerator, key
+dimensions include
+local
+buffer size,
+global buffer size,
+number of
+compute
+elements (PEs), and
+compute
+array size, as well as
+connection type.  On
+the compiler side, you need
+to determine the order of
+the loops, the size of the
+loop tiling, and the
+data flow.  For a
+neural network,
+you need to determine
+the number of layers,
+number of channels,
+kernel size,
+presence of bypass
+paths, and type of attention (
+sparse, linear,
+or dense).  As well as the
+quantization accuracy of the
+input and output
+data, the
+pruning strategy, the
+sparsity factor, and everything
+else.  Thus, the
+joint search
+will have a single
+optimization cycle to
+provide
+the most
+consistent solution
+for the neural and
+hardware architectures
+.  Let's start with the
+accelerator architecture.
+In fact, we can
+break them down into two
+components.  The first
+is architectural
+scaling, like
+buffer size or
+number of PEs, just a
+matter of size, which is
+pretty straightforward
+since they are numerical
+values.  Other—this is not a
+numeric value, it is a
+connection parameter.
+For example, the size of the
+compute
+array, PE connectivity
+, which node is
+connected to which
+node.  So, now
+we need to
+solve this problem.
+How do we formulate
+these
+connection parameters into
+numerical values?  This
+is the
+design space of our
+convolutional loop.  This is a
+nested loop that
+can be divided into
+two parts: a temporal
+mapping and a
+spatial
+mapping.
+Spatial
+mapping can be
+easily performed by having
+a lot of
+hardware to
+work in parallel.  And
+the time display
+is essentially determined by
+the order of the cycle.  Sometimes
+you have to
+unroll the loop and
+do blocking,
+so six for loops
+can turn
+into 12 for loops.  We
+can go through
+them one by one.  On the
+tensor dimensionality side, we can
+have a batch size of N, an
+output channel of K, an
+input channel of C.
+The number of input and
+output rows of Y,
+the number of input and
+output columns of X, the kernel row dimension of
+R, the
+kernel column dimension of S. And we
+have this tiling of the loop
+, the
+loop order, and the hardware
+parallelism—these three
+levels of the for loop hierarchy
+.  And we need to
+figure out
+the configuration for
+each of them.  First of
+all, parallel
+dimension—it's
+easy, it's... Oh,
+actually, it's
+non-numerical.  We
+need to
+figure this out.  How do we
+solve this
+non-numeric question that
+comes first?  How
+to use a numerical
+value to
+represent such
+non-numeric
+parameters?  Which, in
+essence, is an order.
+For example, we can
+do C R X K Y S. This is
+one possible
+order of the loop.  We
+can also do
+C X Y R S K. So there are
+many different
+orders of the loop.  So
+how do we decide?    A
+naive approach,
+of course, is to
+use index
+encoding.  For example,
+C R X K Y S is index
+zero, and C X Y R S K is
+index one.  But
+unfortunately, this does not provide
+any meaning or
+any physical
+information.  Why is the
+second one one
+more than the first?    A
+numerical value, this
+type of indexing does not
+reflect a physical
+relationship.  So
+now we want to
+use
+importance-based coding.  When we
+try to decide
+what the parallel
+dimension is, what
+the order of a cycle is, we
+first
+use a number
+to represent
+the importance of that
+dimension.  And then
+we rank the
+importance.  Let's sort
+them.  For example,
+the dimension C is
+the most important.  In
+this case, it has
+a rating of six.
+Of course?  C is in
+second place, but
+now we want to
+move it to
+first.  We rank them.
+Of course?  And then we
+choose an order based on the
+sort result.  So,
+first we fix the
+measurement position in the
+decoding-
+encoding vector.  And then
+the optimizer
+will assign a numerical
+importance value
+to that dimension.
+Then we sort them
+by
+importance in
+descending order.  And if you
+want to choose a dimension
+to parallelize,
+because we have
+limited hardware
+resources, you want to
+parallelize in
+space
+using the two
+most important dimensions.
+So, we choose the
+first two dimensions for
+their parallelization
+in space.  And the rest is
+for their
+serialization in time.
+Similarly for the
+cycle order, we find
+that dimension C actually
+has the largest, i.e.
+highest importance.  And
+we keep
+the most important dimension
+in the outermost
+dimension, and the least
+important in the
+innermost dimension.
+Thus, we
+can substitute
+other
+connection parameters.
+For example, what is the dimension
+for parallelization?
+Here we can
+use a
+numerical value to
+represent them.
+What is the tiling size?
+We can also
+use a
+numerical value to
+define them.  And
+finally, can we
+get the entire for loop,
+including how we
+resolve from
+the outermost to the
+innermost C R X?
+This is exactly C R X K Y S C R X K Y X.
+And here we also
+decided which one
+to parallelize in
+space and which one to
+serialize in time.
+And here, according to
+importance, we
+choose C and K for
+parallelization in
+space.  So this is C, and
+this is K. We parallelize
+them in space.  And what
+exactly is parallelism?
+So, 16 and 16—they
+are determined by the
+connection parameters.  And for
+other dimensions, the tiling size
+is determined from this
+table.  So we
+can fill in the
+tiling size.  So
+now we have the entire
+for loop, including
+the order of the loop, what to
+serialize in time,
+what to parallelize in
+space, and the dimension of
+parallelism—all
+available in this
+loop.  So the key
+idea is to
+convert these
+non-numeric values,
+such as
+parallelization dimension and
+loop order, into
+numeric values ​​so that
+we can
+optimize them.  You don't
+need to
+go into
+detail, but here's a
+general overview.  We
+work with the
+architecture search space, the
+mapping search space, and the
+accelerator architecture search space.  We
+are looking for them together.  We
+use an
+evolutionary approach.
+So here we have a
+hardware performance estimator
+.  Next,
+we have a large
+population for different
+mapping approaches, for
+different
+acceleration methods, and also a
+large population of
+neural
+network architectures.  We
+apply
+evolutionary search
+to select the
+best option with the
+lowest
+energy-delay product
+for all three of these
+areas.  Remember, there
+is a cycle here.  We select the
+best option and
+update the
+sampling distribution to obtain the
+optimal
+architecture, the
+best
+mapping strategy, and the
+neural network architecture.  And
+how to achieve this?
+So, just by changing
+the size of the architecture,
+you can get
+about 2x, 1.2x, 2.3x,
+1.3x improvements in terms of
+reducing the product of
+energy and latency.
+But if you
+use a
+joint search of the
+neural
+accelerator architecture and AAS, you
+get a much
+bigger improvement
+compared to changing the
+size alone, because
+now you can also search the
+connection configuration.  But here is
+the trade-off between the
+normalized
+product of energy and
+delay and
+first-rank accuracy;  we
+aim for low EDP
+and high accuracy.
+So, this point is a
+good one.  So the
+starting point is
+this blue, uh, this green
+dot, which... actually
+, the starting point is
+this green dot,
+okay?  And then we
+perform a
+hardware
+architecture search.  We
+reduce the product of
+energy and delay
+by about a factor of four
+, from 2 to 0.5.  And then
+we perform a
+hardware
+architecture search along with a
+universal
+neural
+architecture search.
+We do both of them.
+And this actually
+increased accuracy
+by 2.7%.  So now
+you have a model that is
+both faster and more
+accurate.  And this is the
+accelerator array that
+we created.
+Actually, the
+buffer size is very interesting.
+They found the
+buffer size to be 496 bytes.  And our
+buffer size is 107
+kilobytes.  And the size of
+our array is 18 by 10.
+And so, the collaborative search for a
+neural
+accelerator data flow design that
+parallelizes the
+output height and output
+channels is actually
+significantly
+different from the
+traditional design
+created by humans.
+Okay, now
+let's move on to
+discussing a few
+applications.  Once we
+have these
+neural
+architecture search methods, how do they
+help in various
+areas such as
+natural
+language processing, GANs, point clouds,
+etc.?  So, this is a
+universal
+transformer for
+NLP tasks.  Similar to the
+universal
+approach, you can
+build a
+supertransformer and
+then get
+many different
+subnetworks.  Large ones are for
+GPUs, medium ones are for CPUs, and
+small ones are for tiny
+IoT devices.  On an
+IoT device,
+such as the Raspberry Pi,
+it runs much
+faster, is more compact,
+has fewer operations,
+lower
+search costs, and even higher
+accuracy.  So, this is a
+demo version of the Spartan
+Transformer chip.
+My name is Henry Wang,
+and I am currently a graduate student at MIT.
+I'm excited
+to showcase our
+Transformer demo chip for
+efficient
+natural language processing.  So
+here on the left we have the
+GUI
+for this
+demonstration.  We
+can enter
+a sentence for the chip to
+process.  For example,
+we can enter
+the sentence: "Book
+me a flight from
+Boston to San
+Francisco on August 28th
+."  We can
+use the
+Transformer chip to run
+Transformer models and
+then get
+information about the
+sentence classification
+, as well as the
+classification results of each
+token.  We can then
+use this
+information to
+call the web
+browser on the right to
+automatically search for
+flight information and
+return
+the results to the
+GUI.
+In addition to searching for
+flights, we can also
+use it
+to search for weather.
+For example: "What's
+the weather like in Boston?"
+Again, we
+can
+use the
+Transformer chip to process
+the sentence and then
+get the location information
+.  After that, we
+call the browser again
+to search for the weather, and
+then return the
+weather information to the
+GUI on the left.
+Our model
+can actually support
+four different sizes,
+and they will all
+share the same
+set of weights.
+This technique
+is called the Super
+Transformer.  Different sizes
+will
+use the same
+set of
+parameters to
+save space in the
+chip's memory.  Here we
+can reduce
+the number of
+attention points and the
+embedding dimension, and
+try to process
+the request "Turn on
+Jay Chou's music."  Here we
+see the correct
+result and we
+can call the
+browser to
+play the music.
+Thanks for watching.
+Yes, this is a development
+created by Han Rui.  He
+presented this in a
+previous lecture.  He
+is already ISVP at NAIST.  So, this is
+one of his early
+works.  The Once-for-all network
+can also be
+applied to
+point cloud understanding
+used in
+autonomous driving.
+So you can have a
+super network.  At
+different stages, you
+can have a large
+number of channels, a
+small number of
+channels, a large
+depth, or a small
+depth.  So,
+effectively this means
+fine-grained
+channel counts and
+elastic depth.  And
+you train
+the supernetwork,
+get a
+candidate network, evaluate
+the speed and accuracy,
+and do
+mutation and
+crossover to
+find the most
+suitable
+architecture.  This is the
+evolutionary algorithm
+that we
+discussed in the
+last lecture.
+Actually quite
+effective.  In this
+case, you want to
+have an architecture that
+is both
+highly accurate and
+fast.  And then you
+have this loop to
+execute the next
+iteration step.
+Recently, in
+the context of large
+language models, this
+research cycle has been
+very similar to this
+context.  But now
+you're just running a
+completely different
+algorithm.  Maybe you
+can find even
+better architecture.
+So, compared to the
+basic Minkowskinet, which
+runs at
+about 3.4 frames per
+second.  PV-NAS
+can actually run at
+9.1 frames per
+second.  Next, we
+can have this network
+"once for all"
+for GAN models.  So
+image generation is
+very important, but
+the model is quite heavy.
+Many weights.  You
+need to predict
+every pixel.  So it
+can get very
+expensive.  Very heavy and
+slow.  But
+usually people want to
+edit photos on an iPad
+, on a phone, on a
+tablet, which have
+limited
+computing
+power.  So this
+AnyCost GAN can train
+this one small
+network.  You
+only train it once, you
+can get a
+boost.  A small
+subnet and then
+also a large
+subnet.  A small
+subnet is very
+cheap, so you
+can quickly
+build prototypes
+.  And a large network has
+high quality.  It's
+slow, but you
+can
+only use it once during a
+finalization that
+requires high
+quality.  So, this is a
+good option.  As
+shown in the demo here,
+we can now
+customize various
+components, changing
+the smile, hair,
+etc.  Uh, we can
+start over.
+For example, the
+smile strip, we can
+turn it to the right,
+and then the lady
+smiles.  You
+can also
+try other
+strips.  For example, the
+"younger" stripe.
+In a few
+moments, she
+will look younger
+.  And then you
+can also reset
+the settings and
+change the
+hair color.  And you
+can also add
+glasses, add a mustache,
+different things.  So, this is the
+standard approach.
+Let's use
+AnyCost GAN.  So, now it
+becomes much faster.
+You want to change
+your smile—it
+smiles instantly
+, not like before,
+when you had to
+wait a few seconds.
+And make her look younger instantly
+.  Changing
+your hair to blonde is also
+instant.  And then you
+can click the
+finish button
+to get the
+final result
+.  Since you
+only complete it
+once, you can
+afford to
+run a larger, more
+expensive model.  So,
+let's look
+at another example.  We
+can make it
+older by turning
+the strip to the left.  But
+in fact, aging
+is associated with
+wearing glasses.
+So, can we
+get rid of glasses?
+So we can
+turn this strip of
+glasses to the left.
+So, the glasses
+have been removed.  Finally, we
+can add a mustache and
+reduce
+the glasses even more.  Everything is very
+fast for
+prototyping.  And then
+you press that
+finish button
+just once to
+get a
+high-quality
+result.  Then we
+can try
+another example by
+doing something
+similar.  The smile reduction
+occurs instantly
+.  Adding glasses.
+Look younger.  And
+then finish.
+Okay, another example is
+posture assessment.  So,
+we want to deploy
+this model locally on a
+peripheral
+device, such as a
+phone.  We
+developed this project
+Light Pose.  Basically, you
+train a lightweight
+network and develop a
+specialized
+subnet for different
+hardware platforms,
+such as the Qualcomm
+Snapdragon chip.
+Using this
+Light Pose approach, you
+can improve
+latency by about
+4.9x with even higher
+accuracy.  And on the right is a local
+demonstration that
+runs directly
+on the phone.  We
+did it with
+open source.  You
+see that
+airplane mode is on, so there
+is no internet connection.  Everything works
+locally.  We have
+many other
+developments that
+work locally on the
+phone to
+detect
+cars and people
+on the device.
+In the middle—evaluating the
+look at the device.
+On the right—
+segmentation on the
+device.
+Segmentation is quite
+resource-intensive,
+as it requires
+pixel-by-pixel
+prediction, but the
+Once-for-All network can
+develop lightweight
+models for all these
+tasks and port
+them to mobile
+devices.  If you
+are looking for ideas for
+device projects, feel
+free
+to check out this
+work.
+Recently, large language
+models have become
+popular.  Nvidia
+has developed a new
+work called
+Flagship, a very flexible
+neural model.  This is a
+universal flexible
+large language model "
+all in one".  You
+can see in
+the top left
+corner that
+you can have
+different depths for different layers.  You
+can
+use a very
+small depth, a very
+small width,
+like only 10% of
+the channels for a
+mobile model,
+then run a
+medium-
+sized network, like
+40-60%, on a laptop, and
+then run
+the maximum,
+largest model on a
+GPU platform.  But you
+want to convert a
+pre-trained
+large language model to
+Flagship because it is very
+expensive.  We cannot
+afford to
+train this model from
+scratch.  So we
+also have this
+progressive
+expansion approach.  You
+first rank
+the heads and channels, as
+we did by
+sorting them.  And
+each time you choose
+maybe the best 25%,
+or 50%, or 75%, for both the
+attention layer and the
+fully connected layer.
+And finally, you
+train
+the router to
+decide what
+percentage of the model you
+want to take.  So,
+now on the right, Flex-Tone
+allows you to train
+one model and
+adapt it for
+different networks.
+At first, if you don't
+use this
+technique, memory will be
+insufficient.  You
+can
+get 7B, 5B, 4B, 3B—
+different numbers of
+parameters—very quickly.  This
+demonstrates another
+example that this
+approach to finding
+neural architectures
+can be applied
+to modern large
+language models.  So,
+to sum up
+today's lecture,
+we discussed how to
+quickly perform
+performance evaluation
+when searching for
+an architecture, as well as
+taking hardware into account
+.  When
+you have different models, you
+want to be sure to
+design a
+specialized
+model for that
+equipment.  But
+measuring
+the speed of
+equipment is
+costly, as is
+training the models themselves.
+We then briefly
+discussed the
+zero-shot NAS approach.
+Next, we talked
+about how to co
+-design
+neural network architecture and
+hardware architecture.  This
+is called joint
+search of
+neural network architecture and
+hardware.  Finally, we
+looked at several
+NAS applications.  So,
+in the next lecture
+we will move on to the
+fourth approach.
+We have already talked about
+pruning, quantization,
+and searching for neural
+architectures.  And
+next time we'll
+talk about
+knowledge distillation.
+You may have
+heard a lot about the
+distillation of large
+language models.  So,
+what is distillation?
+What is a model
+teacher?  What is a
+model student?  I'm
+curious, and you'll
+learn about these
+techniques in the
+next class.

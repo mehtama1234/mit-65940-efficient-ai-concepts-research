@@ -1,0 +1,100 @@
+/* This site's additions to the course kit (scripts/kit). Tokens only: every colour is a kit variable. */
+.ks-nav{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 0 4px;margin:0 0 4px;border-bottom:1px solid var(--line);font:600 13px/1.4 var(--font-label);letter-spacing:1px;text-transform:uppercase}
+.ks-nav a{color:var(--ink);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+.ks-nav a:hover,.ks-nav a[aria-current]{color:var(--rust);border-bottom-color:var(--rust)}
+@media (max-width:640px){.ks-nav{flex-wrap:nowrap;overflow-x:auto;gap:16px;-webkit-overflow-scrolling:touch}.ks-nav a{white-space:nowrap}}
+@media (max-width:600px){.spot.ck-art text{font-size:30px!important}.mac text{font-size:28px!important}body{overflow-x:clip}}
+
+/* ---- pages made by the older generators, laid out in the kit's reading column (default treatment) ---- */
+.ks-legacy{max-width:1180px}
+.ks-legacy .screen{display:block;background:none;border:0;padding:0;border-radius:0}
+.ks-legacy .legacy,.ks-legacy .reading,.ks-legacy .landing{display:block}
+.ks-legacy section{margin:0 0 8px}
+.ks-legacy p,.ks-legacy li,.ks-legacy dd{font:400 17px/1.6 var(--font-body);color:var(--ink);max-width:46em}
+.ks-legacy h1{font:400 34px/1.15 var(--font-display);margin:28px 0 12px}
+.ks-legacy h2{font:400 clamp(24px,3vw,32px)/1.18 var(--font-display);color:var(--ink);margin:40px 0 12px;max-width:28em}
+.ks-legacy h3{font:600 19px/1.3 var(--font-body);margin:22px 0 8px;color:var(--ink)}
+.ks-legacy h4{font:600 13px/1.4 var(--font-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust);margin:18px 0 6px}
+.ks-legacy a{color:var(--rust)}
+.ks-legacy .eyebrow,.ks-legacy .lm-k,.ks-legacy .lp-k,.ks-legacy .worked-k,.ks-legacy .kick{font:600 13px/1.4 var(--font-label);letter-spacing:1.4px;text-transform:uppercase;color:var(--rust);margin:0 0 6px}
+.ks-legacy .rd-sec{border-top:1px solid var(--line);padding-top:6px;margin-top:26px}
+.ks-legacy .rd-top{display:flex;gap:8px;align-items:center;margin-top:18px}
+.ks-legacy .page-head{display:none}
+.ks-legacy .lm-head{display:block}
+.ks-legacy .landing-subhead{margin-top:44px}
+.ks-legacy .lp-lead,.ks-legacy .hj-sub{color:var(--muted)}
+.ks-legacy .landing-problems,.ks-legacy .deepdive-callout,.ks-legacy .insight,.ks-legacy .treatment,.ks-legacy .definition{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--rust);padding:14px 18px;margin:18px 0}
+.ks-legacy .landing-problems.answer{background:var(--espresso);border:0;padding:20px 24px}
+.ks-legacy .landing-problems.answer p,.ks-legacy .landing-problems.answer b,.ks-legacy .landing-problems.answer span{color:var(--on-espresso)}
+.ks-legacy .landing-problems.answer a{color:var(--peach)}
+.ks-legacy ol[aria-label],.ks-legacy .lm-grid,.ks-legacy .door-list,.ks-legacy .principle-grid{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.ks-legacy ol[aria-label]>li,.ks-legacy .lm-grid>li,.ks-legacy .door-list>li,.ks-legacy .concept-card,.ks-legacy .lecture-card,.ks-legacy .approach-card,.ks-legacy .wide-card{background:var(--paper);border:0;border-top:3px solid var(--rust);padding:14px 16px;margin:0}
+.ks-legacy .door-list a{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink)}
+.ks-legacy .door-list b{font:400 20px/1.25 var(--font-display)}
+.ks-legacy .door-list span,.ks-legacy .door-list i{color:var(--muted);font-size:15px}
+.ks-legacy .wide-card,.ks-legacy .lecture-card{margin:16px 0}
+.ks-legacy .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0;list-style:none}
+.ks-legacy .chip{display:inline-block;font:600 12px/1.6 var(--font-label);letter-spacing:.8px;text-transform:uppercase;border:1px solid var(--line-strong,var(--line));border-radius:999px;padding:1px 10px;color:var(--ink);background:var(--paper);white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.ks-legacy .meta,.ks-legacy .time,.ks-legacy .chart-note,.ks-legacy .table-cap{color:var(--muted);font-size:15px}
+.ks-legacy .evidence-list,.ks-legacy .evidence-stack{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+.ks-legacy .evidence{background:var(--paper);border-left:3px solid var(--rust);padding:10px 14px}
+.ks-legacy .eq,.ks-legacy .math,.ks-legacy .eqn{font:400 17px/1.5 var(--font-display);background:var(--paper);border:1px solid var(--line);padding:10px 14px;margin:12px 0;overflow-x:auto;white-space:pre-wrap;max-width:46em}
+.ks-legacy .worked,.ks-legacy .check-q{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--rust);padding:12px 16px;margin:14px 0;max-width:46em}
+.ks-legacy .worked .calc{font-family:var(--font-display)}
+.ks-legacy details.check-q summary{cursor:pointer;font-weight:600}
+.ks-legacy .learning-diagram{background:var(--paper);border:1px solid var(--line);margin:18px 0;padding:0}
+.ks-legacy .learning-diagram figcaption{font:600 13px/1.4 var(--font-label);letter-spacing:1.2px;text-transform:uppercase;padding:10px 16px;background:var(--sand);border-bottom:1px solid var(--line)}
+.ks-legacy .flow-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;counter-reset:fs}
+.ks-legacy .flow-step{padding:14px 16px;border-right:1px dashed var(--line);counter-increment:fs}
+.ks-legacy .flow-step:last-child{border-right:0}
+.ks-legacy .flow-step>span{display:block;font:600 13px/1.4 var(--font-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust)}
+.ks-legacy .flow-step>span::before{content:counter(fs) " · "}
+.ks-legacy .flow-step p{font-size:15px;margin:6px 0 0}
+.ks-legacy .table-wrap{overflow-x:auto;max-width:100%}
+.ks-legacy table{border-collapse:collapse;font:400 15px/1.45 var(--font-body);margin:12px 0;min-width:60%}
+.ks-legacy th{font:600 12px/1.4 var(--font-label);letter-spacing:1px;text-transform:uppercase;text-align:left;background:var(--sand);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+.ks-legacy td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ks-legacy .words-box{background:var(--paper);border:1px solid var(--line);padding:14px 18px;margin:28px 0;max-width:none}
+.ks-legacy .words-box dl{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:6px 18px;margin:8px 0 0}
+.ks-legacy .words-box dt{font:600 15px/1.5 var(--font-body)}
+.ks-legacy .words-box dd{margin:0;font-size:15px;color:var(--muted)}
+.ks-legacy .pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:28px 0}
+.ks-legacy .pager a{display:flex;flex-direction:column;gap:4px;background:var(--paper);border-top:3px solid var(--rust);padding:12px 16px;text-decoration:none;color:var(--ink)}
+.ks-legacy .pager a span{font:600 12px/1.4 var(--font-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust)}
+.ks-legacy .pg-next{text-align:right}
+.ks-legacy .course-nav{display:flex;justify-content:space-between;gap:12px;font:600 13px/1.4 var(--font-label);letter-spacing:.8px;color:var(--muted);margin:8px 0 4px}
+.ks-legacy .course-nav a{color:var(--muted)}
+.ks-legacy .back-button{display:none}
+.ks-legacy .button,.ks-legacy .lec-at{color:var(--rust)}
+.ks-legacy .landing-facts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ks-legacy .landing-fact{background:var(--paper);border-top:3px solid var(--rust);padding:14px 16px}
+.ks-legacy .landing-fact h2{font-size:22px;margin:0 0 6px}
+.ks-legacy .mbars{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.ks-legacy .mbar{display:grid;grid-template-columns:minmax(120px,240px) 1fr auto;gap:10px;align-items:center}
+.ks-legacy .mb-b{height:14px;background:var(--sand);position:relative}
+.ks-legacy .mb-b>*{display:block;height:100%;background:var(--rust)}
+.ks-legacy .lec-unchecked{border-left:3px dashed var(--rust);padding-left:12px;color:var(--muted)}
+.ks-legacy .lecture-notes{background:var(--paper);border:1px solid var(--line);padding:14px 18px;margin:14px 0}
+.ks-legacy .rs-media{margin:18px 0}
+.ks-legacy .landing-hero,.ks-legacy .landing-try-note{display:block}
+.ks-legacy .landing-art{display:none}
+@media (max-width:640px){.ks-legacy .pager,.ks-legacy .landing-facts,.ks-legacy .words-box dl{grid-template-columns:1fr}.ks-legacy .flow-step{border-right:0;border-bottom:1px dashed var(--line)}.ks-legacy p,.ks-legacy li{font-size:16px}}
+.ks-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.ks-doors .rs-ans a{color:var(--rust)}
+a.tli{text-decoration:none;color:inherit}
+@media (max-width:760px){.ks-two{grid-template-columns:1fr}}
+.ks-words{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--rust);padding:14px 18px}
+.ks-words dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 22px;margin:8px 0 0}
+.ks-words dt{font:600 15px/1.4 var(--font-body);color:var(--ink)}
+.ks-words dd{margin:2px 0 0;font:400 15px/1.5 var(--font-body);color:var(--muted)}
+.ks-words div{break-inside:avoid}
+.ks-words summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}
+.ks-words summary::-webkit-details-marker{display:none}
+.ks-words summary .eb::after{content:"  +";color:var(--rust)}
+.ks-words[open] summary .eb::after{content:"  −"}
+.ks-wl{font:400 15px/1.5 var(--font-body);color:var(--muted)}
+/* the idea pages' own drawings (scripts/story/visuals/concepts.py) */
+.ks-legacy .ks-designed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px;margin:28px 0 20px;align-items:start}
+.ks-legacy .ks-designed>.eb{grid-column:1/-1;margin:0;font:600 13px/1.4 var(--font-label);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust)}
+.ks-legacy .ks-designed figure{margin:0}
+.ks-legacy .ks-designed p{max-width:none}

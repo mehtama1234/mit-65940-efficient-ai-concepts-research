@@ -1,0 +1,2351 @@
+Okay, okay.
+Let's start with the sixth
+lecture on effective
+machine learning.
+We'll talk about the
+second part of
+quantization.  So,
+today we'll first
+review what we
+learned last
+time.  It's been a week,
+so we'll look at
+linear quantization,
+algorithms, and then
+introduce a very
+important method for
+recovering accuracy
+after quantization,
+namely PTQ,
+post-training quantization.  This is
+without having to
+retrain the model,
+okay?  First
+quantize the model, and
+then without any
+retraining,
+try to
+restore accuracy.
+How to assemble it,
+calibrate it, how
+to perform
+channel quantization, how to perform
+group quantization,
+what's the magic of NVIDIA
+BlackWells, NVIDIA MP4,
+NVIDIA's FP4 format, why it's
+so powerful, and how do
+we restore
+accuracy.  And then we'll
+introduce
+quantization-aware learning methods, like, uh,
+simulating the
+quantization of the
+output time during
+training and during the
+fine-
+tuning process to
+restore accuracy
+.  Later we
+will talk about
+binary and triple
+quantization, as well as
+automatic
+mixed-precision quantization.
+OK?  So, in the
+last lecture, we
+talked about these three
+parts: starting with
+floating point weights,
+floating point arithmetic.  Uh,
+we quantize the weight
+using K-means,
+uh, using
+an integer,
+storing the index in the
+codebook.  So,
+it's integer weights, but a
+floating point codebook.
+The arithmetic is still, uh
+,
+floating-point arithmetic.  Uh,
+in the last part of
+last
+Thursday's lecture, we talked
+about linear
+quantization using
+linear weights, and also,
+uh, full
+integer
+arithmetic.  So,
+an overview of
+K-means based weight quantization
+.  Remember,
+we have, uh, an index
+that's 2 bits,
+because we have four
+entries in the
+codebook.  The four entries
+correspond to the
+four colors.
+First, we
+perform
+K-means clustering,
+clustering
+similar weights into the
+same cluster, and
+then storing the
+cluster index.
+For example, 2.09, that's
+closest to the
+third centroid,
+which is equal to two,
+which is equal to two.
+Then we store the
+cluster index three
+because this is the third
+entry.  So,
+quantization and
+clipping, can
+we apply them
+together?  And which of these
+should be applied
+first?  Should
+quantization be applied first, or
+clipping first?
+This picture
+answers this
+question.  So, only
+pruning can produce a
+yellow curve.  You
+can compress
+the model to about 8%
+before the accuracy
+starts to drop very quickly
+.  Trimming and
+quantization only
+about 8%.  But if
+you do
+clipping and then
+quantization, you
+can shift this
+curve up to about
+4% before the accuracy
+drops off very quickly.
+So, you can go further to
+the left.  This
+means that the
+model size can be
+smaller if
+pruning and
+quantization are combined.  In the
+last lecture, we
+also studied
+linear quantization,
+which is an affine
+mapping of
+integers to real numbers.
+So, R is equal to the
+scale
+factor
+multiplied by the
+quantized value
+minus the zero point.
+OK?  So, here is
+minus one, this is the
+zero point.  1.07 is the
+scale
+factor.  And this is a
+mapping of an integer
+to a
+floating point number.  Z- the
+zero point that
+will be mapped to
+zero.  For different
+precisions, 2-bit, 3-
+bit, 4-bit, and N-
+bit, we
+list Qmin and
+Qmax, the smallest and
+largest integer
+that can be
+represented
+given that
+number of bits.
+Remember, we
+looked at a long
+equation, finally
+got a
+representation for the
+quantized version of the
+fully connected layer, W
+equals Y equals WX
+plus B. The assumption
+is that the
+zero point for
+the weight is zero,
+since it is a
+symmetric distribution
+around zeros.
+Similarly for
+displacement, the zero
+point is zero.
+So, zero will be
+mapped to zero.  And
+we define SB as SW times
+SX, QB
+is equal to QB minus ZXQW.
+We can get this
+equation.  Therefore, the
+first term SX SW
+divided by SY can be
+rescaled to an N
+-bit
+integer.  And these two terms,
+marked in blue, and
+also blue and yellow,
+can be represented using
+integer
+addition,
+integer
+multiplication, and
+integer
+addition.  Similar to
+convolution, we can
+perform all
+arithmetic operations on an N-
+bit
+integer
+.  Okay, here's the new
+material.
+Quantization after
+training.  How do we
+get the optimal
+scaling factor and the
+optimal zero
+point?  We will talk
+about the granularity
+of quantization.  Similar
+to the granularity
+of pruning, it is possible to
+prune an entire group of
+records.  You can also
+quantize an entire
+group of records or
+multiple records.  What is
+easier?  Is it easier
+to quantize the entire
+tensor or a subtensor?
+The entire tensor.  Uh, from a
+computational perspective,
+it's easier because
+it's easier to implement.
+What about the
+quantization error perspective?    A
+subtensor, right?
+So, again, there is a
+trade-off.  Very similar
+to pruning, it's a
+compromise between
+accuracy and, uh,
+ease of implementation
+.  We also talk
+about
+dynamic
+range clipping and
+rounding.  Let's start with the
+granularity
+of quantization.  Okay,
+so there are two options.  You
+can quantize the
+entire tensor.  For the
+entire tensor, you
+have one
+scaling factor, you
+have one zero point.
+You can also
+perform
+quantization for
+each channel.  For
+that channel you have a
+zoom factor, and for
+different channels you
+can have different
+zoom factors.
+Of course, if you have
+different
+scaling factors for
+different channels,
+quantization would be
+easier because, uh,
+different channels can
+have different
+dynamic ranges.
+You can go even
+more granular
+for group
+quantization.  Actually,
+this is widely
+used in
+Nvidia's Blackwell GPU architecture.  So, there is
+a quantization for
+each vector, a
+small vector,
+not even the entire channel.
+And there is a popular
+AMX data type with a common
+microexponential
+exponent that we
+introduced.  So,
+starting with
+quantization on each
+tensor, we can
+get Rmax
+equal to Wmax, which is the
+largest value
+among all the
+weight tensors for that layer.
+So, the problem
+with using a single
+scale
+factor for the
+entire tensor
+is that
+different output channels
+can have very
+different dynamic
+ranges.  For example,
+here the output
+has 32 channels, and for
+each channel we
+draw a distribution.
+The distribution
+varies greatly.  Average
+and maximum, some of
+them can have very
+large dynamic
+range, some of them
+can have very
+small dynamic
+range.  For some
+models, such as this one, the
+accuracy will decrease.
+Because you
+use one
+scale
+factor, one
+maximum, to
+represent the entire
+layer.  It's like
+using the
+same ruler to
+measure a giraffe
+and an ant.  Right?    It would be
+very difficult
+to use the
+same ruler to
+measure a giraffe.
+For example, in this
+case, channel 15 is a
+giraffe.  And the channel is one
+ant, very short.
+So, the failure is a
+result of the large
+difference in the
+weight ranges of the different channels.
+For large
+language models, it can be
+100 times larger.  So
+, the solution is
+quantization for
+each channel.  You
+can group
+giraffes together, you
+can group
+ants together, and
+hopefully
+the quantization for
+each channel can
+have a
+fine-grained
+quantization scheme for them.  So this is
+quantization for
+each channel.  You
+have finer
+granularity.
+Let's compare
+them.  For this tensor,
+it's a 4 by 4 tensor, which
+we're very familiar with
+.  Now we are going to
+perform both
+quantization for
+each channel and
+quantization for
+each tensor.
+According to our
+equation, let's first
+find Rmax, okay?
+The maximum value of the
+entire tensor.  What is it?
+2.12.  This is the greatest
+value.  We
+can then calculate the
+scaling factor Rmax
+divided by Qmax.  So
+now we are doing
+two-bit
+quantization.  So Qmax
+is 2 to the power of
+two bits minus one
+minus one.  Okay, that's
+one.  So S is
+2.12 in this case.  And
+then we can
+quantize the tensor.  This is the
+quantized version
+multiplied by S. So
+this is the reconstructed
+tensor.  And we can
+calculate the difference, the
+quantization error,
+which is W minus the
+quantized, and the
+reconstructed
+reconstructed um
+reconstructed weight
+is actually
+2.28.  What about
+per-channel quantization?
+So, according to the
+per-channel definition,
+you have one
+scaling factor for
+each channel.  And Rmax
+is also calculated
+per channel.  So, here
+we have four channels.
+Therefore, we can
+calculate four Rmax.
+And S is equal to Rmax
+divided by Qmax.
+So we can have
+four different
+scaling factors.  So
+here's the quantized
+version.  And here is the
+reconstructed
+version.  And what is the difference
+between these two
+quantization schemes
+with respect to the
+reconstructed
+value?  Which entry
+is different?
+In fact, many of
+the entries are
+different.  As in the
+first row, you have
+2.09.  In the second line
+you have 2.12.  However, in
+per-channel quantization,
+the values ​​are all
+the same, 2.12, because
+it's very
+coarse-grained.
+Also, one of
+the entries changed its
+value.  This is -1.  Previously,
+it was zero otherwise
+.  And
+if we calculate the
+quantization error,
+which one is smaller?
+Per-channel quantization
+gives you lower
+quantization error because
+it is more flexible.
+We have separate
+scaling factors for
+different channels.  Okay
+, can we do
+even more aggressive
+group quantization?
+We are going to
+use
+quantization on
+a vector, as well as a
+shared
+microexponent, the
+MX data type.  Why do we
+need group
+quantization?  We
+want to achieve a
+balance between accuracy
+and efficiency of
+the equipment.  So, does
+the hardware
+favor a smaller
+group size or a
+larger
+group size?  Finer
+granularity or
+coarser
+granularity?
+Maybe thinner
+in the direction of the columns?
+In fact, it is
+coarser because it is
+easy to parallelize
+.  We can execute
+one instruction and
+multiple lines can
+run simultaneously.
+So, in reality,
+the hardware
+prefers coarse,
+coarse granularity
+.  What about accuracy?
+Does accuracy
+favor coarse or
+fine
+granularity?
+Perfectly.
+Perfectly.  Yes, as in the
+previous
+example, we can
+have a smaller
+quantization error if
+we define the scaling factor in more detail
+.  So,
+we need a
+switch to find
+that middle ground and
+understand what the
+best
+granularity is.  And
+Blackwell TP will provide that
+answer.  Support for
+this
+microtensor
+scaling to
+optimize
+FP4 accuracy.  In fact, you
+can see that the
+FP4 tensor core has 18
+petaflops, which is
+much more than the
+FP16 tensor core, which
+has 4.5 petaflops,
+versus INT8, which is 2x, which
+is nine.  And FP8
+also has nine.  Well,
+then FP4 has 18
+petaflops.  So, as we
+mentioned, we
+want to find an
+optimal
+granularity, neither
+too large that
+it is difficult
+to speed up, nor
+too large that it is
+difficult to restore
+accuracy.  And then
+it also shouldn't
+be too small,
+otherwise it's hard
+to accelerate it with hardware.
+So we ask Quant
+, this is an article that
+presented how to
+find, how to define
+this
+scale quantization for each
+vector.  So here we
+define R as
+the scale
+factor
+times Q minus
+Z. But here we have two
+values, two steps
+up the
+scale
+factor hierarchy.  OK?
+First we have R
+of this gamma, which is a
+coarse-grained
+floating-point scale factor.  So
+, the gamma scale
+factor
+is applied to
+each tensor.  So
+, this is the scale
+factor for
+each tensor.  And
+for each vector in the
+upper right
+corner, you have a finer
+granularity for
+each vector
+scale
+factor, which is
+equal to SQ.  So, here
+we have two
+subcomponents.
+Okay, right here.
+The scale
+factor has two
+parts.  One of them is
+the gamma, that is, the mind on a
+tensor, all tensors
+have a common gamma
+on the entire tensor.  And there's
+another component that
+goes to the vector,
+like Q. So that's a good
+idea because you
+both have this very
+flexible 32-bit
+floating point scaling factor.  Um,
+that gives you very
+fine
+zoom control.  You
+also have, um, this very
+cheap, um,
+integer
+scaling factor, um,
+which is very narrow.  Um,
+it also gives you fine-grained
+control over each
+vector.  But it's very
+cheap compared to a 32-
+bit or 16-bit
+floating point scaling factor, this one
+has its own integer, and
+it's much
+cheaper.  So,
+given 4-bit
+quantization and, um, a 4-
+bit
+scaling factor per
+vector for every 16
+elements, let's
+calculate what the
+effective number of
+bits is.  So the
+group size is 16.
+Every 16 entries have
+one 4-bit
+scaling factor.  So,
+for these 16 values,
+how many bits do you have?
+Er, 4 bits for each
+, and now a 4-bit
+scaling factor
+common to 16
+values, since the
+group size
+is 16. Then the
+effective bits
+are 4 + 4/16, which is
+4.25 bits.  This is
+ignoring the
+global
+scale factor,
+floating point scale factor, 32-
+bit or 16-bit
+for the entire tensor.
+Okay, this is about
+multi-level
+scaling.  You
+can have a
+global
+scaling factor, you
+can also have a
+local
+scaling factor,
+level zero, level
+one.  And that's its
+beauty.  Let's
+summarize a few
+quantization configurations,
+starting with this per-
+channel quantization.
+So what type of data?
+This is the integer four.
+What is the size of the group L
+zero?  Since it
+has only one level,
+which is L zero, the
+group level, it is
+quantization per channel.
+And the data type of the
+scaling factor is FP16.
+So, this is the simplest
+case.  This is one
+level, L zero, no L
+one, this is per channel.  And VSKU
+introduced these two
+levels of quantization.
+Okay, so the first
+level, the data type itself is
+int four.  And L is zero,
+group size is 16.  For 16
+and every 16 elements
+you have one common
+scaling factor which is
+very cheap, it is int
+four.  Okay,
+unsigned
+integer
+scaling factor of four
+for every 16
+elements.  And
+you also have a global
+scaling factor for the
+entire channel,
+yellow.  Okay, for the
+entire channel you have an
+FP16 scaling factor.
+So, we can
+calculate the effective
+bit rate.  That's
+four bits.  That's for
+each record, that's
+four bits.  And
+I also have a four-bit
+scaling factor
+common to 16
+values.  Therefore, the
+effective
+bit size
+is 4.25.  There is also an
+MX data type.  MX six, MX
+four, MX nine.
+They are very interesting.
+In fact, the size of the
+group L zero
+is actually
+two.  For every two
+elements, they have the
+same
+exponent.  Okay, so the
+data type L L zero
+scaling-E1M0.
+So, only one bit
+for the exponent, and
+they are shared by the two
+elements.  The data type
+for MX4 is 4-bit, uh,
+I have one
+scale factor bit, two
+mantissa bits for
+each element, and
+you have one
+exponent bit common
+to every two
+elements.  And finally,
+you also have a
+global
+scaling factor that
+controls every 16
+elements.  And this E8 and
+zero can only have
+exponent bits, but
+not mantissa bits.  So, for
+the MX4, what is the effective ee
+bit size?  You have
+three bits from here, one
+sign bit, two
+mantissa bits, that is three
+µm plus 1/2, because
+we have one
+exponent bit for the
+L0s µm scale data type,
+divided by every
+two elements, that is 1/2
+.  Plus eight bits of
+our one
+scaling factor
+divided by 16
+elements, so three
+plus half plus
+half, that's four
+elements, uh, four
+bits per element.
+Similarly, we can
+calculate this for MX6.
+This is available in
+AMD GPUs as well as
+Nvidia GPUs.  Data type: one
+sign bit (y) and
+four mantissa bits (
+y).  One bit of
+the exponent is common
+to every two
+entries.  And also you
+have 16 bits, eight by eight
+bits, exponent-
+only scaling factor
+,
+common to 16
+entries.  So the
+total number of
+bits (y) is
+five, okay?  Because
+here you have S1 and M4, that's
+five.  Plus half,
+that's half, and 8/16,
+together you have eight
+bits, six bits.
+That's why it's
+called MX6.  Does everyone
+understand?  Are there any
+questions?  I think so
+.
+This is, to be honest,
+probably a stupid question
+, but why are we dividing
+by bit width here
+?  What exactly does this mean?
+What are the upper and
+lower parts of the
+division operation?
+What are the upper and
+lower
+division factors?  So, we
+calculate for
+each weight how many
+bits we
+use to
+represent each
+weight.  And now we have both the
+weight itself and the
+scaling factor.  So,
+we also want
+to consider how many
+bits we
+use to
+store these
+scaling factors.
+For example, it's the
+weight itself (uh) or the activation data itself
+.  The blue and
+yellow colors are the
+scaling factors.  So
+this is the
+scaling factor for
+every two entries,
+you have one bit, one
+bit of the
+scaling factor exponent.  So,
+this is 1/2.  You have one bit
+common to the two,
+so each of them
+gets a zero and a zero and a
+half.  Now you
+have (uh) every 16 entries
+as a group to share an
+eight-bit
+scaling factor.  So,
+how many bits per
+record?  So, 8/16,
+half a bit.
+We amortize the
+scaling factor for 16
+entries, each entry
+gets half.
+So, that's why we
+get 8 + 1/2 + 1/2.  Oh,
+sorry, 5 + 1/2 + 1/2.
+That's six in total.  Good.
+Good.  I would be happy to.
+Good question.
+I have one more
+question.  So, for the
+L0 scaling data type, we
+only have one
+exponent bit.  Only
+one bit for
+the exponent, right?
+I mean, it's not something like
+useless or
+futile, right?
+Hmm, it's something like this
+, you have one bit of
+the exponent, you can
+shift it or not.  And
+he only controls
+two groups.  Personally,
+I
+like the
+former better.  But it is
+also an important type of
+data.
+So, if I
+understand correctly, in
+this example there are scales
+that have higher
+accuracy than others.
+There are scales that are
+more accurate than
+others.
+So, for example, we
+have L0 and L1.  Uh, and for a
+smaller
+group size, uh, it's like...
+since we only have
+two
+scaling factors, like
+L0 and L1, but L0 doesn't
+cover all of L1.
+Right.  L0 is the
+low-level scaling factor that
+controls every two
+entries.  This is why L0
+only covers two
+records, W01 and W11.
+Right.
+And the
+L1 scaling factor is a
+coarse-
+grained scaling factor that
+controls every 16
+entries.  And we
+can't draw it here,
+but here it
+controls four
+records.  But you can
+imagine that when
+managing 16 entries
+in the right zero
+part, this is
+controlled by the
+L1 scaling factor.
+Yes.
+That's how we
+visualize it.
+Thank you very much.
+Last question.  How do
+you use
+this one
+exponent here, like this
+L0 scale data, what does it
+do?
+Uh, he's actually
+doing something.
+For example, W0 W11 W21,
+sorry, W21 and W31.
+Perhaps W01 and W11 have a
+scaling factor of
+unity.
+It is possible that the W21 and W31
+scaling factor may
+be zero.  So
+they can have that
+flexibility for every
+two records.    One more
+question.
+So the weights become
+simply zero minus one
+and one.  And then the
+scaling factor
+is multiplied by something
+resembling a weight.
+Yes, because it's just a
+power exponent.  Do you
+move it or not?
+Mhm.
+Yes, thank you.
+This is extended
+dynamic range.
+So, this is all very new
+.  It's probably three or
+four years.  Well,
+computers have been
+online again since the 1950s.
+This is a very new phenomenon.  And
+this is actually a golden
+age for AI.  These new
+data formats
+are invented because AI is
+very, um,
+quantization-resistant, and these
+narrow bits are two
+bits, um, two records,
+only one bit.  People have
+been playing with this, um,
+quite recently.  So,
+um, I think this is an
+exciting moment
+for computer science.
+Okay, let's
+move from
+quantization granularity to
+dynamic
+range selection.  How do I, um,
+trim the values
+to choose the
+best dynamic
+range?  So, um, the
+dynamic range
+for weight is very easy
+to determine because
+whatever weight
+is, it's offline, you
+can determine it
+offline.  But for
+activation of, um, different
+inputs, different
+images, different
+words, different tokens, the
+activation range
+may be different.
+Some of them might
+be big, some
+of them, um, might be
+quite small.  So,
+to determine
+the range of
+floating point numbers, hmm,
+we need to collect
+statistics before
+deploying the model.
+So, one
+way to collect
+statistical data
+is
+to maintain an average
+exponent value
+for the dynamic
+range during training.  For example,
+R min and R max could be
+alpha from time T plus a
+discounted version of
+that t minus one.
+So you can have an
+EMA (equivalent moving
+average) of the entire
+history.  And alpha is the
+discount rate.  You
+can also have a
+calibration batch
+.  So you have a bunch of
+images,
+assuming that this
+image, or the
+input, or the
+token, or whatever the
+input is, all
+fits the same
+distribution, and you
+can
+use that
+to represent the
+distribution of the entire
+dataset.  You
+find the
+average, you find
+the maximum.  And how do we
+determine the average
+and maximum?
+Actually, we can
+optimize for
+this.  So the goal of
+optimization is,
+we have x,
+we have quantized
+x, we want to
+minimize the difference
+between the quantized
+version and the original
+version.  So, if
+the distribution is a Gaussian
+or Laplacian
+distribution, you
+can actually
+get the optimal
+cutoff value.
+For example, if this is a
+Laplace distribution,
+zero b, e, Rmax, how
+to choose Rmax, e, would be:
+for two bits it's 2.83 b,
+for three bits it's 3.89 b,
+for four bits it's 5.03
+B. This... has a
+closed-form solution if the
+activation distribution
+strictly follows the
+Laplace distribution.
+But how do we get this
+hyperparameter B from the
+Laplace distribution?
+It can be estimated from the
+input distribution.
+Um, but what about the
+general case?
+If so, does
+it not follow a
+Laplace distribution
+or a normal
+distribution?  In fact,
+you can
+use
+KL divergence to
+minimize the difference
+between these two
+distributions.  One-to-
+quantize, you have
+a distribution.  And the other one is
+after quantization,
+you have a different distribution.
+And the KL divergence of two
+distributions P and Q
+is defined as P times
+log P
+divided by Q. And this is
+very useful, very
+easy to implement,
+because most...
+So for example, you
+have a
+clipping frequency of 10,000. Anything
+below 10,000 gets the
+original value.
+Anything above 10,000 will be
+truncated to 10,000. So,
+that's exactly what I was
+referring to.  But
+the cutoff here is
+about 40,
+right?  So this is the
+initial distribution.
+This is after clipping
+to minimize
+information loss
+by minimizing the
+KL divergence.  Imagine
+that you can
+move this
+vertical line.
+If it is too
+far to the right, you
+may have a very large
+distance between different
+centroids.  But very
+few values ​​will be
+truncated.  For example,
+anything above 40 is
+truncated to 40,
+right?  But if you have a
+vertical line
+too close to
+zero, many of them
+will be clipped.  So
+, you will have a larger
+error.  So, neither
+too far nor
+too close to
+zero is good.  So,
+there is an optimum in the middle.
+And how to find this
+optimal point?  You
+need to calculate the
+KL divergence.  When
+you minimize the
+KL divergence, this is the
+optimal location.
+So here's
+a visualization for
+different AlexNet models,
+ResNet 52. Um, this is the
+optimal
+cutoff point, um, where
+it is.
+So
+the rule of thumb is that
+you want to
+minimize information loss by
+minimizing the standard
+deviation of the KL, whether it is
+too large or
+too small.  Um,
+let's introduce
+another way of, um,
+calculating
+dynamic
+range for
+quantization.  Um,
+intuitively, um, if
+you don't cut it off
+, you have a distribution, and
+you just evenly,
+um, quantize everything between
+the minimum and the
+maximum, what's the
+problem with that?
+The distance between
+adjacent
+quantization bins is very
+large from one another
+.  So everything between these
+bins, um, will have
+a lot, quite a
+lot of
+quantization noise.  Um, because
+it's too
+coarse-grained.  This is
+too, too
+big.  And why is this not
+necessary?  Because
+some of them have
+very low
+density.  Everything, um,
+almost everything is
+concentrated
+in the middle.  OK?
+Um, it's actually
+weight distribution.
+Activation is very similar.
+Um, but you wasted a
+lot of baskets
+.  There are
+very few
+entries in this range, but you
+waste a lot of
+quantization areas
+.  So what is our solution
+?  Cut it.  So
+everything in the blue part
+gets cut off.
+Clipping means that
+if it is below this
+value, you
+set it to
+this value.  If
+it is greater than another
+value, you
+set it to
+that greater value.  And
+in this case, the
+quantization noise becomes
+much smaller because the
+quantization region becomes
+much closer.    The
+vertical red
+line is getting much
+closer together
+.  So you can imagine
+that neither too big
+nor too small is
+good.  Why is that?  So
+if the clipping is like
+in this case, it's
+not good because you're
+wasting
+quantization regions on these
+low-
+density regions.  And if you
+get too
+close, that's also
+not good because
+many of them will be
+cut off.  Right?
+So, this is really an
+economic problem.
+Something in the middle is the
+sweet spot.  And
+this article actually
+presented a
+solution called
+Octave to find
+where the
+optimal
+clipping point is.  And after
+an octave, we can
+recover
+the accuracy very well.  And this is
+a visualization of whether
+we need to
+prune?  And how to find
+this optimal
+cutting point.  Okay,
+let's move on to the
+next topic, which is
+rounding.  So
+, you have an array of type 0.3,
+0.5, 0.7, 0.2.  You need to
+round it to a
+whole number.  One
+naive solution is
+to round to the
+nearest whole number.
+For example, you
+round 0.3 to zero.
+You round 0.5 to
+one.  But
+in reality, this is not
+always the best
+solution.  Adding
+randomness really
+helps in
+deep learning models.
+So this
+addition and
+rounding approach can
+round this 0.5 to
+zero.  Okay, if
+you round 0.5, it
+becomes one because
+it's closer to
+one.  But you
+can also provide some
+probability of
+rounding to zero.
+So adding
+that kind of perturbation or
+randomness really
+helps.  But again
+, what is
+optimal?  We
+can find a
+rounding that can
+best
+reconstruct
+the activation to
+minimize the difference
+.  So here, instead of
+just
+rounding to the
+nearest, we give
+it a probability,
+give it a chance
+to round to zero
+to a lower or
+upper bound.  We
+can take a
+learning-based approach.  Instead of W,
+we take the lower bound of W
+and add delta.
+Delta ranges
+from zero to one.  And
+then we round it off.
+So, here HV is a function
+that maps
+to the range from zero
+to one.  So,
+we round W, and we
+find the lower bound of
+W, and HV plus HV.  So, B
+is a random
+variable of the same
+shape as the input X.
+So, this becomes an
+optimization problem.  We're
+trying to
+minimize the difference
+between the original W and the
+quantized W. And
+quantization,
+instead of
+directly
+rounding to
+the nearest, we
+can add
+values ​​between zero and
+one and
+try to
+optimize this
+function to
+minimize the loss.
+So, here we
+summarize what
+we have discussed so far on
+the right.  Zero
+point, we have
+asymmetric and
+symmetric
+quantization depending
+on if the
+zero point
+is zero then it is
+symmetric
+quantization.  We
+are talking about
+scaling granularity.  We
+can perform
+very coarse-grained
+quantization for
+each tensor.  We
+can also
+perform
+quantization for
+each channel.  We
+can also
+perform group
+quantization.  And then
+we talk about the
+cutoff range
+, that is, the weight, and the
+activation is very
+concentrated
+in the middle.  Therefore, it is
+necessary to cut off
+these distant values.
+There is an algorithm to
+minimize the
+KL divergence or
+minimize
+the mean square
+error to
+determine which
+cutoff range
+is best.  Finally,
+we talk about
+rounding.  We don't
+always need
+to round to the
+nearest whole number.  You
+can stochastically
+round to certain
+values, and we'll
+talk about how to
+formalize this into an
+optimization problem.
+Here are some results
+for post-training using
+linear
+quantization:
+quantizing everything
+to an 8-bit
+integer.  For
+this larger one, for
+this GoogleNet ResNet, either
+symmetric or
+asymmetric
+quantization gives very
+good, very low
+quantization error.
+But some small models
+don't work so well
+because of their low
+representativeness.  I'll take a
+break before we
+delve into how
+we should improve
+the accuracy for these
+tiny models.
+Okay, let's
+take a 5-minute
+break.  Okay,
+welcome
+back everyone.  Let's
+continue
+discussing how to
+improve
+performance when the
+precision task is
+too large.  And
+the solution is
+quantization-aware learning.  We
+are going to restore
+accuracy using
+QAT quantization-aware learning.  So,
+we want to look at the
+K-means quantization approach
+, how we
+can train it
+to recover
+accuracy.  In this
+case, we have a
+gradient.  We
+color them
+using the
+same color
+pattern as the weight,
+meaning they have the
+same group, and
+store them after K-
+means.  And then we
+group similar
+values ​​together,
+for example, the blue
+part is close to
+zero.  And then we
+accumulate all
+the gradients together,
+reducing them and
+multiplying by the
+learning rate subtracted from the
+initial
+centroid.  So, this
+completes one round of
+SGD for this
+quantized K-
+means weight.  So, when
+we perform linear
+quantization for both
+the weights and
+activations, how do we
+perform
+quantization during
+training?  So we
+need to actually
+maintain a complete
+exact copy of the weight,
+since the gradient is
+quite small.  It may
+not stir you from
+one bucket to another
+since it is so
+small.  So,
+we
+need to
+accumulate a small gradient without
+losing accuracy.  That's
+why during this
+process we need a
+full copy of the scale, which is
+marked in green
+at the top.  And
+then we pass
+it through the
+weight quantization operator.  This is
+layer n minus one.  We
+compute layer n
+by multiplying the input
+by the quantized weight and
+obtain layer n.  And
+after this process,
+we need to
+insert a
+quantization operator to
+also quantize the
+activation.  So, we
+have both an operator for
+weight quantization
+on top and an operator for
+activation quantization on the right.
+This is called
+simulated or
+fake
+quantization because
+you still store the
+full weight with full
+precision from above, but you
+pass it through the
+quantization operator
+and get this
+quantized weight.  And you
+use this
+quantized weight to
+perform
+forward and
+backward movement.  And these operations are
+actually still
+performed with full
+precision during the
+QAT process.
+Only
+the value is quantized.  And when we
+do
+backpropagation, how do we
+get the gradient?
+In fact, this is
+problematic if
+we see the input and
+output of this
+quantization operator.  This is a
+step function
+for the
+quantization operator.
+For example, everything below
+0.5 is quantized to
+zero.  Everything between 0.5 and 1
+is 1. So
+the gradient
+is zero everywhere.  That's the
+problem.  That's the
+problem.  You
+can't
+learn anything because
+after the chain
+rule, as soon as you
+go through this
+quantization operator
+, you lose the
+gradient.  So,
+the solution is called
+direct estimation, STE.  This is a
+very important
+concept.  You simply
+pass the gradient as
+if
+there is no quantization operator.
+As if it were a single
+function.  Okay, so
+the gradient will remain the same as
+before.  So here you
+go through this
+weight
+quantization operator, and you
+just store the
+gradient as if there's
+nothing there.
+So, it's like a unit
+function.  Question.
+This is like two slides ago,
+but how do you choose
+a distribution for your
+similar centroids
+in K-
+means quantization?  I think
+you used to have it,
+it was just
+linear, but
+you mean this
+slide?  How to choose K-
+means?  So you
+do
+K-
+means quantization, you just
+run K-means
+on the weight.  And you indicate
+how many buckets you
+need.  For example,
+you have two bits, you
+want the number of
+clusters
+to be four
+.  If you have three bits
+, then the number of
+clusters
+was eight.  And
+you run K-
+means.
+As I asked, is
+the distribution of centroids
+always linear?
+Centroid distribution,
+I think not.
+It's not linear because
+-1, 0, 1.5, 2. It's not linear
+.  This can be
+arbitrary.  This can
+be a real number.  This is
+not a whole number.
+Of course, this is also not a
+whole number.  You have 1.5.
+Good.  So, let's
+continue our
+discussion about
+quantization-aware learning.  We
+talked about ISTE.  So,
+during the direct
+process, you have layer n-1,
+there you have activation.
+You have weight on top.
+The weight goes through a
+quantization of the weights,
+multiplied by the input, and
+you pass through
+this kind of packet
+norm, the relay, all with
+full precision.  You
+quantize the activation
+and get the output.
+So, this is a direct
+passage.  For the
+return pass,
+you simply do everything
+in reverse order.    The
+only thing is that for the
+quantization operator you
+use an
+end-to-end ISTE to
+simulate a gradient.    The
+exit gradient is the same
+as the
+entrance gradient.  This
+way, we can
+restore accuracy.
+So, for MobileNetV1, V2,
+NasNetMobile, the middle
+column is the
+quantization after
+training without fine-
+tuning.  The right
+part is
+quantization-aware learning.  And you
+can see that
+the accuracy
+is actually restored from 0.1 to 70
+, from 0.1 to 70.4.
+Quantization is where our
+learning can
+play a big
+role.
+I have a question about
+accuracy weights.  Do
+they have the same
+meaning?  Do
+they have the same
+meaning but just
+higher accuracy?  The
+same value, but
+represented in FP16 or
+FP32.  Same meaning.
+That's why we call
+it false
+quantization.  It is
+still represented with
+full precision, but
+the value has been
+quantized,
+including truncation
+, rounding, etc.
+So, if you
+use the
+same gradients for
+input and output, how does it
+learn?  There is no
+problem with
+gradients propagating back as
+in the case of a
+gradient.
+Oh, the same gradient
+only applies to the
+quantization operator, the blue
+operator.  So the gradient is the same before and
+after this
+operator
+.  But after the
+transformation operator, the
+linear
+layer operator, whatever gradient there is
+, it no longer
+affects it.  We are
+simply talking about the
+quantization operator
+, which also
+uses STE.
+So you
+are using a
+full
+precision gradient.
+Our gradient is full
+precision.
+Do
+optimizer states such as
+and typically have full
+precision or lower
+precision?
+Oh, that's a good
+point.  We'll
+give a whole
+lecture on how
+to do fine
+tuning on a
+peripheral, and we'll tell you
+how to quantize
+the activation, the gradient,
+everything down to an 8-bit
+integer.  So, there are
+many options.  For the
+large language model,
+we will also talk
+about how to quantize the
+database cache
+to 4 bits.
+Good.  So, we have
+restored accuracy.
+What's next?  We talked
+about linear
+quantization.  Now
+let's move on to
+binary and
+ternary
+quantization,
+using only 1
+bit to
+represent all
+three values ​​to
+represent, hence,
+binary and ternary
+quantization.  So,
+let's look at
+this matrix multiplication.  W
+I J multiplied by X J is
+matrix multiplication by a
+vector.  We are given an
+example.  Weight 8-3*5-1.
+Activation 5 = 2 = 0 = 1.
+So here the input
+and weight are real
+numbers.  Memory-1X,
+compute-1X.  We
+can binarize the
+weight.  Okay, so 8
+becomes 1, -3 becomes -1, 5 becomes
+1, and -1 becomes -1.  Just
+look at the sign.
+The memory only takes up
+one bit, so it is 32
+times smaller.
+The calculations are half
+as much.  Because you
+still need the
+savings.  You're
+just saving
+the computer, uh,
+multiplication, so
+the calculation is half as much
+.  Therefore,
+binarization can
+be either
+deterministic or
+stochastic.  So,
+deterministic
+binarization, if
+the value is greater than
+zero, then it is
+equal to one.
+If it's less than
+zero, then it's negative
+one.  You can
+directly, uh,
+compare it to the
+threshold.  But usually
+stochastic, uh,
+binarization works
+better.  Q is equal to plus
+one with
+probability P
+equal to sigma-R, where σ/
+R looks like this.  This is
+a range, if it's
+less than minus one,
+then it's always zero.
+If it is above
+one, then it is
+always one.  Uh,
+but if it's between minus
+one and plus one, um,
+it's linear, uh, so there
+'s a linear part there
+.  That is, if you are very
+negative, then
+you are definitely a zero.  If you are very
+positive, then
+you are definitely positive.  And you are
+a unit.  But
+there is a linear region in the middle
+.  You can
+be a one, you
+can be a zero.
+But the closer to
+one, the more
+likely it is to be
+one.  But you
+can also be
+zero.  But this is
+more difficult
+to implement because
+generating random
+numbers is expensive.  So
+let's try to
+minimize the
+quantization error during
+binarization.  So
+if we
+directly
+binarize this
+by comparing ours to
+zero, we get a
+quantization error of
+9.8 28. But can we
+apply a
+scaling factor?  Good.
+So how do you apply a
+scaling factor?  We
+want the average to
+be
+approximately the same.
+So, for the original
+tensor, we can
+calculate the
+mean, and we can
+calculate alpha, which
+is the
+scaling factor, as the
+mean of the
+weight norm of the weights.  So
+here we find the
+weight norm, the
+scaling factor should
+be 1.05 because it is the
+summation value of all the
+entries in W1
+divided by 16. So
+in this case we
+can reduce the quantization error a little bit
+by inserting this
+scaling factor and the new
+quantization error
+becomes 9.24.  And so
+using this
+approach, just
+by inserting this new
+scaling factor, we
+can dramatically
+reduce the delta of
+error precision loss.  Okay, so far
+we've just quantized the
+weight.  What about
+quantization as weights,
+binarization as weights,
+and activations?  So,
+in this familiar
+example, both the weight and the
+activation become
+binarized.  So
+this is plus one minus
+one plus minus one
+dot product of
+one minus one one.
+And let's compare
+the lookup table for the
+XNOR operation.  You've
+taken a course in
+computer
+architecture before.
+So, the XNOR operation,
+if both inputs are
+the same, then the output is
+one.
+One one gives one.
+Zero zero gives one
+.  If the inputs are different,
+one zero or zero
+one, it gives zero.  You
+can see that this
+actually
+mimics the
+binary multiplication pattern very well.
+So A*B, if it's
+one, the multiplication
+is one.
+One minus one,
+multiplication equals
+minus one.  OK?
+So it's exactly
+the same pattern,
+except we
+replace the negative one
+with zero in the XNOR operation.
+So, how about
+trying to replace
+this with an XNOR operation?  So,
+one, one
+multiplied by one
+becomes one XNOR one.  And
+minus one
+multiplied by one,
+minus one
+becomes
+zero.  OK?  So, it
+becomes zero XNOR one.  And
+you summarize them, and
+you find, oh, unfortunately,
+that it's different.  So, what
+can we do
+to make it the
+same?  How to do
+it the same way?  So, there is
+a shift.  Let's assume
+everything has a bias of
+minus one.  Together
+we have minus four.  And
+minus four, you
+change the original
+result, okay, by
+two and add this, uh,
+this offset, which is
+equal to minus
+four.  In fact, you
+might find, uh,
+that they
+match up pretty well.  So
+let's see
+if this is common.  So,
+this is a general case.
+You can simply
+do an XNOR operation
+between W and X, the weight and the
+activation, you
+XNOR them.  You
+sum them up,
+multiply by two, and
+add that offset.
+The offset is
+negative.  How many
+records do we have?  So in this
+case we do an
+XNOR operation, multiply
+by two, and then
+add the offset
+minus four.
+The result is
+minus two, which is exactly the
+same as in the
+original operation.
+What's good about this?
+So, this is just a
+popcount implementation.  What
+is popcount?  Counting
+the number of zeros and
+ones in your
+array.  For example,
+the array is 1000, and
+popcount counts
+the number of ones.  And
+this is very easy
+to implement in hardware
+for popcount.  So the
+final equation
+becomes popcount W XNOR of X,
+okay?  And multiplying by
+two is very easy
+to implement, it's a
+one-bit shift.  And then
+minus n, n is the number of
+records.  So, do
+we need
+equipment for
+multiplication?  Do we need any
+adding equipment in this
+case?  We got rid of
+the multiplier, right?
+There is no multiplication.  You
+only have the XNOR operation.
+Do we need
+adders (um)?  We
+replace this with popcount.
+Popcount will return the
+number of units.
+So, we
+no longer have
+addition,
+subtraction, and
+multiplication operations.  Now we
+only have the XNOR operation and
+popcount.  And for each
+register you have 32
+bits.  Each bit can
+perform a separate
+operation.  So you
+have parallelism at the
+register level.  One bit,
+so the memory is 32 times
+smaller.  The calculations are
+about 4, uh, 58
+times less because
+we're saving those
+calculations and
+additions.  And multiplication is
+quadratic.  What
+about the
+accuracy degradation?  So, this is
+AlexNet compared to a
+binary weight network.
+Uh-huh and the XNOR network.  So, the
+bottom two quantize
+both the weight and the
+activation.  Uh, an
+XNOR network might be much
+better than a binary
+network.  How about
+adding a zero?  So
+we can have not
+only positive
+one, negative one, and
+let's add
+another centroid, which is
+zero.  So,
+if the input exceeds
+the threshold, the delta
+is equal to RT.  If it
+is between
+minus delta and
+plus delta, then it is
+zero.  If it's less than
+negative delta, then it's
+negative RT.  And this is between
+states, we can
+quantize this
+tensor to zero, plus
+one, and minus one.
+Again, we
+want to keep the
+average the
+same.  So the
+scaling factor
+is um, you can
+calculate that
+actually this delta
+has um as the magic number.
+You heard that it should
+be 0.7 of the
+expected value
+.  And using that,
+we can calculate
+the maximum accuracy
+for a full-
+precision model to be about 70.
+Well, a single-bit binary
+network is
+about 60, while a
+ternary network is about 65.
+It's
+in the middle.  And we
+can do it
+better by being
+able to train
+these two centroids.  Eh,
+we published this
+article about 10
+years ago called
+uh twin, triple
+quantization.  This is the
+initial weight of
+full accuracy.  And this is
+uh the normalized weight of
+full precision uh between
+minus one and
+zero and plus
+one.  You can
+see that there are three
+colors.  Everything below uh
+minus T is equal to uh,
+becomes negative one.
+Between minus T and
+plus T, it's zero.
+Above positive T it is
+unity.  Okay, I'll
+quantize it.  And here we
+study two
+scaling factors.  One WN
+will modulate minus
+one.  One WP
+will modulate the positive
+.  So, ultimately, we
+can have negative WN,
+zero, and positive WP.  In
+this case, we
+can slightly
+increase the accuracy
+compared to this
+ternary network from
+65.3 to 66.6.  And recently
+people, uh,
+have also used this
+ternary network for
+models of large languages.
+Okay, so that might
+wrap up our review of
+different quantization accuracies
+from floating
+point to
+K-means based quantization
+where only
+the weight is quantized to both weight and
+activation,
+quantized to both
+linear and
+binary and
+ternary
+quantization.  Then a
+natural
+question arises: different layers
+differ greatly in
+sensitivity.  As we
+mentioned about
+clipping, some layers are
+very sensitive to
+clipping.  If you
+just trim a little
+, the accuracy
+drops.  Some layers are not
+very sensitive to
+clipping.  Uh, you can
+cut a lot.  Uh,
+how do we deal with this
+for quantization?    A
+similar phenomenon is observed.
+In fact,
+instead of quantizing
+each layer to an 8-bit
+or 4-bit level,
+different layers should be
+quantized
+differently.  Some of them
+can be, uh, very,
+uh, sensitive to
+quantization, like the
+first layer
+.  But there are so many
+options.  For example,
+you might have eight
+options for weight,
+eight options for
+activation.  For
+each layer you have 64
+options.  Then you
+have N layers, you have 64 to the
+Nth power. You have so
+many options.  So the
+design space is
+too large.  How do
+we deal with this?
+So we're again
+using something
+similar to what we
+did for AMC,
+automated machine
+learning to
+compress the model.  Here
+we can
+use the
+actor-critic model and
+create a
+reward function to
+give you
+feedback using a
+hardware-dependent
+simulator or a
+hardware
+accelerator as a
+simulator so that you
+can get
+latency, you can
+get accuracy at the same time
+.  And
+connect it to the
+reinforcement learning mechanism
+.
+Using this
+approach to hardware-
+dependent
+quantization, you
+can have the same
+latency, higher
+precision, or the same
+precision but lower
+latency.  And
+using this
+mechanism, you can
+easily have various
+constraints, such as
+model size constraints,
+latency constraints, or
+energy constraints.  This
+was done about
+eight eight seven years
+ago, but today,
+if you're plugging
+this into products or
+our code, just
+use {slash}
+go.  For example, you
+want to limit
+the size of the model and
+optimize the
+latency, you can
+simply, given this
+constraint, your goal is
+to minimize
+the latency, I'm sure the
+model, recently
+, in just a few
+minutes, will give you a
+very good answer.
+And they all
+outperform the, um,
+human,
+uniform, um, uniform
+, um,
+quantization approach.
+Okay, here's a summary of
+today's
+lecture.  We looked at
+linear quantization
+and then introduced
+PTQ methods, a
+post-
+training quantization approach without fine-
+tuning, okay?
+So, we have presented
+how to calculate the
+scaling factor and
+quantization per
+tensor compared to
+quantization per
+channel.  We introduced an
+important format:
+linear and linear
+IP4 format, as well as IMX IP4
+, IMX IP6, etc.  We also
+talked about how to
+calculate
+dynamic range.
+It should be
+neither too small nor
+too large.
+There is a golden mean in the middle
+.  And then we
+talked about how to
+use QAT
+for spurious
+quantization, and also
+for
+gradient pass to
+estimate the gradient during
+quantization or
+learning
+using direct
+estimation.  We also
+introduced binary
+and ternary
+quantization.
+The most interesting part
+is probably
+how
+to use the
+actual OR operation
+plus popcount without
+any multiplication, without
+any addition
+to calculate
+matrix multiplication.
+Okay, and finally,
+mixed-precision quantization.
+So, after this
+lecture, you will be able to
+complete the
+quantization lab.
+We hope you
+enjoyed the
+circumcision lab.  If you
+have any questions, don't
+hesitate to contact
+us.  Okay, that's all
+for today's
+lecture.  From the next
+section, we
+will get to know the
+next one, which is
+about searching for
+neural
+architecture.

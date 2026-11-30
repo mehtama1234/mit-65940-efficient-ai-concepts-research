@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zero-GPU Labs — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="labs.html" class="ck-nav-link is-active">Zero-GPU Labs</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    <h1>Deterministic Zero-GPU Verification Labs</h1>
+    <section class="sd-card" style="margin-bottom:1.5rem">
+      <h2>Interactive Roofline &amp; Pipeline Bubble Explorer (Zero-GPU)</h2>
+      <div class="sd-slider-row">
+        <label for="batchSlider"><strong>Decode/Prefill Batch Tokens (B):</strong> <span id="batchVal">1</span></label>
+        <input id="batchSlider" type="range" min="1" max="512" value="1" oninput="updateRoofline()" />
+      </div>
+      <p id="roofOut"></p>
+      <div class="sd-slider-row">
+        <label for="mbSlider"><strong>Pipeline Microbatches (m, p=8 stages):</strong> <span id="mbVal">8</span></label>
+        <input id="mbSlider" type="range" min="4" max="64" value="8" oninput="updateBubble()" />
+      </div>
+      <p id="bubbleOut"></p>
+    </section>
+    <script>
+      function updateRoofline() {
+        const b = Number(document.getElementById("batchSlider").value);
+        document.getElementById("batchVal").textContent = b;
+        const h = 4096, peak = 989, bw = 3.35;
+        const flops = 2 * b * h * h;
+        const bytes = 2 * (b * h + h * h + b * h);
+        const ai = flops / bytes;
+        const tflops = Math.min(peak, ai * bw);
+        const util = (100 * tflops / peak).toFixed(1);
+        const regime = ai < (peak / bw) ? "Memory-Bandwidth Bound (waiting on HBM)" : "Compute Bound (hitting Tensor Core peak)";
+        document.getElementById("roofOut").textContent =
+          `Arithmetic Intensity: ${ai.toFixed(1)} FLOPs/byte | Achieved: ${tflops.toFixed(1)} TFLOP/s (${util}% peak) | Regime: ${regime}`;
+      }
+      function updateBubble() {
+        const m = Number(document.getElementById("mbSlider").value);
+        document.getElementById("mbVal").textContent = m;
+        const p = 8;
+        const bubble = (100 * (p - 1) / (m + p - 1)).toFixed(1);
+        document.getElementById("bubbleOut").textContent =
+          `Pipeline Bubble: ${bubble}% idle GPU time | Active Compute: ${(100 - bubble).toFixed(1)}%`;
+      }
+      updateRoofline();
+      updateBubble();
+    </script>
+    
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Roofline Crossover: Decode (B=1) vs Prefill (B=512)</h2>
+          
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=1</span><strong>0.34 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:2.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=4</span><strong>1.35 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:2.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=16</span><strong>5.38 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:5.4%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=64</span><strong>21.02 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:21.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=256</span><strong>77.08 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:77.1%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>B=512</span><strong>100.0 % peak compute</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
+            </div>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Outlier-Channel Quantization Error (INT4, 50x Outliers)</h2>
+          
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>Per-Tensor INT4</span><strong>0.08704 MSE (lower is better)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>Per-Group (G=32) INT4</span><strong>0.04591 MSE (lower is better)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:52.7%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>SmoothQuant Migration INT4</span><strong>0.00302 MSE (lower is better)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:3.5%"></div></div>
+            </div>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>KV-Cache Memory Waste: Contiguous vs PagedAttention</h2>
+          
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>Contiguous Pre-Alloc</span><strong>62.08 % reserved KV memory wasted</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>PagedAttention (B=16)</span><strong>1.04 % reserved KV memory wasted</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:2.0%"></div></div>
+            </div>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>50% Pruning Speedup: Unstructured CSR vs 2:4 Structured Tensor Cores</h2>
+          
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>Dense FP16</span><strong>1.0 Effective Speedup (x)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:58.1%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>50% Unstructured (CSR)</span><strong>0.91 Effective Speedup (x)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:52.9%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>2:4 Structured Sparsity</span><strong>1.72 Effective Speedup (x)</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
+            </div>
+        </section>
+        <section class="sd-card" style="margin-bottom:1.25rem">
+          <h2>Pipeline Parallelism Bubble Fraction (p=8 stages vs microbatches m)</h2>
+          
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>m=4</span><strong>63.64 % GPU time lost to pipeline bubble</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>m=8</span><strong>46.67 % GPU time lost to pipeline bubble</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:73.3%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>m=16</span><strong>30.43 % GPU time lost to pipeline bubble</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:47.8%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>m=32</span><strong>17.95 % GPU time lost to pipeline bubble</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:28.2%"></div></div>
+            </div>
+            <div class="sd-bar-wrap">
+              <div class="sd-bar-label"><span>m=64</span><strong>9.86 % GPU time lost to pipeline bubble</strong></div>
+              <div class="sd-bar-track"><div class="sd-bar-fill" style="width:15.5%"></div></div>
+            </div>
+        </section>
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+{
+  "course": "MIT 6.5940 (Fall 2026) Zero-GPU Verification Lab",
+  "labs": {
+    "roofline_crossover": {
+      "title": "Roofline Crossover: Decode (B=1) vs Prefill (B=512)",
+      "hardware": "H100-class FP16 (989 TFLOP/s, 3.35 TB/s HBM, ridge=295.2 FLOPs/byte)",
+      "ridge_point_flops_per_byte": 295.22,
+      "rows": [
+        {
+          "batch_tokens": 1,
+          "arithmetic_intensity_flops_per_byte": 1.0,
+          "achieved_tflops": 3.35,
+          "utilization_pct": 0.34,
+          "regime": "memory_bound"
+        },
+        {
+          "batch_tokens": 4,
+          "arithmetic_intensity_flops_per_byte": 3.99,
+          "achieved_tflops": 13.37,
+          "utilization_pct": 1.35,
+          "regime": "memory_bound"
+        },
+        {
+          "batch_tokens": 16,
+          "arithmetic_intensity_flops_per_byte": 15.88,
+          "achieved_tflops": 53.18,
+          "utilization_pct": 5.38,
+          "regime": "memory_bound"
+        },
+        {
+          "batch_tokens": 64,
+          "arithmetic_intensity_flops_per_byte": 62.06,
+          "achieved_tflops": 207.9,
+          "utilization_pct": 21.02,
+          "regime": "memory_bound"
+        },
+        {
+          "batch_tokens": 256,
+          "arithmetic_intensity_flops_per_byte": 227.56,
+          "achieved_tflops": 762.31,
+          "utilization_pct": 77.08,
+          "regime": "memory_bound"
+        },
+        {
+          "batch_tokens": 512,
+          "arithmetic_intensity_flops_per_byte": 409.6,
+          "achieved_tflops": 989.0,
+          "utilization_pct": 100.0,
+          "regime": "compute_bound"
+        }
+      ],
+      "chart": {
+        "labels": [
+          "B=1",
+          "B=4",
+          "B=16",
+          "B=64",
+          "B=256",
+          "B=512"
+        ],
+        "values": [
+          0.34,
+          1.35,
+          5.38,
+          21.02,
+          77.08,
+          100.0
+        ],
+        "unit": "% peak compute"
+      }
+    },
+    "quantization_outliers": {
+      "title": "Outlier-Channel Quantization Error (INT4, 50x Outliers)",
+      "rows": [
+        {
+          "method": "Per-Tensor INT4",
+          "mse": 0.08704
+        },
+        {
+          "method": "Per-Group (G=32) INT4",
+          "mse": 0.04591
+        },
+        {
+          "method": "SmoothQuant Migration INT4",
+          "mse": 0.00302
+        }
+      ],
+      "error_reduction_factor": 28.82,
+      "chart": {
+        "labels": [
+          "Per-Tensor INT4",
+          "Per-Group (G=32) INT4",
+          "SmoothQuant Migration INT4"
+        ],
+        "values": [
+          0.08704,
+          0.04591,
+          0.00302
+        ],
+        "unit": "MSE (lower is better)"
+      }
+    },
+    "kv_cache_paging": {
+      "title": "KV-Cache Memory Waste: Contiguous vs PagedAttention",
+      "num_requests": 64,
+      "max_context": 2048,
+      "block_size_tokens": 16,
+      "contiguous_waste_pct": 62.08,
+      "paged_waste_pct": 1.04,
+      "effective_batch_capacity_gain": 2.61,
+      "chart": {
+        "labels": [
+          "Contiguous Pre-Alloc",
+          "PagedAttention (B=16)"
+        ],
+        "values": [
+          62.08,
+          1.04
+        ],
+        "unit": "% reserved KV memory wasted"
+      }
+    },
+    "nm_sparsity": {
+      "title": "50% Pruning Speedup: Unstructured CSR vs 2:4 Structured Tensor Cores",
+      "rows": [
+        {
+          "scheme": "Dense FP16",
+          "effective_speedup": 1.0,
+          "metadata_overhead_pct": 0.0
+        },
+        {
+          "scheme": "50% Unstructured (CSR)",
+          "effective_speedup": 0.91,
+          "metadata_overhead_pct": 100.0
+        },
+        {
+          "scheme": "2:4 Structured Sparsity",
+          "effective_speedup": 1.72,
+          "metadata_overhead_pct": 12.5
+        }
+      ],
+      "chart": {
+        "labels": [
+          "Dense FP16",
+          "50% Unstructured (CSR)",
+          "2:4 Structured Sparsity"
+        ],
+        "values": [
+          1.0,
+          0.91,
+          1.72
+        ],
+        "unit": "Effective Speedup (x)"
+      }
+    },
+    "distributed_parallelism": {
+      "title": "Pipeline Parallelism Bubble Fraction (p=8 stages vs microbatches m)",
+      "rows": [
+        {
+          "stages_p": 8,
+          "microbatches_m": 4,
+          "pipeline_bubble_pct": 63.64,
+          "active_compute_pct": 36.36
+        },
+        {
+          "stages_p": 8,
+          "microbatches_m": 8,
+          "pipeline_bubble_pct": 46.67,
+          "active_compute_pct": 53.33
+        },
+        {
+          "stages_p": 8,
+          "microbatches_m": 16,
+          "pipeline_bubble_pct": 30.43,
+          "active_compute_pct": 69.57
+        },
+        {
+          "stages_p": 8,
+          "microbatches_m": 32,
+          "pipeline_bubble_pct": 17.95,
+          "active_compute_pct": 82.05
+        },
+        {
+          "stages_p": 8,
+          "microbatches_m": 64,
+          "pipeline_bubble_pct": 9.86,
+          "active_compute_pct": 90.14
+        }
+      ],
+      "chart": {
+        "labels": [
+          "m=4",
+          "m=8",
+          "m=16",
+          "m=32",
+          "m=64"
+        ],
+        "values": [
+          63.64,
+          46.67,
+          30.43,
+          17.95,
+          9.86
+        ],
+        "unit": "% GPU time lost to pipeline bubble"
+      }
+    }
+  }
+}
