@@ -58,10 +58,10 @@ python3 scripts/why_ladder.py review analysis/why-ladder/<slug>.json --decision 
 
 ## Signal-Desk OS — Thin Reusable Fleet Loop
 
-This repository is wired to the canonical Signal-Desk Engine () via  and .
+This repository is wired to the canonical Signal-Desk Engine (`mehtama1234/frontier-signal-atlas/.github/workflows/reusable-signal-desk.yml@main`) via `signal-desk.json` and `.github/workflows/signal-desk.yml`.
 
-To process the next bounded wave (4 topics) from :
-1. Write evidence-pinned  citing only verified local files.
-2. Scaffold, fill, validate (, , ), and render  + .
-3. Add deterministic Zero-GPU lab  () and run .
-4. Run  and  (from  or the global  skill) to sync native Google Docs into .
+To process the next bounded wave (4 topics) from `data/exports/BACKFILL-QUEUE.md`:
+1. Write evidence-pinned `research/deep-surveys/<slug>.md` citing only verified local files.
+2. Scaffold, fill, validate (`exit 0`, `draft_awaiting_meaning_review`, `claims_allowed: false`), and render `mml/<slug>.json` + `mml/<slug>.md`.
+3. Add deterministic Zero-GPU lab `labs/labNN_<slug>.py` (`simulate() -> dict`) and run `python3 labs/run_all_labs.py`.
+4. Run `build_repo_pack.py --target .` and `sync_drive_subfolder.py --target .` (from `frontier-signal-atlas/engine/` or the global `signal-desk-ops` skill) to sync native Google Docs into `Signal-Desk-NotebookLM/<repo>/`.
