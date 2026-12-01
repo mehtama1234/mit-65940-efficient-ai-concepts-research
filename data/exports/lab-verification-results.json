@@ -1,0 +1,114 @@
+{
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "labs_passed": 8,
+  "labs_total": 8,
+  "labs": [
+    {
+      "lab_id": "lab01_roofline_io_aware_gpu_execution",
+      "topic": "Hardware Roofline, IO-Aware GPU Execution & TinyEngine Codegen",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "ridge_point_flops_per_byte": 295.22,
+        "decode_b1_utilization_pct": 0.34,
+        "prefill_b512_utilization_pct": 100.0,
+        "naive_attention_hbm_mb_seq4096": 68.0,
+        "flash_attention_hbm_mb_seq4096": 4.0,
+        "flash_hbm_traffic_reduction_x": 17.0
+      },
+      "takeaway": "At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096."
+    },
+    {
+      "lab_id": "lab02_pruning_and_hardware_sparsity",
+      "topic": "Neural Network Pruning, Ratio Search & Hardware Sparsity",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "dense_mb": 32.0,
+        "unstructured_50pct_csr_mb": 48.02,
+        "structured_2_4_mb": 18.0,
+        "unstructured_50pct_effective_speedup_x": 0.91,
+        "structured_2_4_effective_speedup_x": 1.72
+      },
+      "takeaway": "At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x."
+    },
+    {
+      "lab_id": "lab03_quantization_granularity_and_qat",
+      "topic": "Linear Quantization Granularity, Dynamic Range Calibration & QAT",
+      "fundamental_limit": "information",
+      "metrics": {
+        "per_tensor_int4_mse": 0.25027,
+        "per_group_32_int4_mse": 0.13045,
+        "per_group_16_int4_mse": 0.07159,
+        "group16_error_reduction_x": 3.5
+      },
+      "takeaway": "Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4."
+    },
+    {
+      "lab_id": "lab04_hardware_aware_nas_and_tinyml_sram",
+      "topic": "Hardware-Aware NAS (OFA/NAAS), Knowledge Distillation & MCUNet TinyML",
+      "fundamental_limit": "boundary_constraint",
+      "metrics": {
+        "mcu_sram_budget_kb": 256.0,
+        "full_frame_peak_activation_kb": 1568.0,
+        "patch_4x4_peak_activation_kb": 128.0,
+        "peak_sram_reduction_x": 12.25,
+        "fits_256kb_sram_with_patches": true,
+        "ofa_20_device_training_savings_x": 16.67
+      },
+      "takeaway": "Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB."
+    },
+    {
+      "lab_id": "lab05_llm_outlier_quantization_and_kv_paging",
+      "topic": "LLM Activation Outliers (SmoothQuant/AWQ) & Paged KV-Cache Serving",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "naive_int4_outlier_mse": 0.08704,
+        "smoothquant_int4_mse": 0.00302,
+        "smoothquant_error_reduction_x": 28.82,
+        "contiguous_kv_waste_pct": 64.65,
+        "paged_kv_waste_pct": 1.11,
+        "paged_batch_capacity_gain_x": 2.8
+      },
+      "takeaway": "SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity)."
+    },
+    {
+      "lab_id": "lab06_llm_post_training_and_peft_adaptation",
+      "topic": "Memory-Efficient LLM Post-Training, LoRA/QLoRA & Multimodal Alignment",
+      "fundamental_limit": "sample_support",
+      "metrics": {
+        "model_params_billions": 32.0,
+        "full_finetune_memory_gb": 512.0,
+        "lora_fp16_memory_gb": 66.6,
+        "qlora_4bit_memory_gb": 20.2,
+        "qlora_memory_reduction_x": 25.4,
+        "fits_single_48gb_gpu_with_qlora": true
+      },
+      "takeaway": "Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU."
+    },
+    {
+      "lab_id": "lab07_long_context_attention_sinks_and_lserve",
+      "topic": "Long-Context Attention Sinks (StreamingLLM), DuoAttention & LServe",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "context_tokens": 131072,
+        "full_dense_kv_gb": 16.0,
+        "duoattention_25pct_retrieval_kv_gb": 4.09,
+        "kv_memory_and_bandwidth_reduction_x": 3.91,
+        "sink_tokens_pinned": 4
+      },
+      "takeaway": "At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -> 4.09 GB)."
+    },
+    {
+      "lab_id": "lab08_efficient_vits_diffusion_and_distributed_training",
+      "topic": "Efficient ViTs/Diffusion (DC-AE, SANA, W4A4) & 3D Distributed Training",
+      "fundamental_limit": "feedback_or_delay",
+      "metrics": {
+        "vae_8x_tokens_1024px": 16384,
+        "dcae_32x_tokens_1024px": 1024,
+        "dcae_quadratic_attention_reduction_x": 256,
+        "pipeline_p8_m4_bubble_pct": 63.64,
+        "pipeline_p8_m32_bubble_pct": 17.95
+      },
+      "takeaway": "32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%."
+    }
+  ]
+}

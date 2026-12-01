@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:pruning-and-hardware-sparsity",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why can deleting half the weights in a neural network fail to make it run any faster?",
+  "question_and_purpose": "Why does removing half of a model's weights at random often leave real GPU speed unchanged or even slower?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "zero",
+    "pattern",
+    "skip",
+    "map",
+    "row",
+    "fast"
+  ],
+  "layer_1_plain_answer": "Deleting weights at random scatters zeros across every row. To skip those zeros, the chip must read a bulky map of where each live number hides, breaking fast row reads. Using a neat repeating pattern lets hardware skip zeros cleanly and stay fast, unless custom sparse chips decode scattered tables directly.",
+  "why_ladder": {
+    "what_changed": "Moving from arbitrary fine-grained unstructured pruning to structured channel pruning and hardware-aligned 2:4 N:M sparsity paired with automated per-layer ratio search (AMC/NetAdapt) and sparse MMA engines.",
+    "why_it_helps": "Enforcing two non-zero weights in every group of four packs values with tiny 2-bit index masks and streams contiguous rows into Sparse Tensor Cores without pointer chasing.",
+    "why_that_matters": "Randomly scattered zeros force heavy CSC/CSR pointer lookups and irregular memory fetches that break GPU memory coalescing and SIMD lockstep execution.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture leaving half the seats empty at random across ten buses versus canceling five whole buses: random empty seats still force drivers to haul all ten heavy buses down the road.",
+    "disproof_test": "If a commodity GPU executes a 50% randomly pruned matrix faster than a 2:4 structured matrix of equal size without custom sparse hardware, then irregular indexing is not the limiting penalty."
+  },
+  "familiar_situation": {
+    "example": "Whiting out random words across a textbook versus tearing out whole unnecessary chapters: blank spots scattered on every page barely cut page-turning time.",
+    "what_analogy_does_not_preserve": "Human eyes skip blank words effortlessly, whereas GPU SIMD warps execute in lockstep and stall an entire lane group if even one thread still holds a non-zero weight."
+  },
+  "concepts": [
+    {
+      "word": "zero",
+      "meaning": "A weight removed from the network to cut stored values"
+    },
+    {
+      "word": "pattern",
+      "meaning": "A fixed repeating layout like keeping two live weights in every four"
+    },
+    {
+      "word": "map",
+      "meaning": "Extra index pointers telling hardware where scattered live weights sit"
+    },
+    {
+      "word": "row",
+      "meaning": "Contiguous memory strips that chips read together in one fast burst"
+    }
+  ],
+  "relationships": [
+    "Irregular zero locations add pointer-map overhead and break contiguous row fetches.",
+    "Structured 2:4 patterns shrink metadata to 2 bits per value and align with hardware sparse math lanes."
+  ],
+  "mechanism": [
+    "Score per-layer sensitivity using automated search (AMC/NetAdapt) instead of uniform pruning ratios.",
+    "Prune whole channels or enforce 2:4 N:M block sparsity so live weights pack tightly.",
+    "Fine-tune iteratively and execute on hardware Sparse Tensor Cores or custom CSC accelerators (EIE)."
+  ],
+  "boundary": "Above ~90% extreme sparsity or on custom sparse accelerators (like EIE) that decode compressed columns in silicon, unstructured skipping can recover real speedups.",
+  "precise_terms": [
+    {
+      "term": "2:4 N:M Structured Sparsity",
+      "plain_anchor": "A repeating pattern keeping at most two live weights in every group of four"
+    },
+    {
+      "term": "AMC / NetAdapt Ratio Search",
+      "plain_anchor": "Automatically picking how much to trim each layer by real device latency"
+    },
+    {
+      "term": "CSC/CSR Index Overhead",
+      "plain_anchor": "The bulky pointer map required to locate scattered non-zero weights"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/pruning-and-hardware-sparsity.md",
+    "source_sha256": "b6aa08ae7c0135e2a8be35324643b271d2f71dfa99e3f88d68f0f859037f88ed",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lectures 3-4 establish pruning granularities, ratio search, and sparse hardware mechanics; recovery accuracy at high sparsity still depends on task and fine-tuning budget."
+  },
+  "challenge": "Objection: Doesn't 50% pruning cut multiplications in half? Check: Measure dense FP16 vs. 50% CSR vs. 2:4 structured sparsity—index overhead and uncoalesced reads erase unstructured savings.",
+  "transfer": {
+    "scenario": "An edge team prunes 60% of individual weights in a speech model with intact accuracy, yet mobile inference latency gets 8% slower.",
+    "question": "Predict why pruning even further to 70% randomly will likely fail, and name the pruning change that cuts real phone latency."
+  },
+  "rubric": {
+    "strong": "Explains irregular sparsity adds index lookup overhead and breaks SIMD vectorization; recommends structured channel/filter pruning or hardware-supported 2:4 N:M sparsity.",
+    "partial": "Notes unstructured pruning is hard for hardware to speed up without naming index overhead or structured channel/N:M patterns.",
+    "misconception": "Assumes cutting more random weights automatically produces proportional wall-clock speedup."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

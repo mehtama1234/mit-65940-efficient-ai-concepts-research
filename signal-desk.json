@@ -2,7 +2,9 @@
   "domain_id": "mit-65940-efficient-ai-concepts-research",
   "source_type": "course",
   "drive_subfolder": "mit-65940-efficient-ai-concepts-research",
-  "watch_urls": [],
+  "watch_urls": [
+    "https://hanlab.mit.edu/courses/2026-fall-65940"
+  ],
   "include_roots": [
     "analysis",
     "raw-material",

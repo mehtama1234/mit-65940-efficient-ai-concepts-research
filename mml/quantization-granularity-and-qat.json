@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:quantization-granularity-and-qat",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model's answers intact?",
+  "question_and_purpose": "Why does naive low-bit rounding ruin a neural network, and how do smaller rulers and calibration save it?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "ruler",
+    "tick",
+    "round",
+    "group",
+    "outlier",
+    "fit"
+  ],
+  "layer_1_plain_answer": "Quantizing swaps fine decimals for a tiny ruler with only a few evenly spaced ticks. One huge outlier stretches the whole ruler so small numbers round to zero and vanish. Giving each small group its own fitted ruler keeps enough ticks where numbers live, unless every layer is already flat with no outliers.",
+  "why_ladder": {
+    "what_changed": "Mapping continuous FP32 weights and activations onto low-bit integers (`r = S(q - Z)`) with per-channel/per-group scaling, MSE/KL clipping calibration, Quantization-Aware Training (STE), and mixed-precision HAQ.",
+    "why_it_helps": "Giving each channel or small group its own scale prevents one extreme outlier from inflating the rounding step across the entire tensor, while QAT lets weights adapt around rounding noise.",
+    "why_that_matters": "Each dropped bit halves the number of discrete buckets, so a single oversized range wastes nearly all integer levels and erases signal information.",
+    "fundamental_limit": "information",
+    "simple_picture": "Picture measuring an ant and a skyscraper with one ruler that only has sixteen tick marks: one shared ruler rounds the ant to zero, whereas giving each its own ruler preserves both.",
+    "disproof_test": "If per-tensor 4-bit quantization matches per-group 4-bit quantization error on tensors containing 50x channel outliers, then dynamic-range stretching is not causing accuracy loss."
+  },
+  "familiar_situation": {
+    "example": "Storing both room temperature and human height on a 16-level dial by giving each measurement its own tight min-max range instead of one giant shared scale.",
+    "what_analogy_does_not_preserve": "Unrelated measurements never get multiplied together, whereas quantized layers must rescale integer dot products back into matched units inside fused integer kernels."
+  },
+  "concepts": [
+    {
+      "word": "ruler",
+      "meaning": "The scale factor and zero-point mapping continuous values to integer ticks"
+    },
+    {
+      "word": "tick",
+      "meaning": "One discrete integer level available at 4-bit or 8-bit precision"
+    },
+    {
+      "word": "outlier",
+      "meaning": "A rare extreme value that stretches a shared ruler too wide"
+    },
+    {
+      "word": "group",
+      "meaning": "A small slice of channels or weights sharing one local tight ruler"
+    }
+  ],
+  "relationships": [
+    "Widening a shared ruler to cover one outlier increases rounding error for all normal neighbors.",
+    "Per-group scaling and clipping calibration match discrete ticks to the dense core of the data."
+  ],
+  "mechanism": [
+    "Map real numbers to integers via affine scaling r = S(q - Z) for integer-only MatMul and Conv.",
+    "Choose per-channel or per-group granularity and calibrate clipping range with MSE or KL divergence.",
+    "Apply Quantization-Aware Training (with Straight-Through Estimator) or HAQ mixed precision when PTQ loses accuracy."
+  ],
+  "boundary": "When all numbers in a layer sit in a narrow uniform band without outliers, coarse per-tensor scaling performs as cleanly as per-group scaling with less metadata.",
+  "precise_terms": [
+    {
+      "term": "Affine Linear Quantization (r = S(q - Z))",
+      "plain_anchor": "Mapping continuous numbers onto evenly spaced integer ticks using scale S and zero-point Z"
+    },
+    {
+      "term": "Per-Channel / Per-Group Granularity",
+      "plain_anchor": "Giving each row or small group its own fitted ruler so outliers do not crush neighbors"
+    },
+    {
+      "term": "Quantization-Aware Training (QAT & STE)",
+      "plain_anchor": "Simulating rounding during training so weights adapt to survive low-bit ticks"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/quantization-granularity-and-qat.md",
+    "source_sha256": "d7dfa977afff3ac6d09f4f86647d26e6ee3b60183540ce2e5fb44146b183cadb",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lectures 5-6 derive integer-only arithmetic, PTQ calibration, QAT, and HAQ; exact bit-width floors (INT8 vs INT4 vs binary) still depend on model architecture and task sensitivity."
+  },
+  "challenge": "Objection: Won't clipping outliers lose important extreme values? Check: MSE/KL calibration balances clipping error on rare tails against rounding error across 99% of values.",
+  "transfer": {
+    "scenario": "An audio team quantizes 128 frequency filter bands to 4 bits using one global max value across all bands, and quiet bands turn into dead silence.",
+    "question": "Predict why global 4-bit scaling silenced the quiet bands and name the change that restores them without adding bits per weight."
+  },
+  "rubric": {
+    "strong": "Identifies that loud bands stretched the shared global scale so quiet bands rounded to zero; recommends per-band (per-channel) or per-group scaling plus MSE/KL calibration.",
+    "partial": "Notices loud bands distort quiet bands without naming per-channel/per-group granularity or range calibration.",
+    "misconception": "Concludes 4-bit integers are fundamentally unusable for audio filters and keeps 16-bit floats everywhere."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

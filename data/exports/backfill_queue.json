@@ -1,19 +1,20 @@
 {
-  "generated_at": "2026-12-01T00:22:43+00:00",
+  "generated_at": "2026-12-01T01:08:03+00:00",
   "domain_id": "mit-65940-efficient-ai-concepts-research",
   "source_type": "course",
   "drive_subfolder": "mit-65940-efficient-ai-concepts-research",
-  "files_scanned": 73,
-  "new_files": 73,
+  "files_scanned": 100,
+  "new_files": 8,
   "changed_files": 0,
-  "unchanged_files": 0,
-  "existing_mml_packets": 0,
-  "cluster_count": 2,
+  "unchanged_files": 92,
+  "existing_mml_packets": 8,
+  "cluster_count": 3,
   "wave_size": 4,
   "waves": [
     {
       "wave": 1,
       "clusters": [
+        "research-deep-surveys",
         "raw-material",
         "analysis"
       ]
@@ -21,20 +22,64 @@
   ],
   "clusters": [
     {
-      "cluster": "raw-material",
-      "file_count": 37,
-      "new_or_changed": 37,
-      "total_kb": 5238.8,
+      "cluster": "research-deep-surveys",
+      "file_count": 8,
+      "new_or_changed": 8,
+      "total_kb": 18.5,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
-        "raw-material/slides/text/lec-01.txt",
-        "raw-material/slides/text/lec-02.txt",
-        "raw-material/slides/text/lec-03.txt",
-        "raw-material/slides/text/lec-04.txt",
-        "raw-material/slides/text/lec-05.txt"
+        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
+        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+        "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
+        "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
+        "research/deep-surveys/long-context-attention-sinks-and-lserve.md"
       ],
       "all_files": [
+        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
+        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+        "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
+        "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
+        "research/deep-surveys/long-context-attention-sinks-and-lserve.md",
+        "research/deep-surveys/pruning-and-hardware-sparsity.md",
+        "research/deep-surveys/quantization-granularity-and-qat.md",
+        "research/deep-surveys/roofline-io-aware-gpu-execution.md"
+      ]
+    },
+    {
+      "cluster": "raw-material",
+      "file_count": 56,
+      "new_or_changed": 0,
+      "total_kb": 1331544.3,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "raw-material/slides/pdfs/Lec01-Introduction.pdf",
+        "raw-material/slides/pdfs/Lec02-Basics-of-Neural-Networks.pdf",
+        "raw-material/slides/pdfs/Lec03-Pruning-I.pdf",
+        "raw-material/slides/pdfs/Lec04-Pruning-II.pdf",
+        "raw-material/slides/pdfs/Lec05-Quantization-I.pdf"
+      ],
+      "all_files": [
+        "raw-material/slides/pdfs/Lec01-Introduction.pdf",
+        "raw-material/slides/pdfs/Lec02-Basics-of-Neural-Networks.pdf",
+        "raw-material/slides/pdfs/Lec03-Pruning-I.pdf",
+        "raw-material/slides/pdfs/Lec04-Pruning-II.pdf",
+        "raw-material/slides/pdfs/Lec05-Quantization-I.pdf",
+        "raw-material/slides/pdfs/Lec06-Quantization-II.pdf",
+        "raw-material/slides/pdfs/Lec07-Neural-Architecture-Search-I.pdf",
+        "raw-material/slides/pdfs/Lec08-Neural-Architecture-Search-II.pdf",
+        "raw-material/slides/pdfs/Lec09-Knowledge-Distillation.pdf",
+        "raw-material/slides/pdfs/Lec10-MCUNet.pdf",
+        "raw-material/slides/pdfs/Lec11-TinyEngine.pdf",
+        "raw-material/slides/pdfs/Lec12-Transformers-and-LLM.pdf",
+        "raw-material/slides/pdfs/Lec13-LLM-Deployment.pdf",
+        "raw-material/slides/pdfs/Lec14-LLM-Post-training.pdf",
+        "raw-material/slides/pdfs/Lec15-Long-Context-LLM.pdf",
+        "raw-material/slides/pdfs/Lec16-Vision-Transformers.pdf",
+        "raw-material/slides/pdfs/Lec17-Diffusion-Models-I.pdf",
+        "raw-material/slides/pdfs/Lec18-Diffusion-Models-II.pdf",
+        "raw-material/slides/pdfs/Lec19-Distributed-Training-I.pdf",
         "raw-material/slides/text/lec-01.txt",
         "raw-material/slides/text/lec-02.txt",
         "raw-material/slides/text/lec-03.txt",
@@ -77,7 +122,7 @@
     {
       "cluster": "analysis",
       "file_count": 36,
-      "new_or_changed": 36,
+      "new_or_changed": 0,
       "total_kb": 103.1,
       "has_mml_packet": false,
       "needs_action": true,

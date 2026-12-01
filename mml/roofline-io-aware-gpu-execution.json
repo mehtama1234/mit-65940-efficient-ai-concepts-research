@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:roofline-io-aware-gpu-execution",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why do fast AI chips spend most of their time waiting on memory wires instead of doing math?",
+  "question_and_purpose": "Why can a smaller model with fewer math steps still run slower on a fast chip than a heavier model?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "carry",
+    "desk",
+    "wait",
+    "reuse",
+    "pause",
+    "speed"
+  ],
+  "layer_1_plain_answer": "Every number must be carried from slow storage to a fast local desk before the chip can work on it. If the chip does only one quick step per number and pauses between tiny calls, workers wait by the door most of the time. Real speed jumps only when you reuse numbers on the desk and cut extra trips, unless the work is already big enough to keep every math unit busy.",
+  "why_ladder": {
+    "what_changed": "Evaluating layers by arithmetic intensity (ops per byte) on a roofline curve, tiling attention inside fast on-chip SRAM (FlashAttention), capturing static steps in CUDA Graphs, and compiling model-specific code with in-place buffers (TinyEngine).",
+    "why_it_helps": "Keeping active tiles on fast on-chip SRAM avoids repeated off-chip HBM round-trips, CUDA Graphs eliminate CPU launch stalls, and TinyEngine strips runtime interpreter metadata and duplicate buffers.",
+    "why_that_matters": "Moving one byte from off-chip DRAM/HBM takes orders of magnitude more time and energy than doing a multiply-add, so low-reuse ops leave compute cores sitting idle waiting on memory wires.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture a fast chef who can chop ten carrots per second standing idle because one narrow hallway only lets a helper carry one carrot from the distant pantry at a time.",
+    "disproof_test": "If cutting off-chip memory bandwidth in half leaves single-token decode latency unchanged while math units stay near 100% busy, then data movement is not the limiting wall."
+  },
+  "familiar_situation": {
+    "example": "Washing one plate at a time by walking to the pantry for a drop of soap per plate, versus bringing the whole soap bottle to the sink once for a stack of fifty plates.",
+    "what_analogy_does_not_preserve": "A kitchen counter holds arbitrary bottles, whereas on-chip GPU SRAM has a strict fixed kilobyte budget that forces exact tile dimensions and online rescaling of running softmax sums."
+  },
+  "concepts": [
+    {
+      "word": "carry",
+      "meaning": "Moving numbers across slow wires from main storage onto the chip"
+    },
+    {
+      "word": "desk",
+      "meaning": "Small ultra-fast local storage right next to the math units"
+    },
+    {
+      "word": "reuse",
+      "meaning": "Doing many math steps on each number before carrying it back"
+    },
+    {
+      "word": "pause",
+      "meaning": "Dead time while the host CPU tells the chip to start the next tiny step"
+    }
+  ],
+  "relationships": [
+    "Low reuse per byte forces execution below the chip ridge point so memory transfer time dictates total latency.",
+    "Fusing back-to-back steps inside local desk storage removes intermediate main-storage round-trips."
+  ],
+  "mechanism": [
+    "Measure arithmetic intensity (ops per byte) against the chip's peak-compute-to-bandwidth ridge point.",
+    "Tile attention and elementwise ops inside fast on-chip SRAM so intermediate results never spill to slow HBM.",
+    "Bundle static launch sequences into CUDA Graphs (or ahead-of-time TinyEngine codegen) to eliminate dispatch pauses."
+  ],
+  "boundary": "Once batch size or reuse pushes arithmetic intensity above the chip's ridge point, memory waiting disappears and raw math throughput becomes the true ceiling.",
+  "precise_terms": [
+    {
+      "term": "Roofline Arithmetic Intensity (FLOPs/Byte)",
+      "plain_anchor": "How many math steps the chip finishes for each byte carried from storage"
+    },
+    {
+      "term": "FlashAttention IO-Aware SRAM Tiling",
+      "plain_anchor": "Keeping small blocks on the fast local desk to avoid slow warehouse trips"
+    },
+    {
+      "term": "CUDA Graphs & TinyEngine Codegen",
+      "plain_anchor": "Bundling fixed steps ahead of time to remove launch pauses and runtime overhead"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/roofline-io-aware-gpu-execution.md",
+    "source_sha256": "6b936a7e5f375f496d84a7f7d35d34685fb1d62ccfa40e754a3476e531e088e7",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Slides and Lab 1 establish the Roofline, FlashAttention, CUDA Graph, and TinyEngine mechanisms; exact speedups depend on target GPU/MCU cache sizes and batch regime."
+  },
+  "challenge": "Objection: Why not just shrink parameter count to make inference faster? Check: Compare a low-reuse depthwise layer against a high-reuse dense layer on a profiler—wall-clock time tracks bytes moved whenever arithmetic intensity stays below the ridge point.",
+  "transfer": {
+    "scenario": "A team splits a 5-step image filter into five separate GPU calls that each write the full image back to main memory; profiling shows the GPU is busy only 35% of the time.",
+    "question": "Predict why cutting floating-point precision alone barely helps, and name the two execution changes that recover speed."
+  },
+  "rubric": {
+    "strong": "Explains the workload is memory-movement and launch-overhead bound; recommends fusing the five steps into one SRAM/register-tiled kernel and capturing static launches with a CUDA Graph.",
+    "partial": "Suggests kernel fusion or batching without separating on-chip SRAM reuse from off-chip HBM round-trips and launch pauses.",
+    "misconception": "Assumes shrinking math precision or buying faster math cores will speed up five un-fused main-memory round-trips."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

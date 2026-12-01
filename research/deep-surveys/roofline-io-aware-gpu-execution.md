@@ -1,0 +1,31 @@
+# Wave 1 · Pillar 1: Hardware Roofline, IO-Aware GPU Execution & TinyEngine Codegen
+
+- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Primary Fundamental Limit:** `waiting_or_movement`
+- **Status:** Evidence-pinned local survey (`claims_allowed: false` until human Meaning Review)
+
+## Verified Local Source Files (SHA-256 Pinned)
+
+- `raw-material/slides/text/lec-01.txt` (91 slides) — SHA-256 `8d3bc58a2bb78d2e…`
+- `raw-material/slides/text/lec-02.txt` (86 slides) — SHA-256 `d29a07d9ecf7f781…`
+- `raw-material/slides/text/lec-11.txt` (79 slides) — SHA-256 `8a58d3a044187dc1…`
+- `raw-material/labs/lab1_gpu_basics_README.md` — SHA-256 `854c75e157aee9ce…`
+- `analysis/why-ladder/roofline-arithmetic-intensity-wall.json` — SHA-256 `fbda2d37636eafba…`
+- `analysis/why-ladder/gpu-profiling-cuda-graphs-flashattention.json` — SHA-256 `28a9d58729716b9e…`
+- `analysis/why-ladder/compiler-codegen-tinyengine-parallelism.json` — SHA-256 `a27c16956840262c…`
+
+## Scope & Local Evidence
+This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 1, 2, and 11 alongside Lab 1 (`lab1_gpu_basics_README.md`).
+- **Lecture 1 (`lec-01.txt`):** Motivates cloud and edge hardware scaling (MCUs, Jetson Orin/Thor, laptops), TinyChat, VLM/diffusion workloads, and the three pillars of deep learning efficiency.
+- **Lecture 2 (`lec-02.txt`):** Establishes convolution/pooling/ResNet-50 primitives and proves why `#Parameters` and `MACs/FLOPs` alone fail to predict wall-clock latency, contrasting latency vs. throughput and introducing arithmetic intensity.
+- **Lab 1 (`lab1_gpu_basics_README.md`):** Profiles real GPU timelines (`trace.json`), Roofline bottlenecks, CUDA Graph capture to eliminate CPU launch stalls, and FlashAttention IO-aware on-chip SRAM tiling.
+- **Lecture 11 (`lec-11.txt`):** Covers ahead-of-time model-specific code generation (`TinyEngine`), in-place depthwise convolution, loop tiling, loop unrolling, SIMD, multithreading, CUDA/Tensor Cores, im2col, and Winograd convolution.
+
+## First-Principles Causal Chain
+1. Off-chip DRAM/HBM transfers cost orders of magnitude more latency and energy than on-chip arithmetic.
+2. When a layer's arithmetic intensity (FLOPs/byte) sits below the chip's roofline ridge point (e.g., B=1 decode GEMV at ~1.0 FLOP/byte on an H100-class ridge of ~295 FLOPs/byte), Tensor Cores sit >99% idle waiting on memory wires.
+3. Unfused kernels compound this wall by writing intermediate tables back to HBM and stalling between host-side launches.
+4. SRAM-tiled fusion (FlashAttention), static launch replay (CUDA Graphs), and ahead-of-time model-specific codegen with in-place buffers (TinyEngine) directly shrink bytes moved and launch pauses without altering exact math.
+
+## Evidence Boundaries
+Verified local slides and Lab 1 specs establish the Roofline, CUDA Graph, FlashAttention, and TinyEngine mechanisms; deterministic H100-class arithmetic intensity scaling is reproduced in `labs/lab01_roofline_io_aware_gpu_execution.py`.

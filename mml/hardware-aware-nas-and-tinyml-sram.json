@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:hardware-aware-nas-and-tinyml-sram",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why does a tiny model that fits in storage still crash a microcontroller, and how do you design one family for every chip?",
+  "question_and_purpose": "Why can a model that fits easily on a microcontroller's storage shelf still crash on layer 2, and how does one shared supernet serve dozens of chips?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "shelf",
+    "desk",
+    "peak",
+    "patch",
+    "share",
+    "fit"
+  ],
+  "layer_1_plain_answer": "A microcontroller has a roomy storage shelf for weights but a tiny working desk for live sketches. Early image layers draw huge temporary sketches that overflow the peak desk limit and crash. Working one small patch at a time and slicing devices from one shared parent network lets models fit every chip, unless the device already has megabytes of spare memory.",
+  "why_ladder": {
+    "what_changed": "Combining Once-for-All (OFA) weight-sharing supernets, soft-target Knowledge Distillation/NetAug, two-stage SRAM-aware TinyNAS, NAAS accelerator co-search, and MCUNetV2 patch-based early-layer inference.",
+    "why_it_helps": "Slicing early high-resolution feature maps into spatial patches cuts peak live SRAM by 4x to 8x, while training one shared OFA supernet amortizes search across many chips without retraining from scratch.",
+    "why_that_matters": "Microcontrollers have hard ~256 KB SRAM ceilings with no external DRAM to spill into; exceeding the ceiling on even one layer crashes execution completely.",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Picture painting a huge mural on a tiny workbench by unrolling one small square patch at a time, using one adjustable stencil kit tailored once for every room size.",
+    "disproof_test": "If a standard layer-by-layer network runs high-resolution vision inside 256 KB SRAM without patch slicing or shrinking input size, then peak activation SRAM is not the binding boundary."
+  },
+  "familiar_situation": {
+    "example": "Editing a giant panoramic photo on an old phone with almost no RAM by cropping and filtering one strip at a time instead of loading the entire uncompressed canvas.",
+    "what_analogy_does_not_preserve": "Convolutional receptive fields overlap across patch borders, so MCUNetV2 must redistribute receptive fields or recompute thin border overlaps rather than treating strips as independent."
+  },
+  "concepts": [
+    {
+      "word": "shelf",
+      "meaning": "Read-only Flash storage that holds static model weights"
+    },
+    {
+      "word": "desk",
+      "meaning": "Tiny fast SRAM workspace that holds live layer inputs and outputs"
+    },
+    {
+      "word": "peak",
+      "meaning": "The single largest temporary sketch alive at once during inference"
+    },
+    {
+      "word": "patch",
+      "meaning": "One small spatial tile processed through early layers to shrink peak SRAM"
+    }
+  ],
+  "relationships": [
+    "Early high-resolution layers create peak live sketches that violate tiny SRAM desks even when weights fit on the Flash shelf.",
+    "Progressive shrinking inside one shared supernet decouples training cost from per-device hardware search."
+  ],
+  "mechanism": [
+    "Train one weight-sharing OFA supernet with progressive shrinking and soft-target distillation/NetAug.",
+    "Shape the TinyNAS search space to the exact Flash and SRAM boundaries of the target microcontroller.",
+    "Execute early high-resolution layers patch-by-patch (MCUNetV2) so peak live activation memory drops 4x-8x."
+  ],
+  "boundary": "If the target chip has abundant DRAM/SRAM or processes tiny low-resolution inputs, full-frame layer-by-layer execution fits without patch slicing or supernet search.",
+  "precise_terms": [
+    {
+      "term": "MCUNetV2 Patch-Based Inference",
+      "plain_anchor": "Running early layers one small spatial patch at a time to shrink peak desk memory"
+    },
+    {
+      "term": "Once-for-All (OFA) Supernet & TinyNAS",
+      "plain_anchor": "Training one shared parent network once and slicing custom subnetworks for each chip's exact limits"
+    },
+    {
+      "term": "Knowledge Distillation & NetAug",
+      "plain_anchor": "Transferring soft teacher hints and temporary training width to boost tiny model accuracy"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+    "source_sha256": "82c79dafca9baa9b37cb2b2ca3a9331e8b0457978ccd85b3f3786ace974bd567",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lectures 7-10 establish OFA, NAAS, KD/NetAug, TinyNAS, and MCUNetV2; exact MCU latency still depends on compiler codegen and border-recomputation trade-offs."
+  },
+  "challenge": "Objection: Why not just quantize weights further to fix the SRAM crash? Check: Static weights live in Flash, not SRAM—shrinking weights leaves early-layer peak activation tensors unchanged.",
+  "transfer": {
+    "scenario": "An IoT sensor chip has 1 MB Flash and 256 KB SRAM. A quantized vision model takes only 300 KB of weights yet crashes out of memory on layer 2.",
+    "question": "Predict why pruning weights to 150 KB will not fix the crash, and name the execution change that makes it run at full resolution."
+  },
+  "rubric": {
+    "strong": "Distinguishes Flash (weights) from SRAM (peak live activations), diagnoses early-layer activation overflow, and proposes MCUNetV2 patch-based inference plus TinyNAS SRAM budgeting.",
+    "partial": "Identifies that activations exceed SRAM rather than Flash without naming patch-based spatial slicing.",
+    "misconception": "Tries to prune or quantize weights further assuming smaller Flash size fixes the layer-2 SRAM crash."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

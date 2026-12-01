@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:long-context-attention-sinks-and-lserve",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "How can a language model read book-length inputs without storing and rescanning every word in every head?",
+  "question_and_purpose": "Why does a simple sliding window turn infinite chat into gibberish, and how do attention sinks and split heads fix long-context serving?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "head",
+    "cover",
+    "recent",
+    "search",
+    "memory",
+    "skip"
+  ],
+  "layer_1_plain_answer": "In long documents, most attention heads only watch the opening cover words and recent lines, while just a few search heads hunt through distant pages. Dropping the cover words breaks softmax balance and creates gibberish. Keeping cover tokens plus recent lines in local heads lets them skip old pages and slash memory, unless every head must cross-reference distant words at once.",
+  "why_ladder": {
+    "what_changed": "Preserving initial attention-sink tokens alongside a sliding window (StreamingLLM), separating retrieval heads from streaming heads (DuoAttention), and paging block-sparse long-context KV caches hierarchically (LServe).",
+    "why_it_helps": "Retaining opening sink tokens stabilizes softmax probability normalization for infinite streams, while restricting non-retrieval heads to sink-plus-window slashes KV memory and attention traffic without hurting long-range retrieval.",
+    "why_that_matters": "Full dense attention over 100k+ tokens forces every single head to store and haul gigabytes of KV cache on every generated token, hitting an insurmountable memory-bandwidth wall.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture a research team reading a 1,000-page binder: two archivists keep the full indexed archive while everyone else only keeps the cover page and the last two pages on their desk.",
+    "disproof_test": "If compressing streaming heads to sink-plus-window causes needle-in-a-haystack recall to collapse even when retrieval heads retain full KV history, then attention head roles are not separable."
+  },
+  "familiar_situation": {
+    "example": "Keeping a book's table of contents and current chapter open on your desk while only one dedicated fact-checker opens the distant archive box.",
+    "what_analogy_does_not_preserve": "Human readers decide consciously who checks the archive, whereas DuoAttention learns continuous gate weights on calibration data to classify each head as retrieval or streaming."
+  },
+  "concepts": [
+    {
+      "word": "cover",
+      "meaning": "The first few opening tokens kept permanently as softmax attention sinks"
+    },
+    {
+      "word": "recent",
+      "meaning": "A short sliding window of the latest tokens kept by local streaming heads"
+    },
+    {
+      "word": "search",
+      "meaning": "The small subset of retrieval heads that retain full long-range KV history"
+    },
+    {
+      "word": "skip",
+      "meaning": "Evicting old middle tokens in streaming heads to cut KV memory and reads"
+    }
+  ],
+  "relationships": [
+    "Evicting opening sink tokens breaks softmax normalization and collapses streaming fluency.",
+    "Separating retrieval heads from streaming heads cuts KV memory proportionally to the streaming-head fraction."
+  ],
+  "mechanism": [
+    "Pin initial attention-sink tokens so softmax always has a stable dump for unused attention mass (StreamingLLM).",
+    "Profile/train head gates to identify the small set of retrieval heads vs. local streaming heads (DuoAttention).",
+    "Combine static head sparsity with dynamic block-sparse hierarchical paging (LServe) across both prefill and decode."
+  ],
+  "boundary": "If a workload forces every attention head simultaneously to cross-reference arbitrary distant tokens, compressing any head into a local window will degrade recall.",
+  "precise_terms": [
+    {
+      "term": "Attention Sinks (StreamingLLM)",
+      "plain_anchor": "Opening cover tokens kept permanently so softmax has a stable anchor"
+    },
+    {
+      "term": "DuoAttention (Retrieval vs. Streaming Heads)",
+      "plain_anchor": "Splitting heads so only search heads keep full history while local heads keep cover plus recent words"
+    },
+    {
+      "term": "LServe Hierarchical Paging",
+      "plain_anchor": "Unified block-sparse paging that accelerates both long prefill and decode"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/long-context-attention-sinks-and-lserve.md",
+    "source_sha256": "9860ba57a2e38c19f45acd6f30f6534d478d55fc62b323faa1804af91b3f2557",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lecture 15 covers LongLoRA, StreamingLLM, DuoAttention, and LServe; the exact minimum retrieval-head ratio varies across model families and needle-in-a-haystack depths."
+  },
+  "challenge": "Objection: Why do opening tokens get huge attention scores even when they are just punctuation or BOS? Check: Softmax must sum to 1 across all keys, so heads dump unneeded weight onto the earliest visible tokens.",
+  "transfer": {
+    "scenario": "A live voice support agent runs continuously for hours using a 4,096-token sliding window that drops the oldest tokens; after turn 50, outputs degrade into gibberish.",
+    "question": "Predict why dropping the very first tokens caused gibberish and name the minimal change that stabilizes infinite streaming."
+  },
+  "rubric": {
+    "strong": "Explains softmax attention sinks (evicting initial tokens removes the anchor absorbing excess softmax mass) and proposes keeping the first ~4 sink tokens pinned alongside the sliding window (StreamingLLM / DuoAttention).",
+    "partial": "Notes that dropping the start of the prompt hurts coherence without explaining softmax attention sinks.",
+    "misconception": "Blames positional embeddings alone or assumes the only fix is buying a larger GPU to hold the entire multi-hour transcript."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}
