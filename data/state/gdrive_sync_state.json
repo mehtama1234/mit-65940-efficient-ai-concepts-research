@@ -1,0 +1,128 @@
+{
+  "root_folder_id": "1QJhgTUV1xJFXwEN8HOiIeI6eON80WCmu",
+  "subfolder_id": "1J9rpaoY3PPqqjy6DI0aHPNWW36tuCOLJ",
+  "files": {
+    "efficient-vits-diffusion-and-distributed-training-clean-writeup.md": {
+      "id": "1t63Bh2bqrvuGPus6iu3rajRpF8NxWD92dAJ0lzkNifU",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:26+00:00"
+    },
+    "efficient-vits-diffusion-and-distributed-training-notebooklm-source.md": {
+      "id": "1-SrubgCWuixZLI5PfdWTI_JpPiNURThIrBz65Sbr00w",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:28+00:00"
+    },
+    "hardware-aware-nas-and-tinyml-sram-clean-writeup.md": {
+      "id": "1x9qDPsKSW4WOjhuinNt8fofgtkDeKjr7QURc83ChAxc",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:31+00:00"
+    },
+    "hardware-aware-nas-and-tinyml-sram-notebooklm-source.md": {
+      "id": "142v17AINQmjpuL3jUn9vgHy2gjVJMSdtjFhV5avuNe4",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:34+00:00"
+    },
+    "llm-outlier-quantization-and-kv-paging-clean-writeup.md": {
+      "id": "1WR7tyExCNdEuIFGnPRBxnTos6OPN3wnMajobkXr3a6I",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:36+00:00"
+    },
+    "llm-outlier-quantization-and-kv-paging-notebooklm-source.md": {
+      "id": "1GxbMF-StdkoklcrC02X-kB_5IjXq9jikOb2aNi-pSpU",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:40+00:00"
+    },
+    "llm-post-training-and-peft-adaptation-clean-writeup.md": {
+      "id": "11FK8KwDo-o40nr4AUAPRGVTdXfC4k0bqdhQBmdWGvwQ",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:43+00:00"
+    },
+    "llm-post-training-and-peft-adaptation-notebooklm-source.md": {
+      "id": "1b6AHbI52LkhV8WEeoy5pf9mG3U3KgWn2h4tRQK18HIw",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:45+00:00"
+    },
+    "long-context-attention-sinks-and-lserve-clean-writeup.md": {
+      "id": "1pFvDyHdh-e9pwnAb0djINHJ3LOdFcWOKLqvOBajJr9k",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:47+00:00"
+    },
+    "long-context-attention-sinks-and-lserve-notebooklm-source.md": {
+      "id": "1yZjv16C_KzRHLtwCdq5Aye9bBJm0xlcykboEzUuvd1Q",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:49+00:00"
+    },
+    "pruning-and-hardware-sparsity-clean-writeup.md": {
+      "id": "1GfQD3NHkFd0anKfHR6wn58u0hQAEemnIo1COi7tCWm8",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:52+00:00"
+    },
+    "pruning-and-hardware-sparsity-notebooklm-source.md": {
+      "id": "1C_lIXlBbBZ5Z1TPsAztGtWvOjOtv1aOG3Z9vX3IvaJQ",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:53+00:00"
+    },
+    "quantization-granularity-and-qat-clean-writeup.md": {
+      "id": "1YZ8l1nPks8vgdR8rJ7PtBudskcmSIbLTzEBz6YDoRnk",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:56+00:00"
+    },
+    "quantization-granularity-and-qat-notebooklm-source.md": {
+      "id": "1Rm947tUOnf2O0T64gq4eyJaKvxSEcUsF641h32i8-4s",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:10:58+00:00"
+    },
+    "roofline-io-aware-gpu-execution-clean-writeup.md": {
+      "id": "1NFjfyy9l-PH9_sqK7c_u31dr6ZUhRnBnC4Uw6T9isbU",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:11:01+00:00"
+    },
+    "roofline-io-aware-gpu-execution-notebooklm-source.md": {
+      "id": "1CTQMZWUUh6gFkloHOWY2furEbHa_8xWAO_yhtxf1nY0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-01T01:11:03+00:00"
+    },
+    "efficient-vits-diffusion-and-distributed-training-podcast-prompt.txt": {
+      "id": "1XvkR99T77Rb2u0BgZhOVDxhs35j65yeR",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:04+00:00"
+    },
+    "hardware-aware-nas-and-tinyml-sram-podcast-prompt.txt": {
+      "id": "1eryE4vwhoFGkpwvKIGw7len-cKphVp9o",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:05+00:00"
+    },
+    "llm-outlier-quantization-and-kv-paging-podcast-prompt.txt": {
+      "id": "1O0pwHHLmMfiMAV5peYjaDFuyZn_LSyF0",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:06+00:00"
+    },
+    "llm-post-training-and-peft-adaptation-podcast-prompt.txt": {
+      "id": "1MAkRAx_Zue2PSjq48wJz4J8aCaxcqVXm",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:07+00:00"
+    },
+    "long-context-attention-sinks-and-lserve-podcast-prompt.txt": {
+      "id": "1Yt-QP1w4NIrjHHIfa-hR8JDIW_uSr4EJ",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:08+00:00"
+    },
+    "pruning-and-hardware-sparsity-podcast-prompt.txt": {
+      "id": "1NCh5_78m0Yst8OSywdfyxSPVx7-_hEBr",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:09+00:00"
+    },
+    "quantization-granularity-and-qat-podcast-prompt.txt": {
+      "id": "1u1tLsnWWTfRAHHYAVvvO1xH8-44T1PMZ",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:10+00:00"
+    },
+    "roofline-io-aware-gpu-execution-podcast-prompt.txt": {
+      "id": "1RQTqCNAAqiYCCmke_ZWoOb91aQ0a79AF",
+      "as_gdoc": false,
+      "updated_at": "2026-12-01T01:11:11+00:00"
+    }
+  },
+  "subfolder_url": "https://drive.google.com/drive/folders/1J9rpaoY3PPqqjy6DI0aHPNWW36tuCOLJ",
+  "updated_at": "2026-12-01T01:11:11+00:00"
+}
