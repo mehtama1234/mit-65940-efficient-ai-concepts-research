@@ -23,6 +23,14 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lecture 15 (`lec-15.txt` and `analy
 
 ## Evidence Boundaries
 Lecture 15 establishes LongLoRA, StreamingLLM, DuoAttention, and LServe; KV-cache memory and bandwidth savings across retrieval-head ratios are simulated deterministically in `labs/lab07_long_context_attention_sinks_and_lserve.py`.
+## Mathematical Derivations & Hardware Equations
+1. **KV-Cache Scaling & Softmax Attention Sinks (Lec 15):**
+   - Dense KV footprint: `Bytes_KV = 2 * L_layers * H_kv * d_head * S_ctx * bpe`. For 32 layers, 8 GQA KV heads, `d = 128`, FP16 at `S_ctx = 128k`: **`16.0 GB` per single sequence**.
+   - Softmax requires `Σ_j softmax(q_i · k_j / √d) = 1`. Even when a head needs no semantic retrieval from history, it must assign probability mass somewhere—dumping it onto the first few visible tokens (**attention sinks**). Evicting those tokens redistributes huge logits across remaining keys and collapses perplexity.
+2. **DuoAttention & LServe Memory/Bandwidth Formula:**
+   - Let `ρ` be the fraction of retrieval heads (keeping full `S_ctx`) and `1 - ρ` be streaming heads (keeping `S_sink + S_win`, e.g., `4 + 1020 = 1024`).
+   - Effective KV length: `S_eff = ρ S_ctx + (1 - ρ)(S_sink + S_win)`.
+   - At `ρ = 0.25, S_ctx = 128k`: `S_eff = 33,536` → **`3.91×` KV memory and decode bandwidth reduction** (`16.0 GB → 4.09 GB`) with intact needle-in-a-haystack recall.
 
 ---
 
@@ -52,5 +60,5 @@ In long documents, most attention heads only watch the opening cover words and r
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **Attention Sinks (StreamingLLM)** (Opening cover tokens kept permanently so softmax has a stable anchor), **DuoAttention (Retrieval vs. Streaming Heads)** (Splitting heads so only search heads keep full history while local heads keep cover plus recent words), **LServe Hierarchical Paging** (Unified block-sparse paging that accelerates both long prefill and decode)
-- **Source:** `research/deep-surveys/long-context-attention-sinks-and-lserve.md` (SHA-256: `9860ba57a2e38c19…`)
+- **Source:** `research/deep-surveys/long-context-attention-sinks-and-lserve.md` (SHA-256: `542076c7bff931ef…`)
 - **What proof does not establish:** Lecture 15 covers LongLoRA, StreamingLLM, DuoAttention, and LServe; the exact minimum retrieval-head ratio varies across model families and needle-in-a-haystack depths.

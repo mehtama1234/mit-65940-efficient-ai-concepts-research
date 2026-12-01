@@ -24,5 +24,5 @@ Large language models carry a few huge input spikes that ruin plain 4-bit roundi
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **SmoothQuant & AWQ (Activation-Aware Weight Quantization)** (Shifting input spike scale onto weights or protecting the 1% salient weight channels before rounding), **PagedAttention & Prefix Sharing** (Splitting growing KV notes into scattered small blocks and sharing identical starts), **Continuous (Iteration-Level) Batching** (Swapping finished chats out and new ones in at every single token step)
-- **Source:** `research/deep-surveys/llm-outlier-quantization-and-kv-paging.md` (SHA-256: `885b0c0c40c7e9f3…`)
+- **Source:** `research/deep-surveys/llm-outlier-quantization-and-kv-paging.md` (SHA-256: `5c35d16569480a53…`)
 - **What proof does not establish:** Lectures 12-13 cover SmoothQuant, AWQ, QServe, and PagedAttention; exact serving throughput also depends on prefill/decode mix and interconnect speed.

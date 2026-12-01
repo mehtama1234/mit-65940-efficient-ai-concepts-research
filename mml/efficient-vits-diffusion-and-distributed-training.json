@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
-    "source_sha256": "c0f54c5ec31dd513fd4991314a2ae108fe42b6bb1c8f74cee31b122c847eb4a8",
+    "source_sha256": "ecf48ccaded865b2163cc0c0f04c497c0d4d9cd5ac87f2dd5b628f8bc006b0b6",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lectures 16-19 cover ViTs, diffusion acceleration, and distributed training Part I; exact cluster scaling efficiency also depends on network topology and failure recovery."
   },

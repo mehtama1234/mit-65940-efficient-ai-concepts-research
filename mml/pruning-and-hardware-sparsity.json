@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/pruning-and-hardware-sparsity.md",
-    "source_sha256": "b6aa08ae7c0135e2a8be35324643b271d2f71dfa99e3f88d68f0f859037f88ed",
+    "source_sha256": "b4d6b57cd047b4616df80d4f40e4b364de5acd2f04abc4cad2a63bb71f3a48a6",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lectures 3-4 establish pruning granularities, ratio search, and sparse hardware mechanics; recovery accuracy at high sparsity still depends on task and fine-tuning budget."
   },

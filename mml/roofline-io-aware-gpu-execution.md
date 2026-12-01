@@ -24,5 +24,5 @@ Every number must be carried from slow storage to a fast local desk before the c
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **Roofline Arithmetic Intensity (FLOPs/Byte)** (How many math steps the chip finishes for each byte carried from storage), **FlashAttention IO-Aware SRAM Tiling** (Keeping small blocks on the fast local desk to avoid slow warehouse trips), **CUDA Graphs & TinyEngine Codegen** (Bundling fixed steps ahead of time to remove launch pauses and runtime overhead)
-- **Source:** `research/deep-surveys/roofline-io-aware-gpu-execution.md` (SHA-256: `6b936a7e5f375f49…`)
+- **Source:** `research/deep-surveys/roofline-io-aware-gpu-execution.md` (SHA-256: `fb86a47bce07c3ae…`)
 - **What proof does not establish:** Slides and Lab 1 establish the Roofline, FlashAttention, CUDA Graph, and TinyEngine mechanisms; exact speedups depend on target GPU/MCU cache sizes and batch regime.

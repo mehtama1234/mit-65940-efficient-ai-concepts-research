@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-01T01:08:03+00:00",
+  "generated_at": "2026-12-01T01:19:25+00:00",
   "domain_id": "mit-65940-efficient-ai-concepts-research",
   "source_type": "course",
   "drive_subfolder": "mit-65940-efficient-ai-concepts-research",
-  "files_scanned": 100,
-  "new_files": 8,
-  "changed_files": 0,
+  "files_scanned": 103,
+  "new_files": 3,
+  "changed_files": 8,
   "unchanged_files": 92,
-  "existing_mml_packets": 8,
+  "existing_mml_packets": 11,
   "cluster_count": 3,
   "wave_size": 4,
   "waves": [
@@ -23,21 +23,24 @@
   "clusters": [
     {
       "cluster": "research-deep-surveys",
-      "file_count": 8,
-      "new_or_changed": 8,
-      "total_kb": 18.5,
+      "file_count": 11,
+      "new_or_changed": 11,
+      "total_kb": 35.2,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
+        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
+        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
         "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
         "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
-        "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
-        "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
-        "research/deep-surveys/long-context-attention-sinks-and-lserve.md"
+        "research/deep-surveys/knowledge-distillation-and-netaug.md"
       ],
       "all_files": [
+        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
+        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
         "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
         "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+        "research/deep-surveys/knowledge-distillation-and-netaug.md",
         "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
         "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
         "research/deep-surveys/long-context-attention-sinks-and-lserve.md",

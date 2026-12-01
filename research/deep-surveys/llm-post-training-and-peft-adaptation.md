@@ -21,3 +21,12 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lecture 14 (`lec-14.txt` and `analy
 
 ## Evidence Boundaries
 Lecture 14 covers RLHF, reasoning RL workflows, BitFit, LoRA/QLoRA, and VILA; full fine-tuning vs. LoRA/QLoRA training memory and trainable-parameter ratios are computed deterministically in `labs/lab06_llm_post_training_and_peft_adaptation.py`.
+## Mathematical Derivations & Hardware Equations
+1. **Full Fine-Tuning vs. LoRA vs. QLoRA Memory Breakdown (Lec 14):**
+   - For a `P`-parameter model with AdamW in mixed precision:
+     - **Full FT:** `2P` (FP16 weights) + `2P` (FP16 grads) + `4P` (FP32 master weights) + `8P` (FP32 Adam `m, v`) = **`16P` bytes** (`512 GB` for 32B!).
+     - **LoRA (`r << d`):** Frozen base `2P` + trainable fraction `f ≈ 0.5%` at `16 f P` = **`~2.08P` bytes** (`~66.6 GB` for 32B).
+     - **QLoRA (4-bit NF4 + double quantization):** Frozen base `~0.55P` + `16 f P` = **`~0.63P` bytes** (`~20.2 GB` for 32B — fits on a single 48 GB GPU!).
+2. **Zero-Latency Adapter Merging:**
+   - Forward pass: `h = W_0 x + (α / r) B (A x)`, where `A ∈ R^{r×d_in}` (Gaussian init) and `B ∈ R^{d_out×r}` (zero init so `ΔW = 0` at step 0).
+   - Deployment merge: `W_merged = W_0 + (α / r) B A` — identical FLOPs and latency to the base model.

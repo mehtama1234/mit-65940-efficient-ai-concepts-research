@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/long-context-attention-sinks-and-lserve.md",
-    "source_sha256": "9860ba57a2e38c19f45acd6f30f6534d478d55fc62b323faa1804af91b3f2557",
+    "source_sha256": "542076c7bff931efeb2feb3596e9576b6bbf68a2c36f9569729e1469b621d000",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lecture 15 covers LongLoRA, StreamingLLM, DuoAttention, and LServe; the exact minimum retrieval-head ratio varies across model families and needle-in-a-haystack depths."
   },

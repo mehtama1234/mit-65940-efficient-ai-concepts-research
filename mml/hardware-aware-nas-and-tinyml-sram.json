@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
-    "source_sha256": "82c79dafca9baa9b37cb2b2ca3a9331e8b0457978ccd85b3f3786ace974bd567",
+    "source_sha256": "cb75573b02a2c96c4ff82dd3a3e724637f9fda7dbfd9d17d84e05952d8d03115",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lectures 7-10 establish OFA, NAAS, KD/NetAug, TinyNAS, and MCUNetV2; exact MCU latency still depends on compiler codegen and border-recomputation trade-offs."
   },

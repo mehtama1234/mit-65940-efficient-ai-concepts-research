@@ -19,6 +19,9 @@ LAB_MODULES = [
     "lab06_llm_post_training_and_peft_adaptation",
     "lab07_long_context_attention_sinks_and_lserve",
     "lab08_efficient_vits_diffusion_and_distributed_training",
+    "lab09_knowledge_distillation_and_netaug",
+    "lab10_efficient_vits_and_visual_autoregression",
+    "lab11_distributed_training_and_zero_fsdp",
 ]
 
 

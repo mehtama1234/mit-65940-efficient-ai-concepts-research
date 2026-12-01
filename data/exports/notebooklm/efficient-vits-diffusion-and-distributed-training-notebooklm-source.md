@@ -29,6 +29,18 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 16, 17, 18, and 19.
 
 ## Evidence Boundaries
 Lectures 16-19 cover visual/diffusion acceleration and 3D distributed training; both DC-AE quadratic token-cost reduction and pipeline bubble / ZeRO memory sharding are modeled in `labs/lab08_efficient_vits_diffusion_and_distributed_training.py`.
+## Mathematical Derivations & Hardware Equations
+1. **DC-AE Spatial Compression & Linear Attention (Lec 16–17):**
+   - For an `H × W` image (`1024 × 1024`), spatial downsample factor `f` yields `N = (H/f)(W/f)` tokens.
+   - Standard `f = 8` VAE: `N = 16,384` tokens (`N^2 = 2.68 × 10^8` attention pairs).
+   - `f = 32` DC-AE (SANA): `N = 1,024` tokens (`N^2 = 1.05 × 10^6` pairs) — **`256×` quadratic attention reduction** (`(32/8)^4 = 256`), plus ReLU linear attention `φ(Q)(φ(K)^T V)` reducing `O(N^2 d)` to `O(N d^2)`.
+2. **SVDQuant W4A4 Low-Rank Outlier Absorption (Lec 18):**
+   - Decompose smoothed weight `W_hat ≈ L_1 L_2 + R`, where `L_1 L_2` is a rank-`r` (e.g. `r = 16`) FP16 branch absorbing extreme outlier components and residual `R = W_hat - L_1 L_2` quantizes cleanly to INT4:
+     `Y ≈ (X L_1) L_2 + Q_4(X) Q_4(R)`.
+3. **3D Distributed Parallelism & Pipeline Bubble (Lec 19):**
+   - Pipeline bubble fraction for `p` stages and `m` microbatches: `F_bubble = (p - 1) / (m + p - 1)` (`63.64%` idle at `p=8, m=4` → `17.95%` at `m=32`).
+   - Ring All-Reduce bandwidth volume per GPU across `N` GPUs for message size `M`: `2 (N - 1) / N * M` (bandwidth-optimal, latency `2(N-1) α`), vs. Recursive-Halving All-Reduce (`2 log_2(N) α` latency).
+   - ZeRO memory per GPU across `N` data-parallel ranks: Baseline `16P`, ZeRO-1 `4P + 12P/N`, ZeRO-2 `2P + 14P/N`, ZeRO-3 `16P/N`.
 
 ---
 
@@ -58,5 +70,5 @@ High-resolution images and videos create huge token grids that explode work, whi
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **DC-AE, SANA & Radial Attention** (Shrinking visual grids 32x-64x and checking nearby spatial-temporal motion instead of all pixel pairs), **SVDQuant (W4A4 + Low-Rank Branch)** (Absorbing extreme diffusion outliers in a tiny clean branch so 4-bit math preserves detail), **3D Parallelism (DP/TP/PP) & ZeRO/FSDP** (Matching layer splits to fast local wires, stage waves to inter-node links, and sharding redundant state copies)
-- **Source:** `research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md` (SHA-256: `c0f54c5ec31dd513…`)
+- **Source:** `research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md` (SHA-256: `ecf48ccaded865b2…`)
 - **What proof does not establish:** Lectures 16-19 cover ViTs, diffusion acceleration, and distributed training Part I; exact cluster scaling efficiency also depends on network topology and failure recovery.

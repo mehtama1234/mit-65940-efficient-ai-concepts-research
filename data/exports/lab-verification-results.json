@@ -1,7 +1,7 @@
 {
   "domain_id": "mit-65940-efficient-ai-concepts-research",
-  "labs_passed": 8,
-  "labs_total": 8,
+  "labs_passed": 11,
+  "labs_total": 11,
   "labs": [
     {
       "lab_id": "lab01_roofline_io_aware_gpu_execution",
@@ -109,6 +109,50 @@
         "pipeline_p8_m32_bubble_pct": 17.95
       },
       "takeaway": "32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%."
+    },
+    {
+      "lab_id": "lab09_knowledge_distillation_and_netaug",
+      "topic": "Knowledge Distillation, Self-Distillation & NetAug Capacity Transfer",
+      "fundamental_limit": "sample_support",
+      "metrics": {
+        "hard_label_entropy_bits": 0.0,
+        "teacher_t1_entropy_bits": 0.504,
+        "teacher_t4_entropy_bits": 1.798,
+        "near_miss_cousin_mass_t1_pct": 9.12,
+        "near_miss_cousin_mass_t4_pct": 44.07,
+        "netaug_test_time_flop_overhead_pct": 0.0
+      },
+      "takeaway": "Raising teacher temperature T=1 -> T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels), while NetAug adds 0.0% test-time FLOPs."
+    },
+    {
+      "lab_id": "lab10_efficient_vits_and_visual_autoregression",
+      "topic": "Efficient Vision Transformers (EfficientViT-SAM, SparseViT) & VAR/HART",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "tokens_1024px_p16": 4096,
+        "softmax_attention_m_macs": 2147.48,
+        "relu_linear_attention_m_macs": 33.55,
+        "linear_attention_mac_reduction_x": 64.01,
+        "raster_ar_steps_32x32": 1024,
+        "var_next_scale_steps": 10,
+        "var_step_reduction_x": 102.4
+      },
+      "takeaway": "At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -> 33.55M), while VAR cuts 32x32 generation from 1024 sequential steps to 10 scales (102.4x)."
+    },
+    {
+      "lab_id": "lab11_distributed_training_and_zero_fsdp",
+      "topic": "3D Distributed Training (DP/TP/PP/SP), Collective Comm & ZeRO/FSDP",
+      "fundamental_limit": "feedback_or_delay",
+      "metrics": {
+        "dp_unsharded_70b_mem_gb": 1120.0,
+        "zero1_64gpu_mem_gb": 293.1,
+        "zero2_64gpu_mem_gb": 155.3,
+        "zero3_fsdp_64gpu_mem_gb": 17.5,
+        "ring_vs_param_server_bw_advantage_x": 65.02,
+        "pipeline_p8_m4_bubble_pct": 63.64,
+        "pipeline_p8_m48_bubble_pct": 12.73
+      },
+      "takeaway": "Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -> 17.5 GB), Ring All-Reduce avoids a 65.02x central-server bottleneck, and m=48 cuts p=8 pipeline bubbles to 12.73%."
     }
   ]
 }

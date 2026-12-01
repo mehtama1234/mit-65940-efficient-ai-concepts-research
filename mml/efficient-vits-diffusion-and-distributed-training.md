@@ -24,5 +24,5 @@ High-resolution images and videos create huge token grids that explode work, whi
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **DC-AE, SANA & Radial Attention** (Shrinking visual grids 32x-64x and checking nearby spatial-temporal motion instead of all pixel pairs), **SVDQuant (W4A4 + Low-Rank Branch)** (Absorbing extreme diffusion outliers in a tiny clean branch so 4-bit math preserves detail), **3D Parallelism (DP/TP/PP) & ZeRO/FSDP** (Matching layer splits to fast local wires, stage waves to inter-node links, and sharding redundant state copies)
-- **Source:** `research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md` (SHA-256: `c0f54c5ec31dd513…`)
+- **Source:** `research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md` (SHA-256: `ecf48ccaded865b2…`)
 - **What proof does not establish:** Lectures 16-19 cover ViTs, diffusion acceleration, and distributed training Part I; exact cluster scaling efficiency also depends on network topology and failure recovery.

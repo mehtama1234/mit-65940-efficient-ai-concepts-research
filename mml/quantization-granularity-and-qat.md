@@ -24,5 +24,5 @@ Quantizing swaps fine decimals for a tiny ruler with only a few evenly spaced ti
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **Affine Linear Quantization (r = S(q - Z))** (Mapping continuous numbers onto evenly spaced integer ticks using scale S and zero-point Z), **Per-Channel / Per-Group Granularity** (Giving each row or small group its own fitted ruler so outliers do not crush neighbors), **Quantization-Aware Training (QAT & STE)** (Simulating rounding during training so weights adapt to survive low-bit ticks)
-- **Source:** `research/deep-surveys/quantization-granularity-and-qat.md` (SHA-256: `d7dfa977afff3ac6…`)
+- **Source:** `research/deep-surveys/quantization-granularity-and-qat.md` (SHA-256: `b9c049881eda58eb…`)
 - **What proof does not establish:** Lectures 5-6 derive integer-only arithmetic, PTQ calibration, QAT, and HAQ; exact bit-width floors (INT8 vs INT4 vs binary) still depend on model architecture and task sensitivity.

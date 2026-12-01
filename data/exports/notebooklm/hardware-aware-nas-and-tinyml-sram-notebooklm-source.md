@@ -31,6 +31,14 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 7, 8, 9, and 10 (and Lab 3
 
 ## Evidence Boundaries
 Lectures 7-10 establish OFA, NAAS, KD/NetAug, TinyNAS, and MCUNetV2; peak activation SRAM reduction via patch slicing and supernet amortization are verified in `labs/lab04_hardware_aware_nas_and_tinyml_sram.py`.
+## Mathematical Derivations & Hardware Equations
+1. **Once-for-All (OFA) Cost Amortization (Lec 8):**
+   - Independent hardware-aware NAS for `N` devices costs `O(N * C_search)`.
+   - OFA trains one weight-sharing supernet via **Progressive Shrinking** (elastic kernel `{7,5,3}` → depth `{4,3,2}` → width `{6,4,3}`) at cost `~1.2 * C_train`, then extracts each device's optimal subnet via an accuracy predictor + latency lookup table in `O(1)` GPU-minutes.
+2. **MCUNet Peak Activation SRAM Wall & Patch-Based Inference (Lec 10):**
+   - Standard layer-by-layer execution requires `Peak_SRAM = max_l (Size(in_l) + Size(out_l))`.
+   - Early MobileNetV2 inverted bottleneck (`112×112×32 → 112×112×96` INT8): `401 KB + 1204 KB = 1,605 KB` — **6.2× over a 256 KB SRAM MCU** even when weights fit in 1 MB Flash!
+   - **MCUNetV2 Patch-Based Execution:** Splits the first `k` high-resolution stages into `P × P` spatial tiles (`P = 4`), executing all `k` stages per tile before merging at lower resolution: peak SRAM drops from `1,568 KB → 128 KB` (`12.2×` reduction), with receptive-field redistribution minimizing border recomputation.
 
 ---
 
@@ -60,5 +68,5 @@ A microcontroller has a roomy storage shelf for weights but a tiny working desk 
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **MCUNetV2 Patch-Based Inference** (Running early layers one small spatial patch at a time to shrink peak desk memory), **Once-for-All (OFA) Supernet & TinyNAS** (Training one shared parent network once and slicing custom subnetworks for each chip's exact limits), **Knowledge Distillation & NetAug** (Transferring soft teacher hints and temporary training width to boost tiny model accuracy)
-- **Source:** `research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md` (SHA-256: `82c79dafca9baa9b…`)
+- **Source:** `research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md` (SHA-256: `cb75573b02a2c96c…`)
 - **What proof does not establish:** Lectures 7-10 establish OFA, NAAS, KD/NetAug, TinyNAS, and MCUNetV2; exact MCU latency still depends on compiler codegen and border-recomputation trade-offs.

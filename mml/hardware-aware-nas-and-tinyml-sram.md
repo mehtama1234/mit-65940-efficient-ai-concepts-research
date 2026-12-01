@@ -24,5 +24,5 @@ A microcontroller has a roomy storage shelf for weights but a tiny working desk 
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **MCUNetV2 Patch-Based Inference** (Running early layers one small spatial patch at a time to shrink peak desk memory), **Once-for-All (OFA) Supernet & TinyNAS** (Training one shared parent network once and slicing custom subnetworks for each chip's exact limits), **Knowledge Distillation & NetAug** (Transferring soft teacher hints and temporary training width to boost tiny model accuracy)
-- **Source:** `research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md` (SHA-256: `82c79dafca9baa9b…`)
+- **Source:** `research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md` (SHA-256: `cb75573b02a2c96c…`)
 - **What proof does not establish:** Lectures 7-10 establish OFA, NAAS, KD/NetAug, TinyNAS, and MCUNetV2; exact MCU latency still depends on compiler codegen and border-recomputation trade-offs.

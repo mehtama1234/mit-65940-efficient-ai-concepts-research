@@ -24,3 +24,17 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 5 and 6 (and Lab 4: Quanti
 
 ## Evidence Boundaries
 Lectures 5 and 6 derive integer-only linear operators, PTQ/QAT, and HAQ mixed precision; per-tensor vs. per-group quantization MSE under outliers is reproduced deterministically in `labs/lab03_quantization_granularity_and_qat.py`.
+## Mathematical Derivations & Hardware Equations
+1. **Affine Linear Quantization (Lec 5):**
+   - Mapping: `r = S (q - Z)`, where `S = (r_max - r_min) / (q_max - q_min)` and `Z = round(q_min - r_min / S)`.
+   - **Integer-Only Matrix Multiplication (`Y = X W + b`):**
+     ```text
+     q_Y = Z_Y + (S_X S_W / S_Y) * [ Σ_k (q_X - Z_X)(q_W - Z_W) + q_b ]
+     ```
+     Because `M = S_X S_W / S_Y ∈ (0, 1)` is fixed offline, hardware approximates `M ≈ 2^(-n) M_0` with an integer multiply + arithmetic right-shift (`>> n`) — zero floating-point ops at runtime.
+2. **Dynamic Range Calibration (Lec 6):**
+   - **Min-Max:** Zero clipping error, maximal rounding noise under outliers (`Δ = (r_max - r_min) / (2^b - 1)`).
+   - **MSE / KL (Entropy) Calibration:** Search clipping threshold `α < r_max` minimizing `E[(x - Q_α(x))^2]` or `D_KL(P || Q_α)` to trade rare tail clipping for dense core resolution.
+3. **Quantization-Aware Training & Straight-Through Estimator (STE):**
+   - Forward: `w_q = S * (clamp(round(w / S) + Z, q_min, q_max) - Z)`.
+   - Backward (STE): `∂w_q / ∂w = 1` inside `[r_min, r_max]` and `0` outside, letting SGD update FP32 shadow weights around discrete rounding noise.

@@ -24,3 +24,15 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 3 and 4 (and Lab 2: Prunin
 
 ## Evidence Boundaries
 Lectures 3 and 4 cover pruning granularities, automated ratio search (AMC/NetAdapt), and hardware sparsity engines (EIE, 2:4 MMA); irregular CSR overhead vs. 2:4 structured speedup is modeled deterministically in `labs/lab02_pruning_and_hardware_sparsity.py`.
+## Mathematical Derivations & Hardware Equations
+1. **Synapse Importance Criteria (Lec 3):**
+   - **Magnitude Pruning:** Keep weights with largest `|W_ij|` (unstructured) or L1/L2 norm `||W_{c,:,:,:}||_p` (channel pruning).
+   - **Second-Order Pruning (OBD / OBS):** Taylor-expanding loss around converged `w*` (`∇L ≈ 0`):
+     `ΔL ≈ (1/2) δw^T H δw`.
+     Under diagonal Hessian (OBD): saliency `s_i = (1/2) w_i^2 H_ii`.
+     Under full inverse Hessian (OBS): removing `w_q` incurs `s_q = w_q^2 / (2 [H^{-1}]_{qq})` and optimal compensation `δw = -(w_q / [H^{-1}]_{qq}) H^{-1}_{:,q}`.
+2. **Automated Ratio Search (AMC / NetAdapt, Lec 4):**
+   - Uniform pruning hurts bottleneck layers disproportionately; AMC frames per-layer sparsity `a_t ∈ [0, 1]` as a continuous RL action subject to hard latency/FLOP constraint `Σ_t FLOPs(a_t) <= Budget`.
+3. **Sparse Storage & Hardware Execution Cost:**
+   - **50% Unstructured CSR (4096×4096 FP16):** `0.5 * 16.78M * (2B val + 4B col_idx) ≈ 48.0 MB` (larger than 32.0 MB dense FP16!) plus uncoalesced indirect loads.
+   - **2:4 Structured Sparsity:** At most 2 non-zeros per 4 contiguous elements → exact `2`-bit index per non-zero (`0.25B` metadata): `0.5 * 16.78M * 2.25B = 18.0 MB` (`43.8%` smaller than dense) with hardware `2×` Sparse Tensor Core MMA.

@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/quantization-granularity-and-qat.md",
-    "source_sha256": "d7dfa977afff3ac6d09f4f86647d26e6ee3b60183540ce2e5fb44146b183cadb",
+    "source_sha256": "b9c049881eda58ebc391350a2a76d1dccf78c11a8d93ba569e1bdf3ec4d2b6e1",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lectures 5-6 derive integer-only arithmetic, PTQ calibration, QAT, and HAQ; exact bit-width floors (INT8 vs INT4 vs binary) still depend on model architecture and task sensitivity."
   },

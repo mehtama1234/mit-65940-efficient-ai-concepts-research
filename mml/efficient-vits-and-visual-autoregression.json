@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:efficient-vits-and-visual-autoregression",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why do high-resolution Vision Transformers choke on large images, and how do linear attention and next-scale generation fix them?",
+  "question_and_purpose": "How do linear attention and coarse-to-fine scale prediction make high-resolution vision models run in real time?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "grid",
+    "pair",
+    "order",
+    "coarse",
+    "fine",
+    "fast"
+  ],
+  "layer_1_plain_answer": "Large images split into thousands of patches, so checking every patch pair explodes memory and time. Switching the math order lets linear attention summarize the whole grid once instead of comparing every pair, keeping dense vision fast. Generating images from coarse layouts to fine details cuts hundreds of sequential steps down to about ten, unless tiny scattered details need exact pair checks.",
+  "why_ladder": {
+    "what_changed": "Replacing quadratic softmax all-pairs attention with ReLU linear attention (`φ(Q)(φ(K)^T V)` in EfficientViT-SAM) and replacing raster next-token image generation with coarse-to-fine next-scale prediction (VAR / HART).",
+    "why_it_helps": "Associating `φ(K)^T V` first drops complexity from `O(N^2 d)` to `O(N d^2)` and removes hardware-slow softmax exponentials, while VAR predicts whole resolution scales in parallel in ~10 steps instead of 1,024 sequential token steps.",
+    "why_that_matters": "High-resolution images (`1024×1024+`) create thousands of visual patches whose quadratic attention tables and sequential pixel decoding overwhelm GPU memory bandwidth and latency.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "Picture surveying a stadium of four thousand people: instead of asking every person to interview every other person, you tally sixty summary counts once, and sketch a painting from rough shapes to fine brush strokes instead of one pixel dot at a time.",
+    "disproof_test": "If ReLU linear attention fails to reduce latency over dense softmax attention at 1024×1024 resolution, or if VAR requires as many forward passes as raster next-token AR, then quadratic pair scaling and sequential steps were not the bottleneck."
+  },
+  "familiar_situation": {
+    "example": "Drawing a city map by sketching major highways first and filling street blocks in parallel, rather than drawing one millimeter square from top-left to bottom-right.",
+    "what_analogy_does_not_preserve": "A human artist freely erases mistakes across scales, whereas VAR commits each coarse discrete scale causally and HART relies on a lightweight residual diffusion head to recover fine continuous texture."
+  },
+  "concepts": [
+    {
+      "word": "grid",
+      "meaning": "The 2D sheet of visual image patches fed into a Vision Transformer"
+    },
+    {
+      "word": "pair",
+      "meaning": "Comparing every single image patch against every other patch"
+    },
+    {
+      "word": "order",
+      "meaning": "Multiplying K and V first to avoid building an N-by-N score table"
+    },
+    {
+      "word": "coarse",
+      "meaning": "A low-resolution layout generated first before parallel fine refinement"
+    }
+  ],
+  "relationships": [
+    "Reordering linear attention multiplication eliminates the N-by-N intermediate table as resolution grows.",
+    "Predicting coarse-to-fine scales replaces O(N) sequential raster steps with O(log N) parallel scale steps."
+  ],
+  "mechanism": [
+    "Replace softmax attention with ReLU linear attention (EfficientViT) paired with local depthwise convs for multi-scale detail.",
+    "Prune redundant spatial tokens or windows dynamically (SparseViT) on dense high-resolution maps.",
+    "Generate visual tokens coarse-to-fine across scales (VAR) plus a lightweight continuous diffusion residual head (HART)."
+  ],
+  "boundary": "When sequence length N is smaller than head dimension d (very tiny images), `O(N d^2)` linear attention offers no speedup over `O(N^2 d)` softmax attention.",
+  "precise_terms": [
+    {
+      "term": "ReLU Linear Attention (EfficientViT-SAM)",
+      "plain_anchor": "Changing multiplication order to summarize the grid once in O(N d^2) without softmax"
+    },
+    {
+      "term": "VAR (Visual Autoregressive Next-Scale Modeling)",
+      "plain_anchor": "Generating images from coarse layouts to fine grids in ~10 parallel steps"
+    },
+    {
+      "term": "HART (Hybrid Autoregressive + Diffusion)",
+      "plain_anchor": "Pairing fast coarse-to-fine discrete generation with a tiny continuous detail head"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
+    "source_sha256": "ea7c17d6c65de22516ede330666aeb19eb078e295e667e1921d7580105168c65",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lecture 16 covers EfficientViT-SAM, SparseViT, VAR, and HART; exact FID/mIoU trade-offs depend on backbone depth and tokenizer codebook size."
+  },
+  "challenge": "Objection: Doesn't ReLU linear attention lose sharp local focus compared to softmax? Check: EfficientViT pairs linear attention with lightweight depthwise convolutions to restore crisp local spatial mixing at minimal cost.",
+  "transfer": {
+    "scenario": "A satellite-imagery team scales a ViT segmentation model from 256×256 to 2048×2048 tiles; latency explodes 40x and runs out of memory on softmax attention.",
+    "question": "Predict why doubling resolution quadruples patch count and explodes softmax cost 16x, and name the architectural swap that keeps global receptive field linear in pixels."
+  },
+  "rubric": {
+    "strong": "Shows that doubling H and W multiplies patch count N by 4 and quadratic softmax N^2 by 16; recommends ReLU linear attention with local depthwise mixing (EfficientViT) so global attention scales linearly O(N d^2).",
+    "partial": "Identifies quadratic attention scaling with resolution and suggests window attention without noting linear attention for global context.",
+    "misconception": "Assumes shrinking the MLP hidden dimension fixes the N^2 attention memory explosion at 2048×2048."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

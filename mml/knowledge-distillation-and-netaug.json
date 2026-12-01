@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:knowledge-distillation-and-netaug",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why can a tiny model learn much more from a big teacher's soft guesses than from the exact right answers alone?",
+  "question_and_purpose": "Why do soft teacher probabilities and temporary training width help a tiny model beat training on hard labels alone?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "guess",
+    "close",
+    "hint",
+    "label",
+    "small",
+    "learn"
+  ],
+  "layer_1_plain_answer": "A hard answer label only tells a small model what is right and hides which other choices are close. A big teacher's soft guess reveals those near-miss hints on every example, helping the small model learn cleaner borders from the exact same data. Adding temporary width during training helps tiny models avoid underfitting, unless the teacher is weak or noisy.",
+  "why_ladder": {
+    "what_changed": "Training a compact student on temperature-scaled soft teacher logits/features (`T^2 KL`) and embedding tiny models inside wider auxiliary training supernetworks (NetAug) instead of fitting hard one-hot labels alone.",
+    "why_it_helps": "Soft teacher scores expose inter-class similarity ratios per sample that one-hot labels erase, while NetAug supplies extra gradient capacity during training with zero test-time cost.",
+    "why_that_matters": "Compact models trained on hard labels lack enough supervision per example and enough parameter capacity to separate fine decision boundaries, hitting a sample-support ceiling.",
+    "fundamental_limit": "sample_support",
+    "simple_picture": "Picture learning bird spotting from an expert who says '90% hawk, 9% falcon, 0% penguin' instead of a flashcard that only prints 'hawk', while practicing with a wider team before flying solo.",
+    "disproof_test": "If a compact student trained on soft targets from a strong teacher scores no higher than the same student trained on hard one-hot labels over the same dataset, then soft-target dark knowledge is not adding supervision."
+  },
+  "familiar_situation": {
+    "example": "Studying from a graded practice test with partial-credit notes explaining why choice B was almost right, instead of an answer key that only prints 'C'.",
+    "what_analogy_does_not_preserve": "A human teacher writes verbal explanations, whereas knowledge distillation passes numerical temperature-scaled probability vectors or hidden feature maps."
+  },
+  "concepts": [
+    {
+      "word": "guess",
+      "meaning": "The teacher's soft probability scores across every class"
+    },
+    {
+      "word": "close",
+      "meaning": "Near-miss wrong classes that share visual or semantic structure with the true class"
+    },
+    {
+      "word": "hint",
+      "meaning": "Extra per-example gradient signal carried by non-zero wrong-class probabilities"
+    },
+    {
+      "word": "label",
+      "meaning": "A hard 0-or-1 ground-truth target that discards similarity between classes"
+    }
+  ],
+  "relationships": [
+    "Raising softmax temperature T flattens teacher logits so small near-miss probabilities provide strong gradients.",
+    "NetAug reverses dropout by putting tiny underfitting models inside wider training paths at zero test cost."
+  ],
+  "mechanism": [
+    "Compute teacher logits softened by temperature T and minimize combined hard CE plus T^2-scaled KL divergence.",
+    "Optionally align intermediate feature maps for dense tasks like detection and segmentation.",
+    "Embed tiny models in wider NetAug auxiliary paths during training and drop the extra width at deployment."
+  ],
+  "boundary": "If the teacher is inaccurate or has a massive capacity gap with the student, soft targets can add bias or become too complex for the tiny student to match.",
+  "precise_terms": [
+    {
+      "term": "Temperature-Scaled Dark Knowledge",
+      "plain_anchor": "Softened teacher guesses exposing which wrong classes are close cousins"
+    },
+    {
+      "term": "T^2-Scaled KL Distillation Loss",
+      "plain_anchor": "Matching student and teacher soft guesses while preserving gradient scale"
+    },
+    {
+      "term": "NetAug (Network Augmentation)",
+      "plain_anchor": "Borrowing temporary wider training paths for tiny models with zero deployment overhead"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/knowledge-distillation-and-netaug.md",
+    "source_sha256": "62fac5c404ec9aeef90c2b0356d725838df12e046f030f29739f11bf95712552",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lecture 9 covers logit/feature distillation and NetAug; optimal temperature T and loss weight lambda remain task-dependent."
+  },
+  "challenge": "Objection: Why not just use standard dropout and heavy data augmentation on tiny models? Check: Tiny models suffer from underfitting, not overfitting—heavy dropout/augmentation hurts accuracy, whereas NetAug adds training capacity.",
+  "transfer": {
+    "scenario": "A medical startup has only 4,000 labeled X-rays and must ship a tiny model on a handheld scanner; training the tiny model directly on 0/1 labels underfits badly.",
+    "question": "Predict why stronger dropout will make it worse, and name the two Lecture 9 techniques that boost accuracy without adding scanner latency."
+  },
+  "rubric": {
+    "strong": "Explains tiny models underfit on scarce hard labels; recommends distilling temperature-scaled soft targets from a strong teacher ensemble plus NetAug auxiliary width during training (dropped at deployment).",
+    "partial": "Suggests using a teacher model to help train the small model without explaining temperature-scaled soft targets or NetAug.",
+    "misconception": "Assumes distillation prunes the teacher's weights directly or recommends heavier dropout to regularize the tiny model."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

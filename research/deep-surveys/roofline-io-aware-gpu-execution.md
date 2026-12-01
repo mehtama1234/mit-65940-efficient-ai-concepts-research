@@ -29,3 +29,25 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 1, 2, and 11 alongside Lab
 
 ## Evidence Boundaries
 Verified local slides and Lab 1 specs establish the Roofline, CUDA Graph, FlashAttention, and TinyEngine mechanisms; deterministic H100-class arithmetic intensity scaling is reproduced in `labs/lab01_roofline_io_aware_gpu_execution.py`.
+## Mathematical Derivations & Hardware Equations
+1. **Roofline Attainable Performance:**
+   - Arithmetic Intensity: `I = FLOPs / Bytes_HBM`
+   - Ridge Point: `I_ridge = P_peak / B_HBM` (on H100 FP16: `989 TFLOP/s / 3.35 TB/s ≈ 295.2 FLOPs/byte`)
+   - Attainable Compute: `P_attained = min(P_peak, I * B_HBM)`
+   - For linear projection `Y = X W` with `X ∈ R^{B×H}`, `W ∈ R^{H×H}` in FP16 (`2` bytes/elem):
+     `I(B) = (2 B H^2) / (2 (2 B H + H^2)) = B H / (2 B + H)`.
+     At `B = 1, H = 4096`: `I(1) ≈ 1.0 FLOP/byte` → `P_attained ≈ 3.35 TFLOP/s` (`0.34%` of peak!).
+2. **FlashAttention Online Softmax Tiling (SRAM-Resident):**
+   - Naive attention materializes `S = Q K^T ∈ R^{N×N}` and `P = softmax(S)` in HBM: `O(N d + N^2)` HBM reads/writes.
+   - Tiled FlashAttention keeps blocks `Q_i ∈ R^{B_r×d}`, `K_j, V_j ∈ R^{B_c×d}` in on-chip SRAM and updates running max `m` and normalizer `l`:
+     ```text
+     m_new = max(m_old, rowmax(S_ij))
+     P_tilde = exp(S_ij - m_new)
+     l_new = exp(m_old - m_new) * l_old + rowsum(P_tilde)
+     O_new = diag(l_new)^(-1) * (diag(l_old) * exp(m_old - m_new) * O_old + P_tilde @ V_j)
+     ```
+   - Total HBM traffic drops to `O(N^2 d^2 / M_SRAM)` — `17.0×` lower at `N = 4096, d = 128`.
+3. **TinyEngine Ahead-of-Time Codegen & In-Place Depthwise Conv (Lec 11):**
+   - Standard depthwise conv allocates input `[H, W, C]` + output `[H, W, C]` (`2 H W C` bytes).
+   - In-place depthwise conv overwrites channel `c` into the input buffer using one single-channel scratch buffer (`H W` bytes), cutting peak SRAM nearly `2×`.
+   - Loop tiling (`T_m, T_n, T_k`) sizes inner GEMM tiles to L1/registers so `T_m T_k + T_k T_n + T_m T_n <= Cache_size`.

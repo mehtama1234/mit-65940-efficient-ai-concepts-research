@@ -24,5 +24,5 @@ Deleting weights at random scatters zeros across every row. To skip those zeros,
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **2:4 N:M Structured Sparsity** (A repeating pattern keeping at most two live weights in every group of four), **AMC / NetAdapt Ratio Search** (Automatically picking how much to trim each layer by real device latency), **CSC/CSR Index Overhead** (The bulky pointer map required to locate scattered non-zero weights)
-- **Source:** `research/deep-surveys/pruning-and-hardware-sparsity.md` (SHA-256: `b6aa08ae7c0135e2…`)
+- **Source:** `research/deep-surveys/pruning-and-hardware-sparsity.md` (SHA-256: `b4d6b57cd047b461…`)
 - **What proof does not establish:** Lectures 3-4 establish pruning granularities, ratio search, and sparse hardware mechanics; recovery accuracy at high sparsity still depends on task and fine-tuning budget.

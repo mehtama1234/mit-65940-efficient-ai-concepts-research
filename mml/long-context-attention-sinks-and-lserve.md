@@ -24,5 +24,5 @@ In long documents, most attention heads only watch the opening cover words and r
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **Attention Sinks (StreamingLLM)** (Opening cover tokens kept permanently so softmax has a stable anchor), **DuoAttention (Retrieval vs. Streaming Heads)** (Splitting heads so only search heads keep full history while local heads keep cover plus recent words), **LServe Hierarchical Paging** (Unified block-sparse paging that accelerates both long prefill and decode)
-- **Source:** `research/deep-surveys/long-context-attention-sinks-and-lserve.md` (SHA-256: `9860ba57a2e38c19…`)
+- **Source:** `research/deep-surveys/long-context-attention-sinks-and-lserve.md` (SHA-256: `542076c7bff931ef…`)
 - **What proof does not establish:** Lecture 15 covers LongLoRA, StreamingLLM, DuoAttention, and LServe; the exact minimum retrieval-head ratio varies across model families and needle-in-a-haystack depths.

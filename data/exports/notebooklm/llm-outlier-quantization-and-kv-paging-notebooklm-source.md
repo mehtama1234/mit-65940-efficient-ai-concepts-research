@@ -27,6 +27,17 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 12 and 13 (and Labs 4-5: Q
 
 ## Evidence Boundaries
 Lectures 12-13 establish SmoothQuant, AWQ, QServe, and PagedAttention; both SmoothQuant outlier MSE reduction and PagedAttention fragmentation collapse are verified in `labs/lab05_llm_outlier_quantization_and_kv_paging.py`.
+## Mathematical Derivations & Hardware Equations
+1. **SmoothQuant Equivalent Scale Migration (Lec 13):**
+   - For `Y = X W`, apply diagonal per-channel migration `s ∈ R^{C_in}`:
+     `Y = (X diag(s)^(-1)) (diag(s) W) = X_hat W_hat`.
+   - Optimal channel scale: `s_j = max(|X_j|)^α / max(|W_j|)^(1 - α)` (typically `α = 0.5`), folding `diag(s)^(-1)` into the preceding LayerNorm/RMSNorm for zero runtime overhead.
+2. **AWQ Salient Weight Protection:**
+   - Quantizing weight `w` scaled by `s > 1` gives `Q(w s) / s * x`: rounding error shrinks by `1 / s` whenever `s > 1` does not overflow the group's max.
+   - AWQ searches `s = s_X^α` (`α ∈ [0, 1]`) guided strictly by input activation magnitude `s_X = mean(|X|, dim=token)`, protecting the `~1%` salient channels without mixed-precision hardware stalls.
+3. **PagedAttention Block Table & Fragmentation Math:**
+   - Contiguous reservation wastes `W_contig = 1 - mean(L_i) / L_max` (for `L_i ~ U[64, 1400], L_max = 2048`: `~64.6%` wasted!).
+   - PagedAttention with block size `B = 16` wastes at most `(B - 1) / 2 ≈ 7.5` tokens per sequence (`~1.1%` waste), yielding `~2.8×` higher concurrent batch capacity plus copy-on-write prefix sharing across parallel samples.
 
 ---
 
@@ -56,5 +67,5 @@ Large language models carry a few huge input spikes that ruin plain 4-bit roundi
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **SmoothQuant & AWQ (Activation-Aware Weight Quantization)** (Shifting input spike scale onto weights or protecting the 1% salient weight channels before rounding), **PagedAttention & Prefix Sharing** (Splitting growing KV notes into scattered small blocks and sharing identical starts), **Continuous (Iteration-Level) Batching** (Swapping finished chats out and new ones in at every single token step)
-- **Source:** `research/deep-surveys/llm-outlier-quantization-and-kv-paging.md` (SHA-256: `885b0c0c40c7e9f3…`)
+- **Source:** `research/deep-surveys/llm-outlier-quantization-and-kv-paging.md` (SHA-256: `5c35d16569480a53…`)
 - **What proof does not establish:** Lectures 12-13 cover SmoothQuant, AWQ, QServe, and PagedAttention; exact serving throughput also depends on prefill/decode mix and interconnect speed.

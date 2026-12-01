@@ -1,0 +1,93 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:distributed-training-and-zero-fsdp",
+  "kind": "domain_synthesis",
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "title": "Why does adding more GPUs often waste half the cluster on network waits, and how do ZeRO and 3D parallelism fix it?",
+  "question_and_purpose": "How do sharding redundant training copies, matching split axes to wire speed, and sending steady microbatch waves keep large GPU clusters busy?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "split",
+    "wire",
+    "ring",
+    "bubble",
+    "wave",
+    "copy"
+  ],
+  "layer_1_plain_answer": "Copying a full model onto every GPU wastes memory on duplicate optimizer tables, while central servers clog as chip counts grow. Passing updates around a ring, sharding each copy across chips, and matching splits to fast local wires cuts network waits. Sending many small waves shrinks empty pipeline bubbles, unless the whole job already fits on one GPU.",
+  "why_ladder": {
+    "what_changed": "Replacing central Parameter Servers and unsharded Data Parallelism with Ring/Recursive-Halving All-Reduce, ZeRO-1/2/3 (FSDP) state sharding, intra-node NVLink Tensor Parallelism, and microbatched Pipeline Parallelism.",
+    "why_it_helps": "Ring All-Reduce keeps per-GPU bandwidth constant as cluster size grows, ZeRO-3 divides 16P training bytes linearly by N GPUs, NVLink TP hides per-layer sync latency, and high microbatch count m shrinks pipeline bubbles `(p-1)/(m+p-1)`.",
+    "why_that_matters": "Training frontier models across hundreds of GPUs hits synchronization delay, redundant HBM state limits, and pipeline idle bubbles whenever communication outruns local compute.",
+    "fundamental_limit": "feedback_or_delay",
+    "simple_picture": "Picture an assembly line across two buildings: workers at the same table pass parts every second, buckets travel in a neat circle instead of crowding one boss, and steady crates flow across the street so nobody sits idle.",
+    "disproof_test": "If a central Parameter Server scales bandwidth as flatly as Ring All-Reduce across 64 GPUs, or if 8-way Tensor Parallelism over slow Ethernet matches intra-node NVLink TP, then interconnect synchronization delay is not governing cluster scaling."
+  },
+  "familiar_situation": {
+    "example": "Running a restaurant kitchen where prep, grill, and plating stations stay busy only when orders flow in a continuous wave rather than finishing one entire table before starting the next.",
+    "what_analogy_does_not_preserve": "Kitchen stations pass plates forward only, whereas distributed training sends backward gradients in reverse order (1F1B schedules) and synchronizes weight shards via All-Gather and Reduce-Scatter collectives."
+  },
+  "concepts": [
+    {
+      "word": "ring",
+      "meaning": "Passing slices in a circle so every chip uses its full link without a central bottleneck"
+    },
+    {
+      "word": "copy",
+      "meaning": "Redundant weights, gradients, and optimizer tables sharded away by ZeRO/FSDP"
+    },
+    {
+      "word": "wire",
+      "meaning": "Fast intra-node NVLink versus slower inter-node network links"
+    },
+    {
+      "word": "bubble",
+      "meaning": "Idle GPU wait time at pipeline stage ramp-up and flush"
+    }
+  ],
+  "relationships": [
+    "Ring All-Reduce removes the linear O(N) bandwidth bottleneck of a central Parameter Server.",
+    "ZeRO-3/FSDP trades extra All-Gather/Reduce-Scatter traffic for linear N-times memory reduction."
+  ],
+  "mechanism": [
+    "Shard optimizer states, gradients, and parameters across data-parallel ranks via ZeRO-1/2/3 or FSDP.",
+    "Place per-layer Tensor Parallelism inside fast intra-node NVLink domains and Pipeline Parallelism across nodes.",
+    "Choose microbatch count m >> p (e.g. m >= 6p) and overlap Ring/Recursive-Halving All-Reduce with backward compute."
+  ],
+  "boundary": "If a model and its optimizer state already fit comfortably on one GPU with large batch size, multi-GPU sharding adds pure communication latency with zero memory benefit.",
+  "precise_terms": [
+    {
+      "term": "Ring vs. Recursive-Halving All-Reduce",
+      "plain_anchor": "Bandwidth-optimal ring transfers (2(N-1)/N * M/B) vs. logarithmic-latency halving"
+    },
+    {
+      "term": "ZeRO-1 / ZeRO-2 / ZeRO-3 (FSDP)",
+      "plain_anchor": "Sharding redundant optimizer, gradient, and weight copies across N GPUs down to 16P/N bytes"
+    },
+    {
+      "term": "Pipeline Bubble Fraction (p-1)/(m+p-1)",
+      "plain_anchor": "The exact fraction of GPU time lost to stage startup and flush waits"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/distributed-training-and-zero-fsdp.md",
+    "source_sha256": "271854603c9340f00a5b52145fb29473d2f5ddea3dde998fbf3aabbfbcefb57b",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lecture 19 covers DP, TP, PP, SP, collective communication, and ZeRO/FSDP; fault tolerance and straggler recovery at 10,000+ GPU scale are outside Part I scope."
+  },
+  "challenge": "Objection: Doesn't ZeRO-3 add 50% more communication than standard DP? Check: Yes, ZeRO-3 adds an extra All-Gather of weights in backward, which is overlapped with compute and is the only way models exceeding single-GPU HBM can train.",
+  "transfer": {
+    "scenario": "A team trains a 70B model on 64 GPUs (8 servers × 8 NVLink GPUs, Ethernet between servers) using a central Parameter Server, cross-server 8-way TP, and p=8 pipeline stages with m=4 microbatches.",
+    "question": "Predict the three distinct bottlenecks killing cluster utilization and name the exact 3D + collective remapping that fixes all three."
+  },
+  "rubric": {
+    "strong": "Fixes all three: (1) replaces Parameter Server with Ring/Recursive-Halving All-Reduce, (2) moves 8-way TP inside each 8-GPU NVLink server while using PP + ZeRO/FSDP across servers, and (3) increases microbatches m (e.g. m >= 32) to cut the (p-1)/(m+p-1) bubble from 63.6% down below 18%.",
+    "partial": "Fixes one or two of the bottlenecks (e.g., moves TP inside nodes) without addressing Parameter Server bandwidth scaling or pipeline microbatch count.",
+    "misconception": "Assumes adding more GPUs or switching to unsharded Data Parallelism fixes inter-node TP stalls and 70B memory limits."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

@@ -24,5 +24,5 @@ Full fine-tuning must track huge optimizer tables for every single weight, quick
 
 ## Layer 3 — Technical Names & Provenance
 - **Technical names:** **LoRA (Low-Rank Adaptation)** (Freezing base weights and training a small low-rank side sheet that merges cleanly), **QLoRA (4-Bit Frozen Base + LoRA)** (Storing the frozen base in 4-bit memory while training higher-precision adapters), **RLHF / Reasoning RL & VILA** (Post-training alignment with human preferences, verifiable reasoning rewards, or multimodal vision inputs)
-- **Source:** `research/deep-surveys/llm-post-training-and-peft-adaptation.md` (SHA-256: `dc511f02e7554395…`)
+- **Source:** `research/deep-surveys/llm-post-training-and-peft-adaptation.md` (SHA-256: `bf85367f0e64f11f…`)
 - **What proof does not establish:** Lecture 14 covers RLHF, reasoning RL workflows, BitFit, LoRA/QLoRA, and VILA; optimal LoRA rank and target modules remain task-dependent.

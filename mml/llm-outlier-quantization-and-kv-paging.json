@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
-    "source_sha256": "885b0c0c40c7e9f3e3a8d0d257e8d574b4ddb57dbc36ff4cc18cbfdc70f6e1b6",
+    "source_sha256": "5c35d16569480a53f91c6ed38b71f886ff481caeaa8dc41306e680eef944dc12",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lectures 12-13 cover SmoothQuant, AWQ, QServe, and PagedAttention; exact serving throughput also depends on prefill/decode mix and interconnect speed."
   },

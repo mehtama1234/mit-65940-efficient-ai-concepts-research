@@ -71,7 +71,7 @@
   ],
   "evidence": {
     "source": "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
-    "source_sha256": "dc511f02e75543956df390c8fb0413c4e2f761753d3f59e2f59335673c49f1f1",
+    "source_sha256": "bf85367f0e64f11f2f7cd1fee607528c41d174bac81b075d120cc580b7f09c11",
     "inspection_scope": "complete_source_read",
     "what_proof_does_not_establish": "Lecture 14 covers RLHF, reasoning RL workflows, BitFit, LoRA/QLoRA, and VILA; optimal LoRA rank and target modules remain task-dependent."
   },
