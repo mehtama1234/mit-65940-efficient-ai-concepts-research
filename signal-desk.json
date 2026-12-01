@@ -1,0 +1,29 @@
+{
+  "domain_id": "mit-65940-efficient-ai-concepts-research",
+  "source_type": "course",
+  "drive_subfolder": "mit-65940-efficient-ai-concepts-research",
+  "watch_urls": [],
+  "include_roots": [
+    "analysis",
+    "raw-material",
+    "research",
+    "lessons",
+    "source-passes"
+  ],
+  "ignore_dirs": [
+    ".git",
+    ".github",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "mml",
+    "tools",
+    "labs",
+    "data",
+    "site",
+    "kit",
+    ".pytest_cache"
+  ],
+  "wave_size": 4
+}

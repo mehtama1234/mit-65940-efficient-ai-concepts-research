@@ -53,3 +53,15 @@ python3 scripts/why_ladder.py index analysis/why-ladder
 # 5. Human Meaning Review (sets claims_allowed=true only on accept)
 python3 scripts/why_ladder.py review analysis/why-ladder/<slug>.json --decision accept --note "Verified"
 ```
+
+---
+
+## Signal-Desk OS — Thin Reusable Fleet Loop
+
+This repository is wired to the canonical Signal-Desk Engine () via  and .
+
+To process the next bounded wave (4 topics) from :
+1. Write evidence-pinned  citing only verified local files.
+2. Scaffold, fill, validate (, , ), and render  + .
+3. Add deterministic Zero-GPU lab  () and run .
+4. Run  and  (from  or the global  skill) to sync native Google Docs into .
