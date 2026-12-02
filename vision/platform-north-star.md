@@ -42,3 +42,11 @@ Therefore, the winning AI platform of 2026–2028 does **not** treat a neural ne
 3. [`03-edge-robotics-tinyforge.md`](products/03-edge-robotics-tinyforge.md) — Hardware-co-designed OFA + MCUNetV2 + TinyEngine compiler for MCUs, drones & robotics.
 4. [`04-realtime-visual-video-engine.md`](products/04-realtime-visual-video-engine.md) — Interactive 4K/video synthesis via DC-AE, SANA, Radial Attention & SVDQuant.
 5. [`05-cluster-and-peft-autopilot.md`](products/05-cluster-and-peft-autopilot.md) — Topology-aware 3D/MoE/FP8 planner + multi-tenant QLoRA/RLVR adaptation.
+
+## 4. Full-Stack System Design & Codex Build Handoff (`RooflineOS`)
+
+- **End-to-End Platform Architecture:** [`architecture/01-system-architecture.md`](architecture/01-system-architecture.md)
+- **Backend API, Control Loop & DB Spec:** [`architecture/02-backend-spec.md`](architecture/02-backend-spec.md)
+- **Frontend 6-Workspace Studio & SVG Spec:** [`architecture/03-frontend-spec.md`](architecture/03-frontend-spec.md)
+- **Codex Build Handoff & Acceptance Tests:** [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md)
+
