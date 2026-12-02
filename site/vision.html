@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Platform Vision — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="papers.html" class="ck-nav-link">Papers (21)</a><a href="vision.html" class="ck-nav-link is-active">Platform Vision</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a><a href="learn.html" class="ck-nav-link">Workbench</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    
+    <section class="sd-hero">
+      <h1>Platform Visionary: Memory-First, Regime-Aware AI Computing</h1>
+      <p class="sd-sub">Compute (FLOPs) is abundant; data movement, numeric information density, fixed SRAM/HBM ceilings, and SLO goodput mismatch are the true walls. Five composable North-Star products built directly from verified first-principles papers.</p>
+      <div class="sd-actions">
+        <a class="sd-btn sd-btn-primary" href="#01-regime-aware-serving-plane">Flagship 1: Regime-Aware Serving</a>
+        <a class="sd-btn sd-btn-ghost" href="#02-precision-outlier-compiler">Flagship 2: Precision Compiler</a>
+        <a class="sd-btn sd-btn-ghost" href="papers.html">Inspect 21 Source Papers</a>
+      </div>
+    </section>
+    <h2>Five North-Star Product Blueprints</h2>
+    
+        <article class="sd-card" id="01-regime-aware-serving-plane" style="margin-bottom:1.25rem">
+          <h2>Product 01 (Flagship Wedge): Regime-Aware Inference &amp; Agent Serving Plane</h2>
+          <p><small>**Colliding Fundamental Limits:** `waiting_or_movement × incentive_or_proxy_gap`</small></p><p><small>**SOTA Paper Stack:** PagedAttention, RadixAttention, DuoAttention, LServe, DistServe (PD), EAGLE-3, DFlash, AWQ/QServe</small></p>
+          <p><strong>1. The First-Principles Bottleneck:</strong> Static serving flags fail across real diurnal traffic: speculative decoding speeds up single-user decode 1.5×–4× but drops to 0.5×–0.6× at concurrency &gt;= 32 (compute saturation), and PD disaggregation adds KV-network overhead below high RPS.</p><p><strong>2. North-Star System Architecture &amp; Wedge:</strong> A closed-loop serving control plane sitting above vLLM/SGLang/TensorRT-LLM that measures live batch arithmetic intensity, prefix-cache hit rate, and P99 TTFT/TPOT every 100 ms—automatically toggling MTP/EAGLE-3 speculation, routing shared-prefix agent loops to warm KV nodes, compressing streaming heads via DuoAttention/LServe, and shifting GPU pool ratios between Prefill and Decode.</p><p><strong>3. Two-Week Prototype:</strong> Instrument a 2-node SGLang/vLLM harness on mixed chat + coding-agent traces (concurrency 1–64, 4k–32k prompts) comparing static FP8 vs. static PD+EAGLE-3 vs. live regime-switching controller; measure P99 TTFT, P99 TPOT, and SLO-compliant goodput per GPU-hour.</p><p><strong>4. Explicit Kill Criteria:</strong> Kill if regime switching adds &gt;15 ms scheduling/KV-migration overhead or fails to beat the best static configuration by &gt;=20% goodput/$ across realistic traffic swings.</p>
+        </article>
+        <article class="sd-card" id="02-precision-outlier-compiler" style="margin-bottom:1.25rem">
+          <h2>Product 02 (Flagship Wedge): Precision &amp; Outlier Compiler (QuantOps)</h2>
+          <p><small>**Colliding Fundamental Limits:** `information × waiting_or_movement`</small></p><p><small>**SOTA Paper Stack:** SmoothQuant, AWQ, QServe (W4A8KV4), HAQ Mixed-Precision, SVDQuant (W4A4 + Low-Rank Branch), NVFP4/MXFP4, Integer-Only QAT/STE</small></p>
+          <p><strong>1. The First-Principles Bottleneck:</strong> Teams quantize models blindly using perplexity alone, silently breaking multi-step reasoning, tool calling, or fine diffusion text—or leave 2×–4× memory bandwidth on the table by staying in BF16.</p><p><strong>2. North-Star System Architecture &amp; Wedge:</strong> An automated model-to-silicon precision compiler: ingests any FP16/BF16 LLM, VLM, or Diffusion checkpoint + target hardware spec (H100 / Blackwell / RTX 5090 / Apple Silicon) + domain task suite → profiles 50× activation outlier channels → selects per-layer SmoothQuant / AWQ / SVDQuant / NVFP4 recipe → verifies task-level accuracy deltas (not just WikiText perplexity) → emits fused kernels.</p><p><strong>3. Two-Week Prototype:</strong> Run automated outlier profiling + SmoothQuant/AWQ/SVDQuant recipe selection on 3 open models (LLM, VLM, Diffusion) targeting INT4/FP4, measuring both kernel decode tok/s and task-eval retention against manual baselines.</p><p><strong>4. Explicit Kill Criteria:</strong> Kill if automated recipe search fails to beat default AWQ/FP8 on either task-accuracy retention (&gt;=2% gain) or latency (&gt;=15% speedup) within a 30-minute calibration budget.</p>
+        </article>
+        <article class="sd-card" id="03-edge-robotics-tinyforge" style="margin-bottom:1.25rem">
+          <h2>Product 03: Hardware-Co-Designed Edge &amp; Robotics Studio (TinyForge)</h2>
+          <p><small>**Colliding Fundamental Limits:** `boundary_constraint × sample_support`</small></p><p><small>**SOTA Paper Stack:** Once-for-All (OFA), TinyNAS, MCUNetV2 Patch-Based Inference, TinyEngine AOT Codegen, Knowledge Distillation, NetAug, NAAS</small></p>
+          <p><strong>1. The First-Principles Bottleneck:</strong> Robotics, wearable, and IoT teams waste months manually shrinking vision/control models only to crash on early-layer peak SRAM limits or miss millisecond battery budgets.</p><p><strong>2. North-Star System Architecture &amp; Wedge:</strong> A constraint-driven edge compiler where engineers declare `(Flash KB, SRAM KB, Latency ms, Watts)` → slices an OFA supernet without retraining from scratch → distills with soft teacher targets + NetAug → schedules MCUNetV2 patch-based execution for early high-res stages → emits zero-interpreter-overhead TinyEngine C/SIMD/CUDA binaries.</p><p><strong>3. Two-Week Prototype:</strong> Build a CLI taking a target MCU/edge-GPU memory &amp; latency cap and emitting a verified MCUNetV2 patch-scheduled schedule + peak-SRAM report verified against Lab 04 bounds.</p><p><strong>4. Explicit Kill Criteria:</strong> Kill if patch border recomputation erases latency gains on target edge sensors or if customer hardware diversity is too low to justify OFA supernet amortization.</p>
+        </article>
+        <article class="sd-card" id="04-realtime-visual-video-engine" style="margin-bottom:1.25rem">
+          <h2>Product 04: Real-Time Local Visual &amp; Video Engine</h2>
+          <p><small>**Colliding Fundamental Limits:** `information × waiting_or_movement`</small></p><p><small>**SOTA Paper Stack:** DC-AE (32×–64×), SANA (ReLU Linear Attention), EfficientViT-SAM, Sparse VideoGen, Radial Attention, VAR/HART, SVDQuant W4A4</small></p>
+          <p><strong>1. The First-Principles Bottleneck:</strong> High-resolution image and video generators require tens of seconds on data-center GPUs because 8× VAEs and dense quadratic attention explode token pairs across dozens of denoising steps.</p><p><strong>2. North-Star System Architecture &amp; Wedge:</strong> An interactive sub-second visual/video synthesis runtime combining 32×–64× DC-AE latents (256× fewer quadratic pairs), linear/radial sparse attention, VAR/HART next-scale parallel decoding, and SVDQuant W4A4 kernels—bringing 4K image and live world-model video loops onto a single consumer GPU or laptop.</p><p><strong>3. Two-Week Prototype:</strong> Benchmark a DC-AE + linear/radial attention + W4A4 quantized diffusion pipeline on 1024px–4K generation, tracking latency, VRAM footprint, and fine-text/temporal consistency.</p><p><strong>4. Explicit Kill Criteria:</strong> Kill if 32×–64× compression + W4A4 fails human visual quality checks on small text and multi-second object permanence compared to 8× FP16 baselines.</p>
+        </article>
+        <article class="sd-card" id="05-cluster-and-peft-autopilot" style="margin-bottom:1.25rem">
+          <h2>Product 05: Cluster Efficiency &amp; Multi-Tenant Post-Training Autopilot</h2>
+          <p><small>**Colliding Fundamental Limits:** `feedback_or_delay × sample_support`</small></p><p><small>**SOTA Paper Stack:** 3D Parallelism (DP/TP/PP/SP), ZeRO-1/2/3 &amp; FSDP, Ring/Recursive-Halving All-Reduce, DeepEP MoE, Block-FP8, QLoRA, RLHF/Reasoning RL</small></p>
+          <p><strong>1. The First-Principles Bottleneck:</strong> Enterprise teams either burn 50%+ of GPU cluster spend on misconfigured inter-node TP, pipeline bubbles, and Parameter Server bottlenecks, or pay for 16P full fine-tuning when QLoRA fits on one GPU.</p><p><strong>2. North-Star System Architecture &amp; Wedge:</strong> A topology-aware training &amp; post-training planner: inspects cluster NVLink/Ethernet topology and model shape → synthesizes zero-bubble 3D + ZeRO/FSDP + DeepEP + Block-FP8 schedules → and for enterprise domain adaptation, runs multi-tenant 4-bit QLoRA + verifiable RL alignment with megabyte-scale swappable adapters.</p><p><strong>3. Two-Week Prototype:</strong> Build a deterministic topology-to-3D-parallelism solver (extending Lab 11) + multi-tenant QLoRA adapter router tested on a 32B model inside a 48 GB GPU budget.</p><p><strong>4. Explicit Kill Criteria:</strong> Kill if auto-generated 3D+ZeRO plans fail to recover &gt;=25% MFU over default Megatron/FSDP templates or if low-rank QLoRA underfits target enterprise reasoning tasks.</p>
+        </article>
+    
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

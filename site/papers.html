@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Papers &amp; Findings — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="papers.html" class="ck-nav-link is-active">Papers (21)</a><a href="vision.html" class="ck-nav-link">Platform Vision</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a><a href="learn.html" class="ck-nav-link">Workbench</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    
+    <h1>Papers &amp; Engineering Findings Atlas (21 Core Paper Families)</h1>
+    <p>Every landmark MIT 6.5940 paper and 2025–2026 frontier systems paper indexed by fundamental limit, verified Zero-GPU lab gain, honest failure mode, and North-Star product.</p>
+    <div style="margin:1rem 0;display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" class="sd-theme-btn" onclick="filterPapers('all')">All (21)</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('boundary_constraint')">boundary_constraint</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('feedback_or_delay')">feedback_or_delay</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('incentive_or_proxy_gap')">incentive_or_proxy_gap</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('information')">information</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('sample_support')">sample_support</button> <button type="button" class="sd-theme-btn" onclick="filterPapers('waiting_or_movement')">waiting_or_movement</button></div>
+    <div id="paperList">
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2022-2024</span>
+            <small>NeurIPS / ICLR · MIT 6.5940 Lab 1</small>
+          </div>
+          <h3>FlashAttention &amp; FlashAttention-2/3: Fast and Memory-Efficient Exact Attention with IO-Awareness</h3>
+          <p><strong>Core Mechanism:</strong> Tiles Q/K/V into fast on-chip SRAM with online softmax rescaling (m_new, l_new) so the N×N attention matrix is never materialized in off-chip HBM.</p>
+          <p><strong>Verified Leverage:</strong> 17.0× less HBM attention traffic at seq=4096 (Lab 01); exact mathematical equivalence.</p>
+          <p><strong>Honest Failure Mode:</strong> Minimal benefit on tiny sequences where N×N already fits in cache; requires hardware-specific warp/TMA tuning per GPU architecture.</p>
+          <p><small>Hardware: Data-center &amp; consumer GPUs (SRAM vs HBM) · Lab: <code>lab01_roofline_io_aware_gpu_execution</code> · Feeds: <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a> <a class="sd-pill" href="vision.html#05-cluster-and-peft-autopilot">05-cluster-and-peft-autopilot</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="boundary_constraint" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">2020-2021</span>
+            <small>NeurIPS / MIT 6.5940 Lec 11</small>
+          </div>
+          <h3>TinyEngine: Memory-Efficient Ahead-of-Time Codegen for Microcontrollers</h3>
+          <p><strong>Core Mechanism:</strong> Replaces generic runtime graph interpreters with model-specific AOT C/SIMD codegen, loop tiling/unrolling, and in-place depthwise convolution.</p>
+          <p><strong>Verified Leverage:</strong> Eliminates interpreter metadata and halves depthwise activation buffers via single-channel in-place overwrites.</p>
+          <p><strong>Honest Failure Mode:</strong> Cannot dynamically load arbitrary unknown model graphs at runtime without recompilation.</p>
+          <p><small>Hardware: ARM Cortex-M microcontrollers (&lt;=256 KB SRAM) · Lab: <code>lab01_roofline_io_aware_gpu_execution</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2016</span>
+            <small>ICLR / ISCA · MIT 6.5940 Lec 3-5</small>
+          </div>
+          <h3>Deep Compression &amp; EIE (Efficient Inference Engine)</h3>
+          <p><strong>Core Mechanism:</strong> Combines iterative magnitude pruning, k-means weight sharing, Huffman coding, and custom CSC zero-skipping processing elements.</p>
+          <p><strong>Verified Leverage:</strong> Demonstrated 10×+ static weight compression and direct sparse acceleration in custom silicon.</p>
+          <p><strong>Honest Failure Mode:</strong> Irregular CSC pointer chasing slows down commodity dense GPUs (0.91× at 50% CSR in Lab 02).</p>
+          <p><small>Hardware: Custom sparse ASIC (CSC weight storage) · Lab: <code>lab02_pruning_and_hardware_sparsity</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a> <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2018</span>
+            <small>ECCV · MIT 6.5940 Lec 4</small>
+          </div>
+          <h3>AMC (AutoML for Model Compression) &amp; NetAdapt</h3>
+          <p><strong>Core Mechanism:</strong> Replaces uniform per-layer pruning ratios with automated RL (AMC) or direct hardware-latency feedback loops (NetAdapt) under hard resource budgets.</p>
+          <p><strong>Verified Leverage:</strong> Preserves accuracy by keeping sensitive bottleneck layers wider while aggressively pruning redundant layers.</p>
+          <p><strong>Honest Failure Mode:</strong> Requires iterative latency measurements or lookup tables and fine-tuning recovery epochs.</p>
+          <p><small>Hardware: Mobile CPUs &amp; GPUs · Lab: <code>lab02_pruning_and_hardware_sparsity</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2020-2023</span>
+            <small>NVIDIA / SparseGPT / Wanda · MIT 6.5940 Lec 4</small>
+          </div>
+          <h3>2:4 N:M Structured Sparsity on Sparse Tensor Cores</h3>
+          <p><strong>Core Mechanism:</strong> Enforces at most 2 non-zero weights in every contiguous group of 4 with 2-bit index masks for hardware 2× sparse MMA.</p>
+          <p><strong>Verified Leverage:</strong> Cuts FP16 weight footprint 32 MB → 18 MB and achieves ~1.72× effective speedup (Lab 02).</p>
+          <p><strong>Honest Failure Mode:</strong> Often trails 4-bit quantization (AWQ/NVFP4) in LLM accuracy unless paired with costly recovery fine-tuning.</p>
+          <p><small>Hardware: NVIDIA Ampere / Hopper / Blackwell Sparse Tensor Cores · Lab: <code>lab02_pruning_and_hardware_sparsity</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="information" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">2018</span>
+            <small>CVPR · MIT 6.5940 Lec 5-6</small>
+          </div>
+          <h3>Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference</h3>
+          <p><strong>Core Mechanism:</strong> Affine mapping r = S(q - Z) with offline fixed-point rescaling M = S_X S_W / S_Y ≈ 2^-n M_0 and Straight-Through Estimator QAT.</p>
+          <p><strong>Verified Leverage:</strong> Zero floating-point ops at runtime; per-group G=16 INT4 cuts 50×-outlier MSE 3.5× vs per-tensor (Lab 03).</p>
+          <p><strong>Honest Failure Mode:</strong> Per-tensor quantization collapses when extreme outlier channels stretch dynamic range.</p>
+          <p><small>Hardware: Edge CPUs, DSPs, NPUs, Integer Tensor Cores · Lab: <code>lab03_quantization_granularity_and_qat</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a> <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="information" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">2019</span>
+            <small>CVPR · MIT 6.5940 Lec 6</small>
+          </div>
+          <h3>HAQ: Hardware-Aware Automated Quantization with Mixed Precision</h3>
+          <p><strong>Core Mechanism:</strong> Uses hardware simulator latency/energy feedback to assign different bit-widths per layer rather than uniform INT8/INT4.</p>
+          <p><strong>Verified Leverage:</strong> Matches uniform higher-bit accuracy while cutting latency and energy on memory-bound layers.</p>
+          <p><strong>Honest Failure Mode:</strong> Mixed-precision kernels increase compiler complexity when hardware lacks native sub-byte unpacking.</p>
+          <p><small>Hardware: Edge &amp; Cloud Accelerators · Lab: <code>lab03_quantization_granularity_and_qat</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a> <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="sample_support" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">2020</span>
+            <small>ICLR · MIT 6.5940 Lec 8</small>
+          </div>
+          <h3>Once-for-All (OFA): Train One Network and Specialize It for Efficient Deployment</h3>
+          <p><strong>Core Mechanism:</strong> Trains one weight-sharing supernet via progressive shrinking (kernel → depth → width) so device specialization becomes a fast predictor-guided slice.</p>
+          <p><strong>Verified Leverage:</strong> 16.67× training cost reduction across 20 hardware targets vs independent NAS runs (Lab 04).</p>
+          <p><strong>Honest Failure Mode:</strong> Overkill if deploying to only one fixed chip forever; progressive shrinking schedule requires careful tuning to avoid subnet interference.</p>
+          <p><small>Hardware: Diverse Fleet (MCU, Mobile, Edge GPU, Cloud) · Lab: <code>lab04_hardware_aware_nas_and_tinyml_sram</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="boundary_constraint" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">2021</span>
+            <small>DAC · MIT 6.5940 Lec 8</small>
+          </div>
+          <h3>NAAS: Neural Accelerator Architecture Search</h3>
+          <p><strong>Core Mechanism:</strong> Jointly searches neural network layer shapes alongside hardware PE array dimensions, buffer sizes, and dataflow mapping.</p>
+          <p><strong>Verified Leverage:</strong> Eliminates idle systolic-array lanes caused by mismatched channel counts and buffer boundaries.</p>
+          <p><strong>Honest Failure Mode:</strong> Only applies when hardware architecture is still co-designable (ASIC/FPGA), not fixed off-the-shelf silicon.</p>
+          <p><small>Hardware: Custom Systolic Array / Edge ASICs · Lab: <code>lab04_hardware_aware_nas_and_tinyml_sram</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="sample_support" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">2015 / 2022</span>
+            <small>NeurIPS / ECCV · MIT 6.5940 Lec 9</small>
+          </div>
+          <h3>Knowledge Distillation (Hinton et al.) &amp; NetAug: Augmenting Tiny Models</h3>
+          <p><strong>Core Mechanism:</strong> Transfers temperature-scaled soft teacher logits (T^2 KL) and puts underfitting tiny models inside wider NetAug training paths dropped at deployment.</p>
+          <p><strong>Verified Leverage:</strong> T=4 lifts target entropy 0.504 → 1.798 bits (44.07% near-miss cousin signal); NetAug adds 0.0% test FLOPs (Lab 09).</p>
+          <p><strong>Honest Failure Mode:</strong> Weak teachers or huge teacher-student capacity gaps degrade transfer.</p>
+          <p><small>Hardware: Tiny Edge &amp; Compact Student Models · Lab: <code>lab09_knowledge_distillation_and_netaug</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a> <a class="sd-pill" href="vision.html#05-cluster-and-peft-autopilot">05-cluster-and-peft-autopilot</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="boundary_constraint" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">boundary_constraint</span>
+            <span class="sd-pill">2020-2021</span>
+            <small>NeurIPS · MIT 6.5940 Lec 10</small>
+          </div>
+          <h3>MCUNet &amp; MCUNetV2: TinyNAS and Patch-Based Inference on 256 KB Microcontrollers</h3>
+          <p><strong>Core Mechanism:</strong> Co-designs SRAM-bounded TinyNAS with patch-based spatial slicing across early high-resolution layers plus receptive-field redistribution.</p>
+          <p><strong>Verified Leverage:</strong> Cuts early peak activation SRAM 12.2× (1568 KB → 128 KB, fitting 256 KB MCU in Lab 04).</p>
+          <p><strong>Honest Failure Mode:</strong> Adds slight border-overlap recomputation unless receptive fields are redistributed.</p>
+          <p><small>Hardware: IoT Microcontrollers (256 KB SRAM, 1 MB Flash) · Lab: <code>lab04_hardware_aware_nas_and_tinyml_sram</code> · Feeds: <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="information" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">2023</span>
+            <small>ICML · MIT 6.5940 Lec 13</small>
+          </div>
+          <h3>SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models</h3>
+          <p><strong>Core Mechanism:</strong> Migrates activation outlier difficulty onto weights via mathematically equivalent diagonal scaling s_j = max(|X_j|)^α / max(|W_j|)^(1-α).</p>
+          <p><strong>Verified Leverage:</strong> Cuts 50×-outlier INT4 MSE by 28.8× vs naive uniform quantization (Lab 05); folds into LayerNorm at zero cost.</p>
+          <p><strong>Honest Failure Mode:</strong> Static offline calibration scales can drift under severe out-of-distribution activation spikes.</p>
+          <p><small>Hardware: INT8/FP8 Tensor Core GPUs · Lab: <code>lab05_llm_outlier_quantization_and_kv_paging</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a> <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="information" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">2024</span>
+            <small>MLSys · MIT 6.5940 Lec 13</small>
+          </div>
+          <h3>AWQ (Activation-Aware Weight Quantization) &amp; QServe (W4A8KV4)</h3>
+          <p><strong>Core Mechanism:</strong> Identifies the ~1% salient weight channels via input activation magnitude and scales them up before 4-bit rounding; QServe fuses W4A8KV4 serving kernels.</p>
+          <p><strong>Verified Leverage:</strong> Near-FP16 perplexity at 4-bit weights with 3×+ decode memory-bandwidth reduction and zero mixed-precision stalls.</p>
+          <p><strong>Honest Failure Mode:</strong> Weight-only W4A16 loses speedup at high batch sizes where GEMMs turn compute-bound (requiring W4A8/FP8/FP4).</p>
+          <p><small>Hardware: Cloud GPUs &amp; Edge Laptops (TinyChat) · Lab: <code>lab05_llm_outlier_quantization_and_kv_paging</code> · Feeds: <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a> <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2023-2025</span>
+            <small>SOSP / NeurIPS · MIT 6.5940 Lec 13</small>
+          </div>
+          <h3>PagedAttention (vLLM) &amp; RadixAttention (SGLang)</h3>
+          <p><strong>Core Mechanism:</strong> Virtualizes KV cache into small non-contiguous blocks with copy-on-write prefix sharing (Radix tree) and iteration-level continuous batching.</p>
+          <p><strong>Verified Leverage:</strong> Cuts KV memory waste from 64.65% to 1.11%, yielding 2.8× higher concurrent batch capacity (Lab 05).</p>
+          <p><strong>Honest Failure Mode:</strong> Adds small block-table indirection; prefix sharing yields zero gain if every prompt is completely unique.</p>
+          <p><small>Hardware: Production LLM Serving Clusters · Lab: <code>lab05_llm_outlier_quantization_and_kv_paging</code> · Feeds: <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="sample_support" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">sample_support</span>
+            <span class="sd-pill">2021 / 2023</span>
+            <small>ICLR / NeurIPS · MIT 6.5940 Lec 14</small>
+          </div>
+          <h3>LoRA &amp; QLoRA: Low-Rank Adaptation &amp; 4-Bit Quantized Fine-Tuning</h3>
+          <p><strong>Core Mechanism:</strong> Freezes base weights (in 4-bit NormalFloat under QLoRA) and optimizes low-rank adapters ΔW = (α/r) B A that merge back into W with zero inference overhead.</p>
+          <p><strong>Verified Leverage:</strong> Cuts 32B training state 25.4× (512.0 GB → 20.2 GB, fitting a single 48 GB GPU in Lab 06).</p>
+          <p><strong>Honest Failure Mode:</strong> Underfits massive new pretraining/language shifts compared to full-rank parameter updates.</p>
+          <p><small>Hardware: Single 24-80 GB GPUs · Lab: <code>lab06_llm_post_training_and_peft_adaptation</code> · Feeds: <a class="sd-pill" href="vision.html#05-cluster-and-peft-autopilot">05-cluster-and-peft-autopilot</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2024-2025</span>
+            <small>ICLR / MLSys · MIT 6.5940 Lec 15</small>
+          </div>
+          <h3>StreamingLLM, DuoAttention &amp; LServe: Unified Long-Context Serving</h3>
+          <p><strong>Core Mechanism:</strong> Pins opening softmax attention-sink tokens, separates retrieval heads from local streaming heads (DuoAttention), and pages sparse KV blocks hierarchically (LServe).</p>
+          <p><strong>Verified Leverage:</strong> Cuts 128k KV memory &amp; bandwidth 3.91× (16.0 GB → 4.09 GB at 25% retrieval heads in Lab 07).</p>
+          <p><strong>Honest Failure Mode:</strong> Tasks requiring every head simultaneously to perform dense global cross-referencing degrade if too few retrieval heads are kept.</p>
+          <p><small>Hardware: Long-Context Serving GPUs (100k-1M tokens) · Lab: <code>lab07_long_context_attention_sinks_and_lserve</code> · Feeds: <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2023-2025</span>
+            <small>ICCV / NeurIPS · MIT 6.5940 Lec 16</small>
+          </div>
+          <h3>EfficientViT-SAM, SparseViT, VAR &amp; HART</h3>
+          <p><strong>Core Mechanism:</strong> Replaces O(N^2 d) softmax with O(N d^2) ReLU linear attention + local depthwise convs; VAR predicts coarse-to-fine scales in ~10 parallel steps; HART adds a residual diffusion detail head.</p>
+          <p><strong>Verified Leverage:</strong> 64.01× fewer attention MACs at 1024px; 102.4× fewer sequential AR steps (Lab 10).</p>
+          <p><strong>Honest Failure Mode:</strong> Linear attention offers no advantage when N &lt; d (very small images); discrete VQ tokenizers lose fine detail without HART residual diffusion.</p>
+          <p><small>Hardware: Edge &amp; Cloud Vision GPUs · Lab: <code>lab10_efficient_vits_and_visual_autoregression</code> · Feeds: <a class="sd-pill" href="vision.html#04-realtime-visual-video-engine">04-realtime-visual-video-engine</a> <a class="sd-pill" href="vision.html#03-edge-robotics-tinyforge">03-edge-robotics-tinyforge</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="information" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">information</span>
+            <span class="sd-pill">2024-2025</span>
+            <small>ICLR / ICML · MIT 6.5940 Lec 17-18</small>
+          </div>
+          <h3>DC-AE, SANA, Sparse VideoGen, Radial Attention &amp; SVDQuant (W4A4)</h3>
+          <p><strong>Core Mechanism:</strong> 32×-64× spatial latent compression (DC-AE) + linear/radial video attention + 16-bit low-rank branch absorbing outliers for W4A4 diffusion quantization (SVDQuant).</p>
+          <p><strong>Verified Leverage:</strong> 256× quadratic attention pair reduction on 1024px images (Lab 08); sub-second 4K generation on laptop GPUs.</p>
+          <p><strong>Honest Failure Mode:</strong> Aggressive 64× compression can blur ultra-dense tiny text and subtle multi-second video geometry.</p>
+          <p><small>Hardware: Consumer RTX Laptops &amp; Cloud GPUs · Lab: <code>lab08_efficient_vits_diffusion_and_distributed_training</code> · Feeds: <a class="sd-pill" href="vision.html#04-realtime-visual-video-engine">04-realtime-visual-video-engine</a> <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="feedback_or_delay" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">feedback_or_delay</span>
+            <span class="sd-pill">2020-2024</span>
+            <small>SC / VLDB · MIT 6.5940 Lec 19</small>
+          </div>
+          <h3>ZeRO / FSDP, Megatron 3D Parallelism &amp; Ring/Recursive-Halving All-Reduce</h3>
+          <p><strong>Core Mechanism:</strong> Shards optimizer/gradient/weight state linearly across N GPUs (16P/N), pins TP inside NVLink, pipelines across nodes with m &gt;&gt; p microbatches, and uses bandwidth-optimal Ring All-Reduce.</p>
+          <p><strong>Verified Leverage:</strong> 64× per-GPU state reduction (1120 GB → 17.5 GB), 65.02× Ring vs PS bandwidth edge, 12.73% bubble at m=48 (Lab 11).</p>
+          <p><strong>Honest Failure Mode:</strong> Cross-node Ethernet Tensor Parallelism or tiny microbatch counts collapse cluster utilization.</p>
+          <p><small>Hardware: Multi-Node GPU Training Clusters · Lab: <code>lab11_distributed_training_and_zero_fsdp</code> · Feeds: <a class="sd-pill" href="vision.html#05-cluster-and-peft-autopilot">05-cluster-and-peft-autopilot</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="incentive_or_proxy_gap" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">incentive_or_proxy_gap</span>
+            <span class="sd-pill">2024-2026</span>
+            <small>OSDI 24 / NeurIPS 25 / ICML 26 · Frontier Atlas</small>
+          </div>
+          <h3>DistServe (PD Disaggregation), EAGLE-3 &amp; DFlash Speculative Decoding</h3>
+          <p><strong>Core Mechanism:</strong> Splits compute-bound prefill from memory-bound decode onto separate GPU pools (DistServe/Dynamo/SGLang) and verifies multi-token drafts in parallel (MTP/EAGLE-3/DFlash).</p>
+          <p><strong>Verified Leverage:</strong> 1.5×-4× lossless single-user decode speedup; smooths P99 TTFT/TPOT tails under mixed traffic.</p>
+          <p><strong>Honest Failure Mode:</strong> Speculation drops to 0.5×-0.6× at concurrency &gt;= 32 (compute saturation); PD splitting adds pure KV-network overhead on small single-replica clusters.</p>
+          <p><small>Hardware: High-RPS Serving Fleets &amp; Local Single-User GPUs · Lab: <code>lab05_llm_outlier_quantization_and_kv_paging</code> · Feeds: <a class="sd-pill" href="vision.html#01-regime-aware-serving-plane">01-regime-aware-serving-plane</a></small></p>
+        </article>
+        <article class="sd-card paper-card" data-limit="waiting_or_movement" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">waiting_or_movement</span>
+            <span class="sd-pill">2025-2026</span>
+            <small>DeepSeek / NVIDIA Blackwell · Frontier Atlas</small>
+          </div>
+          <h3>DeepEP (MoE All-to-All), DeepSeek-V3 Block-FP8 &amp; NVIDIA NVFP4 Pretraining</h3>
+          <p><strong>Core Mechanism:</strong> Overlapped All-to-All Expert Parallelism kernels (DeepEP), selective 128×128 block-scaled FP8 pretraining, and 16-element microscaling NVFP4 (vs 32-element MXFP4).</p>
+          <p><strong>Verified Leverage:</strong> Halves pretraining compute/memory in FP8; NVFP4 narrows pretraining loss gap to ~1.5% over BF16 vs ~2.5% for MXFP4.</p>
+          <p><strong>Honest Failure Mode:</strong> Native FP4 pretraining remains research-grade in 2026; MoE hot-expert skew causes straggler stalls at low batch.</p>
+          <p><small>Hardware: Hopper / Blackwell Multi-Node Clusters · Lab: <code>lab11_distributed_training_and_zero_fsdp</code> · Feeds: <a class="sd-pill" href="vision.html#05-cluster-and-peft-autopilot">05-cluster-and-peft-autopilot</a> <a class="sd-pill" href="vision.html#02-precision-outlier-compiler">02-precision-outlier-compiler</a></small></p>
+        </article></div>
+    <script>
+      function filterPapers(limit) {
+        document.querySelectorAll('.paper-card').forEach(el => {
+          el.style.display = (limit === 'all' || el.dataset.limit === limit) ? '' : 'none';
+        });
+      }
+    </script>
+    
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

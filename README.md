@@ -12,9 +12,12 @@ Follows the **Plain-Language & First-Principles Standard** (`AGENTS.md`): SHA-25
 - `analysis/themes/`: Verified **5 Themes** (`theme-map.json`) and **15 Subthemes** (`subtheme-map.json`).
 - `analysis/lectures/`: 19 source-pinned per-lecture briefs (`lec-01.md` .. `lec-19.md`).
 - `analysis/why-ladder/`: **15 validated 5-Rung Why-Ladder + 3-Layer MML packets** (`*.json`, `*.md`, `INDEX.md`).
+- `research/deep-surveys/`, `mml/`, `labs/`: **11 PhD-depth equation dossiers**, **11 canonical Signal-Desk MML packets**, **11 deterministic Zero-GPU verification labs** (`labs/run_all_labs.py`), and **33 NotebookLM podcast kit files** (`data/exports/notebooklm/`).
+- `papers/`: **Papers & Findings Atlas** (`paper-registry.json`, `findings-matrix.md`, and 21 individual paper cards in `papers/cards/`).
+- `vision/`: **Platform Visionary & Product North Stars** (`platform-north-star.md`, 5 product blueprints in `vision/products/`, and `roadmap-and-bets.md`).
 - `analysis/concepts/concept-atlas.json` & `analysis/throughlines/big-picture-map.md`: Unified course concept graph.
-- `experiments/run_all.py`: 5 deterministic zero-GPU verification labs (Roofline, Outlier Quantization, KV-Cache Paging, 2:4 Sparsity, Pipeline Parallelism).
-- `site/`: Local-only Signal Desk editorial reader (`index.html`, `themes.html`, `lectures.html`, `concepts.html`, `labs.html`).
+- `experiments/run_all.py`: 5 deterministic zero-GPU verification labs for the editorial reader.
+- `site/`: Local-only Signal Desk editorial reader (`index.html`, `themes.html`, `lectures.html`, `concepts.html`, `papers.html`, `vision.html`, `labs.html`, `learn.html`).
 
 ## Validation & Build Commands
 

@@ -1,0 +1,373 @@
+{
+  "domain": "mit-65940-efficient-ai-concepts-research",
+  "paper_count": 21,
+  "papers": [
+    {
+      "id": "flashattention",
+      "title": "FlashAttention & FlashAttention-2/3: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+      "year": "2022-2024",
+      "venue_or_source": "NeurIPS / ICLR · MIT 6.5940 Lab 1",
+      "theme": "hardware_roofline_and_io_aware_execution",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/roofline-io-aware-gpu-execution.json",
+      "lab_id": "lab01_roofline_io_aware_gpu_execution",
+      "hardware_target": "Data-center & consumer GPUs (SRAM vs HBM)",
+      "core_mechanism": "Tiles Q/K/V into fast on-chip SRAM with online softmax rescaling (m_new, l_new) so the N×N attention matrix is never materialized in off-chip HBM.",
+      "measured_or_structural_gain": "17.0× less HBM attention traffic at seq=4096 (Lab 01); exact mathematical equivalence.",
+      "failure_mode": "Minimal benefit on tiny sequences where N×N already fits in cache; requires hardware-specific warp/TMA tuning per GPU architecture.",
+      "north_star_products": [
+        "01-regime-aware-serving-plane",
+        "05-cluster-and-peft-autopilot"
+      ]
+    },
+    {
+      "id": "tinyengine",
+      "title": "TinyEngine: Memory-Efficient Ahead-of-Time Codegen for Microcontrollers",
+      "year": "2020-2021",
+      "venue_or_source": "NeurIPS / MIT 6.5940 Lec 11",
+      "theme": "hardware_roofline_and_io_aware_execution",
+      "fundamental_limit": "boundary_constraint",
+      "mml_packet": "mml/roofline-io-aware-gpu-execution.json",
+      "lab_id": "lab01_roofline_io_aware_gpu_execution",
+      "hardware_target": "ARM Cortex-M microcontrollers (<=256 KB SRAM)",
+      "core_mechanism": "Replaces generic runtime graph interpreters with model-specific AOT C/SIMD codegen, loop tiling/unrolling, and in-place depthwise convolution.",
+      "measured_or_structural_gain": "Eliminates interpreter metadata and halves depthwise activation buffers via single-channel in-place overwrites.",
+      "failure_mode": "Cannot dynamically load arbitrary unknown model graphs at runtime without recompilation.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "deep-compression-eie",
+      "title": "Deep Compression & EIE (Efficient Inference Engine)",
+      "year": "2016",
+      "venue_or_source": "ICLR / ISCA · MIT 6.5940 Lec 3-5",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/pruning-and-hardware-sparsity.json",
+      "lab_id": "lab02_pruning_and_hardware_sparsity",
+      "hardware_target": "Custom sparse ASIC (CSC weight storage)",
+      "core_mechanism": "Combines iterative magnitude pruning, k-means weight sharing, Huffman coding, and custom CSC zero-skipping processing elements.",
+      "measured_or_structural_gain": "Demonstrated 10×+ static weight compression and direct sparse acceleration in custom silicon.",
+      "failure_mode": "Irregular CSC pointer chasing slows down commodity dense GPUs (0.91× at 50% CSR in Lab 02).",
+      "north_star_products": [
+        "02-precision-outlier-compiler",
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "amc-netadapt",
+      "title": "AMC (AutoML for Model Compression) & NetAdapt",
+      "year": "2018",
+      "venue_or_source": "ECCV · MIT 6.5940 Lec 4",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/pruning-and-hardware-sparsity.json",
+      "lab_id": "lab02_pruning_and_hardware_sparsity",
+      "hardware_target": "Mobile CPUs & GPUs",
+      "core_mechanism": "Replaces uniform per-layer pruning ratios with automated RL (AMC) or direct hardware-latency feedback loops (NetAdapt) under hard resource budgets.",
+      "measured_or_structural_gain": "Preserves accuracy by keeping sensitive bottleneck layers wider while aggressively pruning redundant layers.",
+      "failure_mode": "Requires iterative latency measurements or lookup tables and fine-tuning recovery epochs.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "nm-2-4-sparsity",
+      "title": "2:4 N:M Structured Sparsity on Sparse Tensor Cores",
+      "year": "2020-2023",
+      "venue_or_source": "NVIDIA / SparseGPT / Wanda · MIT 6.5940 Lec 4",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/pruning-and-hardware-sparsity.json",
+      "lab_id": "lab02_pruning_and_hardware_sparsity",
+      "hardware_target": "NVIDIA Ampere / Hopper / Blackwell Sparse Tensor Cores",
+      "core_mechanism": "Enforces at most 2 non-zero weights in every contiguous group of 4 with 2-bit index masks for hardware 2× sparse MMA.",
+      "measured_or_structural_gain": "Cuts FP16 weight footprint 32 MB → 18 MB and achieves ~1.72× effective speedup (Lab 02).",
+      "failure_mode": "Often trails 4-bit quantization (AWQ/NVFP4) in LLM accuracy unless paired with costly recovery fine-tuning.",
+      "north_star_products": [
+        "02-precision-outlier-compiler"
+      ]
+    },
+    {
+      "id": "integer-only-quantization",
+      "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "year": "2018",
+      "venue_or_source": "CVPR · MIT 6.5940 Lec 5-6",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "information",
+      "mml_packet": "mml/quantization-granularity-and-qat.json",
+      "lab_id": "lab03_quantization_granularity_and_qat",
+      "hardware_target": "Edge CPUs, DSPs, NPUs, Integer Tensor Cores",
+      "core_mechanism": "Affine mapping r = S(q - Z) with offline fixed-point rescaling M = S_X S_W / S_Y ≈ 2^-n M_0 and Straight-Through Estimator QAT.",
+      "measured_or_structural_gain": "Zero floating-point ops at runtime; per-group G=16 INT4 cuts 50×-outlier MSE 3.5× vs per-tensor (Lab 03).",
+      "failure_mode": "Per-tensor quantization collapses when extreme outlier channels stretch dynamic range.",
+      "north_star_products": [
+        "02-precision-outlier-compiler",
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "haq-mixed-precision",
+      "title": "HAQ: Hardware-Aware Automated Quantization with Mixed Precision",
+      "year": "2019",
+      "venue_or_source": "CVPR · MIT 6.5940 Lec 6",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "information",
+      "mml_packet": "mml/quantization-granularity-and-qat.json",
+      "lab_id": "lab03_quantization_granularity_and_qat",
+      "hardware_target": "Edge & Cloud Accelerators",
+      "core_mechanism": "Uses hardware simulator latency/energy feedback to assign different bit-widths per layer rather than uniform INT8/INT4.",
+      "measured_or_structural_gain": "Matches uniform higher-bit accuracy while cutting latency and energy on memory-bound layers.",
+      "failure_mode": "Mixed-precision kernels increase compiler complexity when hardware lacks native sub-byte unpacking.",
+      "north_star_products": [
+        "02-precision-outlier-compiler",
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "once-for-all",
+      "title": "Once-for-All (OFA): Train One Network and Specialize It for Efficient Deployment",
+      "year": "2020",
+      "venue_or_source": "ICLR · MIT 6.5940 Lec 8",
+      "theme": "hardware_aware_search_and_extreme_edge_tinyml",
+      "fundamental_limit": "sample_support",
+      "mml_packet": "mml/hardware-aware-nas-and-tinyml-sram.json",
+      "lab_id": "lab04_hardware_aware_nas_and_tinyml_sram",
+      "hardware_target": "Diverse Fleet (MCU, Mobile, Edge GPU, Cloud)",
+      "core_mechanism": "Trains one weight-sharing supernet via progressive shrinking (kernel → depth → width) so device specialization becomes a fast predictor-guided slice.",
+      "measured_or_structural_gain": "16.67× training cost reduction across 20 hardware targets vs independent NAS runs (Lab 04).",
+      "failure_mode": "Overkill if deploying to only one fixed chip forever; progressive shrinking schedule requires careful tuning to avoid subnet interference.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "naas-codesign",
+      "title": "NAAS: Neural Accelerator Architecture Search",
+      "year": "2021",
+      "venue_or_source": "DAC · MIT 6.5940 Lec 8",
+      "theme": "hardware_aware_search_and_extreme_edge_tinyml",
+      "fundamental_limit": "boundary_constraint",
+      "mml_packet": "mml/hardware-aware-nas-and-tinyml-sram.json",
+      "lab_id": "lab04_hardware_aware_nas_and_tinyml_sram",
+      "hardware_target": "Custom Systolic Array / Edge ASICs",
+      "core_mechanism": "Jointly searches neural network layer shapes alongside hardware PE array dimensions, buffer sizes, and dataflow mapping.",
+      "measured_or_structural_gain": "Eliminates idle systolic-array lanes caused by mismatched channel counts and buffer boundaries.",
+      "failure_mode": "Only applies when hardware architecture is still co-designable (ASIC/FPGA), not fixed off-the-shelf silicon.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "knowledge-distillation-netaug",
+      "title": "Knowledge Distillation (Hinton et al.) & NetAug: Augmenting Tiny Models",
+      "year": "2015 / 2022",
+      "venue_or_source": "NeurIPS / ECCV · MIT 6.5940 Lec 9",
+      "theme": "model_compression_and_precision",
+      "fundamental_limit": "sample_support",
+      "mml_packet": "mml/knowledge-distillation-and-netaug.json",
+      "lab_id": "lab09_knowledge_distillation_and_netaug",
+      "hardware_target": "Tiny Edge & Compact Student Models",
+      "core_mechanism": "Transfers temperature-scaled soft teacher logits (T^2 KL) and puts underfitting tiny models inside wider NetAug training paths dropped at deployment.",
+      "measured_or_structural_gain": "T=4 lifts target entropy 0.504 → 1.798 bits (44.07% near-miss cousin signal); NetAug adds 0.0% test FLOPs (Lab 09).",
+      "failure_mode": "Weak teachers or huge teacher-student capacity gaps degrade transfer.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge",
+        "05-cluster-and-peft-autopilot"
+      ]
+    },
+    {
+      "id": "mcunet-v1-v2",
+      "title": "MCUNet & MCUNetV2: TinyNAS and Patch-Based Inference on 256 KB Microcontrollers",
+      "year": "2020-2021",
+      "venue_or_source": "NeurIPS · MIT 6.5940 Lec 10",
+      "theme": "hardware_aware_search_and_extreme_edge_tinyml",
+      "fundamental_limit": "boundary_constraint",
+      "mml_packet": "mml/hardware-aware-nas-and-tinyml-sram.json",
+      "lab_id": "lab04_hardware_aware_nas_and_tinyml_sram",
+      "hardware_target": "IoT Microcontrollers (256 KB SRAM, 1 MB Flash)",
+      "core_mechanism": "Co-designs SRAM-bounded TinyNAS with patch-based spatial slicing across early high-resolution layers plus receptive-field redistribution.",
+      "measured_or_structural_gain": "Cuts early peak activation SRAM 12.2× (1568 KB → 128 KB, fitting 256 KB MCU in Lab 04).",
+      "failure_mode": "Adds slight border-overlap recomputation unless receptive fields are redistributed.",
+      "north_star_products": [
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "smoothquant",
+      "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+      "year": "2023",
+      "venue_or_source": "ICML · MIT 6.5940 Lec 13",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "information",
+      "mml_packet": "mml/llm-outlier-quantization-and-kv-paging.json",
+      "lab_id": "lab05_llm_outlier_quantization_and_kv_paging",
+      "hardware_target": "INT8/FP8 Tensor Core GPUs",
+      "core_mechanism": "Migrates activation outlier difficulty onto weights via mathematically equivalent diagonal scaling s_j = max(|X_j|)^α / max(|W_j|)^(1-α).",
+      "measured_or_structural_gain": "Cuts 50×-outlier INT4 MSE by 28.8× vs naive uniform quantization (Lab 05); folds into LayerNorm at zero cost.",
+      "failure_mode": "Static offline calibration scales can drift under severe out-of-distribution activation spikes.",
+      "north_star_products": [
+        "02-precision-outlier-compiler",
+        "01-regime-aware-serving-plane"
+      ]
+    },
+    {
+      "id": "awq-qserve",
+      "title": "AWQ (Activation-Aware Weight Quantization) & QServe (W4A8KV4)",
+      "year": "2024",
+      "venue_or_source": "MLSys · MIT 6.5940 Lec 13",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "information",
+      "mml_packet": "mml/llm-outlier-quantization-and-kv-paging.json",
+      "lab_id": "lab05_llm_outlier_quantization_and_kv_paging",
+      "hardware_target": "Cloud GPUs & Edge Laptops (TinyChat)",
+      "core_mechanism": "Identifies the ~1% salient weight channels via input activation magnitude and scales them up before 4-bit rounding; QServe fuses W4A8KV4 serving kernels.",
+      "measured_or_structural_gain": "Near-FP16 perplexity at 4-bit weights with 3×+ decode memory-bandwidth reduction and zero mixed-precision stalls.",
+      "failure_mode": "Weight-only W4A16 loses speedup at high batch sizes where GEMMs turn compute-bound (requiring W4A8/FP8/FP4).",
+      "north_star_products": [
+        "02-precision-outlier-compiler",
+        "01-regime-aware-serving-plane"
+      ]
+    },
+    {
+      "id": "pagedattention-vllm",
+      "title": "PagedAttention (vLLM) & RadixAttention (SGLang)",
+      "year": "2023-2025",
+      "venue_or_source": "SOSP / NeurIPS · MIT 6.5940 Lec 13",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/llm-outlier-quantization-and-kv-paging.json",
+      "lab_id": "lab05_llm_outlier_quantization_and_kv_paging",
+      "hardware_target": "Production LLM Serving Clusters",
+      "core_mechanism": "Virtualizes KV cache into small non-contiguous blocks with copy-on-write prefix sharing (Radix tree) and iteration-level continuous batching.",
+      "measured_or_structural_gain": "Cuts KV memory waste from 64.65% to 1.11%, yielding 2.8× higher concurrent batch capacity (Lab 05).",
+      "failure_mode": "Adds small block-table indirection; prefix sharing yields zero gain if every prompt is completely unique.",
+      "north_star_products": [
+        "01-regime-aware-serving-plane"
+      ]
+    },
+    {
+      "id": "lora-qlora",
+      "title": "LoRA & QLoRA: Low-Rank Adaptation & 4-Bit Quantized Fine-Tuning",
+      "year": "2021 / 2023",
+      "venue_or_source": "ICLR / NeurIPS · MIT 6.5940 Lec 14",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "sample_support",
+      "mml_packet": "mml/llm-post-training-and-peft-adaptation.json",
+      "lab_id": "lab06_llm_post_training_and_peft_adaptation",
+      "hardware_target": "Single 24-80 GB GPUs",
+      "core_mechanism": "Freezes base weights (in 4-bit NormalFloat under QLoRA) and optimizes low-rank adapters ΔW = (α/r) B A that merge back into W with zero inference overhead.",
+      "measured_or_structural_gain": "Cuts 32B training state 25.4× (512.0 GB → 20.2 GB, fitting a single 48 GB GPU in Lab 06).",
+      "failure_mode": "Underfits massive new pretraining/language shifts compared to full-rank parameter updates.",
+      "north_star_products": [
+        "05-cluster-and-peft-autopilot"
+      ]
+    },
+    {
+      "id": "streamingllm-duoattention-lserve",
+      "title": "StreamingLLM, DuoAttention & LServe: Unified Long-Context Serving",
+      "year": "2024-2025",
+      "venue_or_source": "ICLR / MLSys · MIT 6.5940 Lec 15",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/long-context-attention-sinks-and-lserve.json",
+      "lab_id": "lab07_long_context_attention_sinks_and_lserve",
+      "hardware_target": "Long-Context Serving GPUs (100k-1M tokens)",
+      "core_mechanism": "Pins opening softmax attention-sink tokens, separates retrieval heads from local streaming heads (DuoAttention), and pages sparse KV blocks hierarchically (LServe).",
+      "measured_or_structural_gain": "Cuts 128k KV memory & bandwidth 3.91× (16.0 GB → 4.09 GB at 25% retrieval heads in Lab 07).",
+      "failure_mode": "Tasks requiring every head simultaneously to perform dense global cross-referencing degrade if too few retrieval heads are kept.",
+      "north_star_products": [
+        "01-regime-aware-serving-plane"
+      ]
+    },
+    {
+      "id": "efficientvit-var-hart",
+      "title": "EfficientViT-SAM, SparseViT, VAR & HART",
+      "year": "2023-2025",
+      "venue_or_source": "ICCV / NeurIPS · MIT 6.5940 Lec 16",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/efficient-vits-and-visual-autoregression.json",
+      "lab_id": "lab10_efficient_vits_and_visual_autoregression",
+      "hardware_target": "Edge & Cloud Vision GPUs",
+      "core_mechanism": "Replaces O(N^2 d) softmax with O(N d^2) ReLU linear attention + local depthwise convs; VAR predicts coarse-to-fine scales in ~10 parallel steps; HART adds a residual diffusion detail head.",
+      "measured_or_structural_gain": "64.01× fewer attention MACs at 1024px; 102.4× fewer sequential AR steps (Lab 10).",
+      "failure_mode": "Linear attention offers no advantage when N < d (very small images); discrete VQ tokenizers lose fine detail without HART residual diffusion.",
+      "north_star_products": [
+        "04-realtime-visual-video-engine",
+        "03-edge-robotics-tinyforge"
+      ]
+    },
+    {
+      "id": "dcae-sana-radial-svdquant",
+      "title": "DC-AE, SANA, Sparse VideoGen, Radial Attention & SVDQuant (W4A4)",
+      "year": "2024-2025",
+      "venue_or_source": "ICLR / ICML · MIT 6.5940 Lec 17-18",
+      "theme": "efficient_generative_ai_llms_vits_diffusion",
+      "fundamental_limit": "information",
+      "mml_packet": "mml/efficient-vits-diffusion-and-distributed-training.json",
+      "lab_id": "lab08_efficient_vits_diffusion_and_distributed_training",
+      "hardware_target": "Consumer RTX Laptops & Cloud GPUs",
+      "core_mechanism": "32×-64× spatial latent compression (DC-AE) + linear/radial video attention + 16-bit low-rank branch absorbing outliers for W4A4 diffusion quantization (SVDQuant).",
+      "measured_or_structural_gain": "256× quadratic attention pair reduction on 1024px images (Lab 08); sub-second 4K generation on laptop GPUs.",
+      "failure_mode": "Aggressive 64× compression can blur ultra-dense tiny text and subtle multi-second video geometry.",
+      "north_star_products": [
+        "04-realtime-visual-video-engine",
+        "02-precision-outlier-compiler"
+      ]
+    },
+    {
+      "id": "zero-fsdp-3d-parallelism",
+      "title": "ZeRO / FSDP, Megatron 3D Parallelism & Ring/Recursive-Halving All-Reduce",
+      "year": "2020-2024",
+      "venue_or_source": "SC / VLDB · MIT 6.5940 Lec 19",
+      "theme": "distributed_training_and_production_serving",
+      "fundamental_limit": "feedback_or_delay",
+      "mml_packet": "mml/distributed-training-and-zero-fsdp.json",
+      "lab_id": "lab11_distributed_training_and_zero_fsdp",
+      "hardware_target": "Multi-Node GPU Training Clusters",
+      "core_mechanism": "Shards optimizer/gradient/weight state linearly across N GPUs (16P/N), pins TP inside NVLink, pipelines across nodes with m >> p microbatches, and uses bandwidth-optimal Ring All-Reduce.",
+      "measured_or_structural_gain": "64× per-GPU state reduction (1120 GB → 17.5 GB), 65.02× Ring vs PS bandwidth edge, 12.73% bubble at m=48 (Lab 11).",
+      "failure_mode": "Cross-node Ethernet Tensor Parallelism or tiny microbatch counts collapse cluster utilization.",
+      "north_star_products": [
+        "05-cluster-and-peft-autopilot"
+      ]
+    },
+    {
+      "id": "distserve-eagle3-dflash",
+      "title": "DistServe (PD Disaggregation), EAGLE-3 & DFlash Speculative Decoding",
+      "year": "2024-2026",
+      "venue_or_source": "OSDI 24 / NeurIPS 25 / ICML 26 · Frontier Atlas",
+      "theme": "distributed_training_and_production_serving",
+      "fundamental_limit": "incentive_or_proxy_gap",
+      "mml_packet": "mml/llm-outlier-quantization-and-kv-paging.json",
+      "lab_id": "lab05_llm_outlier_quantization_and_kv_paging",
+      "hardware_target": "High-RPS Serving Fleets & Local Single-User GPUs",
+      "core_mechanism": "Splits compute-bound prefill from memory-bound decode onto separate GPU pools (DistServe/Dynamo/SGLang) and verifies multi-token drafts in parallel (MTP/EAGLE-3/DFlash).",
+      "measured_or_structural_gain": "1.5×-4× lossless single-user decode speedup; smooths P99 TTFT/TPOT tails under mixed traffic.",
+      "failure_mode": "Speculation drops to 0.5×-0.6× at concurrency >= 32 (compute saturation); PD splitting adds pure KV-network overhead on small single-replica clusters.",
+      "north_star_products": [
+        "01-regime-aware-serving-plane"
+      ]
+    },
+    {
+      "id": "deepep-deepseek-fp8-nvfp4",
+      "title": "DeepEP (MoE All-to-All), DeepSeek-V3 Block-FP8 & NVIDIA NVFP4 Pretraining",
+      "year": "2025-2026",
+      "venue_or_source": "DeepSeek / NVIDIA Blackwell · Frontier Atlas",
+      "theme": "distributed_training_and_production_serving",
+      "fundamental_limit": "waiting_or_movement",
+      "mml_packet": "mml/distributed-training-and-zero-fsdp.json",
+      "lab_id": "lab11_distributed_training_and_zero_fsdp",
+      "hardware_target": "Hopper / Blackwell Multi-Node Clusters",
+      "core_mechanism": "Overlapped All-to-All Expert Parallelism kernels (DeepEP), selective 128×128 block-scaled FP8 pretraining, and 16-element microscaling NVFP4 (vs 32-element MXFP4).",
+      "measured_or_structural_gain": "Halves pretraining compute/memory in FP8; NVFP4 narrows pretraining loss gap to ~1.5% over BF16 vs ~2.5% for MXFP4.",
+      "failure_mode": "Native FP4 pretraining remains research-grade in 2026; MoE hot-expert skew causes straggler stalls at low batch.",
+      "north_star_products": [
+        "05-cluster-and-peft-autopilot",
+        "02-precision-outlier-compiler"
+      ]
+    }
+  ]
+}

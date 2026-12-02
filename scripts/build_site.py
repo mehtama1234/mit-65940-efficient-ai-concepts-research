@@ -31,7 +31,10 @@ def page_shell(title: str, active: str, body_html: str) -> str:
         ("themes.html", "Themes", "themes"),
         ("lectures.html", "Lectures (19)", "lectures"),
         ("concepts.html", "Why-Ladder (15)", "concepts"),
+        ("papers.html", "Papers (21)", "papers"),
+        ("vision.html", "Platform Vision", "vision"),
         ("labs.html", "Zero-GPU Labs", "labs"),
+        ("learn.html", "Workbench", "learn"),
     ]
     nav_links = "".join(
         f'<a href="{href}" class="ck-nav-link{" is-active" if key == active else ""}">{label}</a>'
@@ -309,6 +312,86 @@ def build_labs() -> str:
     return page_shell("Zero-GPU Labs", "labs", "<h1>Deterministic Zero-GPU Verification Labs</h1>" + interactive + "".join(cards))
 
 
+def build_papers() -> str:
+    reg = json.loads((ROOT / "papers" / "paper-registry.json").read_text(encoding="utf-8"))
+    papers = reg["papers"]
+    limits = sorted({p["fundamental_limit"] for p in papers})
+    filter_btns = '<button type="button" class="sd-theme-btn" onclick="filterPapers(\'all\')">All (' + str(len(papers)) + ')</button> ' + " ".join(
+        f'<button type="button" class="sd-theme-btn" onclick="filterPapers(\'{esc(l)}\')">{esc(l)}</button>' for l in limits
+    )
+    cards = []
+    for p in papers:
+        prods = " ".join(f'<a class="sd-pill" href="vision.html#{esc(pr)}">{esc(pr)}</a>' for pr in p["north_star_products"])
+        cards.append(f"""
+        <article class="sd-card paper-card" data-limit="{esc(p["fundamental_limit"])}" style="margin-bottom:1rem">
+          <div>
+            <span class="sd-pill">{esc(p["fundamental_limit"])}</span>
+            <span class="sd-pill">{esc(p["year"])}</span>
+            <small>{esc(p["venue_or_source"])}</small>
+          </div>
+          <h3>{esc(p["title"])}</h3>
+          <p><strong>Core Mechanism:</strong> {esc(p["core_mechanism"])}</p>
+          <p><strong>Verified Leverage:</strong> {esc(p["measured_or_structural_gain"])}</p>
+          <p><strong>Honest Failure Mode:</strong> {esc(p["failure_mode"])}</p>
+          <p><small>Hardware: {esc(p["hardware_target"])} · Lab: <code>{esc(p["lab_id"])}</code> · Feeds: {prods}</small></p>
+        </article>""")
+    body = f"""
+    <h1>Papers &amp; Engineering Findings Atlas ({len(papers)} Core Paper Families)</h1>
+    <p>Every landmark MIT 6.5940 paper and 2025–2026 frontier systems paper indexed by fundamental limit, verified Zero-GPU lab gain, honest failure mode, and North-Star product.</p>
+    <div style="margin:1rem 0;display:flex;gap:.5rem;flex-wrap:wrap">{filter_btns}</div>
+    <div id="paperList">{"".join(cards)}</div>
+    <script>
+      function filterPapers(limit) {{
+        document.querySelectorAll('.paper-card').forEach(el => {{
+          el.style.display = (limit === 'all' || el.dataset.limit === limit) ? '' : 'none';
+        }});
+      }}
+    </script>
+    """
+    return page_shell("Papers & Findings", "papers", body)
+
+
+def build_vision() -> str:
+    products_dir = ROOT / "vision" / "products"
+    prod_cards = []
+    for p in sorted(products_dir.glob("*.md")):
+        lines = p.read_text(encoding="utf-8").splitlines()
+        title = lines[0].lstrip("# ").strip() if lines else p.stem
+        meta = [l.lstrip("- ").strip() for l in lines[1:6] if l.startswith("- ")]
+        # Extract section paragraphs cleanly
+        sections: dict[str, str] = {}
+        cur = ""
+        for l in lines:
+            if l.startswith("## "):
+                cur = l[3:].strip()
+                sections[cur] = ""
+            elif cur and l.strip():
+                sections[cur] = (sections[cur] + " " + l.strip()).strip()
+        meta_html = "".join(f"<p><small>{esc(m)}</small></p>" for m in meta)
+        sec_html = "".join(f"<p><strong>{esc(k)}:</strong> {esc(v)}</p>" for k, v in sections.items())
+        prod_cards.append(f"""
+        <article class="sd-card" id="{esc(p.stem)}" style="margin-bottom:1.25rem">
+          <h2>{esc(title)}</h2>
+          {meta_html}
+          {sec_html}
+        </article>""")
+
+    body = f"""
+    <section class="sd-hero">
+      <h1>Platform Visionary: Memory-First, Regime-Aware AI Computing</h1>
+      <p class="sd-sub">Compute (FLOPs) is abundant; data movement, numeric information density, fixed SRAM/HBM ceilings, and SLO goodput mismatch are the true walls. Five composable North-Star products built directly from verified first-principles papers.</p>
+      <div class="sd-actions">
+        <a class="sd-btn sd-btn-primary" href="#01-regime-aware-serving-plane">Flagship 1: Regime-Aware Serving</a>
+        <a class="sd-btn sd-btn-ghost" href="#02-precision-outlier-compiler">Flagship 2: Precision Compiler</a>
+        <a class="sd-btn sd-btn-ghost" href="papers.html">Inspect 21 Source Papers</a>
+      </div>
+    </section>
+    <h2>Five North-Star Product Blueprints</h2>
+    {"".join(prod_cards)}
+    """
+    return page_shell("Platform Vision", "vision", body)
+
+
 def main() -> int:
     SITE.mkdir(parents=True, exist_ok=True)
     packets = load_packets()
@@ -318,6 +401,8 @@ def main() -> int:
         "themes.html": build_themes(packets),
         "lectures.html": build_lectures(),
         "concepts.html": build_concepts(packets),
+        "papers.html": build_papers(),
+        "vision.html": build_vision(),
         "labs.html": build_labs(),
     }
     manifest_files = {}
