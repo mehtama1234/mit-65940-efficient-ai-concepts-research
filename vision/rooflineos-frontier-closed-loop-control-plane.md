@@ -23,7 +23,7 @@ The Atlas is a broader research and evidence workflow, not simply a catalog for 
 
 ### Progress checkpoint — Phase C complete
 
-The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C (`9a6ee98`) adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. The Atlas source checkout remains at `fdac0a2` and was not modified. The persistent goal remains active for Phase D.
+The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C (`9a6ee98`) adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. The Atlas source checkout remains at `fdac0a2` and was not modified.
 
 Phase C verification on the pushed tree: router pytest 9/9; backend pytest 31/31; all 12 deterministic labs passed; static-site verification passed with 0 broken links, 0 CDN leaks, and 0 prohibited phrases; backend mission compile and live-router verification passed; frontend typecheck/build passed; browser E2E passed on desktop and mobile in light and dark modes with no console errors, failed API requests, or horizontal overflow; Atlas validation passed with 90/90 trend packets, 111 signals, 23/23 bet memos, and 103 generated HTML files. Backend pytest reports one upstream Starlette/httpx deprecation warning.
 
@@ -89,11 +89,13 @@ Extend the Atlas bridge to the verified efficient-AI, test-time-compute/self-imp
 
 ### Phase D — Production operation and continuous evaluation
 
-**Status: implementation and local acceptance complete; post-push GitHub CI confirmation pending.**
+**Status: complete.** Implementation, local acceptance, and post-push GitHub verification passed. The Atlas checkout and resolver are pinned in CI so backend and browser tests consume the same verified sibling source as local work.
 
 The versioned observability profile is in `platform/monitoring/`. It starts the Studio, router, Prometheus, and Grafana together. The dashboard and datasource are provisioned from checked-in files; Prometheus retains data for at most 15 days or 2 GB. Calibration imports are exported from the SQLite ledger with stable hardware/provenance labels. Their exact hashes remain in the ledger to avoid a new Prometheus series for every import. The real-stack smoke test verifies the services, both scrape targets, an imported calibration metric, its provenance labels, the ledger hash, and Grafana dashboard provisioning.
 
 CI includes desktop/mobile Playwright E2E and the real observability stack smoke on every push and pull request. Control and observability ports bind to localhost by default. Grafana requires an explicit administrator password, anonymous access and sign-up are disabled, and no test uses real telemetry or credentials. Compose persists the SQLite file in a dedicated volume and does not mount over the installed backend package. BuildKit accepts an optional temporary trusted CA bundle for package installation in TLS-inspected build environments while preserving certificate verification. Remote fleet-control deployment still requires a separately designed authentication, authorization, and network policy; local-only defaults are the accepted boundary for this phase.
+
+Final verification was recorded on `7d79ac28c8fe27c98b52d3cee2c6e05bdfe83855`: RooflineOS & Signal-Desk CI run `47202230836` and RooflineOS Platform CI run `47202230844` both passed. Both used the pinned Atlas checkout `fdac0a2d862a4cd312fbe956ad584385e9d31018`. The broader repository research workflow's test job passed; its separate Pages deployment job returned HTTP 404 because GitHub Pages is not enabled for the repository. This hosting setting does not affect the RooflineOS Phase D acceptance gates or the static-site verification gate.
 
 **Phase D exit conditions:** the observability compose profile starts all four services; the provisioned dashboard shows router and calibration metrics with documented scrape/retention settings; CI executes desktop/mobile E2E and stack smoke on pull requests and pushes; tests cover invalid calibration exclusion and credential-free target handling; deployment boundaries and local rollback steps are documented; and dashboards never present operator-supplied or simulated data as authenticated production measurements.
 
@@ -114,8 +116,8 @@ At minimum, before a release: router and backend pytest; all 12 labs; static-sit
 
 ## Immediate implementation sequence
 
-1. Run the complete router/backend/labs/site/CLI/frontend/browser/Atlas gates and the Compose/Grafana smoke against the current Phase D implementation.
+1. Run the complete router/backend/labs/site/CLI/frontend/browser/Atlas gates and the Compose/Grafana smoke against the Phase D implementation.
 2. Review permissions, port bindings, persistent database volume, TLS verification, metric labels, dashboard copy, and generated-file churn.
-3. Confirm the intended upstream branch is a clean fast-forward target, then commit and push Phase D.
-4. Verify the pushed commit and its GitHub CI run; record final commit IDs and results for Phases A–D.
-5. Complete the persistent goal only after the pushed Phase D acceptance gates pass.
+3. Confirm the intended upstream branch is a clean fast-forward target, then commit and push Phase D and its CI integration fixes.
+4. Verify the pushed commits and their GitHub CI runs; record final commit IDs and results for Phases A–D.
+5. Complete the persistent goal after the pushed Phase D acceptance gates pass.
