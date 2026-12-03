@@ -1,0 +1,132 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "mode": "markdown", "content": "**Evidence boundary:** Router latency is proxy end-to-end latency, not GPU decode time. Calibration panels show operator-supplied values whose source bytes are hash-pinned but whose hardware origin is unverified (`claims_allowed=false`). No calibration series appears until an accepted import is recorded." },
+      "title": "How to read this dashboard",
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 3 },
+      "id": 2,
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "sum(rate(roofline_requests_total[5m]))", "refId": "A" }],
+      "title": "Router request rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 3 },
+      "id": 3,
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_active_concurrency", "refId": "A" }],
+      "title": "Active router concurrency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "min": 0, "max": 1, "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 3 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_speculation_enabled", "refId": "A" }],
+      "title": "Speculation state (1=on)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 3 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "increase(roofline_policy_reloads_total[1h])", "refId": "A" }],
+      "title": "Policy hot reloads (last hour)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 9 },
+      "id": 6,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "rate(roofline_request_latency_ms_sum[5m]) / clamp_min(rate(roofline_request_latency_ms_count[5m]), 1e-9)", "refId": "A" }],
+      "title": "Mean proxy request latency (not GPU TPOT)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 9 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "rate(roofline_prefix_cache_hits_total[5m]) / clamp_min(rate(roofline_requests_total[5m]), 1e-9)", "refId": "A" }],
+      "title": "Prefix cache hit ratio",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "TBs" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 16 },
+      "id": 8,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_calibration_measured_b_eff_tb_s{telemetry_mode=\"operator_supplied_telemetry\",claims_allowed=\"false\",source_verification=\"submitted_bytes_hash_pinned_origin_unverified\"}", "legendFormat": "{{hardware_id}}", "refId": "A" }],
+      "title": "Imported B_eff estimate (origin unverified)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 16 },
+      "id": 9,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_calibration_measured_i_ridge_flops_per_byte{telemetry_mode=\"operator_supplied_telemetry\",claims_allowed=\"false\",source_verification=\"submitted_bytes_hash_pinned_origin_unverified\"}", "legendFormat": "{{hardware_id}}", "refId": "A" }],
+      "title": "Imported ridge point (origin unverified)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 23 },
+      "id": 10,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_calibration_measured_kv_migration_latency_ms{telemetry_mode=\"operator_supplied_telemetry\",claims_allowed=\"false\",source_verification=\"submitted_bytes_hash_pinned_origin_unverified\"}", "legendFormat": "{{hardware_id}}", "refId": "A" }],
+      "title": "Imported KV migration median (origin unverified)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "roofline-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 23 },
+      "id": 11,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{ "expr": "roofline_calibration_drift_flag_count{telemetry_mode=\"operator_supplied_telemetry\",claims_allowed=\"false\",source_verification=\"submitted_bytes_hash_pinned_origin_unverified\"}", "legendFormat": "{{hardware_id}}", "refId": "A" }],
+      "title": "Imported drift flags (origin unverified)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "tags": ["rooflineos", "router", "calibration", "operator-supplied"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "RooflineOS Observability",
+  "uid": "rooflineos-observability",
+  "version": 1,
+  "weekStart": ""
+}

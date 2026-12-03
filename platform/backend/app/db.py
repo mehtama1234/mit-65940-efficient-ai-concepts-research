@@ -168,6 +168,30 @@ def query_runs(
         ]
 
 
+def latest_runs_by_hardware(*, module: str, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    """Return the newest row for each hardware ID without a global history limit."""
+    with _conn(db_path) as con:
+        rows = con.execute(
+            "SELECT r.id, r.created_at, r.module, r.hardware_id, r.request_json, r.summary_json, r.passed_kill_criteria "
+            "FROM simulation_runs AS r JOIN ("
+            "SELECT hardware_id, MAX(id) AS id FROM simulation_runs WHERE module = ? GROUP BY hardware_id"
+            ") AS latest ON r.id = latest.id ORDER BY r.id DESC",
+            (module,),
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "created_at": row["created_at"],
+                "module": row["module"],
+                "hardware_id": row["hardware_id"],
+                "request": json.loads(row["request_json"]),
+                "summary": json.loads(row["summary_json"]),
+                "passed_kill_criteria": bool(row["passed_kill_criteria"]),
+            }
+            for row in rows
+        ]
+
+
 def get_run_by_id(run_id: int, db_path: Path = DB_PATH) -> dict[str, Any] | None:
     with _conn(db_path) as con:
         r = con.execute(

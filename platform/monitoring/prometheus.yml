@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    platform: rooflineos
+
+scrape_configs:
+  - job_name: roofline-router
+    metrics_path: /metrics
+    static_configs:
+      - targets: [roofline-router:8080]
+
+  - job_name: rooflineos-calibration
+    metrics_path: /metrics
+    static_configs:
+      - targets: [rooflineos-studio:8000]

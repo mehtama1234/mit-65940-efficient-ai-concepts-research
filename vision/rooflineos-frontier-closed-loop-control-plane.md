@@ -27,6 +27,8 @@ The persistent goal runs through Phases A–D and is complete only when each pha
 
 Phase C verification on the pushed tree: router pytest 9/9; backend pytest 31/31; all 12 deterministic labs passed; static-site verification passed with 0 broken links, 0 CDN leaks, and 0 prohibited phrases; backend mission compile and live-router verification passed; frontend typecheck/build passed; browser E2E passed on desktop and mobile in light and dark modes with no console errors, failed API requests, or horizontal overflow; Atlas validation passed with 90/90 trend packets, 111 signals, 23/23 bet memos, and 103 generated HTML files. Backend pytest reports one upstream Starlette/httpx deprecation warning.
 
+Phase D implementation is complete locally: a version-pinned Prometheus/Grafana profile runs with Studio and router, serves the Studio's provenance-labeled calibration metrics, requires a Grafana password, binds published ports to localhost, and persists the SQLite/TSDB/Grafana state in named volumes. The live Compose smoke started all four services, imported a synthetic calibration fixture, verified both Prometheus targets and calibration labels, checked ledger hash retention, and confirmed the provisioned dashboard. Router tests pass 9/9, backend 35/35, all 12 labs pass, site and CLI gates pass, frontend build and desktop/mobile E2E pass, and Atlas validation passes. The GitHub workflow now runs the browser suite and stack smoke on pushes and pull requests; its post-push run is the final pending goal check.
+
 ## Product boundary and principles
 
 - **Research plane:** Atlas and the course repository retain source paths, hashes, inspection scopes, 3-lens analysis, disproof tests, and human Meaning Review. Ingestion is read-only and preserves source identity.
@@ -87,9 +89,13 @@ Extend the Atlas bridge to the verified efficient-AI, test-time-compute/self-imp
 
 ### Phase D — Production operation and continuous evaluation
 
-Provision a Prometheus/Grafana profile with versioned dashboards and explicit retention defaults. Add CI browser coverage for the Atlas bridge and operational flows, secret-free test fixtures, and build-time CDN checks. Define deployment rollback, authentication, authorization, and network boundaries before exposing fleet control beyond a trusted local operator environment.
+**Status: implementation and local acceptance complete; post-push GitHub CI confirmation pending.**
 
-**Phase D exit conditions:** the observability compose profile starts the Studio, router, Prometheus, and Grafana together; provisioned dashboards expose router and calibration metrics with documented scrape/retention settings; CI executes the desktop/mobile browser suite on every pull request; failure-path and secret-redaction checks pass; and deployment boundaries, rollback steps, dashboard artifacts, and CI results are recorded. Dashboards and CI must not upgrade simulated or operator-supplied data to production measurements.
+The versioned observability profile is in `platform/monitoring/`. It starts the Studio, router, Prometheus, and Grafana together. The dashboard and datasource are provisioned from checked-in files; Prometheus retains data for at most 15 days or 2 GB. Calibration imports are exported from the SQLite ledger with stable hardware/provenance labels. Their exact hashes remain in the ledger to avoid a new Prometheus series for every import. The real-stack smoke test verifies the services, both scrape targets, an imported calibration metric, its provenance labels, the ledger hash, and Grafana dashboard provisioning.
+
+CI includes desktop/mobile Playwright E2E and the real observability stack smoke on every push and pull request. Control and observability ports bind to localhost by default. Grafana requires an explicit administrator password, anonymous access and sign-up are disabled, and no test uses real telemetry or credentials. Compose persists the SQLite file in a dedicated volume and does not mount over the installed backend package. BuildKit accepts an optional temporary trusted CA bundle for package installation in TLS-inspected build environments while preserving certificate verification. Remote fleet-control deployment still requires a separately designed authentication, authorization, and network policy; local-only defaults are the accepted boundary for this phase.
+
+**Phase D exit conditions:** the observability compose profile starts all four services; the provisioned dashboard shows router and calibration metrics with documented scrape/retention settings; CI executes desktop/mobile E2E and stack smoke on pull requests and pushes; tests cover invalid calibration exclusion and credential-free target handling; deployment boundaries and local rollback steps are documented; and dashboards never present operator-supplied or simulated data as authenticated production measurements.
 
 ## System contracts and operational constraints
 
@@ -104,13 +110,12 @@ Provision a Prometheus/Grafana profile with versioned dashboards and explicit re
 
 ## Verification and release gate
 
-At minimum, before a release: router and backend pytest; all 12 labs; static-site verification; backend compile and in-process live verification; frontend typecheck/build with local-only assets; backend Playwright E2E at desktop and mobile; Frontier Signal Atlas `scripts/validate_all.py`; and new Phase A mocked-router, policy-apply, load-test, provenance, and failure-path checks. Record exact commit IDs and outputs. Push only reviewed, clean changes to the intended branch, and report any permission or CI blocker without claiming release completion.
+At minimum, before a release: router and backend pytest; all 12 labs; static-site verification; backend compile and in-process live verification; frontend typecheck/build with local-only assets; backend Playwright E2E at desktop and mobile; Frontier Signal Atlas `scripts/validate_all.py`; Phase A mocked-router, policy-apply, load-test, provenance, and failure-path checks; and the Phase D Compose smoke with Prometheus/Grafana provisioning. Record exact commit IDs and outputs. Push only reviewed, clean changes to the intended branch, and report any permission or CI blocker without claiming release completion.
 
 ## Immediate implementation sequence
 
-1. Finish Phase C tensor validation, cross-domain API synthesis, visible provenance, and ledger receipts.
-2. Review and test the acceptance paths for malformed/oversized tensors, ambiguous mappings, and cross-theme source retention.
-3. Run the full router/backend/labs/site/CLI/frontend/browser/Atlas regression gate and review generated-file churn.
-4. Commit and push Phase C only if the remote branch remains a clean fast-forward target.
-5. Review the current observability and CI architecture, implement Phase D with explicit security boundaries, and run its full gate.
-6. Record verified commit IDs and results for every phase; complete the persistent goal only after all four phase exit conditions pass.
+1. Run the complete router/backend/labs/site/CLI/frontend/browser/Atlas gates and the Compose/Grafana smoke against the current Phase D implementation.
+2. Review permissions, port bindings, persistent database volume, TLS verification, metric labels, dashboard copy, and generated-file churn.
+3. Confirm the intended upstream branch is a clean fast-forward target, then commit and push Phase D.
+4. Verify the pushed commit and its GitHub CI run; record final commit IDs and results for Phases A–D.
+5. Complete the persistent goal only after the pushed Phase D acceptance gates pass.

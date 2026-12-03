@@ -1,12 +1,13 @@
 """Hardware catalog and paths for RooflineOS."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_ROOT.parents[1]
-DB_PATH = BACKEND_ROOT / "rooflineos.db"
+DB_PATH = Path(os.environ.get("ROOFLINE_DB_PATH", BACKEND_ROOT / "rooflineos.db")).expanduser().resolve()
 
 HARDWARE_CATALOG: dict[str, dict[str, Any]] = {
     "h100_sxm_80gb": {

@@ -1,15 +1,19 @@
 services:
   rooflineos-studio:
+    image: ${ROOFLINE_IMAGE:-rooflineos-platform:local}
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - rooflineos_data:/app/platform/backend
+      - rooflineos_data:/var/lib/rooflineos
+    environment:
+      ROOFLINE_DB_PATH: /var/lib/rooflineos/rooflineos.db
     restart: unless-stopped
 
   roofline-router:
+    image: ${ROOFLINE_IMAGE:-rooflineos-platform:local}
     build:
       context: .
       dockerfile: Dockerfile
@@ -26,7 +30,9 @@ services:
         "8080"
       ]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
 volumes:

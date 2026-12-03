@@ -60,3 +60,48 @@ jobs:
       - name: Typecheck & production build
         working-directory: platform/frontend
         run: npm run typecheck && npm run build
+
+  rooflineos-browser-e2e:
+    name: RooflineOS Browser E2E (desktop + mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend, router, and browser test dependencies
+        run: |
+          pip install -e platform/router -e platform/backend
+          pip install playwright
+      - name: Install frontend dependencies
+        working-directory: platform/frontend
+        run: npm ci || npm install
+      - name: Build frontend for E2E preview
+        working-directory: platform/frontend
+        run: npm run build
+      - name: Install Chromium and system dependencies
+        run: python -m playwright install --with-deps chromium
+      - name: Run full RooflineOS browser suite
+        run: python3 platform/e2e/verify_app.py
+
+  rooflineos-observability-stack:
+    name: RooflineOS Observability Stack Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRAFANA_ADMIN_PASSWORD: rooflineos-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate observability Compose configuration
+        run: docker compose -f platform/monitoring/docker-compose.observability.yml --profile observability config --quiet
+      - name: Start the provisioned stack
+        run: docker compose -f platform/monitoring/docker-compose.observability.yml --profile observability up --build -d
+      - name: Check services, scrape targets, calibration export, and dashboard
+        run: python3 platform/monitoring/verify_stack.py
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f platform/monitoring/docker-compose.observability.yml --profile observability down -v

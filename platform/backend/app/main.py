@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import BACKEND_ROOT
 from app.db import init_db
-from app.routers import cluster, edge, knowledge, ledger, mission, quant, serving, visual
+from app.routers import cluster, edge, knowledge, ledger, metrics, mission, quant, serving, visual
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app.add_middleware(
 )
 
 app.include_router(knowledge.router)
+app.include_router(metrics.router)
 app.include_router(ledger.router)
 app.include_router(mission.router)
 app.include_router(serving.router)

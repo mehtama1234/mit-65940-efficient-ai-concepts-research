@@ -1,0 +1,99 @@
+name: rooflineos-observability
+
+services:
+  rooflineos-studio:
+    image: ${ROOFLINE_IMAGE:-rooflineos-platform:local}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    profiles: [observability]
+    environment:
+      ROOFLINE_DB_PATH: /var/lib/rooflineos/rooflineos.db
+    volumes:
+      - rooflineos_data:/var/lib/rooflineos
+    ports:
+      - "127.0.0.1:${ROOFLINE_STUDIO_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  roofline-router:
+    image: ${ROOFLINE_IMAGE:-rooflineos-platform:local}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    profiles: [observability]
+    command:
+      - roofline-router
+      - --backends
+      - ${ROOFLINE_ROUTER_BACKENDS:-http://host.docker.internal:8001}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --low-threshold
+      - "18"
+      - --high-threshold
+      - "24"
+      - --prefix-chars
+      - "512"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${ROOFLINE_ROUTER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      roofline-router:
+        condition: service_healthy
+      rooflineos-studio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD before starting the observability profile}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/rooflineos.json
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  rooflineos_data:
+  prometheus_data:
+  grafana_data:
