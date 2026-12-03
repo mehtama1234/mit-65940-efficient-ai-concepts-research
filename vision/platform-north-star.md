@@ -63,6 +63,8 @@ These are the seams that make the loop end-to-end. They are logical contracts fi
 
 Every contract carries stable identifiers and provenance. Hashes prove byte identity, not truth, authority, freshness, or independent verification; each source and measurement must say what was checked. A missing or unavailable value is represented as unavailable, not estimated without a label. Use a common event vocabulary and compatibility rules where needed; do not force one database or one runtime prematurely.
 
+**Current contract milestone:** Atlas defines [`contracts/platform/v1`](https://github.com/mehtama1234/frontier-signal-atlas/tree/main/contracts/platform/v1) as the canonical wire schema, with synthetic examples and validation tests in both Atlas and RooflineOS against the pinned Atlas revision. This establishes the shared boundary and trust rules. The existing API and database models still need explicit adapters and lifecycle integration; schema compatibility alone does not mean the end-to-end flow is implemented.
+
 ## The five system families share the same mission engine
 
 The current product blueprints are not five disconnected dashboards or a promise to implement every algorithm at once. They are mission families that reuse evidence, constraints, model/hardware descriptions, planning, evaluation, receipts, and governance:
