@@ -21,9 +21,11 @@ Existing RooflineOS capabilities already cover analytical serving simulation, Pr
 
 The Atlas is a broader research and evidence workflow, not simply a catalog for efficient AI trends. Its current platform includes evidence capture, meaning review, signal watchlists, decision runs, experiments, and generated site surfaces. RooflineOS should connect to its stable, validated research artifacts without taking ownership of Atlas review decisions or weakening their provenance gates.
 
-### Progress checkpoint — Phase C
+### Progress checkpoint — Phase C complete
 
-The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. No goal-wide completion is claimed while Phase D remains.
+The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C (`9a6ee98`) adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. The Atlas source checkout remains at `fdac0a2` and was not modified. The persistent goal remains active for Phase D.
+
+Phase C verification on the pushed tree: router pytest 9/9; backend pytest 31/31; all 12 deterministic labs passed; static-site verification passed with 0 broken links, 0 CDN leaks, and 0 prohibited phrases; backend mission compile and live-router verification passed; frontend typecheck/build passed; browser E2E passed on desktop and mobile in light and dark modes with no console errors, failed API requests, or horizontal overflow; Atlas validation passed with 90/90 trend packets, 111 signals, 23/23 bet memos, and 103 generated HTML files. Backend pytest reports one upstream Starlette/httpx deprecation warning.
 
 ## Product boundary and principles
 
@@ -73,7 +75,9 @@ The importer hashes the exact submitted text, enforces body/sample limits, store
 
 ### Phase C — Real weight statistics and cross-domain missions
 
-The current BitSmith profiler generates seeded synthetic activation/weight matrices and measures quantization error on those matrices. The Frontier bridge currently reads only the efficient-AI theme and has standalone fallback signals. Phase C adds a separate uploaded-tensor path; it must never relabel the synthetic profiler's output as a real checkpoint measurement.
+**Status: complete** (`9a6ee98`). The BitSmith synthetic profiler remains distinct from the bounded uploaded Safetensors path; upload receipts pin bytes but explicitly state that source origin is unverified. The Atlas bridge filters source-hash-pinned packets from three validated themes, preserves disproof tests and review status, and leaves unsupported mappings unresolved.
+
+The BitSmith synthetic profiler generates seeded synthetic activation/weight matrices and measures quantization error on those matrices. Phase C adds a separate uploaded-tensor path; it must never relabel the synthetic profiler's output as a real checkpoint measurement.
 
 The initial tensor contract accepts a size-limited `.safetensors` upload containing named activation samples shaped `[..., K]` and a weight matrix shaped `[K, N]`. It rejects pickle-based `.pt` uploads. Validate file signature, tensor names, shape, finite numeric values, per-tensor and total element limits before profiling. The receipt includes upload SHA-256, declared tensor keys, original shapes/dtypes, sample/element counts, channel axis, `telemetry_mode: uploaded_safetensors_tensors`, and `claims_allowed: false`. Produce per-channel activation and weight kurtosis/outlier summaries plus named SmoothQuant, AWQ, and SVD residual-scale candidates. Label the SVD path as a bounded randomized low-rank calibration estimate, disclose rank/seed, and do not imply task accuracy or deployability without an evaluation gate.
 
