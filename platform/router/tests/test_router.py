@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 from fastapi import FastAPI, Request
 
 from roofline_router.benchmark import MultiHostASGITransport, run_benchmark
@@ -320,6 +321,9 @@ def test_benchmark_harness_in_process_and_cli() -> None:
     assert report.speculation_off_requests > 0
     assert report.speculation_toggles >= 2
     assert "roofline_requests_total 72" in report.prometheus_metrics
+
+    with pytest.raises(ValueError, match="exceeding the 71-request ceiling"):
+        asyncio.run(run_benchmark(max_requests=71, high_threshold=16))
 
     router_root = Path(__file__).resolve().parents[1]
     proc = subprocess.run(

@@ -130,6 +130,7 @@ async def run_benchmark(
     low_threshold: int = 18,
     high_threshold: int = 24,
     prefix_chars: int = 512,
+    max_requests: int | None = None,
 ) -> BenchmarkReport:
     """Execute the diurnal benchmark against 2 in-process mock workers + roofline-router."""
     worker_a = "http://worker-a"
@@ -141,6 +142,11 @@ async def run_benchmark(
     high_thr = max(low_thr + 1, high_threshold)
     low_conc = min(6, max(2, low_thr - 1)) if low_thr > 2 else 1
     burst_count = max(32, high_thr + 8)
+    planned_request_count = 24 + burst_count + 16
+    if max_requests is not None and planned_request_count > max_requests:
+        raise ValueError(
+            f"Benchmark requires {planned_request_count} requests, exceeding the {max_requests}-request ceiling"
+        )
 
     backend_transport = MultiHostASGITransport({worker_a: mock_a, worker_b: mock_b})
     config = RouterConfig(

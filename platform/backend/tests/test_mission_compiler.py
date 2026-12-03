@@ -1,5 +1,6 @@
 """Tests for the unified end-to-end RooflineOS Mission Compiler across all 4 flagship presets."""
 import json
+import hashlib
 import os
 from pathlib import Path
 
@@ -134,7 +135,7 @@ def test_contract_plan_identity_pins_evidence_content():
 
 
 def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, monkeypatch):
-    from app.db import init_db, platform_contracts_by_parent
+    from app.db import init_db, platform_contract_records, platform_contracts_by_parent
     from app.routers import mission as mission_router
     from app.services.platform_contracts import validate_contract
 
@@ -182,21 +183,36 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
         assert second_attempt.json()["experiment_run"]["attempt"] == 2
         run = verified.json()["experiment_run"]
         receipt = verified.json()["decision_receipt"]
+        execution = verified.json()["execution_plan"]
         validate_contract(run)
         validate_contract(receipt)
+        validate_contract(execution)
         plan_history = client.get(f"/api/v1/mission/contracts/{plan['id']}")
         mission_history = client.get(f"/api/v1/mission/contracts/{payload['mission_spec']['id']}")
         evidence_history = client.get(f"/api/v1/mission/contracts/{payload['evidence_bundles'][0]['id']}")
         run_history = client.get(f"/api/v1/mission/contracts/{run['id']}")
         receipt_history = client.get(f"/api/v1/mission/contracts/{receipt['id']}")
+        execution_history = client.get(f"/api/v1/mission/contracts/{execution['id']}")
 
     assert plan_history.status_code == mission_history.status_code == evidence_history.status_code == 200
-    assert run_history.status_code == receipt_history.status_code == 200
+    assert run_history.status_code == receipt_history.status_code == execution_history.status_code == 200
     assert plan_history.json()["latest"]["contract"] == plan
     assert mission_history.json()["latest"]["parent_ids"] == [payload["evidence_bundles"][0]["id"]]
     assert plan_history.json()["latest"]["parent_ids"] == [payload["evidence_bundles"][0]["id"], payload["mission_spec"]["id"]]
     assert evidence_history.json()["latest"]["contract"] == payload["evidence_bundles"][0]
     assert run["environment"]["mode"] == "in_process_proxy"
+    assert verified.json()["telemetry_mode"] == "in_process_mock_router"
+    assert execution["scope"] == "sandbox_experiment"
+    assert execution["approval_required"] is True and execution["execution_authorized"] is False
+    assert {budget["resource"]: budget["value"] for budget in execution["budgets"]}["requests"] == 304
+    execution_sha = hashlib.sha256(json.dumps(execution, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    run_ext = run["extensions"]["rooflineos"]
+    assert run_ext["execution_plan_ref"] == execution["id"]
+    assert run_ext["execution_plan_sha256"] == execution_sha
+    assert run_ext["actual_resource_use"]["requests"] <= 304
+    assert run_ext["actual_resource_use"]["provider_calls"] == run_ext["actual_resource_use"]["external_writes"] == 0
+    assert execution_history.json()["latest"]["contract"] == execution
+    assert platform_contract_records(execution["id"], db_path=db_path)
     assert {observation["evidence_class"] for observation in run["observations"]} == {"in_process"}
     assert receipt["decision"] == "hold"
     assert receipt["gate_status"] == "incomplete"
@@ -226,6 +242,8 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     assert verified.status_code == 200, verified.text
     body = verified.json()
     assert body["experiment_run"]["status"] == "failed"
+    assert body["execution_plan"]["execution_authorized"] is False
+    assert body["experiment_run"]["extensions"]["rooflineos"]["execution_plan_ref"] == body["execution_plan"]["id"]
     assert body["experiment_run"]["observations"] == []
     assert body["decision_receipt"]["gate_status"] == "failed"
     assert "10-second wall-time budget" in body["decision_receipt"]["rationale"]

@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 import sys
+import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException
@@ -23,6 +24,9 @@ from app.services.mission_compiler import (
 from app.services.platform_contracts import contract_validation_error, producer_revision
 
 router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
+IN_PROCESS_VERIFY_TIMEOUT_SECONDS = 10
+IN_PROCESS_VERIFY_MAX_REQUESTS = 304
+IN_PROCESS_VERIFY_MAX_BODY_BYTES = 512
 
 
 class MissionCompileRequest(BaseModel):
@@ -201,21 +205,31 @@ def get_contract_history(contract_id: str) -> dict:
     return {"contract_id": contract_id, "versions": records, "latest": records[-1]}
 
 
-async def _run_in_process_benchmark(low_threshold: int, high_threshold: int, timeout_seconds: float):
+async def _run_in_process_benchmark(
+    low_threshold: int,
+    high_threshold: int,
+    timeout_seconds: float,
+    max_requests: int,
+):
     router_pkg = BACKEND_ROOT.parent / "router"
     if str(router_pkg) not in sys.path:
         sys.path.insert(0, str(router_pkg))
     from roofline_router.benchmark import run_benchmark
 
     return await asyncio.wait_for(
-        run_benchmark(low_threshold=low_threshold, high_threshold=high_threshold, prefix_chars=512),
+        run_benchmark(
+            low_threshold=low_threshold,
+            high_threshold=high_threshold,
+            prefix_chars=512,
+            max_requests=max_requests,
+        ),
         timeout=timeout_seconds,
     )
 
 
 @router.post("/contracts/{plan_id}/verify-in-process")
 async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerificationRequest) -> dict:
-    """Run a bounded mock-router check, persist its result, and issue a hold receipt."""
+    """Run a bounded in-process proxy check under a persisted, non-production ExecutionPlan."""
     records = platform_contract_records(plan_id, db_path=DB_PATH)
     plan_record = next((item for item in reversed(records) if item["contract_type"] == "PlanBundle"), None)
     if plan_record is None:
@@ -234,29 +248,72 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
     low, high = hysteresis.get("b_on"), hysteresis.get("b_off")
     if not isinstance(low, int) or not isinstance(high, int) or low < 1 or high <= low:
         raise HTTPException(409, "Stored candidate lacks valid hysteresis thresholds")
+    if high > 256:
+        raise HTTPException(422, "In-process verification supports b_off up to 256 to preserve its request ceiling")
+    body_size = len(body.model_dump_json().encode("utf-8"))
+    if body_size > IN_PROCESS_VERIFY_MAX_BODY_BYTES:
+        raise HTTPException(413, "In-process verification input exceeds its 512-byte ExecutionPlan ceiling")
 
     run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode()).hexdigest()[:32]
     run_id = f"run:{plan_id}:{run_token}"
+    execution_id = f"execution:{run_id}"
     decision_id = f"decision:{plan_id}:{run_token}"
     prior_run = platform_contract_records(run_id, db_path=DB_PATH)
+    prior_execution = platform_contract_records(execution_id, db_path=DB_PATH)
     prior_receipt = platform_contract_records(decision_id, db_path=DB_PATH)
-    if prior_run or prior_receipt:
+    if prior_run or prior_receipt or prior_execution:
         run_record = next((item for item in reversed(prior_run) if item["contract_type"] == "ExperimentRun"), None)
+        execution_record = next((item for item in reversed(prior_execution) if item["contract_type"] == "ExecutionPlan"), None)
         receipt_record = next((item for item in reversed(prior_receipt) if item["contract_type"] == "DecisionReceipt"), None)
-        if run_record is None or receipt_record is None:
+        if execution_record is None or run_record is None or receipt_record is None:
             raise HTTPException(409, "Idempotent workflow records are incomplete; inspect the durable ledger")
         if run_record["contract"].get("extensions", {}).get("rooflineos", {}).get("candidate_id") != body.candidate_id:
             raise HTTPException(409, "idempotency_key was already used with a different candidate")
-        return {"experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_proxy", "claims_allowed": False}
+        return {"execution_plan": execution_record["contract"], "experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_mock_router", "claims_allowed": False}
     attempt = 1 + max(
         (item["contract"].get("attempt", 0) for item in platform_contracts_by_parent(plan_id, "ExperimentRun", db_path=DB_PATH)),
         default=0,
     )
     started = datetime.now(timezone.utc)
+    plan_digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+    key_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
+    execution_plan = {
+        "contract_type": "ExecutionPlan", "contract_version": "1.0.0", "id": execution_id,
+        "created_at": started.isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": plan["mission_ref"], "mission_sha256": plan["mission_sha256"],
+        "plan_ref": plan_id, "plan_sha256": plan_digest,
+        "workflow_id": "rooflineos.inprocess-router-verification", "workflow_revision": "1.0.0",
+        "scope": "sandbox_experiment",
+        "budgets": [
+            {"resource": "input_size", "unit": "bytes", "value": IN_PROCESS_VERIFY_MAX_BODY_BYTES, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "launch"},
+            {"resource": "wall_time", "unit": "seconds", "value": IN_PROCESS_VERIFY_TIMEOUT_SECONDS, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
+            {"resource": "requests", "unit": "requests", "value": IN_PROCESS_VERIFY_MAX_REQUESTS, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
+            {"resource": "tool_calls", "unit": "calls", "value": 1, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
+            {"resource": "provider_calls", "unit": "calls", "value": 0, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
+            {"resource": "external_writes", "unit": "writes", "value": 0, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
+        ],
+        "stop_conditions": ["Stop before execution if the input exceeds its byte ceiling.", "Stop if the adapter exceeds its request or wall-time ceiling.", "No provider calls, remote targets, or external writes are permitted.", "Hold for task evaluation and human decision after the proxy check."],
+        "provider_policy": "no_provider", "approval_required": True, "execution_authorized": False,
+        "extensions": {"rooflineos": {"candidate_id": body.candidate_id, "idempotency_key_sha256": key_digest}},
+    }
+    error = contract_validation_error(execution_plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid ExecutionPlan: {error}")
+    try:
+        append_platform_contracts([(execution_plan, [plan["mission_ref"], plan_id])], db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append the ExecutionPlan; no adapter was run") from exc
     report = None
     failure = None
+    adapter_started = time.monotonic()
     try:
-        report = await _run_in_process_benchmark(low, high, timeout_seconds=10.0)
+        report = await _run_in_process_benchmark(
+            low,
+            high,
+            timeout_seconds=IN_PROCESS_VERIFY_TIMEOUT_SECONDS,
+            max_requests=IN_PROCESS_VERIFY_MAX_REQUESTS,
+        )
     except Exception as exc:
         failure = "in-process verification failed or exceeded the 10-second wall-time budget"
         failure_type = type(exc).__name__
@@ -265,6 +322,7 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
     if report is not None:
         checks = {
             "request_count": report.total_requests >= 50,
+            "request_ceiling": report.total_requests <= IN_PROCESS_VERIFY_MAX_REQUESTS,
             "hysteresis_toggles": report.speculation_toggles >= 1,
             "both_policy_states": report.speculation_on_requests > 0 and report.speculation_off_requests > 0,
             "prefix_affinity": report.prefix_hit_rate > 0.5,
@@ -293,9 +351,23 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
         "status": "passed" if report is not None and all(item["status"] == "passed" for item in verifiers) else "failed",
         "environment": {"mode": "in_process_proxy", "host": None},
-        "budgets": {"wall_time_seconds": 10.0, "tokens": None, "tool_calls": 1, "cost_usd": None},
+        "budgets": {"wall_time_seconds": IN_PROCESS_VERIFY_TIMEOUT_SECONDS, "tokens": None, "tool_calls": 1, "cost_usd": None},
         "verifiers": verifiers, "artifacts": [], "observations": observations, "attempt": attempt,
-        "extensions": {"rooflineos": {"candidate_id": body.candidate_id, "idempotency_key_sha256": hashlib.sha256(body.idempotency_key.encode()).hexdigest()}},
+        "extensions": {"rooflineos": {
+            "candidate_id": body.candidate_id,
+            "idempotency_key_sha256": key_digest,
+            "execution_plan_ref": execution_id,
+            "execution_plan_sha256": hashlib.sha256(json.dumps(execution_plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest(),
+            "telemetry_mode": "in_process_mock_router",
+            "actual_resource_use": {
+                "wall_time_seconds": round(time.monotonic() - adapter_started, 6),
+                "requests": report.total_requests if report is not None else None,
+                "tool_calls": 1,
+                "provider_calls": 0,
+                "external_writes": 0,
+                "evidence_class": "in_process",
+            },
+        }},
     }
     error = contract_validation_error(run)
     if error:
@@ -312,6 +384,7 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
         "decision": "hold", "rationale": receipt_rationale,
         "gate_status": "incomplete" if run_passed else "failed", "approvals": [], "claims_allowed": False,
+        "extensions": {"rooflineos": {"execution_plan_ref": execution_id, "execution_plan_sha256": hashlib.sha256(json.dumps(execution_plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest(), "execution_authorized": False}},
     }
     error = contract_validation_error(receipt)
     if error:
@@ -323,7 +396,7 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
         ], db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append ExperimentRun and DecisionReceipt") from exc
-    return {"experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_proxy", "claims_allowed": False}
+    return {"execution_plan": execution_plan, "experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_mock_router", "claims_allowed": False}
 
 
 @router.post("/compile")
