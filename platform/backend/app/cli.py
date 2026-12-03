@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -83,6 +84,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_led.add_argument("--limit", type=int, default=10)
     p_led.add_argument("--module", default=None)
     p_led.add_argument("--json", action="store_true", dest="as_json")
+
+    p_load = sub.add_parser("loadtest", help="Run a bounded OpenAI-compatible diurnal load test")
+    p_load.add_argument("--target", required=True, help="Router or OpenAI-compatible API base URL")
+    p_load.add_argument("--concurrency-curve", choices=["diurnal"], default="diurnal")
+    p_load.add_argument("--requests-per-level", type=int, default=2)
+    p_load.add_argument("--max-concurrency", type=int, default=8)
+    p_load.add_argument("--slo-ttft-ms", type=float, default=500.0)
+    p_load.add_argument("--slo-tpot-ms", type=float, default=40.0)
+    p_load.add_argument("--model", default="default")
+    p_load.add_argument("--json", action="store_true", dest="as_json")
 
     return parser
 
@@ -184,6 +195,24 @@ def main(argv: list[str] | None = None) -> int:
             status = "VERIFIED_PASS" if verified else "VERIFY_FAILED"
             print(f"{status} | hyst={hyst['b_on']}/{hyst['b_off']} | reqs={out['total_requests']} | p95={out['p95_ms']}ms | prefix={out['prefix_hit_rate_pct']}% | toggles={out['speculation_toggles']}")
         return 0 if verified else 1
+
+    if args.command == "loadtest":
+        from app.services.loadtest import run_loadtest
+
+        receipt = asyncio.run(run_loadtest(
+            args.target, requests_per_level=args.requests_per_level,
+            max_concurrency=args.max_concurrency, slo_ttft_ms=args.slo_ttft_ms,
+            slo_tpot_ms=args.slo_tpot_ms, model=args.model,
+            api_key=os.environ.get("OPENAI_API_KEY"),
+        ))
+        summary = {key: value for key, value in receipt.items() if key != "observations"}
+        receipt["run_id"] = log_simulation_run(
+            module="router_http_loadtest", hardware_id=receipt["target"],
+            request_obj={key: receipt[key] for key in ("target", "model", "trace_id", "trace_sha256", "concurrency_curve", "max_concurrency", "slo")},
+            summary_obj=summary, passed_kill=receipt["error_count"] == 0 and receipt["completed_count"] == receipt["request_count"],
+        )
+        print(json.dumps(receipt if args.as_json else {k: v for k, v in receipt.items() if k != "observations"}, indent=2))
+        return 0 if receipt["error_count"] == 0 else 1
 
     if args.command == "ledger":
         runs = query_runs(limit=args.limit, module=args.module)

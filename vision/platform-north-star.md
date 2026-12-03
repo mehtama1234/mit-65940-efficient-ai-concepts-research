@@ -1,5 +1,7 @@
 # Platform Visionary: Memory-First, Regime-Aware Efficient AI Computing
 
+> **Current execution north star:** [RooflineOS + Frontier Signal Atlas: Closed-Loop Control Plane](rooflineos-frontier-closed-loop-control-plane.md). This document records the product engines; the linked plan defines the evidence boundary, verified repository state, operating model, phases, and release conditions.
+
 ## 1. The First-Principles North Star Thesis
 
 Across all 19 lectures of MIT 6.5940 (Fall 2026) and all 9 Efficient ML frontier trends in `frontier-signal-atlas`, one physical reality governs every system from a 256 KB microcontroller to a 10,000-GPU Blackwell cluster:

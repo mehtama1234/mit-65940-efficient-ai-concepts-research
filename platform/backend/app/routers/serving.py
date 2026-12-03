@@ -8,11 +8,13 @@ from typing import AsyncGenerator
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+import httpx
 
 from app.db import log_simulation_run
 from app.physics.roofline import compute_roofline, flash_attention_traffic
 from app.services.live_adapter import LiveMetricsAdapter
 from app.services.regime_controller import run_serving_simulation
+from app.services.router_fleet import TIMEOUT, apply_policy, inspect_target, normalize_target, validate_policy
 
 router = APIRouter(prefix="/api/v1/serving", tags=["serving"])
 
@@ -27,6 +29,19 @@ class ServingSimRequest(BaseModel):
     kv_block_size: int = Field(default=16, ge=4, le=256)
     enable_duo_attention: bool = True
     retrieval_head_ratio: float = Field(default=0.25, ge=0.05, le=1.0)
+
+
+class FleetTargetsRequest(BaseModel):
+    targets: list[str] = Field(min_length=1, max_length=16)
+
+
+class FleetPolicyRequest(FleetTargetsRequest):
+    b_on: int = Field(ge=0, le=100_000)
+    b_off: int = Field(ge=1, le=100_000)
+    prefix_chars: int = Field(ge=1, le=16_384)
+
+    def validate_thresholds(self) -> None:
+        validate_policy(self.b_on, self.b_off, self.prefix_chars)
 
 
 @router.post("/simulate")
@@ -67,6 +82,46 @@ def get_live_metrics(
     hardware_id: str = "h100_sxm_80gb",
 ) -> dict:
     return LiveMetricsAdapter.fetch(prometheus_url=prometheus_url, hardware_id=hardware_id)
+
+
+@router.post("/fleet/status")
+async def inspect_router_fleet(req: FleetTargetsRequest) -> dict:
+    """Poll status and Prometheus metrics for an operator-selected router fleet."""
+    from fastapi import HTTPException
+
+    try:
+        targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
+        results = await asyncio.gather(*(inspect_target(client, target) for target in targets))
+    return {"telemetry_mode": "live_router_http", "claims_allowed": False,
+            "ok": all(item["ok"] for item in results), "targets": results}
+
+
+@router.post("/fleet/policy")
+async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
+    """Apply a compiled policy to selected routers and record every attempt."""
+    from fastapi import HTTPException
+
+    try:
+        req.validate_thresholds()
+        targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    policy = {"b_on": req.b_on, "b_off": req.b_off, "prefix_chars": req.prefix_chars}
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
+        results = await asyncio.gather(*(apply_policy(client, target, req.b_on, req.b_off, req.prefix_chars)
+                                         for target in targets))
+    for item in results:
+        log_simulation_run(
+            module="router_fleet_policy_apply", hardware_id=item["target"],
+            request_obj={"target": item["target"], "policy": policy},
+            summary_obj={key: value for key, value in item.items() if key != "target"},
+            passed_kill=item["ok"],
+        )
+    return {"telemetry_mode": "live_router_http", "claims_allowed": False,
+            "policy": policy, "ok": all(item["ok"] for item in results), "targets": results}
 
 
 @router.get("/stream")

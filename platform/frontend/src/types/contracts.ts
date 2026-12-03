@@ -18,6 +18,21 @@ export interface LiveRouterBenchResponse {
   prometheus_metrics: string;
 }
 
+export interface RouterFleetResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  ok: boolean;
+  targets: Array<{ target: string; ok: boolean; status?: Record<string, unknown>; metrics?: string; status_error?: string; metrics_error?: string }>;
+}
+
+export interface RouterFleetPolicyResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  ok: boolean;
+  policy: { b_on: number; b_off: number; prefix_chars: number };
+  targets: Array<{ target: string; ok: boolean; http_status?: number; error?: string; result?: Record<string, unknown> }>;
+}
+
 export interface RooflinePoint {
   hardware_id: string;
   hardware_name: string;

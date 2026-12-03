@@ -147,7 +147,30 @@ def main() -> int:
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
 
+                    # Interactive check 9: Fleet status, compiled-policy handoff, explicit apply receipt
+                    page.route("**/api/v1/serving/fleet/status", lambda route: route.fulfill(json={
+                        "telemetry_mode": "live_router_http", "claims_allowed": False, "ok": True,
+                        "targets": [{"target": "http://router.test:8080", "ok": True,
+                                     "status": {"policy": {"low": 18, "high": 24}},
+                                     "metrics": "roofline_requests_total 3\\n"}],
+                    }))
+                    page.route("**/api/v1/serving/fleet/policy", lambda route: route.fulfill(json={
+                        "telemetry_mode": "live_router_http", "claims_allowed": False, "ok": True,
+                        "policy": {"b_on": 18, "b_off": 24, "prefix_chars": 512},
+                        "targets": [{"target": "http://router.test:8080", "ok": True, "http_status": 200}],
+                    }))
+                    page.click('[data-testid="btn-send-policy-to-fleet"]')
+                    page.wait_for_selector('[data-tab="serving"].active')
+                    page.locator('textarea[aria-label="Router base URLs"]').fill("http://router.test:8080")
+                    page.click("button:has-text('Poll Fleet Status + Metrics')")
+                    page.wait_for_selector('[data-testid="router-fleet-status"]')
+                    assert "roofline_requests_total" in (page.text_content('[data-testid="router-fleet-status"]') or "")
+                    page.click('[data-testid="btn-apply-fleet-policy"]')
+                    page.wait_for_selector('[data-testid="router-fleet-policy-receipt"]')
+                    assert "Policy accepted by all targets" in (page.text_content('[data-testid="router-fleet-policy-receipt"]') or "")
+
                     # Interactive check 7: SQLite Audit Ledger & Run Diffing
+                    page.click('button[data-tab="mission"]')
                     page.wait_for_selector('[data-testid="audit-ledger-table"]')
                     ledger_rows = page.locator('[data-testid="audit-ledger-table"] tbody tr').count()
                     assert ledger_rows >= 2, f"Expected >= 2 audit ledger rows, got {ledger_rows}"

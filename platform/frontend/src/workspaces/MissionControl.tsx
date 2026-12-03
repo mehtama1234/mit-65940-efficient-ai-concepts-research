@@ -281,6 +281,19 @@ export function MissionControl({
           >
             {exporting ? "Packaging…" : "Download Bundle (.zip)"}
           </button>
+          {compiled && <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-send-policy-to-fleet"
+            onClick={() => {
+              sessionStorage.setItem("roofline-policy-b-on", String(compiled.hysteresis.b_on));
+              sessionStorage.setItem("roofline-policy-b-off", String(compiled.hysteresis.b_off));
+              sessionStorage.setItem("roofline-policy-prefix", "512");
+              onNavigate("serving");
+            }}
+          >
+            Review Compiled Policy in Fleet →
+          </button>}
         </div>
 
         {compiled ? (
