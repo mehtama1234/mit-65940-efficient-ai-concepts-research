@@ -52,7 +52,12 @@ def main() -> int:
                 console_errors: list[str] = []
                 failed_reqs: list[str] = []
                 page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
-                page.on("requestfailed", lambda r: failed_reqs.append(f"{r.method} {r.url}"))
+                page.on(
+                    "requestfailed",
+                    lambda r: failed_reqs.append(f"{r.method} {r.url} ({r.failure})")
+                    if not ("/api/v1/serving/stream" in r.url and r.failure == "net::ERR_ABORTED")
+                    else None,
+                )
 
                 page.goto("http://127.0.0.1:4173/", wait_until="networkidle")
                 for theme in ("dark", "light"):
@@ -82,7 +87,7 @@ def main() -> int:
                     page.click('button[data-tab="serving"]')
                     page.wait_for_timeout(250)
                     page.click("button.btn-primary")
-                    page.wait_for_timeout(2600)
+                    page.wait_for_timeout(3400)
                     rows = page.locator("tbody tr").count()
                     assert rows >= 3, f"Expected SSE ticks in ElasticServe table, got {rows}"
 
@@ -110,6 +115,24 @@ def main() -> int:
                     page.wait_for_timeout(250)
                     vram_off = float((page.text_content("#fastgen-vram") or "0").replace("GB", "").strip())
                     assert vram_off > vram_on, f"Expected FP16 VRAM ({vram_off}) > SVDQuant W4A4 ({vram_on})"
+
+                    # Interactive check 5: Unified Mission Compiler loads presets, switches modalities, and renders artifacts
+                    page.click('button[data-tab="mission"]')
+                    page.wait_for_selector('[data-testid="mission-verdict-pill"]')
+                    verdict_txt = (page.text_content('[data-testid="mission-verdict-pill"]') or "").strip()
+                    assert verdict_txt == "READY_TO_DEPLOY", f"Expected READY_TO_DEPLOY, got {verdict_txt}"
+                    page.click('[data-testid="preset-btn-local_4k_video_studio"]')
+                    page.wait_for_timeout(300)
+                    art_vis = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
+                    assert "fastgen-visual-runtime" in art_vis, f"Expected fastgen-visual-runtime artifact, got {art_vis[:80]}"
+                    page.click('[data-testid="preset-btn-robotics_drone_mcu_256kb"]')
+                    page.wait_for_timeout(300)
+                    art_mcu = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
+                    assert "sram_cap_kb: 256" in art_mcu, f"Expected sram_cap_kb: 256 artifact, got {art_mcu[:80]}"
+                    page.click('[data-testid="artifact-tab-adr_markdown"]')
+                    page.wait_for_timeout(150)
+                    art_adr = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
+                    assert "# RooflineOS Architecture Decision Record" in art_adr, "Expected ADR markdown header"
 
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"

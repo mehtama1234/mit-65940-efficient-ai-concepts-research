@@ -3,6 +3,8 @@ import type {
   EdgeSynthResponse,
   KnowledgeGraphResponse,
   LiveRouterBenchResponse,
+  MissionCompileResponse,
+  MissionPreset,
   QuantCompileResponse,
   RooflineResponse,
   ServingSimResponse,
@@ -38,5 +40,8 @@ export const api = {
     req<ClusterPlanResponse>("/api/v1/cluster/plan", { method: "POST", body: JSON.stringify(body) }),
   planVisual: (body: Record<string, unknown>) =>
     req<VisualPlanResponse>("/api/v1/visual/plan", { method: "POST", body: JSON.stringify(body) }),
+  missionPresets: () => req<{ presets: MissionPreset[] }>("/api/v1/mission/presets"),
+  compileMission: (body: Record<string, unknown>) =>
+    req<MissionCompileResponse>("/api/v1/mission/compile", { method: "POST", body: JSON.stringify(body) }),
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
 };

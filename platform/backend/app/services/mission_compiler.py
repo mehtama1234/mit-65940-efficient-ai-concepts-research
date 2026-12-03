@@ -1,0 +1,278 @@
+"""Unified End-to-End Mission Compiler coupling BitSmith, ElasticServe/roofline-router, TinyForge, FastGen, and ClusterCoPilot."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from app.config import get_hardware
+from app.physics.cluster import plan_cluster
+from app.physics.compression import evaluate_quant_recipes
+from app.physics.edge import solve_edge_deployment
+from app.physics.roofline import compute_roofline
+from app.physics.visual import plan_visual_generation
+from app.services.regime_controller import run_serving_simulation
+
+MISSION_PRESETS: dict[str, dict[str, Any]] = {
+    "enterprise_coding_agent_70b": {
+        "preset_id": "enterprise_coding_agent_70b",
+        "name": "Enterprise 70B Coding-Agent Fleet (8× H100)",
+        "modality": "llm",
+        "model_params_b": 70.0,
+        "hardware_id": "h100_sxm_80gb",
+        "num_devices": 8,
+        "slo_ttft_ms": 500.0,
+        "slo_tpot_ms": 35.0,
+        "outlier_magnitude_x": 50.0,
+        "target_bits": 4,
+        "context_tokens": 131072,
+    },
+    "local_4k_video_studio": {
+        "preset_id": "local_4k_video_studio",
+        "name": "Local 4K Visual & Video Studio (1× RTX 5090)",
+        "modality": "visual_diffusion",
+        "model_params_b": 12.0,
+        "hardware_id": "rtx_5090_32gb",
+        "num_devices": 1,
+        "slo_ttft_ms": 1200.0,
+        "slo_tpot_ms": 60.0,
+        "outlier_magnitude_x": 45.0,
+        "target_bits": 4,
+        "context_tokens": 4096,
+    },
+    "robotics_drone_mcu_256kb": {
+        "preset_id": "robotics_drone_mcu_256kb",
+        "name": "Autonomous Drone Vision MCU (256 KB SRAM / 20-Chip Fleet)",
+        "modality": "edge_mcu",
+        "model_params_b": 0.004,
+        "hardware_id": "cortex_m7_256kb",
+        "num_devices": 20,
+        "slo_ttft_ms": 50.0,
+        "slo_tpot_ms": 50.0,
+        "outlier_magnitude_x": 10.0,
+        "target_bits": 8,
+        "context_tokens": 224,
+    },
+    "clinical_qlora_32b_single_gpu": {
+        "preset_id": "clinical_qlora_32b_single_gpu",
+        "name": "Multi-Tenant 32B Clinical Adaptation (Single 48 GB GPU)",
+        "modality": "posttrain_peft",
+        "model_params_b": 32.0,
+        "hardware_id": "rtx_5090_32gb",
+        "num_devices": 1,
+        "slo_ttft_ms": 400.0,
+        "slo_tpot_ms": 35.0,
+        "outlier_magnitude_x": 50.0,
+        "target_bits": 4,
+        "context_tokens": 32768,
+    },
+}
+
+
+def compile_mission(
+    name: str = "Custom Efficient AI Mission",
+    modality: str = "llm",
+    model_params_b: float = 70.0,
+    hardware_id: str = "h100_sxm_80gb",
+    num_devices: int = 8,
+    slo_ttft_ms: float = 500.0,
+    slo_tpot_ms: float = 35.0,
+    outlier_magnitude_x: float = 50.0,
+    target_bits: int = 4,
+    context_tokens: int = 131072,
+) -> dict[str, Any]:
+    hw = get_hardware(hardware_id)
+    model_family = "llm_70b" if model_params_b >= 50 else ("llm_32b" if model_params_b >= 20 else "diffusion_8b")
+
+    # Stage 1: Precision & Outlier Compilation (BitSmith)
+    quant = evaluate_quant_recipes(
+        model_family=model_family,
+        modality=modality,
+        outlier_magnitude_x=outlier_magnitude_x,
+        target_bits=target_bits,
+        alpha=0.5,
+    )
+    winner_quant = quant["winner"]
+    quant_weight_gb = winner_quant["memory_gb"]
+
+    # Stage 2: Cross-layer Memory & Capacity Coupling
+    total_hbm_gb = hw["hbm_gb"] * num_devices
+    free_kv_or_act_gb = round(max(0.0, total_hbm_gb - quant_weight_gb * 1.15), 1)
+    roof_b1 = compute_roofline(hardware_id=hardware_id, batch_tokens=1)
+
+    stages: list[dict[str, Any]] = [
+        {
+            "stage": "1. Precision & Outlier Compiler (BitSmith)",
+            "decision": winner_quant["method"],
+            "metric": f"{winner_quant['mse_reduction_x']}x lower MSE · {quant_weight_gb} GB weights · Gate: {winner_quant['eval_gate']}",
+            "paper": "SmoothQuant / AWQ / SVDQuant / NVFP4",
+        }
+    ]
+
+    router_yaml = ""
+    launch_sh = ""
+    verdict = "READY_TO_DEPLOY"
+    kill_summary = ""
+
+    if modality == "edge_mcu":
+        edge = solve_edge_deployment(
+            flash_budget_kb=1024.0,
+            sram_budget_kb=256.0,
+            latency_budget_ms=slo_ttft_ms,
+            input_resolution=int(min(512, max(64, context_tokens))),
+            num_target_devices=num_devices,
+            enable_patch_inference=True,
+            enable_tinyengine_inplace=True,
+        )
+        stages.extend([
+            {
+                "stage": "2. Peak-SRAM & Patch Scheduler (TinyForge)",
+                "decision": f"{edge['patch_grid']} + {edge['tinyengine_codegen']}",
+                "metric": f"{edge['full_frame_peak_sram_kb']} KB -> {edge['optimized_peak_sram_kb']} KB ({edge['peak_sram_reduction_x']}x cut) · Fits 256 KB: {edge['fits_sram']}",
+                "paper": "MCUNetV2 & TinyEngine",
+            },
+            {
+                "stage": "3. Fleet Architecture Amortization (OFA)",
+                "decision": f"1 shared supernet sliced across {num_devices} chips",
+                "metric": f"{edge['ofa_training_savings_x']}x training compute saved · Est latency {edge['estimated_latency_ms']} ms",
+                "paper": "Once-for-All (ICLR 2020)",
+            },
+        ])
+        verdict = "READY_TO_DEPLOY" if (edge["fits_sram"] and edge["fits_latency"]) else "BLOCKED_BY_SRAM_OR_LATENCY"
+        kill_summary = f"Peak SRAM {edge['optimized_peak_sram_kb']} KB <= 256 KB and latency {edge['estimated_latency_ms']} ms <= {slo_ttft_ms} ms."
+        router_yaml = f"# Edge AOT Target Config (No HTTP Proxy)\ntarget: {hw['id']}\npatch_grid: \"{edge['patch_grid']}\"\ncodegen: \"{edge['tinyengine_codegen']}\"\nsram_cap_kb: 256\n"
+        launch_sh = f"#!/usr/bin/env bash\n# TinyForge AOT Codegen Build\necho 'Compiling MCUNetV2 {edge['patch_grid']} binary for {hw['id']} (peak {edge['optimized_peak_sram_kb']} KB SRAM)'\n"
+
+    elif modality == "visual_diffusion":
+        vis = plan_visual_generation(
+            resolution=2048,
+            dcae_factor=32,
+            attention_mode="sana_linear",
+            video_frames=16,
+            model_params_b=model_params_b,
+            enable_svdquant_w4a4=True,
+            generation_paradigm="var_hart",
+            target_vram_gb=hw["hbm_gb"],
+        )
+        est_lat_s = round(vis["optimized_latency_ms"] / 1000.0, 2)
+        stages.extend([
+            {
+                "stage": "2. Latent Compression & Linear Attention (FastGen)",
+                "decision": f"DC-AE 32x + {vis['attention_label']} + {vis['paradigm_label']}",
+                "metric": f"{vis['quadratic_attn_reduction_x']}x fewer pairs · {vis['attn_compute_reduction_x']}x attn cut · {vis['optimized_vram_gb']} GB VRAM",
+                "paper": "DC-AE, SANA, EfficientViT, VAR/HART, SVDQuant",
+            },
+            {
+                "stage": "3. Consumer GPU Fit & Roofline Check",
+                "decision": f"Fits {hw['name']} ({hw['hbm_gb']} GB)",
+                "metric": f"Est latency {est_lat_s} s ({vis['total_speedup_x']}x vs FP16) · Headroom {round(max(0.0, hw['hbm_gb'] - vis['optimized_vram_gb']), 1)} GB",
+                "paper": "MIT 6.5940 Lec 16-18",
+            },
+        ])
+        verdict = "READY_TO_DEPLOY" if vis["fits_target_vram"] else "EXCEEDS_GPU_VRAM"
+        kill_summary = f"W4A4 VRAM {vis['optimized_vram_gb']} GB <= {hw['hbm_gb']} GB; verify fine-text fidelity vs FP16."
+        router_yaml = f"service: fastgen-visual-runtime\nhardware: {hw['id']}\ndcae_factor: 32\nattention: sana_linear\ngenerator: var_hart\nquantization: svdquant_w4a4_r16\n"
+        launch_sh = f"#!/usr/bin/env bash\n# FastGen Interactive Visual Runtime\necho 'Launching DC-AE 32x + SANA + SVDQuant W4A4 on {hw['id']} ({vis['optimized_vram_gb']} GB VRAM)'\n"
+
+    else:
+        # LLM Serving / Post-Training full 4-stage compilation
+        serving = run_serving_simulation(
+            hardware_id=hardware_id,
+            num_gpus=num_devices,
+            model_params_b=model_params_b,
+            slo_ttft_ms=slo_ttft_ms,
+            slo_tpot_ms=slo_tpot_ms,
+            workload_profile="coding_agents_heavy" if modality == "llm" else "mixed_chat_and_coding_agents",
+            enable_duo_attention=True,
+            retrieval_head_ratio=0.25,
+        )
+        peft = plan_cluster(
+            mode="posttrain" if modality == "posttrain_peft" else "pretrain",
+            model_params_b=model_params_b,
+            num_gpus=max(num_devices, 8) if modality == "llm" else 1,
+            gpu_hbm_gb=48.0 if modality == "posttrain_peft" else hw["hbm_gb"],
+            microbatches=48,
+            precision="block_fp8",
+        )
+        b_off = int(hw["b_spec_off"])
+        b_on = int(b_off * 0.75)
+        stages.extend([
+            {
+                "stage": "2. Memory, KV Paging & Long Context (ElasticServe)",
+                "decision": f"PagedAttention (B=16) + DuoAttention (25% retrieval) · {free_kv_or_act_gb} GB KV headroom",
+                "metric": f"KV waste {serving['summary']['kv_waste_contiguous_pct']}% -> {serving['summary']['kv_waste_paged_pct']}% · 128k KV cut {serving['summary']['duo_kv_reduction_x']}x",
+                "paper": "PagedAttention (SOSP 23) · StreamingLLM / DuoAttention / LServe",
+            },
+            {
+                "stage": "3. Regime-Aware Proxy Policy (roofline-router)",
+                "decision": f"Speculation ON <= {b_on}, OFF >= {b_off} (deadband [{b_on+1}..{b_off-1}]) + Prefix Affinity",
+                "metric": f"+{serving['summary']['goodput_gain_vs_coloc_pct']}% goodput vs co-located · ${serving['summary']['cost_per_million_tokens_usd']}/1M tok",
+                "paper": "DistServe (OSDI 24) · EAGLE-3 (NeurIPS 25)",
+            },
+            {
+                "stage": "4. Training / Adaptation Plan (ClusterCoPilot)",
+                "decision": peft.get("recommended_recipe") or f"3D ({peft['dp']}x{peft['tp']}x{peft['pp']}) + ZeRO-{peft['zero_stage']} + Block-FP8",
+                "metric": (
+                    f"QLoRA {peft['qlora_4bit_gb']} GB ({peft['qlora_reduction_x']}x cut vs Full FT {peft['full_finetune_gb']} GB)"
+                    if peft["mode"] == "posttrain"
+                    else f"Bubble {peft['pipeline_bubble_pct']}% · ZeRO-3 {peft['zero3_state_per_gpu_gb']} GB/GPU"
+                ),
+                "paper": "QLoRA (NeurIPS 23) · ZeRO/FSDP · Alpa & PowerSGD (Lec 19 & 22)",
+            },
+        ])
+        verdict = "READY_TO_DEPLOY" if serving["summary"]["goodput_gain_vs_coloc_pct"] > 0 else "REVIEW_SLO"
+        kill_summary = f"Goodput gain +{serving['summary']['goodput_gain_vs_coloc_pct']}% vs co-located; disable speculation >= {b_off} concurrency."
+        router_yaml = (
+            f"service: roofline-router\n"
+            f"hardware: {hw['id']}\n"
+            f"backends:\n"
+            f"  - http://worker-prefill-0:8001\n"
+            f"  - http://worker-decode-0:8002\n"
+            f"hysteresis:\n"
+            f"  speculation_on_lte: {b_on}\n"
+            f"  speculation_off_gte: {b_off}\n"
+            f"  kv_circuit_breaker_ms: 15.0\n"
+            f"prefix_affinity_chars: 512\n"
+            f"quant_kernel: {json.dumps(winner_quant['kernel_config'])}\n"
+        )
+        launch_sh = (
+            f"#!/usr/bin/env bash\n"
+            f"set -euo pipefail\n"
+            f"# 1. Launch roofline-router in front of vLLM/SGLang workers\n"
+            f"roofline-router \\\n"
+            f"  --backends http://worker-0:8001,http://worker-1:8002 \\\n"
+            f"  --low-threshold {b_on} --high-threshold {b_off} \\\n"
+            f"  --port 8080\n"
+        )
+
+    adr_lines = [
+        f"# RooflineOS Architecture Decision Record — {name}",
+        "",
+        f"- **Modality:** `{modality}` · **Model:** `{model_params_b}B` · **Hardware:** `{hw['name']}` × `{num_devices}`",
+        f"- **Decode B=1 Roofline Util:** `{roof_b1['utilization_pct']}%` (`{roof_b1['regime']}`, ridge `{roof_b1['ridge_point_flops_per_byte']} FLOPs/B`)",
+        f"- **Verdict:** `{verdict}` · **Kill Criterion:** {kill_summary}",
+        "",
+        "## Compiled End-to-End Stack",
+        "",
+    ]
+    for st in stages:
+        adr_lines.append(f"- **{st['stage']}:** `{st['decision']}` — {st['metric']} *(Ref: {st['paper']})*")
+    adr_lines.append("")
+
+    return {
+        "telemetry_mode": "simulated_physics_kernel",
+        "claims_allowed": False,
+        "mission_name": name,
+        "modality": modality,
+        "hardware_name": hw["name"],
+        "verdict": verdict,
+        "kill_criterion": kill_summary,
+        "roofline_b1_util_pct": roof_b1["utilization_pct"],
+        "free_kv_or_act_gb": free_kv_or_act_gb,
+        "stages": stages,
+        "artifacts": {
+            "router_yaml": router_yaml,
+            "launch_sh": launch_sh,
+            "quant_recipe_json": json.dumps(winner_quant["kernel_config"], indent=2),
+            "adr_markdown": "\n".join(adr_lines),
+        },
+    }

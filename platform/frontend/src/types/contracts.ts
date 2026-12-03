@@ -283,3 +283,45 @@ export interface VisualPlanResponse {
   total_speedup_x: number;
   comparisons: VisualComparisonBar[];
 }
+
+export interface MissionPreset {
+  preset_id: string;
+  name: string;
+  modality: string;
+  model_params_b: number;
+  hardware_id: string;
+  num_devices: number;
+  slo_ttft_ms: number;
+  slo_tpot_ms: number;
+  outlier_magnitude_x: number;
+  target_bits: number;
+  context_tokens: number;
+}
+
+export interface MissionStage {
+  stage: string;
+  decision: string;
+  metric: string;
+  paper: string;
+}
+
+export interface MissionCompileResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  run_id?: number;
+  mission_name: string;
+  modality: string;
+  hardware_name: string;
+  verdict: string;
+  kill_criterion: string;
+  roofline_b1_util_pct: number;
+  free_kv_or_act_gb: number;
+  stages: MissionStage[];
+  artifacts: {
+    router_yaml: string;
+    launch_sh: string;
+    quant_recipe_json: string;
+    adr_markdown: string;
+  };
+}
+
