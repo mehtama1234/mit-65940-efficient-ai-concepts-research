@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { KvBlockHeatmap } from "../components/KvBlockHeatmap";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { RegimeEvent, ServingSimResponse, ServingTick } from "../types/contracts";
+import type { LiveRouterBenchResponse, RegimeEvent, ServingSimResponse, ServingTick } from "../types/contracts";
 
 export function ElasticServe() {
   const [hw, setHw] = useState("h100_sxm_80gb");
@@ -11,6 +11,8 @@ export function ElasticServe() {
   const [liveTicks, setLiveTicks] = useState<ServingTick[]>([]);
   const [liveEvents, setLiveEvents] = useState<RegimeEvent[]>([]);
   const [streaming, setStreaming] = useState(false);
+  const [routerBench, setRouterBench] = useState<LiveRouterBenchResponse | null>(null);
+  const [routerLoading, setRouterLoading] = useState(false);
   const esRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
@@ -19,6 +21,14 @@ export function ElasticServe() {
       esRef.current?.close();
     };
   }, [hw, profile]);
+
+  const runLiveProxy = () => {
+    setRouterLoading(true);
+    void api
+      .runLiveRouterBench()
+      .then(setRouterBench)
+      .finally(() => setRouterLoading(false));
+  };
 
   const startStream = () => {
     esRef.current?.close();
@@ -74,7 +84,29 @@ export function ElasticServe() {
         <button type="button" className="btn-primary" onClick={startStream} disabled={streaming}>
           {streaming ? `Streaming SSE (${liveTicks.length}/12)…` : "Replay 24h Diurnal Traffic (SSE)"}
         </button>
+        <button type="button" id="run-live-router-btn" className="btn-secondary" onClick={runLiveProxy} disabled={routerLoading}>
+          {routerLoading ? "Running Live Proxy…" : "Run Live roofline-router Proxy"}
+        </button>
       </div>
+
+      {routerBench && (
+        <div className="card" id="live-router-panel" style={{ marginBottom: "1.1rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+            <h2>Live OpenAI Reverse Proxy Telemetry (<code>roofline-router</code>)</h2>
+            <span className="pill pill-ok">{routerBench.telemetry_mode}</span>
+          </div>
+          <div className="grid-4" style={{ marginTop: "0.75rem", marginBottom: "0.5rem" }}>
+            <div><div className="muted">Proxied Requests</div><strong>{routerBench.summary.total_requests}</strong></div>
+            <div><div className="muted">Prefix-Cache Hit Rate</div><strong style={{ color: "var(--ok)" }}>{routerBench.summary.prefix_hit_rate_pct}%</strong></div>
+            <div><div className="muted">P50 / P99 Latency</div><strong>{routerBench.summary.p50_ms} ms / {routerBench.summary.p99_ms} ms</strong></div>
+            <div><div className="muted">Hysteresis Toggles</div><strong>{routerBench.summary.speculation_toggles}</strong></div>
+          </div>
+          <details>
+            <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: "0.84rem" }}>Inspect Raw Prometheus 0.0.4 /metrics Output</summary>
+            <pre className="code-box">{routerBench.prometheus_metrics}</pre>
+          </details>
+        </div>
+      )}
 
       {sim && (
         <div className="grid-4">

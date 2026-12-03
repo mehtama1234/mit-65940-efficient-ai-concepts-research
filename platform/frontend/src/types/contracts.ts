@@ -1,3 +1,23 @@
+export interface LiveRouterBenchResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  run_id: number;
+  summary: {
+    total_requests: number;
+    p50_ms: number;
+    p95_ms: number;
+    p99_ms: number;
+    prefix_hits: number;
+    prefix_hit_rate_pct: number;
+    speculation_on_requests: number;
+    speculation_off_requests: number;
+    speculation_toggles: number;
+    worker_distribution: Record<string, number>;
+  };
+  parsed_prometheus: Record<string, number>;
+  prometheus_metrics: string;
+}
+
 export interface RooflinePoint {
   hardware_id: string;
   hardware_name: string;

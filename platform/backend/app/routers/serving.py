@@ -89,3 +89,48 @@ async def stream_serving(
         yield f"event: done\ndata: {json.dumps(sim['summary'])}\n\n"
 
     return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+@router.post("/run-live-router-bench")
+async def run_live_router_bench() -> dict:
+    """Execute real roofline-router OpenAI reverse proxy diurnal benchmark and parse its live Prometheus /metrics."""
+    import sys
+    from app.config import BACKEND_ROOT
+    from app.services.live_adapter import parse_prometheus_text
+
+    router_pkg = BACKEND_ROOT.parent / "router"
+    if str(router_pkg) not in sys.path:
+        sys.path.insert(0, str(router_pkg))
+
+    from roofline_router.benchmark import run_benchmark
+
+    report = await run_benchmark()
+    prom_text = report.prometheus_metrics
+    parsed_prom = parse_prometheus_text(prom_text)
+    summary = {
+        "total_requests": report.total_requests,
+        "p50_ms": round(report.p50_latency_ms, 2),
+        "p95_ms": round(report.p95_latency_ms, 2),
+        "p99_ms": round(report.p99_latency_ms, 2),
+        "prefix_hits": report.prefix_hits,
+        "prefix_hit_rate_pct": round(report.prefix_hit_rate * 100.0, 1),
+        "speculation_on_requests": report.speculation_on_requests,
+        "speculation_off_requests": report.speculation_off_requests,
+        "speculation_toggles": report.speculation_toggles,
+        "worker_distribution": report.worker_counts,
+    }
+    run_id = log_simulation_run(
+        module="live_router_bench",
+        hardware_id="in_process_openai_proxy",
+        request_obj={"workers": 2, "mode": "diurnal_async_proxy"},
+        summary_obj=summary,
+        passed_kill=summary["prefix_hit_rate_pct"] >= 80.0 and summary["speculation_toggles"] >= 1,
+    )
+    return {
+        "telemetry_mode": "live_router_in_process_proxy",
+        "claims_allowed": False,
+        "run_id": run_id,
+        "summary": summary,
+        "parsed_prometheus": parsed_prom,
+        "prometheus_metrics": prom_text,
+    }

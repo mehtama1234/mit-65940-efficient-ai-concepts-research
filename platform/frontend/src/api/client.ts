@@ -2,6 +2,7 @@ import type {
   ClusterPlanResponse,
   EdgeSynthResponse,
   KnowledgeGraphResponse,
+  LiveRouterBenchResponse,
   QuantCompileResponse,
   RooflineResponse,
   ServingSimResponse,
@@ -25,6 +26,8 @@ export const api = {
     req<RooflineResponse>(`/api/v1/serving/roofline?hardware_id=${encodeURIComponent(hardwareId)}`),
   simulateServing: (body: Record<string, unknown>) =>
     req<ServingSimResponse>("/api/v1/serving/simulate", { method: "POST", body: JSON.stringify(body) }),
+  runLiveRouterBench: () =>
+    req<LiveRouterBenchResponse>("/api/v1/serving/run-live-router-bench", { method: "POST" }),
   compileQuant: (body: Record<string, unknown>) =>
     req<QuantCompileResponse>("/api/v1/quant/compile", { method: "POST", body: JSON.stringify(body) }),
   profileTensors: (body: Record<string, unknown>) =>
