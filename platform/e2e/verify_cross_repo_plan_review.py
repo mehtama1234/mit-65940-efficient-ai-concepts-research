@@ -204,10 +204,31 @@ def main() -> int:
             if any(item.get("evidence_class") != "unavailable" for item in experiment.get("observations", [])):
                 raise RuntimeError("Contract verification was misreported as performance telemetry")
 
+            original_events = json.loads(json.dumps(run.get("events", [])))
+            status, replay = http_json(run_url + "/replay", method="POST")
+            if status != 201:
+                raise RuntimeError(f"AgentOS could not replay its validated plan snapshot: HTTP {status} {replay}")
+            replay_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs/{replay['id']}"
+            status, replay_run = http_json(replay_url)
+            replay_deadline = time.monotonic() + 15
+            while status == 200 and replay_run.get("status") == "running" and time.monotonic() < replay_deadline:
+                time.sleep(0.1)
+                status, replay_run = http_json(replay_url)
+            replay_link = next((e for e in replay_run.get("events", []) if e.get("event_type") == "replay_of"), {})
+            if status != 200 or replay_run.get("status") != "completed":
+                raise RuntimeError(f"AgentOS replay did not complete: HTTP {status} {replay_run}")
+            if replay_link.get("source_run_id") != launch["id"] or replay_link.get("input_sha256") != replay["input_sha256"]:
+                raise RuntimeError("AgentOS replay lost its original-run or frozen-input provenance")
+            if replay_run["nodes"][-1]["output_json"] != summary:
+                raise RuntimeError("AgentOS deterministic replay changed the verifier result")
+            status, original_after = http_json(run_url)
+            if original_after.get("events") != original_events:
+                raise RuntimeError("AgentOS replay modified original run history")
+
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
-            print(f"Final state: {summary['plan_review_state']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
+            print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0
         finally:
             stop_service(roofline_process)
