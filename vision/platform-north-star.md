@@ -87,6 +87,20 @@ The current product blueprints are not five disconnected dashboards or a promise
 
 Shared primitives should make a new family a new set of adapters, constraints, and verifiers—not a second platform.
 
+### Verified implementation boundary
+
+The code and tests below establish deterministic software behavior for these paths. They do not establish production support, hardware speedups, or task quality. Upgrade a row only after the named workload runs on an identified target and its task and operating SLOs are independently evaluated.
+
+| Family | Verified implementation today | Evidence and current boundary |
+|---|---|---|
+| Regime-aware serving | Mission compilation emits simulated alternatives; the bounded verifier exercises an in-process mock router. Calibration imports calculate from submitted Prometheus or JSONL bytes. | `platform/backend/app/routers/mission.py`; `platform/backend/tests/test_mission_compiler.py`; `platform/backend/tests/test_calibration.py`. Mock runs explicitly mark task quality, model TTFT/TPOT, and target telemetry unavailable. Calibration origin is operator-supplied and unverified. No real task or target SLO is claimed. |
+| Precision and model compilation | Physics recipes and synthetic tensor profiles run locally; bounded Safetensors uploads produce tensor statistics and calibration candidates. | `platform/backend/app/routers/quant.py`; `platform/backend/tests/test_physics_invariants.py`; `platform/backend/tests/test_uploaded_tensor_profiler.py`. No quantized model is executed, and no task-retention or target-kernel result is claimed. |
+| Edge and robotics | A deterministic solver estimates memory and latency under declared device limits. | `platform/backend/app/routers/edge.py`; `platform/backend/tests/test_physics_invariants.py`. No target device, sensor loop, energy draw, or field safety behavior is measured. |
+| Visual and video | A deterministic planner estimates compression, attention, memory, and generation-work tradeoffs. | `platform/backend/app/routers/visual.py`; `platform/backend/tests/test_v2_upgrades.py`. It does not render an image or video, and has no human visual or temporal-quality evaluation. |
+| Training, adaptation, and clusters | A deterministic planner estimates topology, parallelism, memory, and pipeline tradeoffs. | `platform/backend/app/routers/cluster.py`; `platform/backend/tests/test_physics_invariants.py`. It does not launch distributed training, measure MFU, or validate adaptation quality. |
+
+These five paths currently provide planning and local-verification capabilities. Only serving mocks and operator-supplied calibration persist evidence-classified observations; neither substitutes for a workload-matched target run. The next support upgrade is a bounded task-evaluation adapter with declared datasets and trusted target provenance, followed by a separately approved canary path.
+
 ## Autonomy and evidence boundaries
 
 The platform earns autonomy incrementally. Each adapter and mission declares its operating level:
