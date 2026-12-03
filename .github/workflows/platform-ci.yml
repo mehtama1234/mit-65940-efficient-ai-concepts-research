@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mehtama1234/frontier-signal-atlas
-          ref: 5bda6e99300bfb1f0536e84cc7a03f95d8d430ed
+          ref: 8437fd7d12aa376afdf38e9b7870b0efcd244b9d
           path: frontier-signal-atlas
 
       - uses: actions/setup-python@v5
@@ -43,11 +43,15 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           pip install -e platform/backend playwright
+          pip install -e frontier-signal-atlas/platform/backend
           python3 -m playwright install --with-deps chromium
 
       - name: Run backend pytest suite
         working-directory: platform/backend
         run: pytest -v
+
+      - name: Run Atlas → RooflineOS → AgentOS contract journey
+        run: python3 platform/e2e/verify_cross_repo_plan_review.py
 
       - name: Typecheck and build frontend
         working-directory: platform/frontend

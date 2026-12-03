@@ -1,0 +1,208 @@
+"""Exercise Atlas evidence -> RooflineOS plan -> Atlas AgentOS verifiers over HTTP."""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ATLAS_ROOT = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", REPO_ROOT.parent / "frontier-signal-atlas")).resolve()
+ATLAS_BACKEND = ATLAS_ROOT / "platform/backend"
+ROOFLINE_BACKEND = REPO_ROOT / "platform/backend"
+MAX_WAIT_SECONDS = 20
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def http_json(url: str, payload: dict | None = None, *, method: str | None = None) -> tuple[int, dict]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"))
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        try:
+            value = json.loads(body)
+        except json.JSONDecodeError:
+            value = {"detail": body}
+        return exc.code, value
+
+
+def wait_healthy(process: subprocess.Popen, logfile, url: str) -> None:
+    deadline = time.monotonic() + MAX_WAIT_SECONDS
+    last_error = "not yet responding"
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            logfile.flush()
+            logfile.seek(0)
+            raise RuntimeError(f"Service exited before becoming healthy:\n{logfile.read().decode(errors='replace')[-3000:]}")
+        try:
+            status, body = http_json(url)
+            if status == 200 and body.get("status") == "ok":
+                return
+            last_error = f"HTTP {status}: {body}"
+        except (OSError, TimeoutError) as exc:
+            last_error = str(exc)
+        time.sleep(0.2)
+    logfile.flush()
+    logfile.seek(0)
+    raise RuntimeError(f"Service health timeout ({last_error}):\n{logfile.read().decode(errors='replace')[-3000:]}")
+
+
+def start_service(backend: Path, port: int, python_executable: str, env: dict[str, str], logfile):
+    service_env = dict(os.environ)
+    service_env.update(env)
+    service_env["PYTHONPATH"] = str(backend) + os.pathsep + service_env.get("PYTHONPATH", "")
+    return subprocess.Popen(
+        [python_executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+        cwd=backend,
+        env=service_env,
+        stdout=logfile,
+        stderr=subprocess.STDOUT,
+    )
+
+
+def stop_service(process: subprocess.Popen | None) -> None:
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+def main() -> int:
+    if not (ATLAS_BACKEND / "app/main.py").is_file():
+        raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
+
+    atlas_port, roofline_port = free_port(), free_port()
+    while roofline_port == atlas_port:
+        roofline_port = free_port()
+    atlas_process = roofline_process = None
+    with tempfile.TemporaryDirectory(prefix="platform-cross-repo-") as tmp:
+        tmp_path = Path(tmp)
+        atlas_log = (tmp_path / "atlas.log").open("w+b")
+        roofline_log = (tmp_path / "roofline.log").open("w+b")
+        try:
+            atlas_process = start_service(
+                ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
+                {"DATABASE_URL": f"sqlite:///{tmp_path / 'atlas.db' }", "REPOS_ROOT": str(REPO_ROOT.parent)},
+                atlas_log,
+            )
+            wait_healthy(atlas_process, atlas_log, f"http://127.0.0.1:{atlas_port}/api/v1/health")
+            roofline_process = start_service(
+                ROOFLINE_BACKEND, roofline_port, os.environ.get("ROOFLINE_PYTHON", sys.executable),
+                {
+                    "ROOFLINE_DB_PATH": str(tmp_path / "roofline.db"),
+                    "FRONTIER_SIGNAL_ATLAS_ROOT": str(ATLAS_ROOT),
+                },
+                roofline_log,
+            )
+            wait_healthy(roofline_process, roofline_log, f"http://127.0.0.1:{roofline_port}/api/v1/health")
+
+            status, themes = http_json(f"http://127.0.0.1:{atlas_port}/api/v1/atlas/themes")
+            if status != 200 or not themes:
+                raise RuntimeError(f"Atlas theme listing failed: HTTP {status} {themes}")
+            evidence = None
+            for theme in themes:
+                status, candidate = http_json(
+                    f"http://127.0.0.1:{atlas_port}/api/v1/atlas/contracts/evidence-bundles/{theme['id']}"
+                )
+                if status == 200:
+                    evidence = candidate
+                    break
+            if evidence is None:
+                raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
+
+            mission = {
+                "contract_type": "MissionSpec", "contract_version": "1.0.0", "id": "mission:cross-repo-smoke",
+                "created_at": "2026-12-03T00:00:00Z",
+                "producer": {
+                    "system": "signal_desk", "version": "cross-repo-smoke-1",
+                    "repository": "https://github.com/mehtama1234/frontier-signal-atlas", "revision": "unknown",
+                },
+                "title": "Cross-repository serving plan verification",
+                "outcome": "Create a traceable, simulated serving plan and independently verify its contract provenance.",
+                "decision_owner": "cross-repo-smoke-runner",
+                "workload": {
+                    "family": "serving",
+                    "profile": {
+                        "profile_version": "rooflineos.serving.v1", "modality": "llm",
+                        "hardware_id": "h100_sxm_80gb", "model_params_b": 70,
+                        "num_devices": 8, "target_bits": 4, "context_tokens": 32768,
+                    },
+                    "task_evaluation_ref": "eval-suite:cross-repo-smoke-v1",
+                },
+                "constraints": [
+                    {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms"},
+                    {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms"},
+                ],
+                "evidence_bundle_refs": [evidence["id"]], "risk_class": "analysis",
+            }
+            if any(claim["claims_allowed"] for claim in evidence["claims"]):
+                raise RuntimeError("Smoke path unexpectedly promoted Atlas evidence")
+
+            status, plan = http_json(
+                f"http://127.0.0.1:{roofline_port}/api/v1/mission/compile-contract",
+                {"mission_spec": mission, "evidence_bundles": [evidence]},
+            )
+            if status != 200:
+                raise RuntimeError(f"RooflineOS contract compilation failed: HTTP {status} {plan}")
+            if plan["selected_candidate_id"] is not None or not plan["approval_required"]:
+                raise RuntimeError("RooflineOS selected a plan or removed its approval requirement")
+
+            status, launch = http_json(
+                f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs",
+                {
+                    "blueprint_id": "roofline-plan-review",
+                    "input_contract": {"mission_spec": mission, "evidence_bundles": [evidence], "plan_bundle": plan},
+                    "max_verifier_steps": 5,
+                },
+            )
+            if status != 201:
+                raise RuntimeError(f"Atlas AgentOS launch failed: HTTP {status} {launch}")
+            run_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs/{launch['id']}"
+            deadline = time.monotonic() + 15
+            status, run = http_json(run_url)
+            while status == 200 and run.get("status") == "running" and time.monotonic() < deadline:
+                time.sleep(0.1)
+                status, run = http_json(run_url)
+            if status != 200 or run["status"] != "completed":
+                raise RuntimeError(f"Atlas AgentOS verifier workflow failed: HTTP {status} {run}")
+            summary = run["nodes"][-1]["output_json"]
+            if summary.get("execution_authorized") is not False or summary.get("claims_allowed") is not False:
+                raise RuntimeError("AgentOS plan review crossed a no-execution/no-claim boundary")
+            if summary.get("plan_ref") != plan["id"] or run["total_tokens_used"] != 0:
+                raise RuntimeError("AgentOS output lost plan identity or charged non-existent provider tokens")
+
+            print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
+            print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
+            print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
+            print(f"Final state: {summary['plan_review_state']}; claims_allowed=false; execution_authorized=false")
+            return 0
+        finally:
+            stop_service(roofline_process)
+            stop_service(atlas_process)
+            atlas_log.close()
+            roofline_log.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

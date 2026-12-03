@@ -71,6 +71,8 @@ RooflineOS's `/api/v1/mission/compile-contract` endpoint accepts versioned servi
 
 Atlas AgentOS now accepts these contracts in its `roofline-plan-review` DAG. Separate local verifier nodes validate schemas, recompute MissionSpec and EvidenceBundle digests, check candidate bounds, and enforce the simulated/unselected/approval-required policy. Its run record is capped at 1 MiB of input, five verifier steps, ten seconds per advance, zero provider calls, and zero external writes. The final artifact remains `verifiers_passed_pending_human_decision`; this does not authenticate the reviewer, promote Atlas claims, or authorize deployment. Fabric budget enforcement through ModelRouter and a durable cross-repo AgentOS-to-Roofline run identity remain future work.
 
+`platform/e2e/verify_cross_repo_plan_review.py` now runs Atlas and RooflineOS as separate local HTTP services with temporary databases, obtains a source-hashed Atlas bundle, compiles it into a RooflineOS PlanBundle, and submits that plan to Atlas AgentOS. This smoke gate verifies the actual wire handoff end to end and asserts that the final AgentOS artifact leaves claims and execution disabled. It intentionally ends at pending human decision; it does not claim a reviewed mission or deployment success.
+
 ## The five system families share the same mission engine
 
 The current product blueprints are not five disconnected dashboards or a promise to implement every algorithm at once. They are mission families that reuse evidence, constraints, model/hardware descriptions, planning, evaluation, receipts, and governance:
