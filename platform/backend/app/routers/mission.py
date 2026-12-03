@@ -318,7 +318,22 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
         failure = "in-process verification failed or exceeded the 10-second wall-time budget"
         failure_type = type(exc).__name__
     verifiers = []
-    observations = []
+    observations = [
+        {
+            "metric": metric,
+            "unit": unit,
+            "availability": "unavailable",
+            "value": None,
+            "evidence_class": "unavailable",
+            "unavailable_reason": reason,
+        }
+        for metric, unit, reason in (
+            ("task_quality", "score", "The in-process mock-router check does not execute the declared user task or task evaluator."),
+            ("ttft", "ms", "The in-process benchmark reports router request latency, not model time to first token."),
+            ("tpot", "ms", "The in-process benchmark has no per-token model timing."),
+            ("target_hardware_telemetry", "record", "Only in-process mock workers ran; no target hardware was contacted."),
+        )
+    ]
     if report is not None:
         checks = {
             "request_count": report.total_requests >= 50,
@@ -337,10 +352,10 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
             ("speculation_on_requests", "requests", report.speculation_on_requests),
             ("speculation_off_requests", "requests", report.speculation_off_requests),
         ]
-        observations = [{
+        observations.extend([{
             "metric": metric, "unit": unit, "availability": "available", "value": float(value),
             "evidence_class": "in_process", "evidence_refs": [], "unavailable_reason": None,
-        } for metric, unit, value in values]
+        } for metric, unit, value in values])
     else:
         verifiers = [{"name": "in_process_benchmark", "status": "failed", "result_ref": failure_type}]
 

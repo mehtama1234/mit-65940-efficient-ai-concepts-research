@@ -213,7 +213,13 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     assert run_ext["actual_resource_use"]["provider_calls"] == run_ext["actual_resource_use"]["external_writes"] == 0
     assert execution_history.json()["latest"]["contract"] == execution
     assert platform_contract_records(execution["id"], db_path=db_path)
-    assert {observation["evidence_class"] for observation in run["observations"]} == {"in_process"}
+    observed = {observation["metric"]: observation for observation in run["observations"]}
+    assert {item["evidence_class"] for item in observed.values() if item["availability"] == "available"} == {"in_process"}
+    assert {metric for metric, item in observed.items() if item["availability"] == "unavailable"} == {
+        "task_quality", "ttft", "tpot", "target_hardware_telemetry"
+    }
+    assert all(observed[metric]["value"] is None and observed[metric]["evidence_class"] == "unavailable" for metric in ("task_quality", "ttft", "tpot", "target_hardware_telemetry"))
+    assert "does not execute the declared user task" in observed["task_quality"]["unavailable_reason"]
     assert receipt["decision"] == "hold"
     assert receipt["gate_status"] == "incomplete"
     assert receipt["claims_allowed"] is False
@@ -244,7 +250,9 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     assert body["experiment_run"]["status"] == "failed"
     assert body["execution_plan"]["execution_authorized"] is False
     assert body["experiment_run"]["extensions"]["rooflineos"]["execution_plan_ref"] == body["execution_plan"]["id"]
-    assert body["experiment_run"]["observations"] == []
+    unavailable = {item["metric"]: item for item in body["experiment_run"]["observations"]}
+    assert unavailable["task_quality"]["availability"] == "unavailable"
+    assert unavailable["target_hardware_telemetry"]["availability"] == "unavailable"
     assert body["decision_receipt"]["gate_status"] == "failed"
     assert "10-second wall-time budget" in body["decision_receipt"]["rationale"]
 
