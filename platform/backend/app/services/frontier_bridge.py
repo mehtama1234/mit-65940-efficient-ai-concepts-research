@@ -8,6 +8,7 @@ executable RooflineOS Mission Compiler preset.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -98,7 +99,8 @@ _FALLBACK_SIGNALS: list[dict[str, Any]] = [
 
 def load_frontier_signals() -> dict[str, Any]:
     """Load validated trends for efficient AI, test-time compute, and physical AI/control."""
-    atlas_root = REPO_ROOT.parent / "frontier-signal-atlas"
+    configured_root = os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT")
+    atlas_root = Path(configured_root).resolve() if configured_root else REPO_ROOT.parent / "frontier-signal-atlas"
     atlas_trends = atlas_root / "analysis" / "trends"
     signals: list[dict[str, Any]] = []
     source_mode = "frontier_signal_atlas_live"

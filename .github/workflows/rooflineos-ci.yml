@@ -25,6 +25,8 @@ jobs:
   rooflineos-backend-and-router:
     name: RooflineOS Backend + roofline-router Pytest
     runs-on: ubuntu-latest
+    env:
+      FRONTIER_SIGNAL_ATLAS_ROOT: ${{ github.workspace }}/frontier-signal-atlas
     steps:
       - uses: actions/checkout@v4
       - name: Check out pinned Frontier Signal Atlas integration fixtures
@@ -71,6 +73,8 @@ jobs:
     name: RooflineOS Browser E2E (desktop + mobile)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      FRONTIER_SIGNAL_ATLAS_ROOT: ${{ github.workspace }}/frontier-signal-atlas
     steps:
       - uses: actions/checkout@v4
       - name: Check out pinned Frontier Signal Atlas integration fixtures
