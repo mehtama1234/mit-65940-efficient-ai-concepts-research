@@ -373,4 +373,36 @@ export interface MissionLiveVerifyResponse {
   parsed_prometheus: Record<string, number>;
 }
 
+export interface LedgerRun {
+  id: number;
+  created_at: string;
+  module: string;
+  hardware_id: string;
+  summary: Record<string, unknown>;
+  passed_kill_criteria: boolean;
+}
+
+export interface LedgerRunsResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  stats: {
+    total_runs: number;
+    passed_runs: number;
+    pass_rate_pct: number;
+    by_module: Record<string, number>;
+    by_hardware: Record<string, number>;
+  };
+  runs: LedgerRun[];
+}
+
+export interface LedgerDiffResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  run_a: { id: number; module: string; hardware_id: string; passed: boolean; created_at: string };
+  run_b: { id: number; module: string; hardware_id: string; passed: boolean; created_at: string };
+  changed_count: number;
+  deltas: { metric: string; run_a_val: unknown; run_b_val: unknown; delta: number | null }[];
+}
+
+
 

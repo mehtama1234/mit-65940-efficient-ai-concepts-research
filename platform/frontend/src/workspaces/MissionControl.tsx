@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { AuditLedgerPanel } from "../components/AuditLedgerPanel";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
 import type {
@@ -468,6 +469,8 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
           </div>
         </div>
       </div>
+
+      <AuditLedgerPanel refreshSignal={(compiled?.run_id ?? 0) + (liveReceipt?.run_id ?? 0)} />
     </div>
   );
 }

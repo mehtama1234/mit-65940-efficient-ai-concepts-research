@@ -1,35 +1,33 @@
 services:
-  backend:
-    image: python:3.12-slim
-    working_dir: /app/platform/backend
-    volumes:
-      - ../:/app
-    command: >
-      sh -c "pip install --no-cache-dir fastapi uvicorn[standard] pydantic &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+  rooflineos-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
-    environment:
-      - PYTHONUNBUFFERED=1
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  frontend:
-    image: node:22-alpine
-    working_dir: /app/platform/frontend
     volumes:
-      - ../:/app
-    depends_on:
-      backend:
-        condition: service_healthy
-    command: >
-      sh -c "npm ci &&
-             npm run build &&
-             npx vite preview --host 0.0.0.0 --port 4173"
+      - rooflineos_data:/app/platform/backend
+    restart: unless-stopped
+
+  roofline-router:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      [
+        "roofline-router",
+        "--backends",
+        "http://host.docker.internal:8001,http://host.docker.internal:8002",
+        "--low-threshold",
+        "18",
+        "--high-threshold",
+        "24",
+        "--port",
+        "8080"
+      ]
     ports:
-      - "4173:4173"
-    environment:
-      - VITE_API_TARGET=http://backend:8000
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  rooflineos_data:

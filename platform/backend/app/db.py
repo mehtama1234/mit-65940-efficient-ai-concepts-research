@@ -125,10 +125,34 @@ def log_cluster_plan(params_b: float, num_gpus: int, dp: int, tp: int, pp: int, 
 
 
 def recent_runs(limit: int = 20, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    return query_runs(limit=limit, db_path=db_path)
+
+
+def query_runs(
+    *,
+    limit: int = 30,
+    module: str | None = None,
+    hardware_id: str | None = None,
+    passed_only: bool = False,
+    db_path: Path = DB_PATH,
+) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if module:
+        clauses.append("module = ?")
+        params.append(module)
+    if hardware_id:
+        clauses.append("hardware_id = ?")
+        params.append(hardware_id)
+    if passed_only:
+        clauses.append("passed_kill_criteria = 1")
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    params.append(max(1, min(200, limit)))
     with _conn(db_path) as con:
         rows = con.execute(
-            "SELECT id, created_at, module, hardware_id, summary_json, passed_kill_criteria FROM simulation_runs ORDER BY id DESC LIMIT ?",
-            (limit,),
+            f"SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria "
+            f"FROM simulation_runs {where} ORDER BY id DESC LIMIT ?",
+            params,
         ).fetchall()
         return [
             {
@@ -136,8 +160,45 @@ def recent_runs(limit: int = 20, db_path: Path = DB_PATH) -> list[dict[str, Any]
                 "created_at": r["created_at"],
                 "module": r["module"],
                 "hardware_id": r["hardware_id"],
+                "request": json.loads(r["request_json"]),
                 "summary": json.loads(r["summary_json"]),
                 "passed_kill_criteria": bool(r["passed_kill_criteria"]),
             }
             for r in rows
         ]
+
+
+def get_run_by_id(run_id: int, db_path: Path = DB_PATH) -> dict[str, Any] | None:
+    with _conn(db_path) as con:
+        r = con.execute(
+            "SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria "
+            "FROM simulation_runs WHERE id = ?",
+            (run_id,),
+        ).fetchone()
+        if r is None:
+            return None
+        return {
+            "id": r["id"],
+            "created_at": r["created_at"],
+            "module": r["module"],
+            "hardware_id": r["hardware_id"],
+            "request": json.loads(r["request_json"]),
+            "summary": json.loads(r["summary_json"]),
+            "passed_kill_criteria": bool(r["passed_kill_criteria"]),
+        }
+
+
+def ledger_stats(db_path: Path = DB_PATH) -> dict[str, Any]:
+    with _conn(db_path) as con:
+        total = int(con.execute("SELECT COUNT(*) FROM simulation_runs").fetchone()[0])
+        passed = int(con.execute("SELECT COUNT(*) FROM simulation_runs WHERE passed_kill_criteria = 1").fetchone()[0])
+        by_mod_rows = con.execute("SELECT module, COUNT(*) AS c FROM simulation_runs GROUP BY module").fetchall()
+        by_hw_rows = con.execute("SELECT hardware_id, COUNT(*) AS c FROM simulation_runs GROUP BY hardware_id").fetchall()
+        return {
+            "total_runs": total,
+            "passed_runs": passed,
+            "pass_rate_pct": round((passed / total) * 100.0, 1) if total > 0 else 0.0,
+            "by_module": {r["module"]: int(r["c"]) for r in by_mod_rows},
+            "by_hardware": {r["hardware_id"]: int(r["c"]) for r in by_hw_rows},
+        }
+

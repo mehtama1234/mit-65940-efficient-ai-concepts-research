@@ -40,6 +40,11 @@ jobs:
       - name: Run RooflineOS backend tests
         working-directory: platform/backend
         run: pytest -v
+      - name: Run roofline-cli CI deployment gate & live proxy verification
+        working-directory: platform/backend
+        run: |
+          python3 -m app.cli compile --preset enterprise_coding_agent_70b
+          python3 -m app.cli verify-live --preset enterprise_coding_agent_70b
 
   rooflineos-frontend:
     name: RooflineOS Frontend Typecheck & Build

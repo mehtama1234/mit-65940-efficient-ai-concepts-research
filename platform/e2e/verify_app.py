@@ -147,6 +147,15 @@ def main() -> int:
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
 
+                    # Interactive check 7: SQLite Audit Ledger & Run Diffing
+                    page.wait_for_selector('[data-testid="audit-ledger-table"]')
+                    ledger_rows = page.locator('[data-testid="audit-ledger-table"] tbody tr').count()
+                    assert ledger_rows >= 2, f"Expected >= 2 audit ledger rows, got {ledger_rows}"
+                    page.click('[data-testid="btn-diff-latest"]')
+                    page.wait_for_selector('[data-testid="audit-ledger-diff"]')
+                    diff_txt = page.text_content('[data-testid="audit-ledger-diff"]') or ""
+                    assert "Run Diff:" in diff_txt, f"Expected Run Diff panel, got {diff_txt}"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

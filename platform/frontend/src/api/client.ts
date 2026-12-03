@@ -2,6 +2,8 @@ import type {
   ClusterPlanResponse,
   EdgeSynthResponse,
   KnowledgeGraphResponse,
+  LedgerDiffResponse,
+  LedgerRunsResponse,
   LiveRouterBenchResponse,
   MissionCompareResponse,
   MissionCompileResponse,
@@ -60,5 +62,12 @@ export const api = {
     }
     return res.blob();
   },
+  ledgerRuns: (module?: string, limit = 12) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (module) q.set("module", module);
+    return req<LedgerRunsResponse>(`/api/v1/ledger/runs?${q.toString()}`);
+  },
+  ledgerDiff: (runA: number, runB: number) =>
+    req<LedgerDiffResponse>(`/api/v1/ledger/diff?run_a=${runA}&run_b=${runB}`),
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
 };
