@@ -147,6 +147,27 @@ def main() -> int:
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
 
+                    # Interactive check 10: Calibration receipt and measured/theoretical roofline overlay
+                    page.route("**/api/v1/ledger/calibrate", lambda route: route.fulfill(json={
+                        "telemetry_mode": "operator_supplied_telemetry", "claims_allowed": False,
+                        "run_id": 101, "hardware_id": "h100_sxm_80gb", "source_sha256": "a" * 64,
+                        "source_format": "jsonl", "source_name": "playwright fixture", "source_ref": "e2e fixture",
+                        "source_verification": "submitted_bytes_hash_pinned_origin_unverified",
+                        "fit_method": "median_achieved_tflops_per_flops_byte_memory_bound_samples",
+                        "sample_count": 3, "memory_bound_sample_count": 3, "drift_threshold_count": 0, "theoretical_peak_tflops": 989.0,
+                        "measured": {"b_eff_tb_s": 3.0, "b_eff_mad_tb_s": 0.1, "i_ridge_flops_per_byte": 329.67,
+                                     "kv_migration_latency_ms": {"available": False, "sample_count": 0, "median": None, "mad": None}},
+                        "drift_flags": [], "acceptance_passed": True,
+                    }))
+                    page.get_by_label("Calibration source name").fill("playwright fixture")
+                    page.get_by_label("Calibration source reference").fill("e2e fixture")
+                    page.get_by_label("Raw calibration telemetry").fill("{\"sample_id\":\"x\",\"timestamp\":\"2026-11-30T00:00:00Z\"}")
+                    page.click('[data-testid="btn-import-calibration"]')
+                    page.wait_for_selector('[data-testid="calibration-receipt"]')
+                    assert "operator_supplied_telemetry" in (page.text_content('[data-testid="calibration-receipt"]') or "")
+                    chart_text = " ".join(page.locator("svg[aria-label='Roofline Curve'] text").all_text_contents())
+                    assert "Measured ridge" in chart_text, f"Expected measured roofline overlay, got {chart_text}"
+
                     # Interactive check 9: Fleet status, compiled-policy handoff, explicit apply receipt
                     page.route("**/api/v1/serving/fleet/status", lambda route: route.fulfill(json={
                         "telemetry_mode": "live_router_http", "claims_allowed": False, "ok": True,

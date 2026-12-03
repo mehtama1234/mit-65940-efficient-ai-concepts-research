@@ -63,6 +63,31 @@ export interface RooflineResponse {
   };
 }
 
+export interface CalibrationResponse {
+  telemetry_mode: "operator_supplied_telemetry";
+  claims_allowed: false;
+  run_id: number;
+  hardware_id: string;
+  source_sha256: string;
+  source_format: "jsonl" | "prometheus";
+  source_name: string;
+  source_ref: string;
+  source_verification: string;
+  fit_method: string;
+  sample_count: number;
+  memory_bound_sample_count: number;
+  drift_threshold_count: number;
+  theoretical_peak_tflops: number;
+  measured: {
+    b_eff_tb_s: number;
+    b_eff_mad_tb_s: number;
+    i_ridge_flops_per_byte: number;
+    kv_migration_latency_ms: { available: boolean; sample_count: number; median: number | null; mad: number | null };
+  };
+  drift_flags: Array<{ sample_id: string; metric: string; observed: number; limit: number }>;
+  acceptance_passed: boolean;
+}
+
 export interface ServingTick {
   ts_offset_s: number;
   hour: number;

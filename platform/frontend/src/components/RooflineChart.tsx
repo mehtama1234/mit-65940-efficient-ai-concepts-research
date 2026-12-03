@@ -1,6 +1,9 @@
 import type { RooflineResponse } from "../types/contracts";
 
-export function RooflineChart({ data }: { data: RooflineResponse }) {
+export function RooflineChart({ data, measured }: {
+  data: RooflineResponse;
+  measured?: { b_eff_tb_s: number; i_ridge_flops_per_byte: number } | null;
+}) {
   const w = 640;
   const h = 260;
   const pad = { l: 58, r: 24, t: 20, b: 38 };
@@ -17,6 +20,9 @@ export function RooflineChart({ data }: { data: RooflineResponse }) {
   const ridgeX = xPos(data.ridge_point_flops_per_byte);
   const peakY = yPos(data.peak_tflops);
   const startY = yPos(0.5 * data.hbm_bw_tb_s);
+  const measuredRidgeX = measured ? xPos(measured.i_ridge_flops_per_byte) : null;
+  const measuredPeakY = measured ? yPos(data.peak_tflops) : null;
+  const measuredStartY = measured ? yPos(0.5 * measured.b_eff_tb_s) : null;
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="svg-box" role="img" aria-label="Roofline Curve">
@@ -31,6 +37,14 @@ export function RooflineChart({ data }: { data: RooflineResponse }) {
         strokeWidth={3}
         points={`${xPos(0.5)},${startY} ${ridgeX},${peakY} ${w - pad.r},${peakY}`}
       />
+      {measured && measuredRidgeX !== null && measuredPeakY !== null && measuredStartY !== null && <>
+        <line x1={measuredRidgeX} y1={measuredPeakY} x2={measuredRidgeX} y2={h - pad.b} stroke="var(--warn)" strokeDasharray="2 4" strokeOpacity={0.8} />
+        <polyline fill="none" stroke="var(--warn)" strokeWidth={3} strokeDasharray="7 4"
+          points={`${xPos(0.5)},${measuredStartY} ${measuredRidgeX},${measuredPeakY} ${w - pad.r},${measuredPeakY}`} />
+        <text x={Math.min(measuredRidgeX + 4, w - 150)} y={pad.t + 28} fontSize={10} fill="var(--warn)">
+          Measured ridge: {measured.i_ridge_flops_per_byte.toFixed(1)} FLOPs/B
+        </text>
+      </>}
       {/* Workload points */}
       {data.points.map((pt) => {
         const cx = xPos(pt.arithmetic_intensity);

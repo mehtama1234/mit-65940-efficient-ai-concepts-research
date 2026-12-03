@@ -4,6 +4,7 @@ import { AuditLedgerPanel } from "../components/AuditLedgerPanel";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
 import type {
+  CalibrationResponse,
   MissionCompareResponse,
   MissionCompileResponse,
   MissionLiveVerifyResponse,
@@ -56,6 +57,13 @@ export function MissionControl({
 }) {
   const [hw, setHw] = useState("h100_sxm_80gb");
   const [roof, setRoof] = useState<RooflineResponse | null>(null);
+  const [calibration, setCalibration] = useState<CalibrationResponse | null>(null);
+  const [calibrationText, setCalibrationText] = useState("");
+  const [calibrationFormat, setCalibrationFormat] = useState<"jsonl" | "prometheus">("jsonl");
+  const [calibrationSourceName, setCalibrationSourceName] = useState("");
+  const [calibrationSourceRef, setCalibrationSourceRef] = useState("");
+  const [calibrating, setCalibrating] = useState(false);
+  const [calibrationError, setCalibrationError] = useState("");
   const [sim, setSim] = useState<ServingSimResponse | null>(null);
   const [presets, setPresets] = useState<MissionPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string>(initialPresetId || "enterprise_coding_agent_70b");
@@ -72,7 +80,18 @@ export function MissionControl({
   useEffect(() => {
     void api.roofline(hw).then(setRoof);
     void api.simulateServing({ hardware_id: hw, num_gpus: 8 }).then(setSim);
+    setCalibration(null);
   }, [hw]);
+
+  const importCalibration = async () => {
+    setCalibrating(true); setCalibrationError(""); setCalibration(null);
+    try {
+      const result = await api.calibrateTelemetry({ format: calibrationFormat, hardware_id: hw,
+        source_name: calibrationSourceName, source_ref: calibrationSourceRef, source_text: calibrationText });
+      setCalibration(result);
+    } catch (error) { setCalibrationError(error instanceof Error ? error.message : String(error)); }
+    finally { setCalibrating(false); }
+  };
 
   const compilePayload = async (payload: MissionFormState, presetId: string) => {
     setActivePresetId(presetId);
@@ -462,8 +481,35 @@ export function MissionControl({
 
       <div className="grid-2">
         <div className="card">
-          <h2>Live Hardware Roofline Curve ({roof?.points[0]?.hardware_name ?? hw})</h2>
-          {roof ? <RooflineChart data={roof} /> : <p className="muted">Loading physics kernel…</p>}
+          <h2>Theoretical Roofline and Measured Fit ({roof?.points[0]?.hardware_name ?? hw})</h2>
+          {roof ? <RooflineChart data={roof} measured={calibration?.hardware_id === hw ? calibration.measured : null} /> : <p className="muted">Loading physics kernel…</p>}
+          <div data-testid="calibration-import" style={{ borderTop: "1px solid var(--border)", marginTop: "0.8rem", paddingTop: "0.8rem" }}>
+            <h3>Import measured telemetry</h3>
+            <p className="muted">Provide aligned samples with timestamps, arithmetic intensity, achieved TFLOP/s, and a memory/compute regime. At least three memory-bound samples are required. Missing fields are not filled from the simulation.</p>
+            <div className="controls">
+              <label className="ctrl"><span>Format</span><select aria-label="Calibration format" value={calibrationFormat} onChange={(e) => setCalibrationFormat(e.target.value as "jsonl" | "prometheus")}><option value="jsonl">JSON Lines</option><option value="prometheus">Prometheus</option></select></label>
+              <label className="ctrl"><span>Source name</span><input aria-label="Calibration source name" value={calibrationSourceName} onChange={(e) => setCalibrationSourceName(e.target.value)} maxLength={160} /></label>
+              <label className="ctrl"><span>Source reference</span><input aria-label="Calibration source reference" value={calibrationSourceRef} onChange={(e) => setCalibrationSourceRef(e.target.value)} maxLength={512} /></label>
+            </div>
+            <label className="ctrl" style={{ display: "block", margin: "0.6rem 0" }}>
+              <span>Raw telemetry text (maximum 256 KiB)</span>
+              <textarea aria-label="Raw calibration telemetry" value={calibrationText} onChange={(e) => setCalibrationText(e.target.value)} rows={6} style={{ width: "100%", fontFamily: "monospace" }} />
+            </label>
+            <button type="button" className="btn-secondary" data-testid="btn-import-calibration" onClick={() => void importCalibration()}
+              disabled={calibrating || !calibrationText.trim() || !calibrationSourceName.trim() || !calibrationSourceRef.trim()}>
+              {calibrating ? "Checking samples…" : "Fit calibration and overlay"}
+            </button>
+            {calibrationError && <p role="alert" data-testid="calibration-error">{calibrationError}</p>}
+            {calibration && <div data-testid="calibration-receipt" style={{ marginTop: "0.75rem" }}>
+              <div><strong>Operator-supplied telemetry fit</strong> · {calibration.telemetry_mode} · ledger run {calibration.run_id} · {calibration.sample_count} samples ({calibration.memory_bound_sample_count} memory-bound)</div>
+              <div>B_eff {calibration.measured.b_eff_tb_s} TB/s ± MAD {calibration.measured.b_eff_mad_tb_s} · measured ridge {calibration.measured.i_ridge_flops_per_byte} FLOPs/B</div>
+              <div className="muted">SHA-256 of submitted bytes <code>{calibration.source_sha256}</code> · Source {calibration.source_ref} · origin not independently verified</div>
+              {calibration.measured.kv_migration_latency_ms.available && <div>KV migration median {calibration.measured.kv_migration_latency_ms.median} ms (n={calibration.measured.kv_migration_latency_ms.sample_count})</div>}
+              {calibration.drift_flags.length > 0 && <div role="alert">Drift flags: {calibration.drift_flags.map((flag) => `${flag.sample_id} ${flag.metric}=${flag.observed} (limit ${flag.limit})`).join("; ")}</div>}
+              {calibration.drift_flags.length === 0 && <div>{calibration.drift_threshold_count > 0 ? `No drift in ${calibration.drift_threshold_count} supplied threshold checks.` : "No drift thresholds were supplied; no drift verdict is available."}</div>}
+            </div>}
+            {calibration && <div className="muted" style={{ marginTop: "0.4rem" }}>Solid curve: theoretical · dashed curve: imported fit. The measured fit uses the catalog peak compute ceiling; only bandwidth slope comes from the imported samples.</div>}
+          </div>
         </div>
         <div className="card">
           <h2>North-Star Product Workspaces</h2>

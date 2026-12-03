@@ -1,5 +1,6 @@
 import type {
   ClusterPlanResponse,
+  CalibrationResponse,
   EdgeSynthResponse,
   FrontierSignalsResponse,
   KnowledgeGraphResponse,
@@ -12,6 +13,8 @@ import type {
   MissionPreset,
   QuantCompileResponse,
   RooflineResponse,
+  RouterFleetPolicyResponse,
+  RouterFleetResponse,
   ServingSimResponse,
   TensorProfileResponse,
   VisualPlanResponse,
@@ -39,6 +42,8 @@ export const api = {
     req<RouterFleetResponse>("/api/v1/serving/fleet/status", { method: "POST", body: JSON.stringify({ targets }) }),
   applyRouterFleetPolicy: (body: { targets: string[]; b_on: number; b_off: number; prefix_chars: number }) =>
     req<RouterFleetPolicyResponse>("/api/v1/serving/fleet/policy", { method: "POST", body: JSON.stringify(body) }),
+  calibrateTelemetry: (body: { format: "jsonl" | "prometheus"; hardware_id: string; source_name: string; source_ref: string; source_text: string }) =>
+    req<CalibrationResponse>("/api/v1/ledger/calibrate", { method: "POST", body: JSON.stringify(body) }),
   compileQuant: (body: Record<string, unknown>) =>
     req<QuantCompileResponse>("/api/v1/quant/compile", { method: "POST", body: JSON.stringify(body) }),
   profileTensors: (body: Record<string, unknown>) =>
@@ -77,18 +82,3 @@ export const api = {
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
   frontierSignals: () => req<FrontierSignalsResponse>("/api/v1/knowledge/frontier-signals"),
 };
-
-export interface RouterFleetResponse {
-  telemetry_mode: string;
-  claims_allowed: boolean;
-  ok: boolean;
-  targets: Array<{ target: string; ok: boolean; status?: Record<string, unknown>; metrics?: string; status_error?: string; metrics_error?: string }>;
-}
-
-export interface RouterFleetPolicyResponse {
-  telemetry_mode: string;
-  claims_allowed: boolean;
-  ok: boolean;
-  policy: { b_on: number; b_off: number; prefix_chars: number };
-  targets: Array<{ target: string; ok: boolean; http_status?: number; error?: string; result?: Record<string, unknown> }>;
-}

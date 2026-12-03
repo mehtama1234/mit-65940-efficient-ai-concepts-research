@@ -2,16 +2,58 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
-from app.db import get_run_by_id, ledger_stats, query_runs
+from app.db import get_run_by_id, ledger_stats, log_simulation_run, query_runs
+from app.services.calibration import MAX_SOURCE_BYTES, calibrate_source, validate_source_ref
 
 router = APIRouter(prefix="/api/v1/ledger", tags=["ledger"])
+
+
+class CalibrationImportRequest(BaseModel):
+    format: str = Field(pattern="^(jsonl|prometheus)$")
+    hardware_id: str = Field(min_length=1, max_length=100)
+    source_name: str = Field(min_length=1, max_length=160)
+    source_ref: str = Field(min_length=1, max_length=512)
+    source_text: str = Field(max_length=MAX_SOURCE_BYTES)
+
+
+@router.post("/calibrate")
+def import_calibration(req: CalibrationImportRequest) -> dict[str, Any]:
+    try:
+        source_ref = validate_source_ref(req.source_ref)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        calibration = calibrate_source(text=req.source_text, source_format=req.format, hardware_id=req.hardware_id)
+    except ValueError as exc:
+        source_sha256 = hashlib.sha256(req.source_text.encode("utf-8")).hexdigest()
+        run_id = log_simulation_run(
+            module="telemetry_calibration_rejected", hardware_id=req.hardware_id,
+            request_obj={"format": req.format, "source_name": req.source_name,
+                         "source_ref": source_ref, "source_sha256": source_sha256},
+            summary_obj={"telemetry_mode": "operator_supplied_telemetry", "claims_allowed": False,
+                         "rejected": True, "reason": str(exc), "source_sha256": source_sha256},
+            passed_kill=False,
+        )
+        raise HTTPException(status_code=422, detail={"message": str(exc), "run_id": run_id,
+                                                     "source_sha256": source_sha256}) from exc
+    calibration.update({"source_format": req.format, "source_name": req.source_name, "source_ref": source_ref})
+    run_id = log_simulation_run(
+        module="telemetry_calibration", hardware_id=req.hardware_id,
+        request_obj={"format": req.format, "source_name": req.source_name,
+                     "source_ref": source_ref, "source_sha256": calibration["source_sha256"]},
+        summary_obj=calibration,
+        passed_kill=calibration["acceptance_passed"],
+    )
+    return {**calibration, "run_id": run_id}
 
 
 def _flatten_dict(obj: dict[str, Any], prefix: str = "") -> dict[str, Any]:
