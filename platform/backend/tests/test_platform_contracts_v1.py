@@ -25,7 +25,7 @@ def test_roofline_consumes_canonical_atlas_contracts_and_shared_fixtures() -> No
 
     assert schema["$id"] == "urn:signal-desk:platform-contracts:1.0.0"
     assert {document["contract_type"] for document in documents} == {
-        "EvidenceBundle", "MissionSpec", "PlanBundle", "ExperimentRun", "DecisionReceipt"
+        "EvidenceBundle", "MissionSpec", "PlanBundle", "ExperimentRun", "DecisionReceipt", "ExecutionPlan"
     }
     for document in documents:
         validator.validate(document)

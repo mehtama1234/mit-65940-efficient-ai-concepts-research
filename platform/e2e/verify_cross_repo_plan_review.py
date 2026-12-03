@@ -1,6 +1,7 @@
 """Exercise Atlas evidence -> RooflineOS plan -> Atlas AgentOS verifiers over HTTP."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import socket
@@ -192,11 +193,37 @@ def main() -> int:
             if summary.get("plan_ref") != plan["id"] or run["total_tokens_used"] != 0:
                 raise RuntimeError("AgentOS output lost plan identity or charged non-existent provider tokens")
             contracts = run.get("platform_contracts", [])
-            if len(contracts) != 2:
-                raise RuntimeError("AgentOS did not persist exactly one shared run/decision contract pair")
+            if len(contracts) != 3:
+                raise RuntimeError("AgentOS did not persist its execution, experiment, and decision contracts")
             by_type = {item.get("contract_type"): item for item in contracts}
+            execution_record = by_type.get("ExecutionPlan", {})
+            execution = execution_record.get("contract", {})
             experiment = by_type.get("ExperimentRun", {}).get("contract", {})
             receipt = by_type.get("DecisionReceipt", {}).get("contract", {})
+            execution_digest = hashlib.sha256(
+                json.dumps(execution, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            ).hexdigest()
+            execution_budgets = {item["resource"]: item for item in execution.get("budgets", [])}
+            mission_digest = hashlib.sha256(
+                json.dumps(mission, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            ).hexdigest()
+            plan_digest = hashlib.sha256(
+                json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            ).hexdigest()
+            if execution_record.get("sha256") != execution_digest:
+                raise RuntimeError("ExecutionPlan content hash does not match its persisted contract")
+            if execution.get("mission_ref") != mission["id"] or execution.get("plan_ref") != plan["id"]:
+                raise RuntimeError("ExecutionPlan lost its MissionSpec or PlanBundle identity")
+            if execution.get("mission_sha256") != mission_digest or execution.get("plan_sha256") != plan_digest:
+                raise RuntimeError("ExecutionPlan mission or plan digest does not match its immutable inputs")
+            if execution.get("scope") != "contract_verification_only" or execution.get("execution_authorized") is not False:
+                raise RuntimeError("ExecutionPlan widened the read-only review scope")
+            if execution_budgets.get("provider_calls", {}).get("value") != 0 or execution_budgets.get("external_writes", {}).get("value") != 0:
+                raise RuntimeError("ExecutionPlan permits provider calls or external writes")
+            if execution_budgets.get("input_size", {}).get("value") != 1024 * 1024 or execution_budgets.get("verifier_steps", {}).get("value") != 5 or execution_budgets.get("wall_time", {}).get("value") != 10:
+                raise RuntimeError("ExecutionPlan does not carry the configured input, step, and time ceilings")
+            if experiment.get("extensions", {}).get("agentos", {}).get("execution_plan_sha256") != execution_digest:
+                raise RuntimeError("ExperimentRun does not link to its exact ExecutionPlan")
             if experiment.get("status") != "passed" or experiment.get("extensions", {}).get("agentos", {}).get("execution_scope") != "contract_verification_only":
                 raise RuntimeError("AgentOS ExperimentRun does not accurately scope the completed verification")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
