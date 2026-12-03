@@ -13,13 +13,17 @@ This is a decision-support and control system. It must label analytical estimate
 
 ## Repository review and observed starting point
 
-The checked out research repository is `mehtama1234/mit-65940-efficient-ai-concepts-research` at `189c608` on `main`. Its implemented surface includes the RooflineOS FastAPI backend, the installable `roofline-router`, the React/Vite Studio, a SQLite run ledger, mission compilation and bundle export, in-process proxy verification, a Frontier Signal Atlas bridge, 12 deterministic labs, source-pinned research packets, and a Playwright verifier. The current baseline gates pass at this revision; see the task run record for exact commands and results.
+The review started from `mehtama1234/mit-65940-efficient-ai-concepts-research` at `189c608` on `main`. Its implemented surface includes the RooflineOS FastAPI backend, the installable `roofline-router`, the React/Vite Studio, a SQLite run ledger, mission compilation and bundle export, in-process proxy verification, a Frontier Signal Atlas bridge, 12 deterministic labs, source-pinned research packets, and a Playwright verifier. Phase A and B are now committed on `main` as `2207bda` and `60b66e2`; Phase C is the active workstream. Keep the current checkout and verified remote head authoritative when refreshing this record.
 
 The checked out Atlas repository is `mehtama1234/frontier-signal-atlas` at `fdac0a2`, not the `0b42e99` revision named in the original handoff. Its current `main` contains a larger Signal Desk and decision-workbench platform than the brief describes. `scripts/validate_all.py` validates trend packets, signals, reviews, bet memos, generated labs, and the site. That validation passes on the checked out revision. Treat this checked out tree as the live baseline; do not infer that the older brief's counts or file inventory describe it.
 
 Existing RooflineOS capabilities already cover analytical serving simulation, Prometheus parsing for a configured source, an in-process `roofline-router` benchmark, in-process policy verification, a run ledger, and an Atlas signal-to-mission link. The current missing Phase A step is a managed connector to independently running router processes and a load generator that sends OpenAI-compatible requests to an operator-selected endpoint. The current benchmark is an in-process deterministic harness and does not stand in for a remote deployment measurement.
 
 The Atlas is a broader research and evidence workflow, not simply a catalog for efficient AI trends. Its current platform includes evidence capture, meaning review, signal watchlists, decision runs, experiments, and generated site surfaces. RooflineOS should connect to its stable, validated research artifacts without taking ownership of Atlas review decisions or weakening their provenance gates.
+
+### Progress checkpoint — Phase C
+
+The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. No goal-wide completion is claimed while Phase D remains.
 
 ## Product boundary and principles
 
@@ -51,18 +55,13 @@ The loop is intentionally human-governed at policy rollout and research acceptan
 
 ### Phase A — Live fleet operations and workload measurement
 
-1. Add a backend fleet API that polls `/admin/status` and `/metrics` for a named list of router URLs, returning per-target success/error states and explicit `live_router_http` provenance.
-2. Add an explicit policy-apply action for `(b_on, b_off, prefix_chars)` with schema validation, per-target result capture, timeout handling, and a SQLite ledger entry for every attempt, including failed attempts.
-3. Add a Fleet panel in ElasticServe for adding/removing targets, refreshing status, reviewing the exact policy diff, and confirming one apply action. MissionControl can hand the compiled thresholds into that panel; compilation must not itself deploy.
-4. Add `roofline-cli loadtest --target ... --concurrency-curve diurnal` with a bounded, replayable multi-turn prefix trace, explicit request and concurrency limits, SSE-compatible response parsing, and a JSON receipt. Calculate TTFT from first response byte/event, TPOT from generated token timing when available, and goodput only under a declared SLO. Mark missing metrics unavailable rather than estimate them.
-5. Persist load-test receipts in the audit ledger with telemetry mode, trace hash, endpoint, policy snapshot when available, start/end times, status/error counts, and metric definitions. Keep raw traces optional and redact credentials.
-6. Add deterministic mock-router integration tests and Playwright flows for status, failed targets, policy confirmation, receipt display, and ledger history. Run every existing regression gate.
+**Status: complete** (`2207bda`). The release gate covers remote fleet inspection and explicit policy application, bounded OpenAI-compatible load measurement, per-target outcomes and SQLite receipts, plus backend and browser tests. The user-facing flow preserves the distinction between a policy accepted by a router and an observed production benefit.
 
 **Phase A exit conditions:** a mock and a real local router can be inspected; a policy apply changes that router's observable thresholds and creates an audit record; a load test generates an OpenAI-compatible request stream and a provenance-complete receipt; failures remain visible and do not appear as successful measurements.
 
 ### Phase B — Measured telemetry and calibration
 
-The current physics kernel is analytical; `LiveMetricsAdapter` also provides point-in-time vLLM/Prometheus fields with a simulated fallback. Neither can by itself identify effective HBM bandwidth: the importer must require aligned measurements of arithmetic intensity and achieved throughput. A normal `nvidia-smi` scrape or vLLM latency series is retained as source telemetry but is rejected as insufficient for fitting `B_eff` if those inputs are absent.
+**Status: complete** (`60b66e2`). The current physics kernel is analytical; `LiveMetricsAdapter` also provides point-in-time vLLM/Prometheus fields with a simulated fallback. Neither can by itself identify effective HBM bandwidth: the importer must require aligned measurements of arithmetic intensity and achieved throughput. A normal `nvidia-smi` scrape or vLLM latency series is retained as source telemetry but is rejected as insufficient for fitting `B_eff` if those inputs are absent.
 
 The initial calibration contract accepts raw JSONL rows and Prometheus exposition with a shared `sample_id` label. The request supplies `hardware_id`, source name/reference, and exact raw text. Each fit row must provide a unique sample ID, timezone-aware timestamp, arithmetic intensity in FLOPs/byte, achieved TFLOP/s, and a `memory_bound` or `compute_bound` regime. At least three memory-bound samples are required. The importer uses the median of `achieved_tflops / arithmetic_intensity` over those samples for `B_eff`, reports median absolute deviation, and derives `I_ridge = peak_tflops / B_eff`. It reports the sample IDs and selection rule. KV migration overhead is independently summarized only when at least three positive, timestamped `kv_migration_latency_ms` values are present. Missing fields remain unavailable; no theoretical value is substituted into the measured result.
 
@@ -74,11 +73,19 @@ The importer hashes the exact submitted text, enforces body/sample limits, store
 
 ### Phase C — Real weight statistics and cross-domain missions
 
-Accept explicit local paths or uploaded, size-limited Safetensors metadata and sampled tensors. Compute named statistics with tensor shape, sampling method, and source hash recorded. Extend the Atlas bridge to multiple validated themes, while retaining each source packet's provenance, review status, limits, and disproof condition. Compile cross-domain missions only when their constraints can be represented and tested; label unresolved mappings.
+The current BitSmith profiler generates seeded synthetic activation/weight matrices and measures quantization error on those matrices. The Frontier bridge currently reads only the efficient-AI theme and has standalone fallback signals. Phase C adds a separate uploaded-tensor path; it must never relabel the synthetic profiler's output as a real checkpoint measurement.
+
+The initial tensor contract accepts a size-limited `.safetensors` upload containing named activation samples shaped `[..., K]` and a weight matrix shaped `[K, N]`. It rejects pickle-based `.pt` uploads. Validate file signature, tensor names, shape, finite numeric values, per-tensor and total element limits before profiling. The receipt includes upload SHA-256, declared tensor keys, original shapes/dtypes, sample/element counts, channel axis, `telemetry_mode: uploaded_safetensors_tensors`, and `claims_allowed: false`. Produce per-channel activation and weight kurtosis/outlier summaries plus named SmoothQuant, AWQ, and SVD residual-scale candidates. Label the SVD path as a bounded randomized low-rank calibration estimate, disclose rank/seed, and do not imply task accuracy or deployability without an evaluation gate.
+
+Extend the Atlas bridge to the verified efficient-AI, test-time-compute/self-improvement, and physical-AI/control/world-model theme IDs. Keep only validated packets with non-empty source SHA-256, theme ID, six-limit endpoint, and disproof test; retain their original repo/path/hash, theme, review status, and evidence fields. Cross-domain mission requests must select at least two signals from distinct themes. Return one mission-compiler candidate for each explicitly mapped, supported preset, with exact compiled hardware, memory, and cost budgets, plus all source links. Unknown mappings are surfaced as unresolved; do not silently send them to a generic preset. A candidate is still a physics-kernel simulation, not a field deployment claim.
+
+**Phase C exit conditions:** a synthetic `.safetensors` fixture tests file parsing and stats; malformed, oversized, non-finite, key-missing, and shape-mismatched uploads fail safely; the source hash and tensor metadata appear in a ledger receipt; per-channel scale fields and method/rank/seed metadata are tested; source packets from at least two themes retain their hashes/limits/disproof tests; cross-theme requests produce compiled candidate budgets and reject one-theme/unknown-signal requests; and browser tests distinguish uploaded tensors from synthetic profiles.
 
 ### Phase D — Production operation and continuous evaluation
 
 Provision a Prometheus/Grafana profile with versioned dashboards and explicit retention defaults. Add CI browser coverage for the Atlas bridge and operational flows, secret-free test fixtures, and build-time CDN checks. Define deployment rollback, authentication, authorization, and network boundaries before exposing fleet control beyond a trusted local operator environment.
+
+**Phase D exit conditions:** the observability compose profile starts the Studio, router, Prometheus, and Grafana together; provisioned dashboards expose router and calibration metrics with documented scrape/retention settings; CI executes the desktop/mobile browser suite on every pull request; failure-path and secret-redaction checks pass; and deployment boundaries, rollback steps, dashboard artifacts, and CI results are recorded. Dashboards and CI must not upgrade simulated or operator-supplied data to production measurements.
 
 ## System contracts and operational constraints
 
@@ -97,9 +104,9 @@ At minimum, before a release: router and backend pytest; all 12 labs; static-sit
 
 ## Immediate implementation sequence
 
-1. Record the verified baseline and current repository commit divergence.
-2. Implement the fleet API/service and per-attempt ledger records.
-3. Implement and verify bounded OpenAI-compatible load generation and receipts.
-4. Expose fleet controls and compiled-policy handoff in ElasticServe/MissionControl.
-5. Add integration and Playwright coverage; run the complete regression gate.
-6. Review diffs for provenance, security boundaries, generated-file churn, and prohibited copy; commit and push only if the remote branch remains a clean fast-forward target.
+1. Finish Phase C tensor validation, cross-domain API synthesis, visible provenance, and ledger receipts.
+2. Review and test the acceptance paths for malformed/oversized tensors, ambiguous mappings, and cross-theme source retention.
+3. Run the full router/backend/labs/site/CLI/frontend/browser/Atlas regression gate and review generated-file churn.
+4. Commit and push Phase C only if the remote branch remains a clean fast-forward target.
+5. Review the current observability and CI architecture, implement Phase D with explicit security boundaries, and run its full gate.
+6. Record verified commit IDs and results for every phase; complete the persistent goal only after all four phase exit conditions pass.

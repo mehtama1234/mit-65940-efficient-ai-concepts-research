@@ -99,6 +99,35 @@ def main() -> int:
                     kurt_val = float((page.text_content("#tensor-kurtosis") or "0").strip())
                     assert kurt_val > 15.0, f"Expected outlier activation kurtosis > 15, got {kurt_val}"
 
+                    # Uploaded tensor interface is exercised with a bounded mock receipt.
+                    page.route("**/api/v1/quant/profile-safetensors**", lambda route: route.fulfill(json={
+                        "telemetry_mode": "uploaded_safetensors_tensors", "claims_allowed": False,
+                        "source_sha256": "a" * 64, "source_verification": "uploaded_bytes_hash_pinned_origin_unverified",
+                        "source_name": "fixture.safetensors", "run_id": 999,
+                        "tensor_metadata": {"activations": {"name": "activations", "shape": [2, 3], "dtype": "F32", "element_count": 6},
+                                             "weights": {"name": "weights", "shape": [3, 2], "dtype": "F32", "element_count": 6},
+                                             "activation_samples": 2, "input_channels": 3, "output_channels": 2},
+                        "statistics_method": "central_moments_kurtosis_and_max_over_median_abs_with_axis_zero_channels",
+                        "calibration_candidates": {"smoothquant": {"formula": "fixture", "alpha": 0.5},
+                                                   "awq": {"formula": "fixture", "salience_exponent": 0.5},
+                                                   "svdquant": {"algorithm": "fixture", "rank": 1, "seed": 1,
+                                                                "residual_energy_fraction": 0.1, "quant_max": 7,
+                                                                "scale_formula": "fixture"}},
+                        "channel_count": 3,
+                        "channels": [{"channel": i, "activation": {"kurtosis": 1.0, "max_abs": 1.0,
+                                       "median_abs": 0.5, "outlier_ratio_x": 2.0, "outlier_ratio_defined": True},
+                                      "weight": {"kurtosis": 1.0, "max_abs": 1.0, "median_abs": 0.5,
+                                                 "outlier_ratio_x": 2.0, "outlier_ratio_defined": True},
+                                      "smoothquant_scale": 1.0, "awq_salience_scale": 1.0,
+                                      "svdquant_residual_scale": 0.1} for i in range(3)],
+                    }))
+                    page.set_input_files('input[aria-label="Safetensors file"]', {
+                        "name": "fixture.safetensors", "mimeType": "application/octet-stream", "buffer": b"fixture",
+                    })
+                    page.click('[data-testid="btn-profile-safetensors"]')
+                    page.wait_for_selector('[data-testid="uploaded-tensor-receipt"]')
+                    assert "origin_unverified" in (page.text_content('[data-testid="uploaded-tensor-receipt"]') or "")
+
                     # Interactive check 4: FastGen DC-AE 8x -> 32x token reduction + SVDQuant W4A4 toggle
                     page.click('button[data-tab="visual"]')
                     page.wait_for_selector("#fastgen-tokens")
@@ -203,6 +232,11 @@ def main() -> int:
                     # Interactive check 8: Frontier Signal Atlas -> Executable Mission Compiler bridge
                     page.click('button[data-tab="knowledge"]')
                     page.wait_for_selector('[data-testid="frontier-signal-bridge"]')
+                    page.check('[data-testid="select-frontier-signal-test-time-search-coverage"]')
+                    page.check('[data-testid="select-frontier-signal-mpc-learned-dynamics-safety"]')
+                    page.click('[data-testid="btn-compile-cross-domain"]')
+                    page.wait_for_selector('[data-testid="cross-domain-mission-result"]')
+                    assert page.locator('[data-testid^="cross-domain-candidate-"]').count() >= 2
                     page.click('[data-testid="launch-signal-efficient-multimodal-video-and-diffusion"]')
                     page.wait_for_selector('[data-testid="mission-artifact-viewer"]')
                     page.wait_for_timeout(350)

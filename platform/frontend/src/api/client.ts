@@ -1,6 +1,7 @@
 import type {
   ClusterPlanResponse,
   CalibrationResponse,
+  CrossDomainMissionResponse,
   EdgeSynthResponse,
   FrontierSignalsResponse,
   KnowledgeGraphResponse,
@@ -17,6 +18,7 @@ import type {
   RouterFleetResponse,
   ServingSimResponse,
   TensorProfileResponse,
+  UploadedTensorProfileResponse,
   VisualPlanResponse,
 } from "../types/contracts";
 
@@ -48,6 +50,15 @@ export const api = {
     req<QuantCompileResponse>("/api/v1/quant/compile", { method: "POST", body: JSON.stringify(body) }),
   profileTensors: (body: Record<string, unknown>) =>
     req<TensorProfileResponse>("/api/v1/quant/profile-tensors", { method: "POST", body: JSON.stringify(body) }),
+  profileSafetensors: async (file: File, activationName: string, weightName: string, svdRank: number): Promise<UploadedTensorProfileResponse> => {
+    const q = new URLSearchParams({ filename: file.name, activation_tensor_name: activationName,
+      weight_tensor_name: weightName, svd_rank: String(svdRank) });
+    const res = await fetch(`/api/v1/quant/profile-safetensors?${q.toString()}`, {
+      method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+    });
+    if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+    return res.json() as Promise<UploadedTensorProfileResponse>;
+  },
   synthesizeEdge: (body: Record<string, unknown>) =>
     req<EdgeSynthResponse>("/api/v1/edge/synthesize", { method: "POST", body: JSON.stringify(body) }),
   planCluster: (body: Record<string, unknown>) =>
@@ -81,4 +92,8 @@ export const api = {
     req<LedgerDiffResponse>(`/api/v1/ledger/diff?run_a=${runA}&run_b=${runB}`),
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
   frontierSignals: () => req<FrontierSignalsResponse>("/api/v1/knowledge/frontier-signals"),
+  compileCrossDomainMissions: (signalSlugs: string[]) =>
+    req<CrossDomainMissionResponse>("/api/v1/knowledge/cross-domain-missions", {
+      method: "POST", body: JSON.stringify({ signal_slugs: signalSlugs }),
+    }),
 };

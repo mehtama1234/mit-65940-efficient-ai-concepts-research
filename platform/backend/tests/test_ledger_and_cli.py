@@ -110,8 +110,14 @@ def test_frontier_signal_bridge():
         assert body["claims_allowed"] is False
         assert body["theme_id"] == "efficient_ai_systems_and_hardware_codesign"
         assert body["count"] >= 4
+        assert len(body["theme_ids"]) >= 3
+        allowed_limits = {"information", "waiting_or_movement", "feedback_or_delay", "sample_support", "boundary_constraint", "incentive_or_proxy_gap"}
         for s in body["signals"]:
             assert s["slug"]
-            assert s["recommended_preset_id"]
-            assert s["fundamental_limit"]
+            assert s["claims_allowed"] is False
+            assert s["fundamental_limit"] in allowed_limits
+            assert len(s["source_sha256"]) == 64
+            assert s["disproof_test"]
+            assert s["recommended_preset_id"] is None or s["recommended_preset_id"] in {"enterprise_coding_agent_70b", "local_4k_video_studio", "robotics_drone_mcu_256kb", "clinical_qlora_32b_single_gpu"}
+        assert set(body["unresolved_slugs"]) == {s["slug"] for s in body["signals"] if s["recommended_preset_id"] is None}
 

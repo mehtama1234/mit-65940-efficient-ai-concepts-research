@@ -279,6 +279,36 @@ export interface TensorProfileResponse {
   best_method: string;
 }
 
+export interface UploadedTensorProfileResponse {
+  telemetry_mode: "uploaded_safetensors_tensors";
+  claims_allowed: false;
+  run_id: number;
+  source_sha256: string;
+  source_verification: string;
+  source_name: string;
+  tensor_metadata: {
+    activations: { name: string; shape: number[]; dtype: string; element_count: number };
+    weights: { name: string; shape: number[]; dtype: string; element_count: number };
+    activation_samples: number;
+    input_channels: number;
+    output_channels: number;
+  };
+  calibration_candidates: {
+    smoothquant: { formula: string; alpha: number };
+    awq: { formula: string; salience_exponent: number };
+    svdquant: { algorithm: string; rank: number; seed: number; residual_energy_fraction: number | null; quant_max: number; scale_formula: string };
+  };
+  channel_count: number;
+  channels: Array<{
+    channel: number;
+    activation: { kurtosis: number | null; outlier_ratio_x: number | null; outlier_ratio_defined: boolean; max_abs: number; median_abs: number };
+    weight: { kurtosis: number | null; outlier_ratio_x: number | null; outlier_ratio_defined: boolean; max_abs: number; median_abs: number };
+    smoothquant_scale: number;
+    awq_salience_scale: number;
+    svdquant_residual_scale: number;
+  }>;
+}
+
 export interface VisualComparisonBar {
   metric: string;
   baseline_label: string;
@@ -446,23 +476,61 @@ export interface LedgerDiffResponse {
 
 export interface FrontierSignalItem {
   slug: string;
+  theme_id: string;
   title: string;
   maturity: string;
   fundamental_limit: string;
   source_repo: string;
   source_path: string;
   source_sha256: string;
+  review_status: string;
+  claims_allowed: boolean;
+  inspection_scope: string;
+  academia_signal?: string;
+  industrial_lab_signal?: string;
+  industry_signal?: string;
   gap_diagnosis: string;
   disproof_test: string;
-  recommended_preset_id: string;
+  recommended_preset_id: string | null;
 }
 
 export interface FrontierSignalsResponse {
   telemetry_mode: string;
   claims_allowed: boolean;
   theme_id: string;
+  theme_ids: string[];
+  themes: Array<{ theme_id: string; title: string; primary_limits: string[]; count: number }>;
   count: number;
+  unresolved_slugs: string[];
   signals: FrontierSignalItem[];
+}
+
+export interface CrossDomainMissionCandidate {
+  preset_id: string;
+  mission_name: string;
+  modality: string;
+  hardware_id: string;
+  hardware_name: string;
+  device_count: number;
+  hbm_gb_per_device: number;
+  hourly_cost_per_device_usd: number;
+  hourly_fleet_cost_usd: number;
+  free_kv_or_activation_gb: number;
+  roofline_b1_util_pct: number;
+  hysteresis: { b_on: number; b_off: number };
+  verdict: string;
+  kill_criterion: string;
+}
+
+export interface CrossDomainMissionResponse {
+  telemetry_mode: string;
+  research_source_mode: string;
+  claims_allowed: false;
+  run_id: number;
+  synthesis_method: string;
+  source_signals: Array<{ slug: string; theme_id: string; title: string; fundamental_limit: string; source_repo: string; source_path: string; source_sha256: string; review_status: string; claims_allowed: boolean; disproof_test: string; recommended_preset_id: string | null }>;
+  candidates: CrossDomainMissionCandidate[];
+  unresolved_slugs: string[];
 }
 
 

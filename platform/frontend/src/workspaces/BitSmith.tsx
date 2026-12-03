@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { OutlierHistogram } from "../components/OutlierHistogram";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { QuantCompileResponse, TensorProfileResponse } from "../types/contracts";
+import type { QuantCompileResponse, TensorProfileResponse, UploadedTensorProfileResponse } from "../types/contracts";
 
 export function BitSmith() {
   const [modelFamily, setModelFamily] = useState("llm_70b");
@@ -12,6 +12,13 @@ export function BitSmith() {
   const [arch, setArch] = useState("transformer_block");
   const [profiling, setProfiling] = useState(false);
   const [tensorProfile, setTensorProfile] = useState<TensorProfileResponse | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [activationTensorName, setActivationTensorName] = useState("activations");
+  const [weightTensorName, setWeightTensorName] = useState("weights");
+  const [svdRank, setSvdRank] = useState(8);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadedProfile, setUploadedProfile] = useState<UploadedTensorProfileResponse | null>(null);
 
   useEffect(() => {
     void api
@@ -33,6 +40,16 @@ export function BitSmith() {
     } finally {
       setProfiling(false);
     }
+  }
+
+  async function runUploadedProfiler() {
+    if (!uploadedFile) return;
+    setUploading(true); setUploadError(""); setUploadedProfile(null);
+    try {
+      const result = await api.profileSafetensors(uploadedFile, activationTensorName, weightTensorName, svdRank);
+      setUploadedProfile(result);
+    } catch (error) { setUploadError(error instanceof Error ? error.message : String(error)); }
+    finally { setUploading(false); }
   }
 
   return (
@@ -73,16 +90,48 @@ export function BitSmith() {
           disabled={profiling}
           onClick={() => void runTensorProfiler()}
         >
-          {profiling ? "Profiling 2D Tensors..." : "Run Real Tensor Profiler"}
+          {profiling ? "Profiling seeded matrices…" : "Run Synthetic Tensor Example"}
         </button>
       </div>
 
+      <section className="card" data-testid="safetensors-profile-panel" style={{ margin: "0 0 1.1rem" }}>
+        <h2>Profile an uploaded Safetensors layer</h2>
+        <p className="muted">The upload must contain activation samples shaped [..., K] and weights shaped [K, N]. Only numeric Safetensors files are read; pickle-based model files are not accepted. Source origin is not independently verified.</p>
+        <div className="controls">
+          <label className="ctrl"><span>Safetensors file (maximum 32 MiB)</span><input aria-label="Safetensors file" type="file" accept=".safetensors" onChange={(e) => { setUploadedFile(e.target.files?.[0] ?? null); setUploadedProfile(null); }} /></label>
+          <label className="ctrl"><span>Activation tensor key</span><input aria-label="Activation tensor key" value={activationTensorName} onChange={(e) => setActivationTensorName(e.target.value)} /></label>
+          <label className="ctrl"><span>Weight tensor key</span><input aria-label="Weight tensor key" value={weightTensorName} onChange={(e) => setWeightTensorName(e.target.value)} /></label>
+          <label className="ctrl"><span>Randomized SVD rank</span><input aria-label="Randomized SVD rank" type="number" min={1} max={16} value={svdRank} onChange={(e) => setSvdRank(Number(e.target.value))} /></label>
+          <button type="button" className="btn-secondary" data-testid="btn-profile-safetensors" onClick={() => void runUploadedProfiler()}
+            disabled={uploading || !uploadedFile || !activationTensorName.trim() || !weightTensorName.trim() || svdRank < 1 || svdRank > 16}>
+            {uploading ? "Reading and profiling tensors…" : "Profile Uploaded Tensors"}
+          </button>
+        </div>
+        {uploadError && <p role="alert" data-testid="safetensors-error">{uploadError}</p>}
+        {uploadedProfile && <div data-testid="uploaded-tensor-receipt" style={{ marginTop: "0.8rem" }}>
+          <span className="pill pill-muted">{uploadedProfile.telemetry_mode}</span> · receipt {uploadedProfile.run_id} · {uploadedProfile.channel_count} channels
+          <div className="muted">Source status: {uploadedProfile.source_verification} · claims_allowed={String(uploadedProfile.claims_allowed)}</div>
+          <div className="muted">SHA-256 <code>{uploadedProfile.source_sha256}</code> · {uploadedProfile.tensor_metadata.activations.name} {JSON.stringify(uploadedProfile.tensor_metadata.activations.shape)} ({uploadedProfile.tensor_metadata.activations.dtype}) · weights {JSON.stringify(uploadedProfile.tensor_metadata.weights.shape)} ({uploadedProfile.tensor_metadata.weights.dtype})</div>
+          <div>Scale candidates: SmoothQuant α={uploadedProfile.calibration_candidates.smoothquant.alpha} · AWQ · randomized SVD residual rank {uploadedProfile.calibration_candidates.svdquant.rank} (seed {uploadedProfile.calibration_candidates.svdquant.seed})</div>
+          <details open>
+            <summary>Per-channel kurtosis, outlier ratios, and scale candidates</summary>
+            <div className="table-wrap"><table><thead><tr><th>Ch</th><th>Act. Kurtosis</th><th>Act. Outlier</th><th>Weight Kurtosis</th><th>Weight Outlier</th><th>SmoothQuant</th><th>AWQ</th><th>SVD residual</th></tr></thead>
+              <tbody>{uploadedProfile.channels.slice(0, 16).map((channel) => <tr key={channel.channel}>
+                <td>{channel.channel}</td><td>{channel.activation.kurtosis ?? "undefined"}</td><td>{channel.activation.outlier_ratio_x ?? "undefined"}</td>
+                <td>{channel.weight.kurtosis ?? "undefined"}</td><td>{channel.weight.outlier_ratio_x ?? "undefined"}</td>
+                <td>{channel.smoothquant_scale}</td><td>{channel.awq_salience_scale}</td><td>{channel.svdquant_residual_scale}</td>
+              </tr>)}</tbody></table></div>
+            {uploadedProfile.channels.length > 16 && <div className="muted">The API receipt contains all {uploadedProfile.channel_count} channels; the view shows the first 16.</div>}
+          </details>
+        </div>}
+      </section>
+
       {tensorProfile && (
         <div className="card" style={{ marginBottom: "1.25rem" }}>
-          <h2>Real 2D Tensor Profiler — {tensorProfile.layer_label}</h2>
+          <h2>Synthetic 2D Tensor Example — {tensorProfile.layer_label}</h2>
           <div className="grid-4" style={{ marginBottom: "0.9rem" }}>
             <div className="drawer" style={{ marginTop: 0 }}>
-              <div className="muted">Measured Activation Kurtosis</div>
+              <div className="muted">Generated Activation Kurtosis</div>
               <div className="kpi-val" id="tensor-kurtosis">{tensorProfile.activation_stats.kurtosis}</div>
               <div className="muted">Excess: {tensorProfile.activation_stats.excess_kurtosis} (Gaussian = 0)</div>
             </div>

@@ -1,12 +1,13 @@
 """QuantOps & Sparsity compiler router (/api/v1/quant/*)."""
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from app.db import log_quant_recipe
+from app.db import log_quant_recipe, log_simulation_run
 from app.physics.compression import compare_sparsity, evaluate_quant_recipes
 from app.physics.tensor_profiler import profile_real_tensors
+from app.services.uploaded_tensor_profiler import MAX_FILE_BYTES, profile_uploaded_safetensors
 
 router = APIRouter(prefix="/api/v1/quant", tags=["quant"])
 
@@ -60,3 +61,40 @@ def profile_tensors(req: TensorProfileRequest) -> dict:
         alpha=req.alpha,
         group_size=req.group_size,
     )
+
+
+@router.post("/profile-safetensors")
+async def profile_safetensors(
+    request: Request,
+    filename: str = Query(min_length=1, max_length=255),
+    activation_tensor_name: str = Query(min_length=1, max_length=128),
+    weight_tensor_name: str = Query(min_length=1, max_length=128),
+    alpha: float = Query(default=0.5, ge=0.0, le=1.0),
+    target_bits: int = Query(default=4, ge=2, le=8),
+    svd_rank: int = Query(default=8, ge=1, le=16),
+) -> dict:
+    """Profile activation samples and matching weights from a raw Safetensors upload."""
+    upload = bytearray()
+    async for chunk in request.stream():
+        if len(upload) + len(chunk) > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail=f"upload exceeds {MAX_FILE_BYTES} bytes")
+        upload.extend(chunk)
+    safe_filename = filename.replace("\\", "/").split("/")[-1]
+    if not safe_filename.endswith(".safetensors"):
+        raise HTTPException(status_code=415, detail="only .safetensors uploads are accepted; pickle-based files are not loaded")
+    try:
+        result = profile_uploaded_safetensors(
+            bytes(upload), activation_tensor_name=activation_tensor_name,
+            weight_tensor_name=weight_tensor_name, alpha=alpha, target_bits=target_bits, svd_rank=svd_rank,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result["source_name"] = safe_filename
+    run_id = log_simulation_run(
+        module="uploaded_tensor_profile", hardware_id="uploaded_tensor",
+        request_obj={"source_name": safe_filename, "source_sha256": result["source_sha256"],
+                     "activation_tensor_name": activation_tensor_name, "weight_tensor_name": weight_tensor_name,
+                     "alpha": alpha, "target_bits": target_bits, "svd_rank": svd_rank},
+        summary_obj=result, passed_kill=True,
+    )
+    return {**result, "run_id": run_id}
