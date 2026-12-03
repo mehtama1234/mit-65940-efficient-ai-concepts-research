@@ -1,4 +1,6 @@
-# RooflineOS + Frontier Signal Atlas: Closed-Loop Control Plane
+# RooflineOS + Frontier Signal Atlas: A–D Foundation and Verification Record
+
+> **Scope:** This document records the A–D RooflineOS foundation and its verification. It is not the end-to-end product north star. The current umbrella objective is [The Closed-Loop AI Systems Operating Platform](platform-north-star.md), which connects AtlasOS evidence and decisions, FabricOS/RooflineOS system planning and operation, and AgentOS verified workflows into one mission-to-outcome learning loop.
 
 ## Executive direction
 
@@ -13,21 +15,21 @@ This is a decision-support and control system. It must label analytical estimate
 
 ## Repository review and observed starting point
 
-The review started from `mehtama1234/mit-65940-efficient-ai-concepts-research` at `189c608` on `main`. Its implemented surface includes the RooflineOS FastAPI backend, the installable `roofline-router`, the React/Vite Studio, a SQLite run ledger, mission compilation and bundle export, in-process proxy verification, a Frontier Signal Atlas bridge, 12 deterministic labs, source-pinned research packets, and a Playwright verifier. Phase A and B are now committed on `main` as `2207bda` and `60b66e2`; Phase C is the active workstream. Keep the current checkout and verified remote head authoritative when refreshing this record.
+The review began from `mehtama1234/mit-65940-efficient-ai-concepts-research` at `189c608` on `main`. Its initial implemented surface included the RooflineOS FastAPI backend, installable `roofline-router`, React/Vite Studio, SQLite run ledger, mission compilation and bundle export, in-process proxy verification, an Atlas bridge, 12 deterministic labs, source-pinned research packets, and a Playwright verifier. Phase A and B delivery commits were `2207bda` and `60b66e2`; later commits completed Phase C and D. This section is a historical baseline, not a description of present gaps. The overarching product objective is in [platform-north-star.md](platform-north-star.md).
 
 The checked out Atlas repository is `mehtama1234/frontier-signal-atlas` at `fdac0a2`, not the `0b42e99` revision named in the original handoff. Its current `main` contains a larger Signal Desk and decision-workbench platform than the brief describes. `scripts/validate_all.py` validates trend packets, signals, reviews, bet memos, generated labs, and the site. That validation passes on the checked out revision. Treat this checked out tree as the live baseline; do not infer that the older brief's counts or file inventory describe it.
 
-Existing RooflineOS capabilities already cover analytical serving simulation, Prometheus parsing for a configured source, an in-process `roofline-router` benchmark, in-process policy verification, a run ledger, and an Atlas signal-to-mission link. The current missing Phase A step is a managed connector to independently running router processes and a load generator that sends OpenAI-compatible requests to an operator-selected endpoint. The current benchmark is an in-process deterministic harness and does not stand in for a remote deployment measurement.
+At the initial review, RooflineOS had analytical serving simulation, Prometheus parsing, an in-process `roofline-router` benchmark, in-process policy verification, a run ledger, and an Atlas signal-to-mission link. Phases A–D extended that baseline with managed router fleet operations, bounded endpoint load measurement, telemetry calibration, weight inspection, cross-domain synthesis, and provisioned observability. The in-process deterministic benchmark remains distinct from remote deployment measurement.
 
 The Atlas is a broader research and evidence workflow, not simply a catalog for efficient AI trends. Its current platform includes evidence capture, meaning review, signal watchlists, decision runs, experiments, and generated site surfaces. RooflineOS should connect to its stable, validated research artifacts without taking ownership of Atlas review decisions or weakening their provenance gates.
 
-### Progress checkpoint — Phase C complete
+### Foundation delivery record — Phases A–D complete
 
-The persistent goal runs through Phases A–D and is complete only when each phase meets its documented exit conditions, the full regression gate passes, and verified commits are pushed to the intended upstream branch. Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C (`9a6ee98`) adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. The Atlas source checkout remains at `fdac0a2` and was not modified.
+Phase A added remote fleet inspection/policy application and bounded OpenAI-compatible load measurement, with durable receipts and browser coverage. Phase B added source-hash-pinned telemetry calibration and measured/theoretical overlays. Phase C (`9a6ee98`) adds upload-backed Safetensors inspection with explicit origin limits, and expands Atlas synthesis across efficient-AI, test-time-compute, and physical-AI themes. Phase D added provisioned observability and GitHub verification. The Atlas source checkout for that delivery was `fdac0a2` and was not modified.
 
 Phase C verification on the pushed tree: router pytest 9/9; backend pytest 31/31; all 12 deterministic labs passed; static-site verification passed with 0 broken links, 0 CDN leaks, and 0 prohibited phrases; backend mission compile and live-router verification passed; frontend typecheck/build passed; browser E2E passed on desktop and mobile in light and dark modes with no console errors, failed API requests, or horizontal overflow; Atlas validation passed with 90/90 trend packets, 111 signals, 23/23 bet memos, and 103 generated HTML files. Backend pytest reports one upstream Starlette/httpx deprecation warning.
 
-Phase D implementation is complete locally: a version-pinned Prometheus/Grafana profile runs with Studio and router, serves the Studio's provenance-labeled calibration metrics, requires a Grafana password, binds published ports to localhost, and persists the SQLite/TSDB/Grafana state in named volumes. The live Compose smoke started all four services, imported a synthetic calibration fixture, verified both Prometheus targets and calibration labels, checked ledger hash retention, and confirmed the provisioned dashboard. Router tests pass 9/9, backend 35/35, all 12 labs pass, site and CLI gates pass, frontend build and desktop/mobile E2E pass, and Atlas validation passes. The GitHub workflow now runs the browser suite and stack smoke on pushes and pull requests; its post-push run is the final pending goal check.
+Phase D provides a version-pinned Prometheus/Grafana profile alongside the Studio and router, exports provenance-labeled calibration metrics, requires a Grafana password, binds published ports to localhost, and persists SQLite/TSDB/Grafana state in named volumes. The Compose smoke starts all four services, imports a synthetic calibration fixture, checks both Prometheus targets and calibration labels, verifies ledger hash retention, and confirms dashboard provisioning. Local acceptance passed router tests (9), backend tests (35), all 12 labs, site and CLI gates, frontend build, desktop/mobile E2E, Atlas validation, and the live Compose smoke. GitHub CI passed both `RooflineOS & Signal-Desk CI` and `RooflineOS Platform CI` on `7d79ac28c8fe27c98b52d3cee2c6e05bdfe83855` (runs `47202230836` and `47202230844`); both suites also passed on the documentation follow-up commit `f6aa28d3e38921db95d0b968a8379b71acf2ca0f`, with run `47202558231` passing the complete five-job suite. The broader repository research workflow's separate Pages deployment is not part of these acceptance gates and reported that Pages hosting is disabled.
 
 ## Product boundary and principles
 
@@ -55,7 +57,7 @@ OpenAI-compatible load trace ── measured receipt┘
 
 The loop is intentionally human-governed at policy rollout and research acceptance. A measured receipt can support a new hypothesis; it cannot promote that hypothesis without source inspection and review.
 
-## Phased execution plan
+## A–D implementation acceptance record
 
 ### Phase A — Live fleet operations and workload measurement
 
@@ -114,10 +116,6 @@ Final verification was recorded on `7d79ac28c8fe27c98b52d3cee2c6e05bdfe83855`: R
 
 At minimum, before a release: router and backend pytest; all 12 labs; static-site verification; backend compile and in-process live verification; frontend typecheck/build with local-only assets; backend Playwright E2E at desktop and mobile; Frontier Signal Atlas `scripts/validate_all.py`; Phase A mocked-router, policy-apply, load-test, provenance, and failure-path checks; and the Phase D Compose smoke with Prometheus/Grafana provisioning. Record exact commit IDs and outputs. Push only reviewed, clean changes to the intended branch, and report any permission or CI blocker without claiming release completion.
 
-## Immediate implementation sequence
+## Follow-on platform work
 
-1. Run the complete router/backend/labs/site/CLI/frontend/browser/Atlas gates and the Compose/Grafana smoke against the Phase D implementation.
-2. Review permissions, port bindings, persistent database volume, TLS verification, metric labels, dashboard copy, and generated-file churn.
-3. Confirm the intended upstream branch is a clean fast-forward target, then commit and push Phase D and its CI integration fixes.
-4. Verify the pushed commits and their GitHub CI runs; record final commit IDs and results for Phases A–D.
-5. Complete the persistent goal after the pushed Phase D acceptance gates pass.
+The A–D foundation is delivered. Continue against [the end-to-end platform north star](platform-north-star.md): unify the Mission and evidence contracts; close the evidence-to-deployment-to-measured-outcome loop; add bounded, verified AgentOS workflows; connect the other system families; and earn additional autonomy only after identity, security, approvals, rollback, and independent evaluation gates are in place. Sequence work from user outcomes and evidence, not from the old phase labels.

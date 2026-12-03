@@ -1,54 +1,117 @@
-# Platform Visionary: Memory-First, Regime-Aware Efficient AI Computing
+# The Closed-Loop AI Systems Operating Platform
 
-> **Current execution north star:** [RooflineOS + Frontier Signal Atlas: Closed-Loop Control Plane](rooflineos-frontier-closed-loop-control-plane.md). This document records the product engines; the linked plan defines the evidence boundary, verified repository state, operating model, phases, and release conditions.
+> **North star:** Turn a well-framed AI workload and its evidence into the best verifiable system that fits its quality, latency, cost, energy, reliability, privacy, and hardware constraints; observe what that system actually does; then use the result to improve the next decision.
 
-## 1. The First-Principles North Star Thesis
+This is the umbrella vision for RooflineOS and Frontier Signal Atlas and their logical planes AtlasOS, FabricOS, and AgentOS. The [RooflineOS + Frontier Signal Atlas control-plane record](rooflineos-frontier-closed-loop-control-plane.md) documents the completed A–D foundation work. Those phases establish capabilities; they do not define the end state.
 
-Across all 19 lectures of MIT 6.5940 (Fall 2026) and all 9 Efficient ML frontier trends in `frontier-signal-atlas`, one physical reality governs every system from a 256 KB microcontroller to a 10,000-GPU Blackwell cluster:
+## The product we are building
 
-> **Compute (FLOPs) is abundant; data movement (`waiting_or_movement`), numeric information density (`information`), fixed memory ceilings (`boundary_constraint`), and SLO goodput mismatch (`incentive_or_proxy_gap`) are the true walls.**
+An AI systems team should be able to move from **“What should we build or change?”** to a measured, reviewable answer without losing the reasoning, constraints, approvals, or evidence along the way. The platform is a mission-centered operating system for AI work: it helps people discover a system opportunity, choose a solution, execute bounded experiments, operate the resulting system, and learn from its outcomes.
 
-Therefore, the winning AI platform of 2026–2028 does **not** treat a neural network as a static FP16 checkpoint dropped onto generic hardware. Instead, it acts as a **unified co-optimization operating system** spanning four composable engines:
+The central object is a **Mission**. A mission states the user problem, task-quality bar, workload shape, target users, latency and throughput objectives, spend or energy budget, privacy and reliability constraints, available models and hardware, and what evidence would disprove the proposed solution. The platform should be able to show a feasible frontier and the tradeoffs behind it, not silently collapse the mission into a single “best” score.
 
-```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│             UNIFIED EFFICIENT AI PLATFORM ("NORTH STAR")                │
-├──────────────────────────────┬──────────────────────────────────────────┤
-│  1. REGIME-AWARE SERVING     │  2. PRECISION & OUTLIER COMPILER         │
-│  • Auto-toggled PD + MTP     │  • SmoothQuant / AWQ / SVDQuant / NVFP4  │
-│  • Paged + DuoAttention KV   │  • Task-Eval Guarded Kernel Emission     │
-├──────────────────────────────┼──────────────────────────────────────────┤
-│  3. EDGE & ROBOTICS STUDIO   │  4. REAL-TIME VISUAL & VIDEO ENGINE      │
-│  • OFA + TinyNAS + MCUNetV2  │  • DC-AE 32x + SANA Linear Attention     │
-│  • TinyEngine AOT Codegen    │  • Sparse VideoGen + Radial + VAR/HART   │
-├──────────────────────────────┴──────────────────────────────────────────┤
-│  5. CLUSTER & POST-TRAINING AUTOPILOT                                   │
-│  • Zero-Bubble 3D + ZeRO/FSDP + DeepEP MoE + Block-FP8 + Multi-QLoRA    │
-└─────────────────────────────────────────────────────────────────────────┘
+The platform’s unit of value is **verified task outcome under declared resource and operating constraints**. FLOPs, utilization, tokens per second, and model quality are diagnostic measures; none alone defines success. A faster system that fails the task, a cheaper system that violates an SLO, or a research signal without an actionable experiment is not a successful outcome.
+
+## One learning loop, three cooperating planes
+
+```mermaid
+flowchart LR
+  U[Human goal and constraints] --> A[AtlasOS: evidence, uncertainty, disproof]
+  A --> M[Mission contract: outcome, workload, limits]
+  M --> G[AgentOS: verified plan and experiment workflow]
+  G --> F[FabricOS: model, precision, topology, serving and execution]
+  F --> V[Validation: task quality, SLOs, cost, energy, safety]
+  V --> D[Deployment and observed operation]
+  D --> R[Run evidence and decision receipt]
+  R --> A
+  R --> M
+  H[Human review and policy] -. gates .-> G
+  H -. authorizes .-> D
 ```
 
-## 2. Strategic Compass: Hyperscalers vs. Open Source vs. Wedge Startups
+The planes are clear product responsibilities, not a requirement to merge the repositories or deploy one monolith:
 
-| Layer | Where Hyperscalers / Chip Vendors Win | Where Open-Source Wins | Where Focused Wedge Startups Win |
-| :--- | :--- | :--- | :--- |
-| **Serving Plane** | Custom NVLink rack fabrics (NVIDIA Dynamo, TPU pods) | Base engines (vLLM, SGLang, llama.cpp) | **Regime-aware control planes** that auto-toggle speculation, PD disaggregation, and prefix routing by live traffic to guarantee **Goodput/$**. |
-| **Quantization / Kernels** | Native silicon formats (Blackwell NVFP4, CUTLASS) | Post-training toolkits (AWQ, SmoothQuant, Triton) | **Accuracy-guaranteed QuantOps** validating task-level reasoning/agent fidelity (not just perplexity) across heterogeneous fleets. |
-| **Extreme Edge / Robotics** | Reference SDKs (Jetson / Apple MLX) | TFLite Micro, ONNX Runtime | **Vertical robotics/wearable compilers** turning `(Flash, SRAM, ms, W)` specs into zero-overhead AOT binaries (MCUNetV2 + TinyEngine). |
-| **Visual / Video Gen** | Frontier foundation models | ComfyUI, Diffusers, Nunchaku/SVDQuant | **Sub-second interactive local visual/world-model engines** (DC-AE + SANA + Radial Attention) embedded in creative & robotics loops. |
-| **Training & Post-Training** | 100k-GPU pretraining clusters | Megatron, FSDP, DeepEP | **Multi-tenant enterprise QLoRA / RLVR autopilot** adapting open models at 10× lower GPU cost with automatic topology mapping. |
+| Plane | Responsibility | Current product relationship |
+|---|---|---|
+| **AtlasOS — evidence and decision intelligence** | Collect and pin evidence; preserve source lineage; structure claims, uncertainty, counterevidence, six-limit analysis, disproof tests, signals, reviews, and decision history. | Frontier Signal Atlas owns the research corpus, evidence workflows, and research review decisions. It supplies validated, versioned inputs to missions. |
+| **FabricOS — AI system planning and execution** | Map a mission to models, numeric formats, kernels, memory plans, serving policy, topology, training or adaptation plans, and target hardware; validate and operate those plans through explicit adapters. | RooflineOS is the first-principles physics, mission compilation, resource planning, and regime-aware serving control product within this plane. The five product blueprints are workload families served by shared primitives. |
+| **AgentOS — verified work orchestration** | Turn a mission into bounded, typed work; execute research, engineering, and experiment steps; check artifacts at every handoff; retry only within budgets; escalate uncertainty or failed gates to people. | Agent workflows coordinate the work across Atlas and Fabric. They do not own or rewrite Atlas decisions or bypass deployment controls. |
+| **Signal-Desk Studio — shared experience** | Give researchers, model engineers, and infrastructure operators one way to inspect missions, plans, experiments, evidence, approvals, and outcomes. | A consistent operator experience can span current repository applications without requiring a shared frontend or service boundary on day one. |
 
-## 3. The Five North-Star Product Blueprints
+## The end-to-end user journey
 
-1. [`01-regime-aware-serving-plane.md`](products/01-regime-aware-serving-plane.md) *(Flagship Wedge 1)* — Auto-switching PD disaggregation, MTP/EAGLE-3 speculation & LServe long-context KV.
-2. [`02-precision-outlier-compiler.md`](products/02-precision-outlier-compiler.md) *(Flagship Wedge 2)* — Outlier-aware W4A8/W4A4/NVFP4 compiler guarded by task-level evals.
-3. [`03-edge-robotics-tinyforge.md`](products/03-edge-robotics-tinyforge.md) — Hardware-co-designed OFA + MCUNetV2 + TinyEngine compiler for MCUs, drones & robotics.
-4. [`04-realtime-visual-video-engine.md`](products/04-realtime-visual-video-engine.md) — Interactive 4K/video synthesis via DC-AE, SANA, Radial Attention & SVDQuant.
-5. [`05-cluster-and-peft-autopilot.md`](products/05-cluster-and-peft-autopilot.md) — Topology-aware 3D/MoE/FP8 planner + multi-tenant QLoRA/RLVR adaptation.
+1. **Frame the mission.** The user describes the task, workload, expected quality, constraints, target environment, and acceptable risk. Missing or contradictory requirements are made visible.
+2. **Ground the decision.** Atlas supplies source-pinned evidence, relevant course and lab results, prior experiments, counterevidence, uncertainty, the binding fundamental limits, and a concrete disproof test. Research drafts remain `claims_allowed: false` until their evidence and human review gates are satisfied.
+3. **Explore feasible systems.** Fabric/Roofline compares candidate models and system designs across hardware, precision, memory, serving, training or adaptation, and workload regimes. It preserves Pareto tradeoffs and labels every value as analytical, simulated, in-process, operator-supplied, or independently measured.
+4. **Compile a reviewable plan.** The compiler emits versioned recipes, policy, dependencies, evaluation suites, resource bounds, rollout and rollback steps, expected outcomes, and verification gates. The plan is reproducible and tied to exact inputs and source hashes.
+5. **Run verified work.** AgentOS coordinates bounded implementation, experiments, and tests. Every handoff is schema-checked or independently verified. Budgets, retries, timeouts, permissions, and approval points are explicit. Failed checks stop or escalate; they do not turn into success through fluent explanation.
+6. **Stage and operate.** Deploy through the matching execution adapter. Start with deterministic simulation or an isolated test target, then read-only observation, then an explicitly approved canary. Production-changing actions are limited by policy, least privilege, rate bounds, audit records, and rollback conditions.
+7. **Measure the outcome.** Compare the declared task-quality and operating objectives against real evaluation and telemetry. Keep endpoint timing distinct from GPU timing, and distinguish a measured value from an estimate or a missing value.
+8. **Learn and decide.** Record the source and mission versions, plan, approvals, code/configuration digests, test outputs, telemetry provenance, result, counterevidence, and next decision. Reviewed results can update Atlas signals and future mission priors without silently rewriting source evidence.
 
-## 4. Full-Stack System Design & Codex Build Handoff (`RooflineOS`)
+## Shared platform contracts
 
-- **End-to-End Platform Architecture:** [`architecture/01-system-architecture.md`](architecture/01-system-architecture.md)
-- **Backend API, Control Loop & DB Spec:** [`architecture/02-backend-spec.md`](architecture/02-backend-spec.md)
-- **Frontend 6-Workspace Studio & SVG Spec:** [`architecture/03-frontend-spec.md`](architecture/03-frontend-spec.md)
-- **Codex Build Handoff & Acceptance Tests:** [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md)
+These are the seams that make the loop end-to-end. They are logical contracts first; code and storage can remain repository-local until a concrete integration requires a shared service.
 
+- **EvidenceBundle:** immutable source references and hashes, location/page anchors, extraction version, claim status, support and counterevidence, uncertainty, review state, and a disproof test.
+- **MissionSpec:** user outcome, workload distribution, model/task context, target hardware, quality floor, SLOs, budget, energy/privacy/safety limits, risk class, and decision owner.
+- **PlanBundle:** candidate designs and Pareto tradeoffs, physics assumptions, model/precision/hardware choices, software requirements, expected ranges, validation plan, and deployment/rollback instructions.
+- **ExperimentRun:** immutable links to the mission, plan, source revisions, executable/configuration digests, environment, seed or workload, actual observations, test verdicts, and failure modes.
+- **DecisionReceipt:** what was proposed, what was measured, which gates passed, what remains unknown, who approved the action, what changed, the rollback trigger, and the next falsifying observation.
+
+Every contract carries stable identifiers and provenance. Hashes prove byte identity, not truth, authority, freshness, or independent verification; each source and measurement must say what was checked. A missing or unavailable value is represented as unavailable, not estimated without a label. Use a common event vocabulary and compatibility rules where needed; do not force one database or one runtime prematurely.
+
+## The five system families share the same mission engine
+
+The current product blueprints are not five disconnected dashboards or a promise to implement every algorithm at once. They are mission families that reuse evidence, constraints, model/hardware descriptions, planning, evaluation, receipts, and governance:
+
+1. **Regime-aware inference and agent serving:** meet task-quality and TTFT/TPOT/goodput objectives across changing load, cache, and hardware regimes; safely compare and control routers, prefill/decode pools, speculation, and KV strategies.
+2. **Precision and model compilation:** inspect supported model weights and activations, select quantization or kernel paths, then gate them on task-level quality and target-hardware performance.
+3. **Edge and robotics:** map model/control tasks to Flash, SRAM, latency, power, sensor, and safety envelopes; validate target-specific execution before field use.
+4. **Visual and video systems:** jointly plan compression, attention, resolution, temporal quality, memory, latency, and accelerator limits, with repeatable human or task-based quality evaluation.
+5. **Training, adaptation, and clusters:** plan topology, parallelism, memory, data, adaptation and alignment runs; measure task utility and systems cost, and stop when independent evaluation or safety gates fail.
+
+Shared primitives should make a new family a new set of adapters, constraints, and verifiers—not a second platform.
+
+## Autonomy and evidence boundaries
+
+The platform earns autonomy incrementally. Each adapter and mission declares its operating level:
+
+| Level | Allowed behavior |
+|---|---|
+| 0 — Explain | Read pinned evidence and produce a traceable recommendation. |
+| 1 — Simulate | Run deterministic models and clearly labeled synthetic or analytical evaluations. |
+| 2 — Experiment | Execute bounded jobs in a sandbox or explicitly selected test environment. |
+| 3 — Observe | Read production telemetry and compare it with declared objectives. |
+| 4 — Act under policy | Apply a limited change only after required approval, with scoped credentials, rate limits, audit receipt, canary, and tested rollback. |
+
+An integration does not inherit a higher level just because another integration has it. The default is no production write authority. Human approval remains mandatory for research-claim acceptance, high-impact policy changes, unsafe or irreversible experiments, and any action whose evidence or rollback path is inadequate.
+
+Maintain the evidence contracts already established in these repositories: six fundamental-limit categories; a complete Why-Ladder and falsifiable disproof test for research claims; source hashes and review state; `claims_allowed: false` for drafts; explicit telemetry modes; zero external CDN assets; local, deterministic tests; and audit records for failed as well as successful actions. A simulator must never be presented as measured hardware or production evidence.
+
+## What “end to end” means at completion
+
+The goal is achieved when a qualified user can complete and audit all of these journeys through supported integrations:
+
+1. **Evidence to useful system:** choose a reviewed, source-pinned opportunity; create a mission; compare at least two feasible system designs; compile one reproducibly; run its verification suite; and obtain a decision receipt that explains the result and remaining uncertainty.
+2. **Workload to guarded operation:** import or capture a real workload; characterize it with correctly scoped metrics; plan and test a serving or training configuration; stage it; observe it against task and operational SLOs; and, when authorized, apply or roll back a bounded change with complete audit history.
+3. **Failure to learning:** detect a failed task, SLO, resource bound, or verifier; preserve the failing evidence; diagnose the relevant system constraints; propose a minimal countermeasure and disproof test; get the right approval; then feed the measured result back to the mission and reviewed evidence record.
+
+For the five system families, the platform exposes a usable mission path with family-specific constraints, verifiers, and evaluation. Claim production support only for hardware and integrations actually exercised in the acceptance matrix. Full production control is not implied by a passing local prototype.
+
+Completion also requires production-grade foundations appropriate to the enabled autonomy level: identity and role enforcement, tenant and secret isolation, bounded network access, signed/versioned plans, data retention and deletion rules, resilient persistence and backup/restore, audit export, monitoring of the platform itself, incident and rollback procedures, and independent security review of write-capable adapters. Any inaccessible infrastructure or partner integration is a named acceptance boundary, not a simulated pass.
+
+## How to build toward it
+
+The previous **Phases A–D** delivered key foundation capabilities: bounded remote-router inspection and policy application, OpenAI-compatible load measurement, durable receipts, telemetry calibration, weight inspection, cross-domain synthesis, and provisioned observability with regression coverage. Treat these as a capability baseline, not as completion of this platform vision.
+
+Continue with outcome-based workstreams, sequenced by evidence and dependencies:
+
+1. **Unify the mission language.** Define and version the shared EvidenceBundle, MissionSpec, PlanBundle, ExperimentRun, and DecisionReceipt contracts. Map current Atlas, RooflineOS, router, and AgentOS artifacts to them. Prove a read-only cross-repository journey before consolidating services.
+2. **Close the flagship serving loop.** Complete an evidence-to-mission-to-plan-to-test-to-stage-to-measure-to-receipt path on a named supported serving backend. Add real load and telemetry only where available; preserve unavailable metrics and define success against a declared workload and task.
+3. **Add bounded verified workflows.** Let AgentOS coordinate artifact preparation, tests, evaluations, and reviews across both repositories, with durable state, typed gates, human escalation, budgets, and reproducible reruns.
+4. **Generalize the system engine.** Bring model precision, edge/robotics, visual/video, and training/adaptation plans onto the same mission, evaluation, and receipt contracts. Validate each against its own hardware and task boundary.
+5. **Earn safe autonomy and operability.** Add identity, authorization, sandboxing, secret management, risk-tiered approvals, canaries, rollback, audit export, service-level monitoring, restore drills, and deployment controls before enabling write actions for additional environments.
+6. **Continuously falsify and improve.** Maintain independent task and performance suites, scenario coverage, regression baselines, drift detection, evidence freshness, and periodic red-team tests. Promote a recommendation only when the stated acceptance gates and disproof tests pass.
+
+At every step, prefer a small, complete, independently verifiable user journey over a broad surface of disconnected features. The north star is the learning loop; the current implementation plan is subordinate to it and should change when new evidence changes the best path.
