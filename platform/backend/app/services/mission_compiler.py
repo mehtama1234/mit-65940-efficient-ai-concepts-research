@@ -258,12 +258,20 @@ def compile_mission(
         adr_lines.append(f"- **{st['stage']}:** `{st['decision']}` — {st['metric']} *(Ref: {st['paper']})*")
     adr_lines.append("")
 
+    b_off = max(2, int(hw["b_spec_off"]))
+    b_on = max(1, int(b_off * 0.75))
+    if b_on >= b_off:
+        b_on = max(1, b_off - 1)
+
     return {
         "telemetry_mode": "simulated_physics_kernel",
         "claims_allowed": False,
         "mission_name": name,
         "modality": modality,
+        "hardware_id": hw["id"],
         "hardware_name": hw["name"],
+        "hourly_usd_per_device": hw["hourly_usd"],
+        "hysteresis": {"b_on": b_on, "b_off": b_off},
         "verdict": verdict,
         "kill_criterion": kill_summary,
         "roofline_b1_util_pct": roof_b1["utilization_pct"],
@@ -276,3 +284,93 @@ def compile_mission(
             "adr_markdown": "\n".join(adr_lines),
         },
     }
+
+
+def compare_hardware_for_mission(
+    *,
+    name: str = "Custom Efficient AI Mission",
+    modality: str = "llm",
+    model_params_b: float = 70.0,
+    num_devices: int = 8,
+    slo_ttft_ms: float = 500.0,
+    slo_tpot_ms: float = 35.0,
+    outlier_magnitude_x: float = 50.0,
+    target_bits: int = 4,
+    context_tokens: int = 131072,
+) -> dict[str, Any]:
+    """Compile the same mission across all compatible accelerators to rank Pareto winners."""
+    from app.config import HARDWARE_CATALOG
+
+    if modality == "edge_mcu":
+        target_ids = ["cortex_m7_256kb", "jetson_thor_128gb"]
+    else:
+        target_ids = [hid for hid in HARDWARE_CATALOG if hid != "cortex_m7_256kb"]
+
+    rows: list[dict[str, Any]] = []
+    for hid in target_ids:
+        hw = HARDWARE_CATALOG[hid]
+        res = compile_mission(
+            name=name,
+            modality=modality,
+            model_params_b=model_params_b,
+            hardware_id=hid,
+            num_devices=num_devices,
+            slo_ttft_ms=slo_ttft_ms,
+            slo_tpot_ms=slo_tpot_ms,
+            outlier_magnitude_x=outlier_magnitude_x,
+            target_bits=target_bits,
+            context_tokens=context_tokens,
+        )
+        rows.append({
+            "hardware_id": hid,
+            "hardware_name": hw["name"],
+            "hbm_gb": hw["hbm_gb"],
+            "hourly_fleet_usd": round(hw["hourly_usd"] * num_devices, 3),
+            "verdict": res["verdict"],
+            "roofline_b1_util_pct": res["roofline_b1_util_pct"],
+            "free_kv_or_act_gb": res["free_kv_or_act_gb"],
+            "hysteresis": res["hysteresis"],
+            "kill_criterion": res["kill_criterion"],
+        })
+
+    rows.sort(key=lambda r: (0 if r["verdict"] == "READY_TO_DEPLOY" else 1, r["hourly_fleet_usd"]))
+    recommended = rows[0]["hardware_id"] if rows else "h100_sxm_80gb"
+    return {
+        "telemetry_mode": "simulated_physics_kernel",
+        "claims_allowed": False,
+        "mission_name": name,
+        "modality": modality,
+        "recommended_hardware_id": recommended,
+        "candidates": rows,
+    }
+
+
+def build_mission_bundle_zip(compiled: dict[str, Any]) -> bytes:
+    """Package compiled deployment artifacts into an operator-ready ZIP archive."""
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    artifacts = compiled["artifacts"]
+    readme = (
+        f"# RooflineOS Deployment Bundle — {compiled['mission_name']}\n\n"
+        f"- **Target Hardware:** {compiled['hardware_name']}\n"
+        f"- **Modality:** `{compiled['modality']}`\n"
+        f"- **Verdict:** `{compiled['verdict']}`\n"
+        f"- **Kill Criterion:** {compiled['kill_criterion']}\n"
+        f"- **Provenance:** `telemetry_mode={compiled['telemetry_mode']}`, `claims_allowed={compiled['claims_allowed']}`\n\n"
+        "## Quickstart\n\n"
+        "```bash\n"
+        "chmod +x launch.sh\n"
+        "./launch.sh\n"
+        "```\n"
+    )
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("roofline-router.yaml", artifacts["router_yaml"])
+        launch_info = zipfile.ZipInfo("launch.sh")
+        launch_info.external_attr = 0o755 << 16
+        zf.writestr(launch_info, artifacts["launch_sh"])
+        zf.writestr("quant-recipe.json", artifacts["quant_recipe_json"])
+        zf.writestr("ADR.md", artifacts["adr_markdown"])
+        zf.writestr("README-DEPLOY.md", readme)
+    return buf.getvalue()

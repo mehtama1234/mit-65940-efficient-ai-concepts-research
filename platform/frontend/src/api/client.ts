@@ -3,7 +3,9 @@ import type {
   EdgeSynthResponse,
   KnowledgeGraphResponse,
   LiveRouterBenchResponse,
+  MissionCompareResponse,
   MissionCompileResponse,
+  MissionLiveVerifyResponse,
   MissionPreset,
   QuantCompileResponse,
   RooflineResponse,
@@ -43,5 +45,20 @@ export const api = {
   missionPresets: () => req<{ presets: MissionPreset[] }>("/api/v1/mission/presets"),
   compileMission: (body: Record<string, unknown>) =>
     req<MissionCompileResponse>("/api/v1/mission/compile", { method: "POST", body: JSON.stringify(body) }),
+  compareMission: (body: Record<string, unknown>) =>
+    req<MissionCompareResponse>("/api/v1/mission/compare", { method: "POST", body: JSON.stringify(body) }),
+  verifyMissionLive: (body: Record<string, unknown>) =>
+    req<MissionLiveVerifyResponse>("/api/v1/mission/verify-live", { method: "POST", body: JSON.stringify(body) }),
+  exportMissionBundle: async (body: Record<string, unknown>): Promise<Blob> => {
+    const res = await fetch("/api/v1/mission/export-bundle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      throw new Error(`API ${res.status}: ${await res.text()}`);
+    }
+    return res.blob();
+  },
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
 };

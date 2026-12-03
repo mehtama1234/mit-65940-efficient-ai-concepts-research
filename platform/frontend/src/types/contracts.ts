@@ -311,7 +311,10 @@ export interface MissionCompileResponse {
   run_id?: number;
   mission_name: string;
   modality: string;
+  hardware_id: string;
   hardware_name: string;
+  hourly_usd_per_device: number;
+  hysteresis: { b_on: number; b_off: number };
   verdict: string;
   kill_criterion: string;
   roofline_b1_util_pct: number;
@@ -324,4 +327,50 @@ export interface MissionCompileResponse {
     adr_markdown: string;
   };
 }
+
+export interface MissionCompareCandidate {
+  hardware_id: string;
+  hardware_name: string;
+  hbm_gb: number;
+  hourly_fleet_usd: number;
+  verdict: string;
+  roofline_b1_util_pct: number;
+  free_kv_or_act_gb: number;
+  hysteresis: { b_on: number; b_off: number };
+  kill_criterion: string;
+}
+
+export interface MissionCompareResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  mission_name: string;
+  modality: string;
+  recommended_hardware_id: string;
+  candidates: MissionCompareCandidate[];
+}
+
+export interface MissionLiveVerifyResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  run_id: number;
+  mission_name: string;
+  hardware_name: string;
+  compiled_verdict: string;
+  compiled_hysteresis: { b_on: number; b_off: number };
+  verified: boolean;
+  summary: {
+    total_requests: number;
+    p50_ms: number;
+    p95_ms: number;
+    p99_ms: number;
+    prefix_hits: number;
+    prefix_hit_rate_pct: number;
+    speculation_on_requests: number;
+    speculation_off_requests: number;
+    speculation_toggles: number;
+    worker_distribution: Record<string, number>;
+  };
+  parsed_prometheus: Record<string, number>;
+}
+
 

@@ -125,19 +125,29 @@ def _percentile(sorted_values: list[float], pct: float) -> float:
     return sorted_values[rank]
 
 
-async def run_benchmark() -> BenchmarkReport:
+async def run_benchmark(
+    *,
+    low_threshold: int = 18,
+    high_threshold: int = 24,
+    prefix_chars: int = 512,
+) -> BenchmarkReport:
     """Execute the diurnal benchmark against 2 in-process mock workers + roofline-router."""
     worker_a = "http://worker-a"
     worker_b = "http://worker-b"
     mock_a = create_mock_openai_worker("worker-a")
     mock_b = create_mock_openai_worker("worker-b")
 
+    low_thr = max(1, low_threshold)
+    high_thr = max(low_thr + 1, high_threshold)
+    low_conc = min(6, max(2, low_thr - 1)) if low_thr > 2 else 1
+    burst_count = max(32, high_thr + 8)
+
     backend_transport = MultiHostASGITransport({worker_a: mock_a, worker_b: mock_b})
     config = RouterConfig(
         backends=[worker_a, worker_b],
-        low_threshold=18,
-        high_threshold=24,
-        prefix_chars=512,
+        low_threshold=low_thr,
+        high_threshold=high_thr,
+        prefix_chars=prefix_chars,
     )
     router_app = create_app(config, transport=backend_transport)
 
@@ -182,8 +192,8 @@ async def run_benchmark() -> BenchmarkReport:
             worker = resp.headers.get("x-roofline-worker", "unknown")
             worker_counts[worker] = worker_counts.get(worker, 0) + 1
 
-        # Phase 1: Low-batch shared-prefix agent loops (concurrency = 6, speculation ON).
-        sem_low = asyncio.Semaphore(6)
+        # Phase 1: Low-batch shared-prefix agent loops (speculation ON).
+        sem_low = asyncio.Semaphore(low_conc)
 
         async def run_low(idx: int) -> None:
             async with sem_low:
@@ -191,11 +201,11 @@ async def run_benchmark() -> BenchmarkReport:
 
         await asyncio.gather(*(run_low(i) for i in range(24)))
 
-        # Phase 2: High-batch burst (32 concurrent requests -> crosses >= 24, toggles speculation OFF).
+        # Phase 2: High-batch burst (crosses >= high_thr, toggles speculation OFF).
         await asyncio.gather(
             *(
                 send_one(shared_system_prompts[i % len(shared_system_prompts)], i, "burst")
-                for i in range(32)
+                for i in range(burst_count)
             )
         )
 

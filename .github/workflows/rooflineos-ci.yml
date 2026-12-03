@@ -1,0 +1,57 @@
+name: RooflineOS & Signal-Desk CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  labs-and-site:
+    name: Zero-GPU Labs & Signal-Desk Site Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install numpy
+        run: pip install numpy
+      - name: Run all 12 Zero-GPU Labs
+        run: python3 labs/run_all_labs.py
+      - name: Verify Signal-Desk static site (links, CDNs, clichés)
+        run: python3 scripts/verify_site.py
+
+  rooflineos-backend-and-router:
+    name: RooflineOS Backend + roofline-router Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend & router packages
+        run: |
+          pip install -e platform/router[dev]
+          pip install -e platform/backend[dev]
+      - name: Run roofline-router tests
+        working-directory: platform/router
+        run: pytest -v
+      - name: Run RooflineOS backend tests
+        working-directory: platform/backend
+        run: pytest -v
+
+  rooflineos-frontend:
+    name: RooflineOS Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        working-directory: platform/frontend
+        run: npm ci || npm install
+      - name: Typecheck & production build
+        working-directory: platform/frontend
+        run: npm run typecheck && npm run build

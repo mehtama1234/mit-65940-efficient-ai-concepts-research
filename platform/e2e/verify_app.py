@@ -134,6 +134,19 @@ def main() -> int:
                     art_adr = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
                     assert "# RooflineOS Architecture Decision Record" in art_adr, "Expected ADR markdown header"
 
+                    # Interactive check 6: Hardware Pareto Comparison + Live Proxy Verification Receipt
+                    page.click('[data-testid="preset-btn-enterprise_coding_agent_70b"]')
+                    page.wait_for_timeout(300)
+                    page.click('[data-testid="btn-compare-hardware"]')
+                    page.wait_for_selector('[data-testid="mission-compare-table"]')
+                    cmp_rows = page.locator('[data-testid="mission-compare-table"] tbody tr').count()
+                    assert cmp_rows >= 4, f"Expected >= 4 hardware comparison rows, got {cmp_rows}"
+
+                    page.click('[data-testid="btn-verify-live"]')
+                    page.wait_for_selector('[data-testid="mission-live-receipt"]', timeout=15000)
+                    receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
+                    assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

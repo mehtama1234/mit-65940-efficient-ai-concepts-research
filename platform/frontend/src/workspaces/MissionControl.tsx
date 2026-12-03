@@ -3,7 +3,9 @@ import { api } from "../api/client";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
 import type {
+  MissionCompareResponse,
   MissionCompileResponse,
+  MissionLiveVerifyResponse,
   MissionPreset,
   RooflineResponse,
   ServingSimResponse,
@@ -18,14 +20,46 @@ const ARTIFACT_LABELS: Record<ArtifactTab, string> = {
   adr_markdown: "ADR Report (.md)",
 };
 
+interface MissionFormState {
+  name: string;
+  modality: string;
+  model_params_b: number;
+  hardware_id: string;
+  num_devices: number;
+  slo_ttft_ms: number;
+  slo_tpot_ms: number;
+  outlier_magnitude_x: number;
+  target_bits: number;
+  context_tokens: number;
+}
+
+const DEFAULT_MISSION: MissionFormState = {
+  name: "Enterprise 70B Coding-Agent Fleet (8× H100)",
+  modality: "llm",
+  model_params_b: 70.0,
+  hardware_id: "h100_sxm_80gb",
+  num_devices: 8,
+  slo_ttft_ms: 500.0,
+  slo_tpot_ms: 35.0,
+  outlier_magnitude_x: 50.0,
+  target_bits: 4,
+  context_tokens: 131072,
+};
+
 export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const [hw, setHw] = useState("h100_sxm_80gb");
   const [roof, setRoof] = useState<RooflineResponse | null>(null);
   const [sim, setSim] = useState<ServingSimResponse | null>(null);
   const [presets, setPresets] = useState<MissionPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string>("enterprise_coding_agent_70b");
+  const [form, setForm] = useState<MissionFormState>(DEFAULT_MISSION);
   const [compiled, setCompiled] = useState<MissionCompileResponse | null>(null);
   const [compiling, setCompiling] = useState(false);
+  const [compareData, setCompareData] = useState<MissionCompareResponse | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const [liveReceipt, setLiveReceipt] = useState<MissionLiveVerifyResponse | null>(null);
+  const [verifyingLive, setVerifyingLive] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>("router_yaml");
 
   useEffect(() => {
@@ -33,15 +67,59 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
     void api.simulateServing({ hardware_id: hw, num_gpus: 8 }).then(setSim);
   }, [hw]);
 
-  const runCompile = async (preset: MissionPreset) => {
-    setActivePresetId(preset.preset_id);
+  const compilePayload = async (payload: MissionFormState, presetId: string) => {
+    setActivePresetId(presetId);
+    setForm(payload);
     setCompiling(true);
+    setCompareData(null);
+    setLiveReceipt(null);
     try {
-      const { preset_id: _ignored, ...payload } = preset;
-      const res = await api.compileMission(payload);
+      const res = await api.compileMission(payload as unknown as Record<string, unknown>);
       setCompiled(res);
     } finally {
       setCompiling(false);
+    }
+  };
+
+  const runPreset = async (preset: MissionPreset) => {
+    const { preset_id, ...payload } = preset;
+    await compilePayload(payload, preset_id);
+  };
+
+  const handleCompare = async () => {
+    setComparing(true);
+    try {
+      const res = await api.compareMission(form as unknown as Record<string, unknown>);
+      setCompareData(res);
+    } finally {
+      setComparing(false);
+    }
+  };
+
+  const handleVerifyLive = async () => {
+    setVerifyingLive(true);
+    try {
+      const res = await api.verifyMissionLive(form as unknown as Record<string, unknown>);
+      setLiveReceipt(res);
+    } finally {
+      setVerifyingLive(false);
+    }
+  };
+
+  const handleExportZip = async () => {
+    setExporting(true);
+    try {
+      const blob = await api.exportMissionBundle(form as unknown as Record<string, unknown>);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rooflineos-${form.modality}-${form.hardware_id}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -49,7 +127,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
     void api.missionPresets().then((res) => {
       setPresets(res.presets);
       if (res.presets.length > 0) {
-        void runCompile(res.presets[0]);
+        void runPreset(res.presets[0]);
       }
     });
   }, []);
@@ -70,7 +148,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
           <div>
             <h2 style={{ margin: 0 }}>Unified End-to-End Mission Compiler</h2>
             <div className="muted" style={{ fontSize: "0.85rem" }}>
-              Couples BitSmith quantization, ElasticServe / roofline-router, TinyForge SRAM, FastGen visual, and ClusterCoPilot into runnable deployment artifacts.
+              Couples BitSmith quantization, ElasticServe / roofline-router, TinyForge SRAM, FastGen visual, and ClusterCoPilot into runnable deployment bundles &amp; live proxy verification.
             </div>
           </div>
           {compiled && (
@@ -91,7 +169,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
           )}
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.85rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
           {presets.map((p) => {
             const active = p.preset_id === activePresetId;
             return (
@@ -100,7 +178,7 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
                 type="button"
                 data-testid={`preset-btn-${p.preset_id}`}
                 className={active ? "btn-primary" : "btn-secondary"}
-                onClick={() => void runCompile(p)}
+                onClick={() => void runPreset(p)}
                 disabled={compiling}
               >
                 {p.name}
@@ -109,11 +187,99 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
           })}
         </div>
 
+        <div className="controls" style={{ marginBottom: "0.85rem" }}>
+          <label className="ctrl">
+            <span>Modality</span>
+            <select
+              value={form.modality}
+              onChange={(e) => setForm((f) => ({ ...f, modality: e.target.value, name: `Custom ${e.target.value} Mission` }))}
+            >
+              <option value="llm">LLM Serving (4-stage)</option>
+              <option value="posttrain_peft">Post-Training / QLoRA</option>
+              <option value="visual_diffusion">Visual / Video (FastGen)</option>
+              <option value="edge_mcu">Edge MCU (256 KB SRAM)</option>
+            </select>
+          </label>
+          <label className="ctrl">
+            <span>Model (B)</span>
+            <input
+              type="number"
+              min={0.004}
+              max={1000}
+              step={1}
+              value={form.model_params_b}
+              onChange={(e) => setForm((f) => ({ ...f, model_params_b: Number(e.target.value) || 1 }))}
+              style={{ width: "86px" }}
+            />
+          </label>
+          <label className="ctrl">
+            <span>Hardware</span>
+            <select
+              value={form.hardware_id}
+              onChange={(e) => setForm((f) => ({ ...f, hardware_id: e.target.value }))}
+            >
+              <option value="h100_sxm_80gb">H100 SXM (80 GB)</option>
+              <option value="b200_192gb">B200 (192 GB)</option>
+              <option value="rtx_5090_32gb">RTX 5090 (32 GB)</option>
+              <option value="apple_m4_max_128gb">Apple M4 Max (128 GB)</option>
+              <option value="jetson_thor_128gb">Jetson Thor (128 GB)</option>
+              <option value="cortex_m7_256kb">Cortex-M7 (256 KB)</option>
+            </select>
+          </label>
+          <label className="ctrl">
+            <span>Devices</span>
+            <input
+              type="number"
+              min={1}
+              max={512}
+              value={form.num_devices}
+              onChange={(e) => setForm((f) => ({ ...f, num_devices: Math.max(1, Number(e.target.value) || 1) }))}
+              style={{ width: "70px" }}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn-primary"
+            data-testid="btn-compile-custom"
+            onClick={() => void compilePayload(form, "custom")}
+            disabled={compiling}
+          >
+            {compiling ? "Compiling…" : "Compile Custom"}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-compare-hardware"
+            onClick={() => void handleCompare()}
+            disabled={comparing}
+          >
+            {comparing ? "Comparing…" : "Compare Accelerators"}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-verify-live"
+            onClick={() => void handleVerifyLive()}
+            disabled={verifyingLive}
+          >
+            {verifyingLive ? "Verifying Live Proxy…" : "Verify on Live Proxy"}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-export-bundle"
+            onClick={() => void handleExportZip()}
+            disabled={exporting}
+          >
+            {exporting ? "Packaging…" : "Download Bundle (.zip)"}
+          </button>
+        </div>
+
         {compiled ? (
           <div className="grid-2" style={{ alignItems: "start" }}>
             <div>
               <div className="muted" style={{ fontSize: "0.82rem", marginBottom: "0.5rem" }}>
-                <strong>Target:</strong> {compiled.hardware_name} · <strong>Modality:</strong> <code>{compiled.modality}</code> · <strong>Decode B=1 Util:</strong> {compiled.roofline_b1_util_pct}% · <strong>Kill Criterion:</strong> {compiled.kill_criterion}
+                <strong>Target:</strong> {compiled.hardware_name} · <strong>Modality:</strong> <code>{compiled.modality}</code> · <strong>Decode B=1 Util:</strong> {compiled.roofline_b1_util_pct}% · <strong>Hysteresis:</strong> ON≤{compiled.hysteresis.b_on} / OFF≥{compiled.hysteresis.b_off} · <strong>Kill Criterion:</strong> {compiled.kill_criterion}
               </div>
               <div style={{ display: "grid", gap: "0.5rem" }} data-testid="mission-stages-list">
                 {compiled.stages.map((st) => (
@@ -172,6 +338,69 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
           </div>
         ) : (
           <p className="muted">Compiling cross-layer deployment plan…</p>
+        )}
+
+        {liveReceipt && (
+          <div
+            data-testid="mission-live-receipt"
+            style={{
+              marginTop: "0.85rem",
+              padding: "0.75rem",
+              borderRadius: "8px",
+              border: `1px solid ${liveReceipt.verified ? "var(--ok)" : "var(--warn)"}`,
+              background: "var(--bg-subtle, rgba(16,185,129,0.06))",
+            }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.35rem" }}>
+              <strong>Live Proxy Verification Receipt (run #{liveReceipt.run_id})</strong>
+              <span style={{ fontWeight: 700, color: liveReceipt.verified ? "var(--ok)" : "var(--warn)" }}>
+                {liveReceipt.verified ? "VERIFIED_PASS" : "VERIFY_CHECK_FAILED"} · {liveReceipt.telemetry_mode}
+              </span>
+            </div>
+            <div className="muted" style={{ fontSize: "0.82rem" }}>
+              Compiled Hysteresis: <code>ON ≤ {liveReceipt.compiled_hysteresis.b_on} / OFF ≥ {liveReceipt.compiled_hysteresis.b_off}</code> ·
+              Requests: <strong>{liveReceipt.summary.total_requests}</strong> ·
+              Latency p50/p95/p99: <strong>{liveReceipt.summary.p50_ms} / {liveReceipt.summary.p95_ms} / {liveReceipt.summary.p99_ms} ms</strong> ·
+              Prefix Hit Rate: <strong>{liveReceipt.summary.prefix_hit_rate_pct}%</strong> ·
+              Speculation ON/OFF: <strong>{liveReceipt.summary.speculation_on_requests} / {liveReceipt.summary.speculation_off_requests}</strong> ({liveReceipt.summary.speculation_toggles} toggles)
+            </div>
+          </div>
+        )}
+
+        {compareData && (
+          <div style={{ marginTop: "0.85rem", overflowX: "auto" }} data-testid="mission-compare-table">
+            <h3 style={{ margin: "0 0 0.45rem 0", fontSize: "0.95rem" }}>
+              Accelerator Pareto Comparison — Recommended: <code>{compareData.recommended_hardware_id}</code>
+            </h3>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Accelerator</th>
+                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Verdict</th>
+                  <th style={{ textAlign: "right", padding: "0.4rem" }}>Fleet $/hr</th>
+                  <th style={{ textAlign: "right", padding: "0.4rem" }}>Decode B=1 Util</th>
+                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Hysteresis</th>
+                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Kill Criterion</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compareData.candidates.map((c) => (
+                  <tr key={c.hardware_id} style={{ borderTop: "1px solid var(--border)" }}>
+                    <td style={{ padding: "0.4rem", fontWeight: c.hardware_id === compareData.recommended_hardware_id ? 700 : 400 }}>
+                      {c.hardware_name}
+                    </td>
+                    <td style={{ padding: "0.4rem", color: c.verdict === "READY_TO_DEPLOY" ? "var(--ok)" : "var(--warn)", fontWeight: 600 }}>
+                      {c.verdict}
+                    </td>
+                    <td style={{ padding: "0.4rem", textAlign: "right" }}>${c.hourly_fleet_usd.toFixed(2)}</td>
+                    <td style={{ padding: "0.4rem", textAlign: "right" }}>{c.roofline_b1_util_pct}%</td>
+                    <td style={{ padding: "0.4rem" }}><code>{c.hysteresis.b_on}/{c.hysteresis.b_off}</code></td>
+                    <td style={{ padding: "0.4rem" }} className="muted">{c.kill_criterion}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
