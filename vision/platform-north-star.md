@@ -4,6 +4,8 @@
 
 This is the umbrella vision for RooflineOS and Frontier Signal Atlas and their logical planes AtlasOS, FabricOS, and AgentOS. The [RooflineOS + Frontier Signal Atlas control-plane record](rooflineos-frontier-closed-loop-control-plane.md) documents the completed A–D foundation work. Those phases establish capabilities; they do not define the end state.
 
+The Atlas-specific execution sequence is maintained in Frontier Signal Atlas's [North-Star End-to-End Roadmap](https://github.com/mehtama1234/frontier-signal-atlas/blob/main/vision/06-NORTH-STAR-END-TO-END-ROADMAP.md). Use that roadmap for Atlas durability, review-to-PR publication, cross-plane budgets, real measurement, and service hardening; use this document to govern the shared platform outcome and seams.
+
 ## The product we are building
 
 An AI systems team should be able to move from **“What should we build or change?”** to a measured, reviewable answer without losing the reasoning, constraints, approvals, or evidence along the way. The platform is a mission-centered operating system for AI work: it helps people discover a system opportunity, choose a solution, execute bounded experiments, operate the resulting system, and learn from its outcomes.
