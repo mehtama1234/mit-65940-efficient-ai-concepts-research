@@ -1,4 +1,8 @@
 """Tests for the unified end-to-end RooflineOS Mission Compiler across all 4 flagship presets."""
+import json
+import os
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -80,4 +84,89 @@ def test_mission_compare_export_and_live_verify():
         assert vdata["verified"] is True
         assert vdata["summary"]["speculation_toggles"] >= 1
         assert vdata["summary"]["prefix_hit_rate_pct"] > 50.0
+
+
+def _contract_mission_payload():
+    atlas_root = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", Path(__file__).resolve().parents[4] / "frontier-signal-atlas"))
+    contract_root = atlas_root / "contracts/platform/v1"
+    mission = json.loads((contract_root / "examples/mission-spec.json").read_text())
+    evidence = json.loads((contract_root / "examples/evidence-bundle.json").read_text())
+    mission["workload"] = {
+        "family": "serving",
+        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768},
+        "task_evaluation_ref": "eval-suite:agent-task-v1",
+    }
+    mission["constraints"] = [
+        {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms"},
+        {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms"},
+    ]
+    return {"mission_spec": mission, "evidence_bundles": [evidence]}
+
+
+def test_contract_mission_compile_returns_valid_simulated_planbundle():
+    from app.services.platform_contracts import validate_contract
+
+    with TestClient(app) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert plan["contract_type"] == "PlanBundle"
+    assert plan["selected_candidate_id"] is None
+    assert plan["approval_required"] is True
+    assert len(plan["candidates"]) >= 2
+    assert sum(candidate["components"][0]["simulated_feasible"] for candidate in plan["candidates"]) >= 2
+    assert plan["extensions"]["rooflineos"]["claims_allowed"] is False
+    assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_physics_kernel"
+    assert all(metric["evidence_class"] == "simulated" for candidate in plan["candidates"] for metric in candidate["metrics"])
+    assert plan["extensions"]["rooflineos"]["evidence_bundle_sha256"]["fixture:evidence:one"]
+
+
+def test_contract_plan_identity_pins_evidence_content():
+    payload = _contract_mission_payload()
+    with TestClient(app) as client:
+        first = client.post("/api/v1/mission/compile-contract", json=payload).json()
+        same = client.post("/api/v1/mission/compile-contract", json=payload).json()
+        payload["evidence_bundles"][0]["claims"][0]["disproof_test"] += " Additional falsification detail."
+        changed = client.post("/api/v1/mission/compile-contract", json=payload).json()
+    assert first["id"] == same["id"]
+    assert first["id"] != changed["id"]
+
+
+def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox():
+    payload = _contract_mission_payload()
+    with TestClient(app) as client:
+        missing_evidence = json.loads(json.dumps(payload))
+        missing_evidence["mission_spec"]["evidence_bundle_refs"] = ["evidence:missing"]
+        response = client.post("/api/v1/mission/compile-contract", json=missing_evidence)
+        assert response.status_code == 422
+
+        sandbox_draft = json.loads(json.dumps(payload))
+        sandbox_draft["mission_spec"]["risk_class"] = "sandbox_experiment"
+        response = client.post("/api/v1/mission/compile-contract", json=sandbox_draft)
+        assert response.status_code == 422
+
+        no_task_evaluator = json.loads(json.dumps(payload))
+        no_task_evaluator["mission_spec"]["workload"]["task_evaluation_ref"] = None
+        response = client.post("/api/v1/mission/compile-contract", json=no_task_evaluator)
+        assert response.status_code == 422
+
+
+def test_contract_mission_compile_rejects_unsupported_family_and_hardware():
+    payload = _contract_mission_payload()
+    with TestClient(app) as client:
+        unsupported_family = json.loads(json.dumps(payload))
+        unsupported_family["mission_spec"]["workload"]["family"] = "visual_video"
+        response = client.post("/api/v1/mission/compile-contract", json=unsupported_family)
+        assert response.status_code == 422
+
+        unsupported_hardware = json.loads(json.dumps(payload))
+        unsupported_hardware["mission_spec"]["workload"]["profile"]["hardware_id"] = "unvalidated-accelerator"
+        response = client.post("/api/v1/mission/compile-contract", json=unsupported_hardware)
+        assert response.status_code == 422
+
+        unsupported_profile = json.loads(json.dumps(payload))
+        unsupported_profile["mission_spec"]["workload"]["profile"]["profile_version"] = "rooflineos.serving.v999"
+        response = client.post("/api/v1/mission/compile-contract", json=unsupported_profile)
+        assert response.status_code == 422
 
