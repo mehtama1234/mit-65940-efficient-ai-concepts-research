@@ -27,6 +27,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned Frontier Signal Atlas integration fixtures
+        uses: actions/checkout@v4
+        with:
+          repository: mehtama1234/frontier-signal-atlas
+          ref: fdac0a2d862a4cd312fbe956ad584385e9d31018
+          path: frontier-signal-atlas
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -67,6 +73,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned Frontier Signal Atlas integration fixtures
+        uses: actions/checkout@v4
+        with:
+          repository: mehtama1234/frontier-signal-atlas
+          ref: fdac0a2d862a4cd312fbe956ad584385e9d31018
+          path: frontier-signal-atlas
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
