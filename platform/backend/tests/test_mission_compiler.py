@@ -133,6 +133,104 @@ def test_contract_plan_identity_pins_evidence_content():
     assert first["id"] != changed["id"]
 
 
+def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, monkeypatch):
+    from app.db import init_db, platform_contracts_by_parent
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "contract-flow.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    payload = _contract_mission_payload()
+    with TestClient(app) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        recompiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert recompiled.status_code == 200
+        assert recompiled.json() == plan
+        assert len(client.get(f"/api/v1/mission/contracts/{plan['id']}").json()["versions"]) == 1
+        rejected = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "invalid-candidate"},
+        )
+        assert rejected.status_code == 422
+        assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path) == []
+        selected = next(candidate for candidate in plan["candidates"] if candidate["components"][0]["simulated_feasible"])
+        verified = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": selected["candidate_id"], "idempotency_key": "test-success-attempt-1"},
+        )
+        assert verified.status_code == 200, verified.text
+        replayed = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": selected["candidate_id"], "idempotency_key": "test-success-attempt-1"},
+        )
+        assert replayed.status_code == 200
+        assert replayed.json() == verified.json()
+        different_candidate = next(item for item in plan["candidates"] if item["candidate_id"] != selected["candidate_id"] and item["components"][0]["simulated_feasible"])
+        conflict = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": different_candidate["candidate_id"], "idempotency_key": "test-success-attempt-1"},
+        )
+        assert conflict.status_code == 409
+        second_attempt = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": selected["candidate_id"], "idempotency_key": "test-success-attempt-2"},
+        )
+        assert second_attempt.status_code == 200
+        assert second_attempt.json()["experiment_run"]["attempt"] == 2
+        run = verified.json()["experiment_run"]
+        receipt = verified.json()["decision_receipt"]
+        validate_contract(run)
+        validate_contract(receipt)
+        plan_history = client.get(f"/api/v1/mission/contracts/{plan['id']}")
+        mission_history = client.get(f"/api/v1/mission/contracts/{payload['mission_spec']['id']}")
+        evidence_history = client.get(f"/api/v1/mission/contracts/{payload['evidence_bundles'][0]['id']}")
+        run_history = client.get(f"/api/v1/mission/contracts/{run['id']}")
+        receipt_history = client.get(f"/api/v1/mission/contracts/{receipt['id']}")
+
+    assert plan_history.status_code == mission_history.status_code == evidence_history.status_code == 200
+    assert run_history.status_code == receipt_history.status_code == 200
+    assert plan_history.json()["latest"]["contract"] == plan
+    assert mission_history.json()["latest"]["parent_ids"] == [payload["evidence_bundles"][0]["id"]]
+    assert plan_history.json()["latest"]["parent_ids"] == [payload["evidence_bundles"][0]["id"], payload["mission_spec"]["id"]]
+    assert evidence_history.json()["latest"]["contract"] == payload["evidence_bundles"][0]
+    assert run["environment"]["mode"] == "in_process_proxy"
+    assert {observation["evidence_class"] for observation in run["observations"]} == {"in_process"}
+    assert receipt["decision"] == "hold"
+    assert receipt["gate_status"] == "incomplete"
+    assert receipt["claims_allowed"] is False
+
+
+def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    async def timeout(*args, **kwargs):
+        raise TimeoutError("synthetic test timeout")
+
+    db_path = tmp_path / "failed-contract-flow.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    monkeypatch.setattr(mission_router, "_run_in_process_benchmark", timeout)
+    with TestClient(app) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        feasible = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        verified = client.post(
+            f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+            json={"candidate_id": feasible["candidate_id"], "idempotency_key": "test-timeout-attempt-1"},
+        )
+    assert verified.status_code == 200, verified.text
+    body = verified.json()
+    assert body["experiment_run"]["status"] == "failed"
+    assert body["experiment_run"]["observations"] == []
+    assert body["decision_receipt"]["gate_status"] == "failed"
+    assert "10-second wall-time budget" in body["decision_receipt"]["rationale"]
+
+
 def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox():
     payload = _contract_mission_payload()
     with TestClient(app) as client:

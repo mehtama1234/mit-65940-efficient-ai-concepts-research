@@ -1,6 +1,7 @@
 """Unified Mission Compiler router (/api/v1/mission/*)."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sys
@@ -10,8 +11,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
 
-from app.config import BACKEND_ROOT, HARDWARE_CATALOG
-from app.db import log_simulation_run
+from app.config import BACKEND_ROOT, DB_PATH, HARDWARE_CATALOG
+from app.db import append_platform_contracts, log_simulation_run, platform_contract_records, platform_contracts_by_parent
 from app.services.live_adapter import parse_prometheus_text
 from app.services.mission_compiler import (
     MISSION_PRESETS,
@@ -40,6 +41,11 @@ class MissionCompileRequest(BaseModel):
 class ContractMissionRequest(BaseModel):
     mission_spec: dict
     evidence_bundles: list[dict] = Field(min_length=1, max_length=20)
+
+
+class ContractProxyVerificationRequest(BaseModel):
+    candidate_id: str = Field(min_length=1, max_length=160)
+    idempotency_key: str = Field(min_length=1, max_length=160)
 
 
 @router.get("/presets")
@@ -169,7 +175,155 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [
+        (bundle, []) for bundle in body.evidence_bundles if bundle["id"] in refs
+    ]
+    records.extend([
+        (mission, sorted(refs)),
+        (plan, [mission["id"], *sorted(refs)]),
+    ])
+    try:
+        append_platform_contracts(records, db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append platform contracts; no plan was returned") from exc
     return plan
+
+
+@router.get("/contracts/{contract_id}")
+def get_contract_history(contract_id: str) -> dict:
+    records = platform_contract_records(contract_id, db_path=DB_PATH)
+    if not records:
+        raise HTTPException(404, "Unknown platform contract")
+    return {"contract_id": contract_id, "versions": records, "latest": records[-1]}
+
+
+async def _run_in_process_benchmark(low_threshold: int, high_threshold: int, timeout_seconds: float):
+    router_pkg = BACKEND_ROOT.parent / "router"
+    if str(router_pkg) not in sys.path:
+        sys.path.insert(0, str(router_pkg))
+    from roofline_router.benchmark import run_benchmark
+
+    return await asyncio.wait_for(
+        run_benchmark(low_threshold=low_threshold, high_threshold=high_threshold, prefix_chars=512),
+        timeout=timeout_seconds,
+    )
+
+
+@router.post("/contracts/{plan_id}/verify-in-process")
+async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerificationRequest) -> dict:
+    """Run a bounded mock-router check, persist its result, and issue a hold receipt."""
+    records = platform_contract_records(plan_id, db_path=DB_PATH)
+    plan_record = next((item for item in reversed(records) if item["contract_type"] == "PlanBundle"), None)
+    if plan_record is None:
+        raise HTTPException(404, "Unknown PlanBundle")
+    plan = plan_record["contract"]
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(409, f"Stored PlanBundle is invalid: {error}")
+    candidate = next((item for item in plan["candidates"] if item["candidate_id"] == body.candidate_id), None)
+    if candidate is None:
+        raise HTTPException(422, "candidate_id is not present in the PlanBundle")
+    component = candidate["components"][0]
+    if component.get("kind") != "simulated_serving_plan" or not component.get("simulated_feasible"):
+        raise HTTPException(422, "Only a simulated feasible serving candidate can enter in-process verification")
+    hysteresis = component.get("hysteresis") or {}
+    low, high = hysteresis.get("b_on"), hysteresis.get("b_off")
+    if not isinstance(low, int) or not isinstance(high, int) or low < 1 or high <= low:
+        raise HTTPException(409, "Stored candidate lacks valid hysteresis thresholds")
+
+    run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode()).hexdigest()[:32]
+    run_id = f"run:{plan_id}:{run_token}"
+    decision_id = f"decision:{plan_id}:{run_token}"
+    prior_run = platform_contract_records(run_id, db_path=DB_PATH)
+    prior_receipt = platform_contract_records(decision_id, db_path=DB_PATH)
+    if prior_run or prior_receipt:
+        run_record = next((item for item in reversed(prior_run) if item["contract_type"] == "ExperimentRun"), None)
+        receipt_record = next((item for item in reversed(prior_receipt) if item["contract_type"] == "DecisionReceipt"), None)
+        if run_record is None or receipt_record is None:
+            raise HTTPException(409, "Idempotent workflow records are incomplete; inspect the durable ledger")
+        if run_record["contract"].get("extensions", {}).get("rooflineos", {}).get("candidate_id") != body.candidate_id:
+            raise HTTPException(409, "idempotency_key was already used with a different candidate")
+        return {"experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_proxy", "claims_allowed": False}
+    attempt = 1 + max(
+        (item["contract"].get("attempt", 0) for item in platform_contracts_by_parent(plan_id, "ExperimentRun", db_path=DB_PATH)),
+        default=0,
+    )
+    started = datetime.now(timezone.utc)
+    report = None
+    failure = None
+    try:
+        report = await _run_in_process_benchmark(low, high, timeout_seconds=10.0)
+    except Exception as exc:
+        failure = "in-process verification failed or exceeded the 10-second wall-time budget"
+        failure_type = type(exc).__name__
+    verifiers = []
+    observations = []
+    if report is not None:
+        checks = {
+            "request_count": report.total_requests >= 50,
+            "hysteresis_toggles": report.speculation_toggles >= 1,
+            "both_policy_states": report.speculation_on_requests > 0 and report.speculation_off_requests > 0,
+            "prefix_affinity": report.prefix_hit_rate > 0.5,
+        }
+        verifiers = [{"name": name, "status": "passed" if result else "failed", "result_ref": None} for name, result in checks.items()]
+        values = [
+            ("request_count", "requests", report.total_requests),
+            ("p50_router_latency", "ms", report.p50_latency_ms),
+            ("p95_router_latency", "ms", report.p95_latency_ms),
+            ("prefix_hit_rate", "ratio", report.prefix_hit_rate),
+            ("speculation_toggles", "toggles", report.speculation_toggles),
+            ("speculation_on_requests", "requests", report.speculation_on_requests),
+            ("speculation_off_requests", "requests", report.speculation_off_requests),
+        ]
+        observations = [{
+            "metric": metric, "unit": unit, "availability": "available", "value": float(value),
+            "evidence_class": "in_process", "evidence_refs": [], "unavailable_reason": None,
+        } for metric, unit, value in values]
+    else:
+        verifiers = [{"name": "in_process_benchmark", "status": "failed", "result_ref": failure_type}]
+
+    run = {
+        "contract_type": "ExperimentRun", "contract_version": "1.0.0", "id": run_id,
+        "created_at": started.isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
+        "status": "passed" if report is not None and all(item["status"] == "passed" for item in verifiers) else "failed",
+        "environment": {"mode": "in_process_proxy", "host": None},
+        "budgets": {"wall_time_seconds": 10.0, "tokens": None, "tool_calls": 1, "cost_usd": None},
+        "verifiers": verifiers, "artifacts": [], "observations": observations, "attempt": attempt,
+        "extensions": {"rooflineos": {"candidate_id": body.candidate_id, "idempotency_key_sha256": hashlib.sha256(body.idempotency_key.encode()).hexdigest()}},
+    }
+    error = contract_validation_error(run)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid ExperimentRun: {error}")
+    run_passed = run["status"] == "passed"
+    receipt_rationale = (
+        "The bounded in-process mock-router checks passed. This run does not evaluate the user task or measure target hardware; hold for task evaluation and supported target telemetry."
+        if run_passed else (failure or "One or more in-process mock-router verifiers failed; preserve this run and hold for review.")
+    )
+    receipt = {
+        "contract_type": "DecisionReceipt", "contract_version": "1.0.0", "id": decision_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
+        "decision": "hold", "rationale": receipt_rationale,
+        "gate_status": "incomplete" if run_passed else "failed", "approvals": [], "claims_allowed": False,
+    }
+    error = contract_validation_error(receipt)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid DecisionReceipt: {error}")
+    try:
+        append_platform_contracts([
+            (run, [plan["mission_ref"], plan_id]),
+            (receipt, [plan["mission_ref"], plan_id, run_id]),
+        ], db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append ExperimentRun and DecisionReceipt") from exc
+    return {"experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_proxy", "claims_allowed": False}
 
 
 @router.post("/compile")

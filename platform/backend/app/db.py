@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -69,12 +70,96 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 bubble_pct REAL NOT NULL,
                 hbm_per_gpu_gb REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS platform_contract_records (
+                record_digest TEXT PRIMARY KEY,
+                contract_id TEXT NOT NULL,
+                contract_type TEXT NOT NULL,
+                contract_version TEXT NOT NULL,
+                contract_json TEXT NOT NULL,
+                parent_ids_json TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS platform_contract_records_by_id
+                ON platform_contract_records(contract_id, recorded_at);
+            CREATE TRIGGER IF NOT EXISTS platform_contract_records_no_update
+                BEFORE UPDATE ON platform_contract_records
+                BEGIN SELECT RAISE(ABORT, 'platform contract records are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS platform_contract_records_no_delete
+                BEFORE DELETE ON platform_contract_records
+                BEGIN SELECT RAISE(ABORT, 'platform contract records are append-only'); END;
             """
         )
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def append_platform_contracts(
+    records: list[tuple[dict[str, Any], list[str]]], db_path: Path = DB_PATH
+) -> list[dict[str, Any]]:
+    """Append validated wire records and their lineage links in one SQLite transaction."""
+    appended: list[dict[str, Any]] = []
+    with _conn(db_path) as con:
+        for contract, parent_ids in records:
+            contract_json = json.dumps(contract, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            digest = hashlib.sha256(contract_json.encode("utf-8")).hexdigest()
+            recorded_at = datetime.now(timezone.utc).isoformat()
+            con.execute(
+                "INSERT OR IGNORE INTO platform_contract_records "
+                "(record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (digest, contract["id"], contract["contract_type"], contract["contract_version"],
+                 contract_json, json.dumps(sorted(set(parent_ids))), recorded_at),
+            )
+            row = con.execute(
+                "SELECT recorded_at FROM platform_contract_records WHERE record_digest = ?", (digest,)
+            ).fetchone()
+            appended.append({
+                "record_digest": digest, "contract_id": contract["id"],
+                "contract_type": contract["contract_type"], "recorded_at": row["recorded_at"],
+            })
+    return appended
+
+
+def _platform_record_from_row(row: sqlite3.Row) -> dict[str, Any]:
+    contract_json = row["contract_json"]
+    expected_digest = hashlib.sha256(contract_json.encode("utf-8")).hexdigest()
+    if expected_digest != row["record_digest"]:
+        raise ValueError(f"Platform contract record integrity check failed for {row['contract_id']}")
+    return {
+        "record_digest": row["record_digest"], "contract_id": row["contract_id"],
+        "contract_type": row["contract_type"], "contract_version": row["contract_version"],
+        "contract": json.loads(contract_json), "parent_ids": json.loads(row["parent_ids_json"]),
+        "recorded_at": row["recorded_at"],
+    }
+
+
+def platform_contract_records(contract_id: str, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    with _conn(db_path) as con:
+        rows = con.execute(
+            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at "
+            "FROM platform_contract_records WHERE contract_id = ? ORDER BY recorded_at, record_digest",
+            (contract_id,),
+        ).fetchall()
+    return [_platform_record_from_row(row) for row in rows]
+
+
+def platform_contracts_by_parent(
+    parent_id: str, contract_type: str, db_path: Path = DB_PATH
+) -> list[dict[str, Any]]:
+    with _conn(db_path) as con:
+        rows = con.execute(
+            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at "
+            "FROM platform_contract_records WHERE contract_type = ? ORDER BY recorded_at, record_digest",
+            (contract_type,),
+        ).fetchall()
+    matching = []
+    for row in rows:
+        record = _platform_record_from_row(row)
+        if parent_id in record["parent_ids"]:
+            matching.append(record)
+    return matching
 
 
 def log_simulation_run(
