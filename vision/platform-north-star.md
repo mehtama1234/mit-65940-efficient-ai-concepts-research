@@ -65,6 +65,8 @@ Every contract carries stable identifiers and provenance. Hashes prove byte iden
 
 **Current contract milestone:** Atlas defines [`contracts/platform/v1`](https://github.com/mehtama1234/frontier-signal-atlas/tree/main/contracts/platform/v1) as the canonical wire schema, with synthetic examples and validation tests in both Atlas and RooflineOS against the pinned Atlas revision. This establishes the shared boundary and trust rules. The existing API and database models still need explicit adapters and lifecycle integration; schema compatibility alone does not mean the end-to-end flow is implemented.
 
+**Adapter progress:** Atlas now has a read-only theme-to-`EvidenceBundle` endpoint. It hashes the exact MML file bytes it reads, validates the output against the shared schema, refuses missing or invalid source packets, and exports claims as drafts unless a persisted human `accept` review is present for the same packet content. The current database does not retain each packet's ingest commit, so the adapter emits `revision_kind: "unknown"` and a SHA-256 content pin. This proves byte identity, not repository history; durable ingest revision capture remains required before this can claim commit-level provenance.
+
 ## The five system families share the same mission engine
 
 The current product blueprints are not five disconnected dashboards or a promise to implement every algorithm at once. They are mission families that reuse evidence, constraints, model/hardware descriptions, planning, evaluation, receipts, and governance:
