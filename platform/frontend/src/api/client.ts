@@ -5,6 +5,8 @@ import type {
   QuantCompileResponse,
   RooflineResponse,
   ServingSimResponse,
+  TensorProfileResponse,
+  VisualPlanResponse,
 } from "../types/contracts";
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
@@ -25,9 +27,13 @@ export const api = {
     req<ServingSimResponse>("/api/v1/serving/simulate", { method: "POST", body: JSON.stringify(body) }),
   compileQuant: (body: Record<string, unknown>) =>
     req<QuantCompileResponse>("/api/v1/quant/compile", { method: "POST", body: JSON.stringify(body) }),
+  profileTensors: (body: Record<string, unknown>) =>
+    req<TensorProfileResponse>("/api/v1/quant/profile-tensors", { method: "POST", body: JSON.stringify(body) }),
   synthesizeEdge: (body: Record<string, unknown>) =>
     req<EdgeSynthResponse>("/api/v1/edge/synthesize", { method: "POST", body: JSON.stringify(body) }),
   planCluster: (body: Record<string, unknown>) =>
     req<ClusterPlanResponse>("/api/v1/cluster/plan", { method: "POST", body: JSON.stringify(body) }),
+  planVisual: (body: Record<string, unknown>) =>
+    req<VisualPlanResponse>("/api/v1/visual/plan", { method: "POST", body: JSON.stringify(body) }),
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
 };

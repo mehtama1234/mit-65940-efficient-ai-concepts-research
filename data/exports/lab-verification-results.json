@@ -1,7 +1,7 @@
 {
   "domain_id": "mit-65940-efficient-ai-concepts-research",
-  "labs_passed": 11,
-  "labs_total": 11,
+  "labs_passed": 12,
+  "labs_total": 12,
   "labs": [
     {
       "lab_id": "lab01_roofline_io_aware_gpu_execution",
@@ -153,6 +153,22 @@
         "pipeline_p8_m48_bubble_pct": 12.73
       },
       "takeaway": "Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -> 17.5 GB), Ring All-Reduce avoids a 65.02x central-server bottleneck, and m=48 cuts p=8 pipeline bubbles to 12.73%."
+    },
+    {
+      "lab_id": "lab12_production_serving_and_distributed_training_ii",
+      "topic": "Production Serving (Disaggregated PD), Gradient Compression (PowerSGD / 1-Bit / DGA) & Laptop 4-Bit LLM Decode",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "powersgd_rank4_4096sq_compression_x": 512.0,
+        "one_bit_grad_compression_x": 31.8,
+        "dga_wan_120ms_d4_speedup_x": 5.0,
+        "laptop_8b_200gbs_fp16_tok_s": 12.31,
+        "laptop_8b_200gbs_int4_tok_s": 44.44,
+        "laptop_int4_decode_speedup_x": 3.61,
+        "tpot_colocated_ms": 55.0,
+        "tpot_disaggregated_ms": 22.0
+      },
+      "takeaway": "PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x; DGA (D=4) hides a 120ms WAN stall for a 5.0x speedup; disaggregated PD cuts TPOT from 55.0ms to 22.0ms; and 4-bit weights lift 8B laptop decode on 200 GB/s unified RAM from 12.31 to 44.44 tok/s (3.61x)."
     }
   ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run all 8 deterministic Zero-GPU verification labs and write data/exports/lab-verification-results.json."""
+"""Run all 12 deterministic Zero-GPU verification labs and write data/exports/lab-verification-results.json."""
 from __future__ import annotations
 
 import importlib
@@ -22,6 +22,7 @@ LAB_MODULES = [
     "lab09_knowledge_distillation_and_netaug",
     "lab10_efficient_vits_and_visual_autoregression",
     "lab11_distributed_training_and_zero_fsdp",
+    "lab12_production_serving_and_distributed_training_ii",
 ]
 
 

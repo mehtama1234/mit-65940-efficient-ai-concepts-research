@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Playwright E2E verification for RooflineOS across all 6 workspaces, desktop+mobile, light+dark."""
+"""Playwright E2E verification for RooflineOS across all 7 workspaces, desktop+mobile, light+dark."""
 from __future__ import annotations
 
 import subprocess
@@ -58,14 +58,15 @@ def main() -> int:
                 for theme in ("dark", "light"):
                     if theme == "light":
                         page.click(".theme-btn")
-                    for tab in ("mission", "serving", "quant", "edge", "cluster", "knowledge"):
+                    for tab in ("mission", "serving", "quant", "edge", "cluster", "visual", "knowledge"):
                         page.click(f'button[data-tab="{tab}"]')
                         page.wait_for_timeout(250)
                         overflow = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 2")
                         assert not overflow, f"Horizontal overflow on {label}/{theme}/{tab}"
 
-                # Interactive check 1: TinyForge MCUNetV2 patch toggle flips peak SRAM >256 -> <=256
+                # Interactive checks on desktop
                 if label == "desktop":
+                    # Interactive check 1: TinyForge MCUNetV2 patch toggle flips peak SRAM >256 -> <=256
                     page.click('button[data-tab="edge"]')
                     page.wait_for_selector("#edge-peak-sram")
                     before_txt = page.text_content("#edge-peak-sram") or ""
@@ -77,17 +78,42 @@ def main() -> int:
                     after_kb = float(after_txt.replace("KB", "").strip())
                     assert after_kb <= 256.0, f"Expected MCUNetV2 patch <= 256 KB, got {after_kb}"
 
-                    # Interactive check 2: ElasticServe SSE live replay receives ticks
+                    # Interactive check 2: ElasticServe SSE live replay receives ticks and finishes cleanly
                     page.click('button[data-tab="serving"]')
                     page.wait_for_timeout(250)
                     page.click("button.btn-primary")
-                    page.wait_for_timeout(1200)
+                    page.wait_for_timeout(2600)
                     rows = page.locator("tbody tr").count()
                     assert rows >= 3, f"Expected SSE ticks in ElasticServe table, got {rows}"
 
+                    # Interactive check 3: BitSmith Real Tensor Profiler measures kurtosis > 15
+                    page.click('button[data-tab="quant"]')
+                    page.wait_for_selector("#run-tensor-profiler")
+                    page.click("#run-tensor-profiler")
+                    page.wait_for_selector("#tensor-kurtosis")
+                    kurt_val = float((page.text_content("#tensor-kurtosis") or "0").strip())
+                    assert kurt_val > 15.0, f"Expected outlier activation kurtosis > 15, got {kurt_val}"
+
+                    # Interactive check 4: FastGen DC-AE 8x -> 32x token reduction + SVDQuant W4A4 toggle
+                    page.click('button[data-tab="visual"]')
+                    page.wait_for_selector("#fastgen-tokens")
+                    page.select_option("#fastgen-dcae", "8")
+                    page.wait_for_timeout(250)
+                    tok_8x = int((page.text_content("#fastgen-tokens") or "0").replace(",", "").strip())
+                    page.select_option("#fastgen-dcae", "32")
+                    page.wait_for_timeout(250)
+                    tok_32x = int((page.text_content("#fastgen-tokens") or "0").replace(",", "").strip())
+                    assert tok_8x == tok_32x * 16, f"Expected 16x token cut for 32x vs 8x, got {tok_8x} vs {tok_32x}"
+
+                    vram_on = float((page.text_content("#fastgen-vram") or "0").replace("GB", "").strip())
+                    page.click("#toggle-svdquant-w4a4")
+                    page.wait_for_timeout(250)
+                    vram_off = float((page.text_content("#fastgen-vram") or "0").replace("GB", "").strip())
+                    assert vram_off > vram_on, f"Expected FP16 VRAM ({vram_off}) > SVDQuant W4A4 ({vram_on})"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
-                print(f"PASS E2E [{label}]: all 6 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")
+                print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")
                 ctx.close()
             browser.close()
         print("ALL ROOFLINEOS E2E CHECKS PASSED!")

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.db import log_simulation_run
 from app.physics.roofline import compute_roofline, flash_attention_traffic
+from app.services.live_adapter import LiveMetricsAdapter
 from app.services.regime_controller import run_serving_simulation
 
 router = APIRouter(prefix="/api/v1/serving", tags=["serving"])
@@ -58,6 +59,14 @@ def get_roofline_curve(hardware_id: str = "h100_sxm_80gb", hidden_dim: int = 409
         "points": points,
         "flash_attention": flash,
     }
+
+
+@router.get("/live-metrics")
+def get_live_metrics(
+    prometheus_url: str | None = None,
+    hardware_id: str = "h100_sxm_80gb",
+) -> dict:
+    return LiveMetricsAdapter.fetch(prometheus_url=prometheus_url, hardware_id=hardware_id)
 
 
 @router.get("/stream")

@@ -34,7 +34,9 @@
     {
       "lab": 5,
       "title": "LLM Deployment on Laptop",
-      "status": "handout_tba"
+      "type": "google_drive_folder",
+      "url": "https://drive.google.com/drive/folders/1ZA9ZpLFHnEXr8sJ-e4lkJyMGvtoQ55A0",
+      "status": "live_on_course_page_dec_2026"
     }
   ],
   "official_colab_links": [
@@ -43,5 +45,6 @@
     "https://colab.research.google.com/drive/1g_o6v2EErRJKZx5pmX3r8dCsInVkVC7h",
     "https://colab.research.google.com/drive/1r26Togpim59OcHDCD2UInWYQZKz6_wSO"
   ],
-  "project_ideas_folder": "https://drive.google.com/drive/folders/1ZA9ZpLFHnEXr8sJ-e4lkJyMGvtoQ55A0"
+  "lab5_folder": "https://drive.google.com/drive/folders/1ZA9ZpLFHnEXr8sJ-e4lkJyMGvtoQ55A0",
+  "project_ideas_doc": "https://docs.google.com/document/d/12O5BBEaOZV8oaAoKZKy6RKig9xk2LRTVu2nYd3dWpSo/edit?usp=sharing"
 }

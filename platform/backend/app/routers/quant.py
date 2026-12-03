@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.db import log_quant_recipe
 from app.physics.compression import compare_sparsity, evaluate_quant_recipes
+from app.physics.tensor_profiler import profile_real_tensors
 
 router = APIRouter(prefix="/api/v1/quant", tags=["quant"])
 
@@ -18,6 +19,14 @@ class QuantCompileRequest(BaseModel):
     target_bits: int = Field(default=4, ge=2, le=8)
     alpha: float = Field(default=0.5, ge=0.0, le=1.0)
     max_task_accuracy_drop_pct: float = Field(default=1.0, ge=0.1, le=10.0)
+
+
+class TensorProfileRequest(BaseModel):
+    architecture: str = "transformer_block"
+    outlier_magnitude_x: float = Field(default=50.0, ge=1.0, le=200.0)
+    target_bits: int = Field(default=4, ge=2, le=8)
+    alpha: float = Field(default=0.5, ge=0.0, le=1.0)
+    group_size: int = Field(default=16, ge=4, le=64)
 
 
 @router.post("/compile")
@@ -40,3 +49,14 @@ def compile_quant(req: QuantCompileRequest) -> dict:
         **res,
         "sparsity_comparison": sparsity,
     }
+
+
+@router.post("/profile-tensors")
+def profile_tensors(req: TensorProfileRequest) -> dict:
+    return profile_real_tensors(
+        architecture=req.architecture,
+        outlier_magnitude_x=req.outlier_magnitude_x,
+        target_bits=req.target_bits,
+        alpha=req.alpha,
+        group_size=req.group_size,
+    )

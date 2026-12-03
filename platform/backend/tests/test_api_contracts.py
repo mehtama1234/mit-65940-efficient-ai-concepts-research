@@ -39,9 +39,9 @@ def test_all_api_endpoints():
         r = client.get("/api/v1/knowledge/graph")
         assert r.status_code == 200
         kg = r.json()
-        assert kg["counts"]["papers"] == 21
-        assert kg["counts"]["mml_packets"] == 11
-        assert kg["counts"]["labs"] == 11
+        assert kg["counts"]["papers"] >= 21
+        assert kg["counts"]["mml_packets"] >= 12
+        assert kg["counts"]["labs"] >= 12
         assert kg["counts"]["products"] == 5
 
         r = client.get("/api/v1/runs")

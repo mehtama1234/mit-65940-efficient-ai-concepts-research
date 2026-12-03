@@ -1,0 +1,52 @@
+name: RooflineOS Platform CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "platform/**"
+      - ".github/workflows/platform-ci.yml"
+  pull_request:
+    paths:
+      - "platform/**"
+      - ".github/workflows/platform-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: platform/frontend/package-lock.json
+
+      - name: Install backend and E2E Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -e platform/backend playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Run backend pytest suite
+        working-directory: platform/backend
+        run: pytest -v
+
+      - name: Typecheck and build frontend
+        working-directory: platform/frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Run Playwright E2E across all 7 workspaces
+        run: python3 platform/e2e/verify_app.py

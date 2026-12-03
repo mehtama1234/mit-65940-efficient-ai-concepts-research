@@ -2,19 +2,38 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { OutlierHistogram } from "../components/OutlierHistogram";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { QuantCompileResponse } from "../types/contracts";
+import type { QuantCompileResponse, TensorProfileResponse } from "../types/contracts";
 
 export function BitSmith() {
   const [modelFamily, setModelFamily] = useState("llm_70b");
   const [outlierX, setOutlierX] = useState(50);
   const [alpha, setAlpha] = useState(0.5);
   const [data, setData] = useState<QuantCompileResponse | null>(null);
+  const [arch, setArch] = useState("transformer_block");
+  const [profiling, setProfiling] = useState(false);
+  const [tensorProfile, setTensorProfile] = useState<TensorProfileResponse | null>(null);
 
   useEffect(() => {
     void api
       .compileQuant({ model_family: modelFamily, outlier_magnitude_x: outlierX, alpha, target_bits: 4 })
       .then(setData);
   }, [modelFamily, outlierX, alpha]);
+
+  async function runTensorProfiler() {
+    setProfiling(true);
+    try {
+      const res = await api.profileTensors({
+        architecture: arch,
+        outlier_magnitude_x: outlierX,
+        target_bits: 4,
+        alpha,
+        group_size: 16,
+      });
+      setTensorProfile(res);
+    } finally {
+      setProfiling(false);
+    }
+  }
 
   return (
     <div>
@@ -40,7 +59,77 @@ export function BitSmith() {
           <span>SmoothQuant α: {alpha.toFixed(2)}</span>
           <input type="range" min={0} max={1} step={0.05} value={alpha} onChange={(e) => setAlpha(Number(e.target.value))} />
         </label>
+        <label className="ctrl">
+          <span>2D Tensor Block</span>
+          <select value={arch} onChange={(e) => setArch(e.target.value)}>
+            <option value="transformer_block">Transformer Block (24×128 @ 128×64)</option>
+            <option value="mobilenetv2_stage">MobileNetV2 Stage (24×64 @ 64×48)</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          id="run-tensor-profiler"
+          className="btn-primary"
+          disabled={profiling}
+          onClick={() => void runTensorProfiler()}
+        >
+          {profiling ? "Profiling 2D Tensors..." : "Run Real Tensor Profiler"}
+        </button>
       </div>
+
+      {tensorProfile && (
+        <div className="card" style={{ marginBottom: "1.25rem" }}>
+          <h2>Real 2D Tensor Profiler — {tensorProfile.layer_label}</h2>
+          <div className="grid-4" style={{ marginBottom: "0.9rem" }}>
+            <div className="drawer" style={{ marginTop: 0 }}>
+              <div className="muted">Measured Activation Kurtosis</div>
+              <div className="kpi-val" id="tensor-kurtosis">{tensorProfile.activation_stats.kurtosis}</div>
+              <div className="muted">Excess: {tensorProfile.activation_stats.excess_kurtosis} (Gaussian = 0)</div>
+            </div>
+            <div className="drawer" style={{ marginTop: 0 }}>
+              <div className="muted">Max / Median Outlier Ratio</div>
+              <div className="kpi-val">{tensorProfile.activation_stats.outlier_ratio_x}×</div>
+              <div className="muted">Max |X| = {tensorProfile.activation_stats.max_abs}</div>
+            </div>
+            <div className="drawer" style={{ marginTop: 0 }}>
+              <div className="muted">Weight Kurtosis</div>
+              <div className="kpi-val">{tensorProfile.weight_stats.kurtosis}</div>
+              <div className="muted">
+                Shapes: [{tensorProfile.tensor_shapes.activations.join("×")}] @ [{tensorProfile.tensor_shapes.weights.join("×")}]
+              </div>
+            </div>
+            <div className="drawer" style={{ marginTop: 0 }}>
+              <div className="muted">Lowest-MSE Method</div>
+              <div style={{ fontWeight: 700, marginTop: "0.35rem" }}>{tensorProfile.best_method}</div>
+              <span className="pill pill-ok">{tensorProfile.telemetry_mode}</span>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Quantization Method</th>
+                  <th>Measured Output MSE</th>
+                  <th>MSE Reduction</th>
+                  <th>Rel L2 Error</th>
+                  <th>SNR (dB)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tensorProfile.methods.map((m) => (
+                  <tr key={m.method}>
+                    <td><strong>{m.method}</strong></td>
+                    <td>{m.output_mse}</td>
+                    <td>{m.mse_reduction_x}×</td>
+                    <td>{m.relative_l2_err_pct}%</td>
+                    <td>{m.snr_db} dB</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {data && (
         <div className="grid-2">

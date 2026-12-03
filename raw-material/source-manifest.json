@@ -2,9 +2,10 @@
   "course": "MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)",
   "course_url": "https://hanlab.mit.edu/courses/2026-fall-65940",
   "playlist_url": "https://www.youtube.com/playlist?list=PLH7PIPKvCm38",
-  "lecture_count": 19,
-  "slides_ingested": 19,
+  "lecture_count": 22,
+  "slides_ingested": 20,
   "transcripts_ingested": 7,
+  "last_checked_utc": "2026-12-03T05:18:00Z",
   "lectures": [
     {
       "lecture_number": 1,
@@ -343,6 +344,46 @@
         "upload_date": "20261118",
         "duration": 3159,
         "webpage_url": "https://www.youtube.com/watch?v=pU6l6sDQ_SA"
+      }
+    },
+    {
+      "lecture_number": 20,
+      "title": "Guest Lecture I",
+      "scheduled_date": "2026-11-19",
+      "slide": {
+        "status": "tba_on_course_page_dec_2026"
+      },
+      "video": {
+        "status": "tba_on_course_page_dec_2026"
+      }
+    },
+    {
+      "lecture_number": 21,
+      "title": "Guest Lecture II: Efficient Inference in Production",
+      "scheduled_date": "2026-11-24",
+      "slide": {
+        "status": "tba_on_course_page_dec_2026"
+      },
+      "video": {
+        "status": "tba_on_course_page_dec_2026"
+      }
+    },
+    {
+      "lecture_number": 22,
+      "title": "Distributed Training (Part II)",
+      "scheduled_date": "2026-12-01",
+      "slide": {
+        "pdf_name": "Lec20-Distributed-Training-II.pdf",
+        "source_url": "https://www.dropbox.com/scl/fi/kggo02wtdroilwaxupjdh/Lec20-Distributed-Training-II.pdf?rlkey=vroi2ibfjq7l379oo7bdg5hds&st=lmadqf2u&dl=0",
+        "pdf_sha256": "f1abfc17cf00a63b70fe5cdafcad9cc4182d4d3918e5f0b0970b1532c7f2e86b",
+        "text_path": "raw-material/slides/text/lec-22.txt",
+        "text_sha256": "554169bc2e1927d5501c81e1a6f91aaa931402ed0f5e0e258ce0bee9b705cfa5",
+        "slide_count": 76
+      },
+      "video": {
+        "id": "W0acduQHHjY",
+        "title": "EfficientML.ai Lecture 20 - Distributed Training (Part II) (MIT 6.5940 Fall 2026)",
+        "webpage_url": "https://www.youtube.com/watch?v=W0acduQHHjY"
       }
     }
   ]

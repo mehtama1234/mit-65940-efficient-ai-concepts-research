@@ -179,3 +179,87 @@ export interface KnowledgeGraphResponse {
   labs: { lab_id: string; topic: string; fundamental_limit: string; takeaway: string }[];
   products: { slug: string; title: string; path: string }[];
 }
+
+export interface TensorProfileMethod {
+  method: string;
+  output_mse: number;
+  relative_l2_err_pct: number;
+  mse_reduction_x: number;
+  snr_db: number;
+}
+
+export interface TensorProfileResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  architecture: string;
+  layer_label: string;
+  tensor_shapes: { activations: number[]; weights: number[]; output: number[] };
+  target_bits: number;
+  outlier_magnitude_x: number;
+  alpha: number;
+  group_size: number;
+  outlier_channels: number[];
+  activation_stats: {
+    mean: number;
+    std: number;
+    kurtosis: number;
+    excess_kurtosis: number;
+    max_abs: number;
+    median_abs: number;
+    outlier_ratio_x: number;
+  };
+  weight_stats: {
+    mean: number;
+    std: number;
+    kurtosis: number;
+    excess_kurtosis: number;
+    max_abs: number;
+  };
+  methods: TensorProfileMethod[];
+  best_method: string;
+}
+
+export interface VisualComparisonBar {
+  metric: string;
+  baseline_label: string;
+  baseline_val: number;
+  optimized_label: string;
+  optimized_val: number;
+  unit: string;
+  reduction_x: number;
+}
+
+export interface VisualPlanResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  resolution: number;
+  dcae_factor: number;
+  attention_mode: string;
+  attention_label: string;
+  video_frames: number;
+  generation_paradigm: string;
+  paradigm_label: string;
+  effective_steps: number;
+  enable_svdquant_w4a4: boolean;
+  baseline_tokens_per_frame: number;
+  tokens_per_frame: number;
+  total_tokens: number;
+  token_reduction_x: number;
+  quadratic_attn_reduction_x: number;
+  softmax_gflops_baseline: number;
+  softmax_gflops_dcae: number;
+  sana_linear_gflops: number;
+  radial_video_gflops: number;
+  radial_sparsity_pct: number;
+  selected_attn_gflops: number;
+  attn_compute_reduction_x: number;
+  fp16_vram_gb: number;
+  optimized_vram_gb: number;
+  vram_reduction_x: number;
+  target_vram_gb: number;
+  fits_target_vram: boolean;
+  baseline_latency_ms: number;
+  optimized_latency_ms: number;
+  total_speedup_x: number;
+  comparisons: VisualComparisonBar[];
+}

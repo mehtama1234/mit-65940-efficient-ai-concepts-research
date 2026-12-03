@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BitSmith } from "./workspaces/BitSmith";
 import { ClusterCoPilot } from "./workspaces/ClusterCoPilot";
 import { ElasticServe } from "./workspaces/ElasticServe";
+import { FastGen } from "./workspaces/FastGen";
 import { KnowledgeGraph } from "./workspaces/KnowledgeGraph";
 import { MissionControl } from "./workspaces/MissionControl";
 import { TinyForge } from "./workspaces/TinyForge";
@@ -12,6 +13,7 @@ const TABS = [
   { id: "quant", label: "BitSmith" },
   { id: "edge", label: "TinyForge" },
   { id: "cluster", label: "ClusterCoPilot" },
+  { id: "visual", label: "FastGen" },
   { id: "knowledge", label: "Knowledge Graph" },
 ] as const;
 
@@ -70,6 +72,7 @@ export function App() {
         {tab === "quant" && <BitSmith />}
         {tab === "edge" && <TinyForge />}
         {tab === "cluster" && <ClusterCoPilot />}
+        {tab === "visual" && <FastGen />}
         {tab === "knowledge" && <KnowledgeGraph />}
       </main>
     </div>

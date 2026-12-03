@@ -1,59 +1,31 @@
 {
-  "generated_at": "2026-12-01T01:19:25+00:00",
+  "generated_at": "2026-12-03T05:22:04+00:00",
   "domain_id": "mit-65940-efficient-ai-concepts-research",
   "source_type": "course",
   "drive_subfolder": "mit-65940-efficient-ai-concepts-research",
-  "files_scanned": 103,
-  "new_files": 3,
-  "changed_files": 8,
-  "unchanged_files": 92,
-  "existing_mml_packets": 11,
+  "files_scanned": 107,
+  "new_files": 4,
+  "changed_files": 0,
+  "unchanged_files": 103,
+  "existing_mml_packets": 12,
   "cluster_count": 3,
   "wave_size": 4,
   "waves": [
     {
       "wave": 1,
       "clusters": [
-        "research-deep-surveys",
         "raw-material",
-        "analysis"
+        "analysis",
+        "research-deep-surveys"
       ]
     }
   ],
   "clusters": [
     {
-      "cluster": "research-deep-surveys",
-      "file_count": 11,
-      "new_or_changed": 11,
-      "total_kb": 35.2,
-      "has_mml_packet": false,
-      "needs_action": true,
-      "sample_files": [
-        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
-        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
-        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
-        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
-        "research/deep-surveys/knowledge-distillation-and-netaug.md"
-      ],
-      "all_files": [
-        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
-        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
-        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
-        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
-        "research/deep-surveys/knowledge-distillation-and-netaug.md",
-        "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
-        "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
-        "research/deep-surveys/long-context-attention-sinks-and-lserve.md",
-        "research/deep-surveys/pruning-and-hardware-sparsity.md",
-        "research/deep-surveys/quantization-granularity-and-qat.md",
-        "research/deep-surveys/roofline-io-aware-gpu-execution.md"
-      ]
-    },
-    {
       "cluster": "raw-material",
-      "file_count": 56,
-      "new_or_changed": 0,
-      "total_kb": 1331544.3,
+      "file_count": 58,
+      "new_or_changed": 2,
+      "total_kb": 1352896.6,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
@@ -83,6 +55,7 @@
         "raw-material/slides/pdfs/Lec17-Diffusion-Models-I.pdf",
         "raw-material/slides/pdfs/Lec18-Diffusion-Models-II.pdf",
         "raw-material/slides/pdfs/Lec19-Distributed-Training-I.pdf",
+        "raw-material/slides/pdfs/Lec20-Distributed-Training-II.pdf",
         "raw-material/slides/text/lec-01.txt",
         "raw-material/slides/text/lec-02.txt",
         "raw-material/slides/text/lec-03.txt",
@@ -102,6 +75,7 @@
         "raw-material/slides/text/lec-17.txt",
         "raw-material/slides/text/lec-18.txt",
         "raw-material/slides/text/lec-19.txt",
+        "raw-material/slides/text/lec-22.txt",
         "raw-material/youtube/clean/47nNIPj3B98.txt",
         "raw-material/youtube/clean/CzGTQseaM38.txt",
         "raw-material/youtube/clean/IlPSXPrchrM.txt",
@@ -124,9 +98,9 @@
     },
     {
       "cluster": "analysis",
-      "file_count": 36,
-      "new_or_changed": 0,
-      "total_kb": 103.1,
+      "file_count": 37,
+      "new_or_changed": 1,
+      "total_kb": 106.0,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
@@ -156,6 +130,7 @@
         "analysis/lectures/lec-17.md",
         "analysis/lectures/lec-18.md",
         "analysis/lectures/lec-19.md",
+        "analysis/lectures/lec-22.md",
         "analysis/throughlines/big-picture-map.md",
         "analysis/why-ladder/INDEX.md",
         "analysis/why-ladder/compiler-codegen-tinyengine-parallelism.md",
@@ -173,6 +148,35 @@
         "analysis/why-ladder/paged-kv-cache-and-serving-memory.md",
         "analysis/why-ladder/roofline-arithmetic-intensity-wall.md",
         "analysis/why-ladder/structured-nm-pruning-sparse-hardware.md"
+      ]
+    },
+    {
+      "cluster": "research-deep-surveys",
+      "file_count": 12,
+      "new_or_changed": 1,
+      "total_kb": 42.4,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
+        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
+        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
+        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+        "research/deep-surveys/knowledge-distillation-and-netaug.md"
+      ],
+      "all_files": [
+        "research/deep-surveys/distributed-training-and-zero-fsdp.md",
+        "research/deep-surveys/efficient-vits-and-visual-autoregression.md",
+        "research/deep-surveys/efficient-vits-diffusion-and-distributed-training.md",
+        "research/deep-surveys/hardware-aware-nas-and-tinyml-sram.md",
+        "research/deep-surveys/knowledge-distillation-and-netaug.md",
+        "research/deep-surveys/llm-outlier-quantization-and-kv-paging.md",
+        "research/deep-surveys/llm-post-training-and-peft-adaptation.md",
+        "research/deep-surveys/long-context-attention-sinks-and-lserve.md",
+        "research/deep-surveys/production-serving-and-distributed-training-ii.md",
+        "research/deep-surveys/pruning-and-hardware-sparsity.md",
+        "research/deep-surveys/quantization-granularity-and-qat.md",
+        "research/deep-surveys/roofline-io-aware-gpu-execution.md"
       ]
     }
   ]

@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import init_db
-from app.routers import cluster, edge, knowledge, quant, serving
+from app.routers import cluster, edge, knowledge, quant, serving, visual
 
 
 @asynccontextmanager
@@ -18,7 +18,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="RooflineOS API",
-    version="0.1.0",
+    version="0.2.0",
     description="Physics-grounded Efficient AI Control Plane & Compiler Backend",
     lifespan=lifespan,
 )
@@ -36,3 +36,4 @@ app.include_router(serving.router)
 app.include_router(quant.router)
 app.include_router(edge.router)
 app.include_router(cluster.router)
+app.include_router(visual.router)
