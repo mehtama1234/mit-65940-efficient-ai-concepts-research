@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { KnowledgeGraphResponse } from "../types/contracts";
+import type { FrontierSignalsResponse, KnowledgeGraphResponse } from "../types/contracts";
 
-export function KnowledgeGraph() {
+export function KnowledgeGraph({ onLaunchPreset }: { onLaunchPreset?: (presetId: string) => void }) {
   const [kg, setKg] = useState<KnowledgeGraphResponse | null>(null);
+  const [frontier, setFrontier] = useState<FrontierSignalsResponse | null>(null);
   const [limitFilter, setLimitFilter] = useState("all");
 
   useEffect(() => {
     void api.knowledgeGraph().then(setKg);
+    void api.frontierSignals().then(setFrontier);
   }, []);
 
   if (!kg) return <p className="muted">Loading knowledge graph…</p>;
@@ -18,10 +20,66 @@ export function KnowledgeGraph() {
   return (
     <div>
       <ProvenanceBar
-        equation="Papers (21) → MML Packets (11) → Zero-GPU Labs (11) → North-Star Products (5)"
-        paperRef="Live repository provenance loaded from papers/paper-registry.json, mml/*.json, and data/exports/lab-verification-results.json"
+        equation="Frontier Signals (9) → Papers (21) → MML Packets (12) → Zero-GPU Labs (12) → Executable Missions"
+        paperRef="Live provenance loaded from frontier-signal-atlas, papers/paper-registry.json, mml/*.json, and data/exports/lab-verification-results.json"
         killCriterion="Every platform recommendation traces to a verified paper, equation, and disproof test"
       />
+
+      {frontier && (
+        <div className="card" style={{ marginBottom: "1rem" }} data-testid="frontier-signal-bridge">
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.65rem" }}>
+            <div>
+              <h2 style={{ margin: 0 }}>Frontier Signal Atlas → Executable Mission Bridge ({frontier.count} Trends)</h2>
+              <div className="muted" style={{ fontSize: "0.84rem" }}>
+                Theme: <code>{frontier.theme_id}</code> · Source: <code>{frontier.telemetry_mode}</code> · Launch any pinned research trend directly into the Mission Compiler.
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: "0.65rem" }}>
+            {frontier.signals.map((sig) => (
+              <div
+                key={sig.slug}
+                data-testid={`frontier-signal-${sig.slug}`}
+                style={{
+                  padding: "0.7rem",
+                  borderRadius: "8px",
+                  border: "1px solid var(--border)",
+                  background: "var(--bg-subtle, rgba(128,128,128,0.05))",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "0.45rem",
+                }}
+              >
+                <div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginBottom: "0.3rem" }}>
+                    <span className="pill pill-accent">{sig.fundamental_limit}</span>
+                    <span className="pill pill-muted">{sig.maturity}</span>
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>{sig.title}</div>
+                  {sig.gap_diagnosis && (
+                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.25rem" }}>
+                      <strong>Gap:</strong> {sig.gap_diagnosis}
+                    </div>
+                  )}
+                </div>
+                {onLaunchPreset && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    data-testid={`launch-signal-${sig.slug}`}
+                    style={{ fontSize: "0.78rem", alignSelf: "flex-start" }}
+                    onClick={() => onLaunchPreset(sig.recommended_preset_id)}
+                  >
+                    Launch in Mission Compiler →
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="controls">
         <button type="button" className={limitFilter === "all" ? "btn-primary" : "btn-secondary"} onClick={() => setLimitFilter("all")}>
           All Papers ({kg.counts.papers})

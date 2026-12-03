@@ -332,3 +332,44 @@ def test_benchmark_harness_in_process_and_cli() -> None:
     assert proc.returncode == 0, proc.stderr
     assert "roofline-router Diurnal Benchmark Report" in proc.stdout
     assert "roofline_requests_total 72" in proc.stdout
+
+
+def test_admin_status_and_policy_hot_reload() -> None:
+    async def _run() -> None:
+        w1_url = "http://worker-1"
+        w1_app, _ = _make_recording_worker("w1")
+        transport = MultiHostASGITransport({w1_url: w1_app})
+        config = RouterConfig(backends=[w1_url], low_threshold=18, high_threshold=24, prefix_chars=512)
+        router_app = create_app(config, transport=transport)
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=router_app),
+            base_url="http://router",
+        ) as client:
+            st = await client.get("/admin/status")
+            assert st.status_code == 200
+            assert st.json()["thresholds"] == {"low": 18, "high": 24}
+            assert st.json()["policy_reloads"] == 0
+
+            # Invalid policy rejected with 422
+            bad = await client.post("/admin/policy", json={"low_threshold": 30, "high_threshold": 20})
+            assert bad.status_code == 422
+
+            # Valid hot-reload updates thresholds & prefix_chars atomically and increments Prometheus counter
+            ok = await client.post(
+                "/admin/policy",
+                json={"low_threshold": 21, "high_threshold": 28, "prefix_chars": 1024},
+            )
+            assert ok.status_code == 200
+            data = ok.json()
+            assert data["thresholds"] == {"low": 21, "high": 28}
+            assert data["prefix_chars"] == 1024
+            assert data["policy_reloads"] == 1
+
+            m = await client.get("/metrics")
+            assert "roofline_policy_reloads_total 1" in m.text
+
+        await transport.aclose()
+
+    asyncio.run(_run())
+

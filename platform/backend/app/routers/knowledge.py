@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from app.config import HARDWARE_CATALOG
 from app.db import recent_runs
+from app.services.frontier_bridge import load_frontier_signals
 from app.services.knowledge_service import load_knowledge_graph
 
 router = APIRouter(prefix="/api/v1", tags=["knowledge"])
@@ -23,6 +24,11 @@ def list_hardware() -> dict:
 @router.get("/knowledge/graph")
 def knowledge_graph() -> dict:
     return load_knowledge_graph()
+
+
+@router.get("/knowledge/frontier-signals")
+def frontier_signals() -> dict:
+    return load_frontier_signals()
 
 
 @router.get("/runs")

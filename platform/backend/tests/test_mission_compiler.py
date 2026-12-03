@@ -58,8 +58,17 @@ def test_mission_compare_export_and_live_verify():
         assert exp.headers["content-type"] == "application/zip"
         with zipfile.ZipFile(io.BytesIO(exp.content)) as zf:
             names = set(zf.namelist())
-            assert {"roofline-router.yaml", "launch.sh", "quant-recipe.json", "ADR.md", "README-DEPLOY.md"} <= names
+            assert {
+                "roofline-router.yaml",
+                "launch.sh",
+                "quant-recipe.json",
+                "ADR.md",
+                "README-DEPLOY.md",
+                "monitoring/prometheus.yml",
+                "monitoring/grafana-dashboard.json",
+            } <= names
             assert "b200_192gb" in zf.read("roofline-router.yaml").decode()
+            assert "roofline_policy_reloads_total" in zf.read("monitoring/grafana-dashboard.json").decode()
 
         # 3. Live in-process roofline-router verification with compiled B200 thresholds (21/28)
         ver = client.post("/api/v1/mission/verify-live", json=req)

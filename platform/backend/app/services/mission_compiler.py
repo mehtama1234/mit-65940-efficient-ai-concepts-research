@@ -365,6 +365,29 @@ def build_mission_bundle_zip(compiled: dict[str, Any]) -> bytes:
         "./launch.sh\n"
         "```\n"
     )
+    prom_yml = (
+        "global:\n"
+        "  scrape_interval: 5s\n"
+        "scrape_configs:\n"
+        "  - job_name: roofline-router\n"
+        "    static_configs:\n"
+        "      - targets: ['roofline-router:8080']\n"
+    )
+    grafana_dash = json.dumps(
+        {
+            "title": f"RooflineOS — {compiled['mission_name']}",
+            "schemaVersion": 39,
+            "panels": [
+                {"id": 1, "type": "stat", "title": "Requests Total", "targets": [{"expr": "roofline_requests_total"}]},
+                {"id": 2, "type": "timeseries", "title": "Active Concurrency", "targets": [{"expr": "roofline_active_concurrency"}]},
+                {"id": 3, "type": "timeseries", "title": "Speculation Enabled (0/1)", "targets": [{"expr": "roofline_speculation_enabled"}]},
+                {"id": 4, "type": "stat", "title": "Prefix Cache Hits", "targets": [{"expr": "roofline_prefix_cache_hits_total"}]},
+                {"id": 5, "type": "stat", "title": "Speculation Toggles", "targets": [{"expr": "roofline_speculation_toggles_total"}]},
+                {"id": 6, "type": "stat", "title": "Policy Hot-Reloads", "targets": [{"expr": "roofline_policy_reloads_total"}]},
+            ],
+        },
+        indent=2,
+    )
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("roofline-router.yaml", artifacts["router_yaml"])
         launch_info = zipfile.ZipInfo("launch.sh")
@@ -373,4 +396,6 @@ def build_mission_bundle_zip(compiled: dict[str, Any]) -> bytes:
         zf.writestr("quant-recipe.json", artifacts["quant_recipe_json"])
         zf.writestr("ADR.md", artifacts["adr_markdown"])
         zf.writestr("README-DEPLOY.md", readme)
+        zf.writestr("monitoring/prometheus.yml", prom_yml)
+        zf.writestr("monitoring/grafana-dashboard.json", grafana_dash)
     return buf.getvalue()

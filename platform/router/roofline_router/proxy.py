@@ -100,6 +100,53 @@ class RouterState:
                 latency_ms=latency_ms,
             )
 
+    async def reload_policy(
+        self,
+        *,
+        low_threshold: int,
+        high_threshold: int,
+        prefix_chars: int | None = None,
+    ) -> dict[str, Any]:
+        """Atomically hot-reload hysteresis thresholds and prefix affinity window without dropping traffic."""
+        if low_threshold < 0 or high_threshold <= low_threshold:
+            raise ValueError("Expected 0 <= low_threshold < high_threshold")
+        async with self._lock:
+            prev_toggles = self.hysteresis.toggle_count
+            prev_enabled = self.hysteresis.enabled
+            new_hyst = SpeculationHysteresis(
+                low_threshold=low_threshold,
+                high_threshold=high_threshold,
+                initial_enabled=prev_enabled,
+            )
+            new_hyst._toggle_count = prev_toggles
+            spec_now = new_hyst.update(self.active_concurrency)
+            self.hysteresis = new_hyst
+            if prefix_chars is not None and prefix_chars > 0:
+                self.ring.prefix_chars = prefix_chars
+            self.metrics.record_policy_reload()
+            self.metrics.set_live_state(
+                active_concurrency=self.active_concurrency,
+                speculation_enabled=spec_now,
+                toggle_count=self.hysteresis.toggle_count,
+            )
+            return self.status_snapshot()
+
+    def status_snapshot(self) -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "backends": list(self.ring.backends),
+            "active_concurrency": self.active_concurrency,
+            "speculation_enabled": self.hysteresis.enabled,
+            "toggle_count": self.hysteresis.toggle_count,
+            "policy_reloads": self.metrics.policy_reloads_total,
+            "prefix_chars": self.ring.prefix_chars,
+            "thresholds": {
+                "low": self.hysteresis.low_threshold,
+                "high": self.hysteresis.high_threshold,
+            },
+            "worker_inflight": dict(self.worker_inflight),
+        }
+
 
 def _apply_speculation_flag(payload: dict[str, Any], speculation_enabled: bool) -> dict[str, Any]:
     """Inject or strip ``extra_body.use_speculative_decoding`` on a shallow-copied payload."""
@@ -160,18 +207,27 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
-        return {
-            "status": "ok",
-            "backends": list(state.ring.backends),
-            "active_concurrency": state.active_concurrency,
-            "speculation_enabled": state.hysteresis.enabled,
-            "toggle_count": state.hysteresis.toggle_count,
-            "thresholds": {
-                "low": state.hysteresis.low_threshold,
-                "high": state.hysteresis.high_threshold,
-            },
-            "worker_inflight": dict(state.worker_inflight),
-        }
+        return state.status_snapshot()
+
+    @app.get("/admin/status")
+    async def admin_status() -> dict[str, Any]:
+        return state.status_snapshot()
+
+    @app.post("/admin/policy")
+    async def admin_reload_policy(request: Request) -> dict[str, Any]:
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid JSON body: {exc}") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Body must be a JSON object")
+        try:
+            low = int(body["low_threshold"])
+            high = int(body["high_threshold"])
+            pchars = int(body["prefix_chars"]) if body.get("prefix_chars") is not None else None
+            return await state.reload_policy(low_threshold=low, high_threshold=high, prefix_chars=pchars)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/metrics")
     async def metrics() -> PlainTextResponse:

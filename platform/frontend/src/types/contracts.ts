@@ -404,5 +404,27 @@ export interface LedgerDiffResponse {
   deltas: { metric: string; run_a_val: unknown; run_b_val: unknown; delta: number | null }[];
 }
 
+export interface FrontierSignalItem {
+  slug: string;
+  title: string;
+  maturity: string;
+  fundamental_limit: string;
+  source_repo: string;
+  source_path: string;
+  source_sha256: string;
+  gap_diagnosis: string;
+  disproof_test: string;
+  recommended_preset_id: string;
+}
+
+export interface FrontierSignalsResponse {
+  telemetry_mode: string;
+  claims_allowed: boolean;
+  theme_id: string;
+  count: number;
+  signals: FrontierSignalItem[];
+}
+
+
 
 

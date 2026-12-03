@@ -47,12 +47,18 @@ const DEFAULT_MISSION: MissionFormState = {
   context_tokens: 131072,
 };
 
-export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => void }) {
+export function MissionControl({
+  onNavigate,
+  initialPresetId,
+}: {
+  onNavigate: (tab: string) => void;
+  initialPresetId?: string | null;
+}) {
   const [hw, setHw] = useState("h100_sxm_80gb");
   const [roof, setRoof] = useState<RooflineResponse | null>(null);
   const [sim, setSim] = useState<ServingSimResponse | null>(null);
   const [presets, setPresets] = useState<MissionPreset[]>([]);
-  const [activePresetId, setActivePresetId] = useState<string>("enterprise_coding_agent_70b");
+  const [activePresetId, setActivePresetId] = useState<string>(initialPresetId || "enterprise_coding_agent_70b");
   const [form, setForm] = useState<MissionFormState>(DEFAULT_MISSION);
   const [compiled, setCompiled] = useState<MissionCompileResponse | null>(null);
   const [compiling, setCompiling] = useState(false);
@@ -128,10 +134,11 @@ export function MissionControl({ onNavigate }: { onNavigate: (tab: string) => vo
     void api.missionPresets().then((res) => {
       setPresets(res.presets);
       if (res.presets.length > 0) {
-        void runPreset(res.presets[0]);
+        const chosen = (initialPresetId && res.presets.find((p) => p.preset_id === initialPresetId)) || res.presets[0];
+        void runPreset(chosen);
       }
     });
-  }, []);
+  }, [initialPresetId]);
 
   const b1 = roof?.points.find((p) => p.batch_tokens === 1);
   const verdictOk = compiled?.verdict === "READY_TO_DEPLOY";

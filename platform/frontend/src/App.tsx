@@ -19,6 +19,7 @@ const TABS = [
 
 export function App() {
   const [tab, setTab] = useState<string>("mission");
+  const [launchPresetId, setLaunchPresetId] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     try {
       return (localStorage.getItem("rooflineos-theme") as "dark" | "light") || "dark";
@@ -35,6 +36,11 @@ export function App() {
       // ignore
     }
   }, [theme]);
+
+  const handleLaunchPreset = (presetId: string) => {
+    setLaunchPresetId(presetId);
+    setTab("mission");
+  };
 
   return (
     <div className="app-shell">
@@ -67,13 +73,13 @@ export function App() {
         </div>
       </header>
       <main className="main-wrap">
-        {tab === "mission" && <MissionControl onNavigate={setTab} />}
+        {tab === "mission" && <MissionControl onNavigate={setTab} initialPresetId={launchPresetId} />}
         {tab === "serving" && <ElasticServe />}
         {tab === "quant" && <BitSmith />}
         {tab === "edge" && <TinyForge />}
         {tab === "cluster" && <ClusterCoPilot />}
         {tab === "visual" && <FastGen />}
-        {tab === "knowledge" && <KnowledgeGraph />}
+        {tab === "knowledge" && <KnowledgeGraph onLaunchPreset={handleLaunchPreset} />}
       </main>
     </div>
   );

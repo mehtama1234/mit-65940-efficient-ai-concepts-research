@@ -1,6 +1,7 @@
 import type {
   ClusterPlanResponse,
   EdgeSynthResponse,
+  FrontierSignalsResponse,
   KnowledgeGraphResponse,
   LedgerDiffResponse,
   LedgerRunsResponse,
@@ -70,4 +71,5 @@ export const api = {
   ledgerDiff: (runA: number, runB: number) =>
     req<LedgerDiffResponse>(`/api/v1/ledger/diff?run_a=${runA}&run_b=${runB}`),
   knowledgeGraph: () => req<KnowledgeGraphResponse>("/api/v1/knowledge/graph"),
+  frontierSignals: () => req<FrontierSignalsResponse>("/api/v1/knowledge/frontier-signals"),
 };

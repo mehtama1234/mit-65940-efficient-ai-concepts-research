@@ -26,6 +26,11 @@ class RouterMetrics:
         self.worker_requests_total: dict[str, int] = {b.rstrip("/"): 0 for b in backends}
         self.request_latency_ms_sum: float = 0.0
         self.request_latency_ms_count: int = 0
+        self.policy_reloads_total: int = 0
+
+    def record_policy_reload(self) -> None:
+        with self._lock:
+            self.policy_reloads_total += 1
 
     def set_live_state(
         self,
@@ -68,6 +73,7 @@ class RouterMetrics:
             worker_counts = dict(self.worker_requests_total)
             latency_sum = self.request_latency_ms_sum
             latency_count = self.request_latency_ms_count
+            policy_reloads_total = self.policy_reloads_total
 
         lines: list[str] = [
             "# HELP roofline_requests_total Total number of proxied chat completion requests.",
@@ -85,6 +91,9 @@ class RouterMetrics:
             "# HELP roofline_prefix_cache_hits_total Total requests routed to a worker with a warm matching prefix.",
             "# TYPE roofline_prefix_cache_hits_total counter",
             f"roofline_prefix_cache_hits_total {prefix_cache_hits_total}",
+            "# HELP roofline_policy_reloads_total Total zero-downtime policy hot-reloads applied via /admin/policy.",
+            "# TYPE roofline_policy_reloads_total counter",
+            f"roofline_policy_reloads_total {policy_reloads_total}",
             "# HELP roofline_worker_requests_total Total requests routed to each backend worker.",
             "# TYPE roofline_worker_requests_total counter",
         ]

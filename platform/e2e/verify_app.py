@@ -156,6 +156,15 @@ def main() -> int:
                     diff_txt = page.text_content('[data-testid="audit-ledger-diff"]') or ""
                     assert "Run Diff:" in diff_txt, f"Expected Run Diff panel, got {diff_txt}"
 
+                    # Interactive check 8: Frontier Signal Atlas -> Executable Mission Compiler bridge
+                    page.click('button[data-tab="knowledge"]')
+                    page.wait_for_selector('[data-testid="frontier-signal-bridge"]')
+                    page.click('[data-testid="launch-signal-efficient-multimodal-video-and-diffusion"]')
+                    page.wait_for_selector('[data-testid="mission-artifact-viewer"]')
+                    page.wait_for_timeout(350)
+                    launched_art = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
+                    assert "fastgen-visual-runtime" in launched_art, f"Expected launched visual mission artifact, got {launched_art[:80]}"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

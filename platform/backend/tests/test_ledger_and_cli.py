@@ -100,3 +100,18 @@ def test_roofline_cli_end_to_end(tmp_path: Path, capsys):
     assert cli_main(["ledger", "--limit", "5", "--json"]) == 0
     out_led = json.loads(capsys.readouterr().out)
     assert out_led["stats"]["total_runs"] >= 2
+
+
+def test_frontier_signal_bridge():
+    with TestClient(app) as client:
+        r = client.get("/api/v1/knowledge/frontier-signals")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["claims_allowed"] is False
+        assert body["theme_id"] == "efficient_ai_systems_and_hardware_codesign"
+        assert body["count"] >= 4
+        for s in body["signals"]:
+            assert s["slug"]
+            assert s["recommended_preset_id"]
+            assert s["fundamental_limit"]
+
