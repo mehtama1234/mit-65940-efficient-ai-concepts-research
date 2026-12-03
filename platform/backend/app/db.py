@@ -1,0 +1,143 @@
+"""Lightweight SQLite persistence for RooflineOS runs, regime events, recipes, edge builds, and cluster plans."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from app.config import DB_PATH
+
+
+def _conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(db_path))
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def init_db(db_path: Path = DB_PATH) -> None:
+    with _conn(db_path) as con:
+        con.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS simulation_runs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                module TEXT NOT NULL,
+                hardware_id TEXT NOT NULL,
+                request_json TEXT NOT NULL,
+                summary_json TEXT NOT NULL,
+                passed_kill_criteria INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS regime_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id INTEGER NOT NULL,
+                ts_offset_s INTEGER NOT NULL,
+                from_policy TEXT NOT NULL,
+                to_policy TEXT NOT NULL,
+                trigger_metric TEXT NOT NULL,
+                reason TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS quant_recipes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                model_family TEXT NOT NULL,
+                winner_method TEXT NOT NULL,
+                mse_reduction_x REAL NOT NULL,
+                eval_gate_status TEXT NOT NULL,
+                config_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS edge_builds (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                sram_budget_kb REAL NOT NULL,
+                peak_sram_kb REAL NOT NULL,
+                patch_grid TEXT NOT NULL,
+                fits_sram INTEGER NOT NULL,
+                schedule_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS cluster_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                model_params_b REAL NOT NULL,
+                num_gpus INTEGER NOT NULL,
+                dp INTEGER NOT NULL,
+                tp INTEGER NOT NULL,
+                pp INTEGER NOT NULL,
+                zero_stage INTEGER NOT NULL,
+                bubble_pct REAL NOT NULL,
+                hbm_per_gpu_gb REAL NOT NULL
+            );
+            """
+        )
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def log_simulation_run(
+    module: str,
+    hardware_id: str,
+    request_obj: dict[str, Any],
+    summary_obj: dict[str, Any],
+    passed_kill: bool,
+    events: list[dict[str, Any]] | None = None,
+    db_path: Path = DB_PATH,
+) -> int:
+    with _conn(db_path) as con:
+        cur = con.execute(
+            "INSERT INTO simulation_runs (created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria) VALUES (?, ?, ?, ?, ?, ?)",
+            (_now(), module, hardware_id, json.dumps(request_obj), json.dumps(summary_obj), int(passed_kill)),
+        )
+        run_id = int(cur.lastrowid)
+        if events:
+            con.executemany(
+                "INSERT INTO regime_events (run_id, ts_offset_s, from_policy, to_policy, trigger_metric, reason) VALUES (?, ?, ?, ?, ?, ?)",
+                [(run_id, e["ts_offset_s"], e["from_policy"], e["to_policy"], e["trigger_metric"], e["reason"]) for e in events],
+            )
+        return run_id
+
+
+def log_quant_recipe(model_family: str, winner: str, mse_red: float, gate: str, cfg: dict[str, Any], db_path: Path = DB_PATH) -> None:
+    with _conn(db_path) as con:
+        con.execute(
+            "INSERT INTO quant_recipes (created_at, model_family, winner_method, mse_reduction_x, eval_gate_status, config_json) VALUES (?, ?, ?, ?, ?, ?)",
+            (_now(), model_family, winner, mse_red, gate, json.dumps(cfg)),
+        )
+
+
+def log_edge_build(sram_budget: float, peak_sram: float, patch_grid: str, fits: bool, schedule: dict[str, Any], db_path: Path = DB_PATH) -> None:
+    with _conn(db_path) as con:
+        con.execute(
+            "INSERT INTO edge_builds (created_at, sram_budget_kb, peak_sram_kb, patch_grid, fits_sram, schedule_json) VALUES (?, ?, ?, ?, ?, ?)",
+            (_now(), sram_budget, peak_sram, patch_grid, int(fits), json.dumps(schedule)),
+        )
+
+
+def log_cluster_plan(params_b: float, num_gpus: int, dp: int, tp: int, pp: int, zero_stage: int, bubble_pct: float, hbm_gb: float, db_path: Path = DB_PATH) -> None:
+    with _conn(db_path) as con:
+        con.execute(
+            "INSERT INTO cluster_plans (created_at, model_params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_per_gpu_gb) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_gb),
+        )
+
+
+def recent_runs(limit: int = 20, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    with _conn(db_path) as con:
+        rows = con.execute(
+            "SELECT id, created_at, module, hardware_id, summary_json, passed_kill_criteria FROM simulation_runs ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "created_at": r["created_at"],
+                "module": r["module"],
+                "hardware_id": r["hardware_id"],
+                "summary": json.loads(r["summary_json"]),
+                "passed_kill_criteria": bool(r["passed_kill_criteria"]),
+            }
+            for r in rows
+        ]

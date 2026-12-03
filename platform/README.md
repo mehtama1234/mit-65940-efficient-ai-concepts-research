@@ -1,0 +1,24 @@
+# RooflineOS — Full-Stack Efficient AI Control Plane & Studio
+
+Physics-grounded frontend + backend implementation of the unified platform specified in [`../vision/architecture/`](../vision/architecture/01-system-architecture.md).
+
+## Quickstart (Zero-GPU Local)
+
+```bash
+# 1. Backend tests (all 6 MIT 6.5940 physics invariants + hysteresis + API contracts)
+cd platform/backend && pytest -v
+
+# 2. Frontend typecheck & production build
+cd ../frontend && npm install && npm run typecheck && npm run build
+
+# 3. Run both servers locally (FastAPI :8000 + Vite :5173)
+cd .. && chmod +x dev.sh && ./dev.sh
+
+# 4. Run end-to-end Playwright verification (desktop + mobile, light + dark)
+python3 platform/e2e/verify_app.py
+```
+
+## Architecture
+- **Backend (`platform/backend/`):** FastAPI + Pydantic v2 + SQLite (`app/physics/`, `app/services/regime_controller.py`, `app/routers/*`).
+- **Frontend (`platform/frontend/`):** React 18 + TypeScript + Vite (6 live workspaces: Mission Control, ElasticServe SSE, BitSmith QuantOps, TinyForge Edge, ClusterCoPilot, Knowledge Graph).
+- **Provenance:** Every API response carries `"telemetry_mode": "simulated_physics_kernel"` and `"claims_allowed": false`.
