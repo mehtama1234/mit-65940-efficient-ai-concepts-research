@@ -191,11 +191,22 @@ def main() -> int:
                 raise RuntimeError("AgentOS plan review crossed a no-execution/no-claim boundary")
             if summary.get("plan_ref") != plan["id"] or run["total_tokens_used"] != 0:
                 raise RuntimeError("AgentOS output lost plan identity or charged non-existent provider tokens")
+            contracts = [event for event in run.get("events", []) if event.get("event_type") == "platform_contracts"]
+            if len(contracts) != 1:
+                raise RuntimeError("AgentOS did not persist exactly one shared run/decision contract pair")
+            experiment = contracts[0].get("experiment_run", {})
+            receipt = contracts[0].get("decision_receipt", {})
+            if experiment.get("status") != "passed" or experiment.get("extensions", {}).get("agentos", {}).get("execution_scope") != "contract_verification_only":
+                raise RuntimeError("AgentOS ExperimentRun does not accurately scope the completed verification")
+            if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
+                raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
+            if any(item.get("evidence_class") != "unavailable" for item in experiment.get("observations", [])):
+                raise RuntimeError("Contract verification was misreported as performance telemetry")
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
-            print(f"Final state: {summary['plan_review_state']}; claims_allowed=false; execution_authorized=false")
+            print(f"Final state: {summary['plan_review_state']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0
         finally:
             stop_service(roofline_process)
