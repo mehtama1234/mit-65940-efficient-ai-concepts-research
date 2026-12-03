@@ -197,17 +197,12 @@ def main() -> int:
                     chart_text = " ".join(page.locator("svg[aria-label='Roofline Curve'] text").all_text_contents())
                     assert "Measured ridge" in chart_text, f"Expected measured roofline overlay, got {chart_text}"
 
-                    # Interactive check 9: Fleet status, compiled-policy handoff, explicit apply receipt
+                    # Interactive check 9: Fleet inspection stays read-only until policy controls exist
                     page.route("**/api/v1/serving/fleet/status", lambda route: route.fulfill(json={
                         "telemetry_mode": "live_router_http", "claims_allowed": False, "ok": True,
                         "targets": [{"target": "http://router.test:8080", "ok": True,
                                      "status": {"policy": {"low": 18, "high": 24}},
                                      "metrics": "roofline_requests_total 3\\n"}],
-                    }))
-                    page.route("**/api/v1/serving/fleet/policy", lambda route: route.fulfill(json={
-                        "telemetry_mode": "live_router_http", "claims_allowed": False, "ok": True,
-                        "policy": {"b_on": 18, "b_off": 24, "prefix_chars": 512},
-                        "targets": [{"target": "http://router.test:8080", "ok": True, "http_status": 200}],
                     }))
                     page.click('[data-testid="btn-send-policy-to-fleet"]')
                     page.wait_for_selector('[data-tab="serving"].active')
@@ -215,9 +210,9 @@ def main() -> int:
                     page.click("button:has-text('Poll Fleet Status + Metrics')")
                     page.wait_for_selector('[data-testid="router-fleet-status"]')
                     assert "roofline_requests_total" in (page.text_content('[data-testid="router-fleet-status"]') or "")
-                    page.click('[data-testid="btn-apply-fleet-policy"]')
-                    page.wait_for_selector('[data-testid="router-fleet-policy-receipt"]')
-                    assert "Policy accepted by all targets" in (page.text_content('[data-testid="router-fleet-policy-receipt"]') or "")
+                    policy_button = page.locator('[data-testid="btn-apply-fleet-policy"]')
+                    assert policy_button.is_disabled(), "Remote policy write must stay disabled until its approval and rollback controls are ready"
+                    assert "authenticated approvals" in (page.text_content('[data-testid="router-fleet-panel"]') or "")
 
                     # Interactive check 7: SQLite Audit Ledger & Run Diffing
                     page.click('button[data-tab="mission"]')

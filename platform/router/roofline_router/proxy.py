@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hmac
+import os
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -174,9 +176,11 @@ def create_app(
     *,
     transport: httpx.AsyncBaseTransport | None = None,
     client: httpx.AsyncClient | None = None,
+    admin_token: str | None = None,
 ) -> FastAPI:
     """Create a FastAPI OpenAI-compatible reverse proxy application."""
     state = RouterState(config)
+    configured_admin_token = admin_token if admin_token is not None else os.getenv("ROOFLINE_ADMIN_TOKEN")
     owns_client = client is None
     http_client: httpx.AsyncClient | None = client
 
@@ -215,6 +219,14 @@ def create_app(
 
     @app.post("/admin/policy")
     async def admin_reload_policy(request: Request) -> dict[str, Any]:
+        if not configured_admin_token:
+            raise HTTPException(status_code=503, detail="Policy administration is disabled: ROOFLINE_ADMIN_TOKEN is not configured")
+        authorization = request.headers.get("authorization", "")
+        scheme, _, supplied_token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not supplied_token or not hmac.compare_digest(
+            supplied_token.encode("utf-8"), configured_admin_token.encode("utf-8")
+        ):
+            raise HTTPException(status_code=401, detail="Valid bearer token required for policy administration")
         try:
             body = await request.json()
         except Exception as exc:

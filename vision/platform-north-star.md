@@ -73,6 +73,8 @@ Atlas AgentOS now accepts these contracts in its `roofline-plan-review` DAG and 
 
 `platform/e2e/verify_cross_repo_plan_review.py` now runs Atlas and RooflineOS as separate local HTTP services with temporary databases, obtains a source-hashed Atlas bundle, compiles it into a RooflineOS PlanBundle, and submits that plan to Atlas AgentOS. This smoke gate verifies the actual wire handoff end to end and asserts that the final AgentOS artifact leaves claims and execution disabled. It intentionally ends at pending human decision; it does not claim a reviewed mission or deployment success.
 
+Remote fleet inspection remains read-only. Fleet policy application is held until the control plane can authenticate approvals, verify a canary, and roll back. Direct router policy hot reload now requires a bearer token configured through `ROOFLINE_ADMIN_TOKEN`; when the secret is absent, the write endpoint is disabled. This is an explicit support boundary, not a completed production approval system.
+
 ## The five system families share the same mission engine
 
 The current product blueprints are not five disconnected dashboards or a promise to implement every algorithm at once. They are mission families that reuse evidence, constraints, model/hardware descriptions, planning, evaluation, receipts, and governance:
@@ -115,7 +117,7 @@ Completion also requires production-grade foundations appropriate to the enabled
 
 ## How to build toward it
 
-The previous **Phases A–D** delivered key foundation capabilities: bounded remote-router inspection and policy application, OpenAI-compatible load measurement, durable receipts, telemetry calibration, weight inspection, cross-domain synthesis, and provisioned observability with regression coverage. Treat these as a capability baseline, not as completion of this platform vision.
+The previous **Phases A–D** delivered key foundation capabilities: bounded remote-router inspection, token-gated router policy hot reload, OpenAI-compatible load measurement, durable receipts, telemetry calibration, weight inspection, cross-domain synthesis, and provisioned observability with regression coverage. Treat these as a capability baseline, not as completion of this platform vision.
 
 Continue with outcome-based workstreams, sequenced by evidence and dependencies:
 

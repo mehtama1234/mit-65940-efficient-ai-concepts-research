@@ -61,7 +61,11 @@ roofline-router \
 | --- | --- | --- |
 | `/v1/chat/completions` | `POST` | OpenAI-compatible chat completions proxy with prefix routing and speculation flag control |
 | `/health` | `GET` | JSON status with live concurrency, speculation state, thresholds, toggle count, and per-worker in-flight counts |
+| `/admin/status` | `GET` | Read-only router policy and status snapshot |
+| `/admin/policy` | `POST` | Hot-reload thresholds; requires `Authorization: Bearer <ROOFLINE_ADMIN_TOKEN>` |
 | `/metrics` | `GET` | Prometheus text exposition (`text/plain; version=0.0.4; charset=utf-8`) |
+
+Policy changes are disabled when `ROOFLINE_ADMIN_TOKEN` is unset. Keep the token in the router's runtime secret store and pass it only through an authenticated operator control plane; never put it in client-side assets or logs. RooflineOS's remote fleet policy write route is currently held until it can provide authenticated approvals, canary verification, and rollback.
 
 ### Response & Upstream Headers
 

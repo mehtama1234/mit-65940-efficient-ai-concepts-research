@@ -32,6 +32,8 @@ def test_router_target_and_policy_validation() -> None:
 def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
     import app.routers.serving as serving
 
+    policy_posts = []
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "offline.local":
             return httpx.Response(503, text="offline")
@@ -40,6 +42,7 @@ def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
         if request.url.path == "/metrics":
             return httpx.Response(200, text="roofline_requests_total 3\n")
         if request.url.path == "/admin/policy":
+            policy_posts.append(request)
             return httpx.Response(200, json={"ok": True, "reloads": 1})
         return httpx.Response(404)
 
@@ -62,13 +65,13 @@ def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
     assert partial.json()["targets"][1]["status_error"]
     invalid = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local"], "b_on": 24, "b_off": 18, "prefix_chars": 512})
     assert invalid.status_code == 422
-    applied = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local:8080", "http://offline.local:8080"], "b_on": 16, "b_off": 22, "prefix_chars": 768})
-    assert applied.status_code == 200
-    assert applied.json()["ok"] is False
-    assert logged[0]["module"] == "router_fleet_policy_apply"
-    assert logged[0]["passed_kill"] is True
-    assert logged[1]["module"] == "router_fleet_policy_apply"
-    assert logged[1]["passed_kill"] is False
+    denied = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local:8080", "http://offline.local:8080"], "b_on": 16, "b_off": 22, "prefix_chars": 768})
+    assert denied.status_code == 503
+    assert "authenticated approval" in denied.json()["detail"]
+    assert policy_posts == []
+    assert [entry["module"] for entry in logged] == ["router_fleet_policy_denied"] * 2
+    assert all(entry["passed_kill"] is False for entry in logged)
+    assert all(entry["summary_obj"]["write_attempted"] is False for entry in logged)
 
 
 def test_openai_stream_loadtest_receipt() -> None:

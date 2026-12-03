@@ -14,7 +14,7 @@ from app.db import log_simulation_run
 from app.physics.roofline import compute_roofline, flash_attention_traffic
 from app.services.live_adapter import LiveMetricsAdapter
 from app.services.regime_controller import run_serving_simulation
-from app.services.router_fleet import TIMEOUT, apply_policy, inspect_target, normalize_target, validate_policy
+from app.services.router_fleet import TIMEOUT, inspect_target, normalize_target, validate_policy
 
 router = APIRouter(prefix="/api/v1/serving", tags=["serving"])
 
@@ -101,7 +101,7 @@ async def inspect_router_fleet(req: FleetTargetsRequest) -> dict:
 
 @router.post("/fleet/policy")
 async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
-    """Apply a compiled policy to selected routers and record every attempt."""
+    """Hold remote policy writes until authorization, canary, and rollback controls are implemented."""
     from fastapi import HTTPException
 
     try:
@@ -110,18 +110,15 @@ async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     policy = {"b_on": req.b_on, "b_off": req.b_off, "prefix_chars": req.prefix_chars}
-    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
-        results = await asyncio.gather(*(apply_policy(client, target, req.b_on, req.b_off, req.prefix_chars)
-                                         for target in targets))
-    for item in results:
+    reason = "Remote router policy writes are disabled until authenticated approval, canary, verification, and rollback controls are available."
+    for target in targets:
         log_simulation_run(
-            module="router_fleet_policy_apply", hardware_id=item["target"],
-            request_obj={"target": item["target"], "policy": policy},
-            summary_obj={key: value for key, value in item.items() if key != "target"},
-            passed_kill=item["ok"],
+            module="router_fleet_policy_denied", hardware_id=target,
+            request_obj={"target": target, "policy": policy},
+            summary_obj={"ok": False, "write_attempted": False, "reason": reason},
+            passed_kill=False,
         )
-    return {"telemetry_mode": "live_router_http", "claims_allowed": False,
-            "policy": policy, "ok": all(item["ok"] for item in results), "targets": results}
+    raise HTTPException(status_code=503, detail=reason)
 
 
 @router.get("/stream")

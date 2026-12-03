@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { KvBlockHeatmap } from "../components/KvBlockHeatmap";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { LiveRouterBenchResponse, RegimeEvent, RouterFleetPolicyResponse, RouterFleetResponse, ServingSimResponse, ServingTick } from "../types/contracts";
+import type { LiveRouterBenchResponse, RegimeEvent, RouterFleetResponse, ServingSimResponse, ServingTick } from "../types/contracts";
 
 export function ElasticServe() {
   const [hw, setHw] = useState("h100_sxm_80gb");
@@ -18,7 +18,6 @@ export function ElasticServe() {
   const [bOff, setBOff] = useState(() => Number(sessionStorage.getItem("roofline-policy-b-off") || 24));
   const [prefixChars, setPrefixChars] = useState(() => Number(sessionStorage.getItem("roofline-policy-prefix") || 512));
   const [fleet, setFleet] = useState<RouterFleetResponse | null>(null);
-  const [policyReceipt, setPolicyReceipt] = useState<RouterFleetPolicyResponse | null>(null);
   const [fleetError, setFleetError] = useState("");
   const [fleetBusy, setFleetBusy] = useState(false);
   const esRef = useRef<EventSource | null>(null);
@@ -48,15 +47,6 @@ export function ElasticServe() {
     } catch (error) { setFleetError(error instanceof Error ? error.message : String(error)); }
     finally { setFleetBusy(false); }
   };
-  const applyFleetPolicy = async () => {
-    setFleetBusy(true); setFleetError(""); setPolicyReceipt(null);
-    try {
-      const receipt = await api.applyRouterFleetPolicy({ targets: selectedTargets(), b_on: bOn, b_off: bOff, prefix_chars: prefixChars });
-      setPolicyReceipt(receipt);
-    } catch (error) { setFleetError(error instanceof Error ? error.message : String(error)); }
-    finally { setFleetBusy(false); }
-  };
-
   const startStream = () => {
     esRef.current?.close();
     setLiveTicks([]);
@@ -118,7 +108,7 @@ export function ElasticServe() {
 
       <section className="card" data-testid="router-fleet-panel" style={{ margin: "0 0 1rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
-          <div><h2 style={{ margin: 0 }}>Live Router Fleet</h2><p className="muted">Poll router status and Prometheus metrics, then explicitly apply a policy to selected targets.</p></div>
+          <div><h2 style={{ margin: 0 }}>Live Router Fleet</h2><p className="muted">Poll router status and Prometheus metrics. Policy writes are held until authenticated approvals, canary verification, and rollback are available.</p></div>
           <span className="pill pill-muted">live_router_http</span>
         </div>
         <label className="ctrl" style={{ display: "block", marginBottom: "0.65rem" }}>
@@ -130,7 +120,7 @@ export function ElasticServe() {
           <label className="ctrl"><span>b_off</span><input aria-label="Policy b_off" type="number" min={1} value={bOff} onChange={(e) => setBOff(Number(e.target.value))} /></label>
           <label className="ctrl"><span>prefix_chars</span><input aria-label="Policy prefix_chars" type="number" min={1} max={16384} value={prefixChars} onChange={(e) => setPrefixChars(Number(e.target.value))} /></label>
           <button type="button" className="btn-secondary" onClick={() => void inspectFleet()} disabled={fleetBusy || selectedTargets().length === 0}>{fleetBusy ? "Contacting routers…" : "Poll Fleet Status + Metrics"}</button>
-          <button type="button" className="btn-primary" data-testid="btn-apply-fleet-policy" onClick={() => void applyFleetPolicy()} disabled={fleetBusy || selectedTargets().length === 0 || bOn < 0 || bOff <= bOn || prefixChars < 1 || prefixChars > 16384}>Apply Policy to Fleet</button>
+          <button type="button" className="btn-primary" data-testid="btn-apply-fleet-policy" disabled title="Remote policy writes are held until authenticated approval, canary verification, and rollback are implemented">Apply Policy to Fleet (disabled)</button>
         </div>
         {fleetError && <p role="alert" className="pill pill-warn">{fleetError}</p>}
         {fleet && <div style={{ marginTop: "0.75rem" }} data-testid="router-fleet-status">
@@ -139,9 +129,6 @@ export function ElasticServe() {
             {item.status_error && <p role="alert">Status: {item.status_error}</p>}{item.metrics_error && <p role="alert">Metrics: {item.metrics_error}</p>}
             {item.status && <pre className="code-box">{JSON.stringify(item.status, null, 2)}</pre>}{item.metrics && <details><summary>Prometheus metrics</summary><pre className="code-box">{item.metrics}</pre></details>}
           </details>)}
-        </div>}
-        {policyReceipt && <div data-testid="router-fleet-policy-receipt" role="status" style={{ marginTop: "0.75rem" }}>
-          <strong>{policyReceipt.ok ? "Policy accepted by all targets" : "Policy result: one or more targets failed"}</strong> · {policyReceipt.telemetry_mode} · {policyReceipt.targets.map((item) => `${item.target}: ${item.ok ? "accepted" : item.error}`).join("; ")}
         </div>}
       </section>
 

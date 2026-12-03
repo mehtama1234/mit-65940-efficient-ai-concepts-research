@@ -340,7 +340,17 @@ def test_admin_status_and_policy_hot_reload() -> None:
         w1_app, _ = _make_recording_worker("w1")
         transport = MultiHostASGITransport({w1_url: w1_app})
         config = RouterConfig(backends=[w1_url], low_threshold=18, high_threshold=24, prefix_chars=512)
-        router_app = create_app(config, transport=transport)
+        disabled_app = create_app(config, admin_token="")
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=disabled_app),
+            base_url="http://router",
+        ) as disabled_client:
+            disabled = await disabled_client.post(
+                "/admin/policy",
+                json={"low_threshold": 21, "high_threshold": 28, "prefix_chars": 1024},
+            )
+            assert disabled.status_code == 503
+        router_app = create_app(config, transport=transport, admin_token="test-admin-token")
 
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=router_app),
@@ -353,12 +363,25 @@ def test_admin_status_and_policy_hot_reload() -> None:
 
             # Invalid policy rejected with 422
             bad = await client.post("/admin/policy", json={"low_threshold": 30, "high_threshold": 20})
+            assert bad.status_code == 401
+            bad = await client.post(
+                "/admin/policy",
+                json={"low_threshold": 30, "high_threshold": 20},
+                headers={"Authorization": "Bearer wrong-token"},
+            )
+            assert bad.status_code == 401
+            bad = await client.post(
+                "/admin/policy",
+                json={"low_threshold": 30, "high_threshold": 20},
+                headers={"Authorization": "Bearer test-admin-token"},
+            )
             assert bad.status_code == 422
 
             # Valid hot-reload updates thresholds & prefix_chars atomically and increments Prometheus counter
             ok = await client.post(
                 "/admin/policy",
                 json={"low_threshold": 21, "high_threshold": 28, "prefix_chars": 1024},
+                headers={"Authorization": "Bearer test-admin-token"},
             )
             assert ok.status_code == 200
             data = ok.json()
