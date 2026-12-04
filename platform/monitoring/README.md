@@ -16,6 +16,8 @@ The Studio is at `http://127.0.0.1:8000`, the router at `http://127.0.0.1:8080`,
 
 The live-metrics connector accepts only explicitly allowed origins and the `/metrics` path. Its default allowlist is the local Prometheus origin on port 9090. The observability Compose profile overrides this with the internal `http://prometheus:9090` service origin. For another trusted Prometheus endpoint, set `ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS` to comma-separated exact origins, including scheme and port. The connector does not follow redirects and rejects scrapes over 1 MB. Example local request: `http://127.0.0.1:8000/api/v1/serving/live-metrics?prometheus_url=http%3A%2F%2F127.0.0.1%3A9090%2Fmetrics`.
 
+The remote router-fleet status endpoint has its own exact-origin allowlist, `ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS`; it defaults to loopback router origins on port 8080 and never follows redirects. The observability Compose profile sets it to the internal `http://roofline-router:8080` service. To inspect other routers, configure comma-separated origins (scheme and port, no paths) in the backend environment. The fleet policy endpoint remains disabled until authenticated approval, canary verification, and rollback controls are implemented. This adapter-level target restriction does not replace network-level egress controls.
+
 In a build environment that inspects TLS with a private CA, pass that trusted CA bundle to BuildKit as a temporary secret so npm and pip keep certificate verification enabled:
 
 ```bash

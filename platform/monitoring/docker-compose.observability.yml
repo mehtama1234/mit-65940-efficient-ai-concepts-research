@@ -10,6 +10,7 @@ services:
     environment:
       ROOFLINE_DB_PATH: /var/lib/rooflineos/rooflineos.db
       ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS: http://prometheus:9090
+      ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS: http://roofline-router:8080
     volumes:
       - rooflineos_data:/var/lib/rooflineos
     ports:

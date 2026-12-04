@@ -14,7 +14,7 @@ from app.db import log_simulation_run
 from app.physics.roofline import compute_roofline, flash_attention_traffic
 from app.services.live_adapter import LiveMetricsAdapter
 from app.services.regime_controller import run_serving_simulation
-from app.services.router_fleet import TIMEOUT, inspect_target, normalize_target, validate_policy
+from app.services.router_fleet import TIMEOUT, inspect_target, normalize_target, validate_allowed_target, validate_policy
 
 router = APIRouter(prefix="/api/v1/serving", tags=["serving"])
 
@@ -91,6 +91,8 @@ async def inspect_router_fleet(req: FleetTargetsRequest) -> dict:
 
     try:
         targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
+        for target in targets:
+            validate_allowed_target(target)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
@@ -107,6 +109,8 @@ async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
     try:
         req.validate_thresholds()
         targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
+        for target in targets:
+            validate_allowed_target(target)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     policy = {"b_on": req.b_on, "b_off": req.b_off, "prefix_chars": req.prefix_chars}

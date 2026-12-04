@@ -113,7 +113,7 @@ These five paths currently provide planning and local-verification capabilities.
 
 The live Prometheus adapter preserves partial scrapes as partial evidence: absent values remain unavailable, and it withholds a regime recommendation until the scrape includes both concurrency and prompt length. The `live_prometheus` label identifies the input source; metric-level availability identifies what the source actually supplied.
 
-The live Prometheus connector now limits requests to an operator-configured exact origin, the `/metrics` path, no redirects, and a 1 MB response ceiling. This is a boundary for this adapter only; it is not global network isolation, authentication, or production authorization. Each other outbound integration needs an explicit target policy and security review before it is treated as an approved operating path.
+The live Prometheus connector now limits requests to an operator-configured exact origin, the `/metrics` path, no redirects, and a 1 MB response ceiling. Router-fleet status polling has a separate exact-origin allowlist, defaults to loopback on port 8080, and does not follow redirects; the local observability profile restricts it to the internal router service. These are adapter-level boundaries, not global network isolation, authentication, or production authorization. Other outbound integrations still need their own explicit target policies and security review before they are treated as approved operating paths.
 
 ## Autonomy and evidence boundaries
 

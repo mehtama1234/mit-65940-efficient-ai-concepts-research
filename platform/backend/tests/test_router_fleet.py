@@ -10,7 +10,11 @@ from app.services.loadtest import run_loadtest
 from app.services.router_fleet import normalize_target, validate_policy
 
 
-def test_router_target_and_policy_validation() -> None:
+def test_router_target_and_policy_validation(monkeypatch) -> None:
+    monkeypatch.setenv(
+        "ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS",
+        "http://router.local:8080,http://offline.local:8080",
+    )
     assert normalize_target(" http://localhost:8080/ ") == "http://localhost:8080"
     for invalid in ("ftp://localhost", "http://user:pass@localhost", "http://localhost/path", "localhost:8080"):
         try:
@@ -31,6 +35,11 @@ def test_router_target_and_policy_validation() -> None:
 
 def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
     import app.routers.serving as serving
+
+    monkeypatch.setenv(
+        "ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS",
+        "http://router.local:8080,http://offline.local:8080",
+    )
 
     policy_posts = []
 
@@ -72,6 +81,17 @@ def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
     assert [entry["module"] for entry in logged] == ["router_fleet_policy_denied"] * 2
     assert all(entry["passed_kill"] is False for entry in logged)
     assert all(entry["summary_obj"]["write_attempted"] is False for entry in logged)
+
+
+def test_router_fleet_rejects_unconfigured_target_before_network(monkeypatch) -> None:
+    monkeypatch.setenv("ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS", "http://router.local:8080")
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/serving/fleet/status",
+        json={"targets": ["http://169.254.169.254:80"]},
+    )
+    assert response.status_code == 422
+    assert "not in ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS" in response.text
 
 
 def test_openai_stream_loadtest_receipt() -> None:

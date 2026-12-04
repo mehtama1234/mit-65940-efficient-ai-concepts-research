@@ -1,12 +1,18 @@
 """HTTP connector for operator-selected roofline-router instances."""
 from __future__ import annotations
 
+import os
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
 TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 MAX_PREFIX_CHARS = 16_384
+DEFAULT_ALLOWED_ORIGINS = {
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "http://[::1]:8080",
+}
 
 
 def normalize_target(raw: str) -> str:
@@ -18,6 +24,37 @@ def normalize_target(raw: str) -> str:
     if parts.path not in {"", "/"}:
         raise ValueError("target must be the router base URL without a path")
     return urlunsplit((parts.scheme, parts.netloc, "", "", "")).rstrip("/")
+
+
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if ":" in host:
+        host = f"[{host}]"
+    port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
+    return f"{parts.scheme.lower()}://{host}:{port}"
+
+
+def allowed_origins() -> set[str]:
+    configured = os.getenv("ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS")
+    if configured is None:
+        return DEFAULT_ALLOWED_ORIGINS
+    origins: set[str] = set()
+    for raw in configured.split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        normalized = normalize_target(raw)
+        parts = urlsplit(raw)
+        if parts.path not in {"", "/"}:
+            raise ValueError("fleet allowlist entries must be origins without a path")
+        origins.add(_origin(normalized))
+    return origins
+
+
+def validate_allowed_target(target: str) -> None:
+    if _origin(target) not in allowed_origins():
+        raise ValueError("target origin is not in ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS")
 
 
 def validate_policy(low_threshold: int, high_threshold: int, prefix_chars: int) -> None:
