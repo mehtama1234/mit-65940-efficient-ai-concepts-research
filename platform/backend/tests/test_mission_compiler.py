@@ -728,3 +728,39 @@ def test_contract_mission_compile_rejects_unsupported_family_and_hardware(monkey
         response = client.post("/api/v1/mission/compile-contract", json=unsupported_profile)
         assert response.status_code == 422
 
+
+def test_review_bundle_browser_cookie_is_narrow_production_read_exception(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "review-cookie.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    wrong_scope_token = make_token(scopes=["task-eval:run"])
+    other_tenant_token = make_token(tenant_id="tenant:other", sub="user:other")
+    payload = _contract_mission_payload()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    path = f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+    with TestClient(app) as browser:
+        assert browser.get(path).status_code == 401
+        denied_scope = browser.get(path, cookies={"rooflineos_read_session": wrong_scope_token})
+        assert denied_scope.status_code == 403
+        hidden = browser.get(path, cookies={"rooflineos_read_session": other_tenant_token})
+        assert hidden.status_code == 404
+        exported = browser.get(path, cookies={"rooflineos_read_session": token})
+        assert exported.status_code == 200
+        assert exported.headers["cache-control"] == "private, no-store"
+        assert exported.headers["cross-origin-resource-policy"] == "same-origin"
+        blocked_write = browser.post(
+            "/api/v1/mission/compile-contract", json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert blocked_write.status_code == 503
+

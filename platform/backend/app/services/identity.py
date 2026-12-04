@@ -27,10 +27,12 @@ def require_principal(
     required_scope: str,
     *,
     required_role: str | None = None,
+    allow_production: bool = False,
 ) -> Principal:
     """Verify an RS256 token using an explicitly configured issuer, audience and key."""
     profile = os.environ.get("PLATFORM_ENVIRONMENT", "production").casefold()
-    if profile not in {"local", "test"}:
+    # Production remains disabled by default; a read-only route may opt in narrowly.
+    if profile not in {"local", "test"} and not allow_production:
         raise HTTPException(503, "Task-evaluation writes are disabled outside explicit local or test profiles")
     if profile == "local" and os.environ.get("PLATFORM_AUTH_LOCAL_FIXTURE") == "true" and not authorization:
         return Principal(

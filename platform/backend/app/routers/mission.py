@@ -11,7 +11,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Cookie, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
 
@@ -585,9 +585,13 @@ async def run_task_evaluation(
 def export_contract_review_bundle(
     plan_id: str,
     authorization: str | None = Header(default=None),
+    session_token: str | None = Cookie(default=None, alias="rooflineos_read_session"),
 ) -> Response:
     """Export a tenant-owned, hash-checked, deterministic archive of persisted review contracts."""
-    principal = require_principal(authorization, "mission:read", required_role="operator")
+    credential = authorization or (f"Bearer {session_token}" if session_token else None)
+    principal = require_principal(
+        credential, "mission:read", required_role="operator", allow_production=True,
+    )
     try:
         plan_records = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
         plan_record = next((row for row in reversed(plan_records) if row["contract_type"] == "PlanBundle"), None)
@@ -640,6 +644,9 @@ def export_contract_review_bundle(
         headers={
             "Content-Disposition": f'attachment; filename="rooflineos-review-{plan_id.replace(":", "-")}.zip"',
             "X-Content-SHA256": hashlib.sha256(archive).hexdigest(),
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
         },
     )
 

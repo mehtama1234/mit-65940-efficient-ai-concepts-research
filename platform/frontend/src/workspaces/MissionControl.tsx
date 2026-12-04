@@ -75,6 +75,9 @@ export function MissionControl({
   const [liveReceipt, setLiveReceipt] = useState<MissionLiveVerifyResponse | null>(null);
   const [verifyingLive, setVerifyingLive] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [reviewPlanId, setReviewPlanId] = useState("");
+  const [exportingReviewBundle, setExportingReviewBundle] = useState(false);
+  const [reviewBundleError, setReviewBundleError] = useState("");
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>("router_yaml");
 
   useEffect(() => {
@@ -146,6 +149,28 @@ export function MissionControl({
       URL.revokeObjectURL(url);
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportReviewBundle = async () => {
+    const planId = reviewPlanId.trim();
+    if (!planId) return;
+    setExportingReviewBundle(true);
+    setReviewBundleError("");
+    try {
+      const blob = await api.exportContractReviewBundle(planId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rooflineos-review-${planId.replace(/[^a-zA-Z0-9_-]/g, "-")}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setReviewBundleError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setExportingReviewBundle(false);
     }
   };
 
@@ -451,6 +476,42 @@ export function MissionControl({
             </table>
           </div>
         )}
+
+        <section
+          aria-labelledby="contract-review-bundle-heading"
+          data-testid="contract-review-bundle"
+          style={{ marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px solid var(--border)" }}
+        >
+          <h3 id="contract-review-bundle-heading" style={{ margin: "0 0 0.35rem", fontSize: "0.95rem" }}>
+            Export persisted contract review bundle
+          </h3>
+          <p className="muted" style={{ margin: "0 0 0.55rem", fontSize: "0.8rem" }}>
+            Enter a tenant-owned PlanBundle ID. This download requires a signed RooflineOS operator session with <code>mission:read</code>; it contains review evidence only and does not authorize execution or deployment.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "0.5rem" }}>
+            <label className="ctrl" style={{ minWidth: "min(100%, 320px)" }}>
+              <span>Persisted PlanBundle ID</span>
+              <input
+                type="text"
+                value={reviewPlanId}
+                onChange={(event) => setReviewPlanId(event.target.value)}
+                placeholder="plan:…"
+                aria-label="Persisted PlanBundle ID"
+                data-testid="review-bundle-plan-id"
+              />
+            </label>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => void handleExportReviewBundle()}
+              disabled={exportingReviewBundle || !reviewPlanId.trim()}
+              data-testid="export-review-bundle-button"
+            >
+              {exportingReviewBundle ? "Preparing review archive…" : "Download review archive"}
+            </button>
+          </div>
+          {reviewBundleError && <p role="alert" className="error">{reviewBundleError}</p>}
+        </section>
       </div>
 
       <div className="controls">

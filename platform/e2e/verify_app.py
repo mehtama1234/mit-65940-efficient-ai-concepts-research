@@ -50,6 +50,12 @@ def main() -> int:
             browser = p.chromium.launch()
             for label, vp in [("desktop", {"width": 1280, "height": 800}), ("mobile", {"width": 390, "height": 844})]:
                 ctx = browser.new_context(viewport=vp)
+                if label == "desktop":
+                    ctx.add_cookies([{
+                        "name": "rooflineos_read_session", "value": "browser-session-fixture",
+                        "domain": "127.0.0.1", "path": "/api/v1/mission/contracts",
+                        "httpOnly": True, "secure": False, "sameSite": "Strict",
+                    }])
                 page = ctx.new_page()
                 console_errors: list[str] = []
                 failed_reqs: list[str] = []
@@ -178,6 +184,33 @@ def main() -> int:
 
                     page.click('[data-testid="btn-verify-live"]')
                     page.wait_for_selector('[data-testid="mission-live-receipt"]', timeout=15000)
+
+                    # Contract package download uses the same-origin signed-session cookie.
+                    page.locator('[data-testid="review-bundle-plan-id"]').fill("plan:ui-test")
+                    assert page.locator('[data-testid="export-review-bundle-button"]').is_enabled()
+                    observed_bundle_request: dict[str, str] = {}
+
+                    def review_bundle_fixture(route):
+                        request = route.request
+                        observed_bundle_request.update({
+                            "method": request.method,
+                            "url": request.url,
+                            "cookie": request.headers.get("cookie", ""),
+                        })
+                        route.fulfill(status=200, body=b"review-bundle-fixture", headers={
+                            "Content-Type": "application/zip",
+                            "Content-Disposition": "attachment; filename=rooflineos-review-plan-ui-test.zip",
+                            "X-Content-SHA256": "fixture-digest",
+                        })
+
+                    page.route("**/api/v1/mission/contracts/*/export-review-bundle", review_bundle_fixture)
+                    with page.expect_download() as download_event:
+                        page.click('[data-testid="export-review-bundle-button"]')
+                    review_download = download_event.value
+                    assert review_download.suggested_filename == "rooflineos-review-plan-ui-test.zip"
+                    assert observed_bundle_request.get("method") == "GET"
+                    assert "plan%3Aui-test" in observed_bundle_request.get("url", "")
+                    assert "rooflineos_read_session=browser-session-fixture" in observed_bundle_request.get("cookie", "")
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
                     assert "deployment authorization is not granted" in receipt_txt, f"Expected deployment boundary in receipt, got {receipt_txt!r}"
