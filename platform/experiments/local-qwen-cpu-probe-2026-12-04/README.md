@@ -85,3 +85,11 @@ pytest -q platform/experiments/local-qwen-cpu-probe-2026-12-04/test_adapter_capa
 ```
 
 This makes the experiment boundary explicit. The local Qwen endpoint cannot validate the RooflineOS adaptive speculation policy or satisfy the serving-family target contract.
+
+The adapter was also exercised with the cached 0.5B Qwen CPU model. Its capability endpoint reported dynamic speculation disabled, and the router's `use_speculative_decoding=true` control received HTTP 422 with `extra_body_controls_not_supported`. The ordinary eight-case evaluator request completed at score 0.625; target identity and claims remained false. This smoke is not a serving-policy comparison or acceptance result. The report and hash-pinned sidecar are in [adapter-capability-smoke-2026-12-04](results/adapter-capability-smoke-2026-12-04/manifest.json).
+
+Verify the saved report and local cached model/runtime hashes with:
+
+```sh
+python3 platform/experiments/local-qwen-cpu-probe-2026-12-04/verify_adapter_smoke.py --model-root /workspace/scratch/llama-runtime
+```

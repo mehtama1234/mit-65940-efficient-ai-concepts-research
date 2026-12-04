@@ -1,0 +1,73 @@
+{
+  "claims_allowed": false,
+  "evaluator_revision": "992b8184caaf80b31935d7f6225018c3430c6a8e",
+  "model_id": "Qwen2.5-0.5B-Instruct-Q4_0",
+  "results": [
+    {
+      "case_id": "capital-canberra",
+      "duration_ms": 167.734,
+      "output_sha256": "6d5809aba9e26ace73438fc81a5d012738b61a5b6fc913d5100e449e72d80ee2",
+      "passed": false,
+      "request_sha256": "b47bea2940a0eec1f48b74a1f37e8a644c5ea979d371839befaec38110e1d82e"
+    },
+    {
+      "case_id": "sum-42",
+      "duration_ms": 113.001,
+      "output_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049",
+      "passed": true,
+      "request_sha256": "2457f6a1949bbfca647ff88680794f5f4bd2cb05b9862490471758d8f1125595"
+    },
+    {
+      "case_id": "word-winter",
+      "duration_ms": 80.181,
+      "output_sha256": "30c5461fc27b84f1f1ad0a83162a26882b22d11cdfa45978dd21c810056e8d0e",
+      "passed": true,
+      "request_sha256": "918a07fe1b747e9c77afe588d415b9609d78ebcc1a283432647fd58fe00e1bea"
+    },
+    {
+      "case_id": "animal-mammal",
+      "duration_ms": 90.019,
+      "output_sha256": "3f257e684a3beb0e303fe0572ab07e1de2950880f59821b6ff7449013ee3a063",
+      "passed": false,
+      "request_sha256": "252cc2c29f65de925e5c9016de32f6ae0499e550fb4f62c98b7f6b859b4fd874"
+    },
+    {
+      "case_id": "water-h2o",
+      "duration_ms": 133.391,
+      "output_sha256": "04efabdc792a2658f89e4046af87f4cefeb5b6657dba8fecbc1fdc9c88125efd",
+      "passed": false,
+      "request_sha256": "1b5523edd32fe4de97b97ec6aa6fb5838338af5badbe24fa0f1ed8ec70fc265e"
+    },
+    {
+      "case_id": "word-blue",
+      "duration_ms": 81.965,
+      "output_sha256": "16477688c0e00699c6cfa4497a3612d7e83c532062b64b250fed8908128ed548",
+      "passed": true,
+      "request_sha256": "c1b942f58643baf0906f5e8d18c0c6c0928d0ee96ea110c9dc518a4c1c49d3ca"
+    },
+    {
+      "case_id": "sum-7",
+      "duration_ms": 85.515,
+      "output_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+      "passed": true,
+      "request_sha256": "d3174f6cdb68ff8998ebceddba0ea1f89955be8406552fcbfcaa25c96e34aced"
+    },
+    {
+      "case_id": "month-june",
+      "duration_ms": 79.897,
+      "output_sha256": "d5808c0e0a479813fafc659ded78dcd18372dd71f3d0d5d52efdc940e6a384e8",
+      "passed": true,
+      "request_sha256": "80385260e6683403d45af4e24629bde64bedd865bd855e90f0d6e3967dd4d54e"
+    }
+  ],
+  "score": 0.625,
+  "suite_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+  "target_challenge": "JaKcEMgkYxLPpREzlSBoxa2zfR-OO_HFuRe8rtXAvKY",
+  "target_id": "local-loopback-qwen-cpu",
+  "target_identity_verified": false,
+  "target_origin": "http://127.0.0.1:18080",
+  "task_evaluation_ref": "serving-probe:qwen2.5-0.5b-cpu-v1",
+  "telemetry_mode": "allowlisted_openai_compatible_task_run",
+  "transcript_sha256": "62194cf652449dbe532f6678adc4fbe5b85a9d8926e582e7c687cf69e49e8430",
+  "wall_time_seconds": 0.881597
+}
