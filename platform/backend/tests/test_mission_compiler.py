@@ -131,11 +131,24 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     db_path = tmp_path / "task-evaluation.sqlite"
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
-        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+    with TestClient(app) as unauthenticated:
+        compiled = unauthenticated.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        path = f"/api/v1/mission/contracts/{plan['id']}/import-task-evaluation"
+        unauthorized_report = {
+            "candidate_id": candidate["candidate_id"], "idempotency_key": "unauthorized",
+            "task_evaluation_ref": "eval-suite:agent-task-v1", "suite_sha256": "a" * 64,
+            "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": f"case-{i}", "passed": True} for i in range(10)],
+        }
+        assert unauthenticated.post(path, json=unauthorized_report).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": "Bearer invalid"}).status_code == 401
+    with TestClient(app, headers={"Authorization": "Bearer test-operator-token"}) as client:
         candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
         report = {
             "candidate_id": candidate["candidate_id"],
@@ -157,6 +170,10 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         observation = run["observations"][0]
         assert observation["value"] == 0.9 and observation["evidence_class"] == "operator_supplied"
         assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
+        assert run["extensions"]["rooflineos"]["operator_authentication"] == {
+            "mechanism": "shared_bearer_credential", "credential_validated": True,
+            "configured_operator_id": "integration-test-operator", "individual_identity_verified": False,
+        }
         assert run["artifacts"][0]["sha256"] == receipt["extensions"]["rooflineos"]["task_report_sha256"]
         assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
         assert receipt["gate_status"] == "human_review_required"
@@ -187,6 +204,24 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path)[0]["contract"] == run
 
 
+def test_task_evaluation_write_paths_fail_closed_without_operator_configuration(monkeypatch):
+    monkeypatch.delenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", raising=False)
+    monkeypatch.delenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", raising=False)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "disabled", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+        run_response = client.post("/api/v1/mission/contracts/unknown/run-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "disabled", "suite": {"cases": []},
+            "target_url": "http://127.0.0.1:8080", "target_id": "target", "model_id": "model",
+        })
+    assert response.status_code == 503
+    assert "disabled" in response.json()["detail"]
+    assert run_response.status_code == 503
+
+
 def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempotent_run(tmp_path, monkeypatch):
     import httpx
     from app.db import init_db
@@ -199,6 +234,8 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
     monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
 
     suite = {
         "suite_id": "eval-suite:agent-task-v1", "version": "1.0.0",
@@ -228,7 +265,7 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         return async_client(transport=httpx.MockTransport(handler), **kwargs)
 
     monkeypatch.setattr(task_evaluator.httpx, "AsyncClient", client_factory)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Authorization": "Bearer test-operator-token"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
@@ -238,6 +275,9 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
             "suite": suite, "target_url": "http://127.0.0.1:8080", "target_id": "test-router", "model_id": "test-model",
         }
         path = f"/api/v1/mission/contracts/{plan['id']}/run-task-evaluation"
+        with TestClient(app) as unauthenticated:
+            assert unauthenticated.post(path, json=request).status_code == 401
+            assert unauthenticated.post(path, json=request, headers={"Authorization": "Bearer invalid"}).status_code == 401
         first = client.post(path, json=request)
         assert first.status_code == 200, first.text
         body = first.json()

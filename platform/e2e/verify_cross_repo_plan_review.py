@@ -27,9 +27,11 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def http_json(url: str, payload: dict | None = None, *, method: str | None = None) -> tuple[int, dict]:
+def http_json(url: str, payload: dict | None = None, *, method: str | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"))
+    for name, value in (headers or {}).items():
+        request.add_header(name, value)
     if data is not None:
         request.add_header("Content-Type", "application/json")
     try:
@@ -134,6 +136,8 @@ def main() -> int:
                     "ROOFLINEOS_REVISION": roofline_revision,
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
+                    "ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN": "synthetic-cross-repo-operator-token",
+                    "ROOFLINE_TASK_EVALUATION_OPERATOR_ID": "synthetic-cross-repo-operator",
                 },
                 roofline_log,
             )
@@ -214,12 +218,20 @@ def main() -> int:
                 "target_id": "synthetic-cross-repo-target",
                 "model_id": "synthetic-openai-compatible-model",
             }
+            task_run_url = f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/run-task-evaluation"
+            unauthenticated_status, _ = http_json(task_run_url, task_run_request)
+            if unauthenticated_status != 401:
+                raise RuntimeError(f"Task-evaluation execution should reject an anonymous caller: HTTP {unauthenticated_status}")
             status, task_evaluation_run = http_json(
-                f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/run-task-evaluation",
+                task_run_url,
                 task_run_request,
+                headers={"Authorization": "Bearer synthetic-cross-repo-operator-token"},
             )
             if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
                 raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
+            operator_auth = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_authentication"]
+            if operator_auth.get("configured_operator_id") != "synthetic-cross-repo-operator" or operator_auth.get("individual_identity_verified") is not False:
+                raise RuntimeError("Task evaluation did not record the configured shared-credential principal boundary")
             report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
             if any("output_sha256" not in item for item in report["results"]):
                 raise RuntimeError("Task-evaluation results did not retain output hashes")

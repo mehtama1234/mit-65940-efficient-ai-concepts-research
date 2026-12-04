@@ -6,11 +6,12 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sys
 import time
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
 
@@ -31,6 +32,19 @@ router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
 IN_PROCESS_VERIFY_TIMEOUT_SECONDS = 10
 IN_PROCESS_VERIFY_MAX_REQUESTS = 304
 IN_PROCESS_VERIFY_MAX_BODY_BYTES = 512
+
+
+def _require_task_evaluation_operator(authorization: str | None) -> str:
+    """Require a configured shared credential; its label is not an individual identity."""
+    expected_token = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN")
+    operator_id = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_ID")
+    if not expected_token or not operator_id:
+        raise HTTPException(503, "Task-evaluation writes are disabled until operator credentials and identity label are configured")
+    scheme, separator, supplied = (authorization or "").partition(" ")
+    supplied = supplied.strip() if separator and scheme.casefold() == "bearer" else ""
+    if not secrets.compare_digest(supplied, expected_token):
+        raise HTTPException(401, "Valid task-evaluation operator bearer credential required")
+    return operator_id
 
 
 class MissionCompileRequest(BaseModel):
@@ -258,8 +272,13 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
 
 
 @router.post("/contracts/{plan_id}/import-task-evaluation")
-def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> dict:
+def import_task_evaluation(
+    plan_id: str,
+    body: TaskEvaluationImportRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Append an operator-supplied task report and a non-authorizing hold receipt."""
+    operator_id = _require_task_evaluation_operator(authorization)
     import_started = time.monotonic()
     if len(body.model_dump_json().encode("utf-8")) > 1_000_000:
         raise HTTPException(413, "Task evaluation report exceeds the 1 MB import limit")
@@ -310,6 +329,8 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
         ext = existing.get("extensions", {}).get("rooflineos", {})
         if ext.get("idempotency_key_sha256") != idempotency_digest or ext.get("candidate_id") != body.candidate_id:
             raise HTTPException(409, "idempotency_key was already used with a different candidate")
+        if ext.get("operator_authentication", {}).get("configured_operator_id") != operator_id:
+            raise HTTPException(409, "idempotency_key belongs to a different configured operator principal")
         if not existing.get("artifacts") or existing["artifacts"][0].get("sha256") != report_sha256:
             raise HTTPException(409, "idempotency_key was already used with a different task report")
         return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False}
@@ -340,6 +361,10 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
             "candidate_id": body.candidate_id, "task_evaluation_ref": body.task_evaluation_ref,
             "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
             "operator_supplied_report": True, "target_identity_verified": False,
+            "operator_authentication": {
+                "mechanism": "shared_bearer_credential", "credential_validated": True,
+                "configured_operator_id": operator_id, "individual_identity_verified": False,
+            },
             "quality_floor": quality_floor, "case_count": len(body.results),
             "idempotency_key_sha256": idempotency_digest, "telemetry_mode": "operator_supplied_task_report",
             "wall_time_scope": "bounded_runtime_evaluation_plus_report_validation" if body.model_id else "report_validation_and_record_construction_only",
@@ -382,8 +407,13 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
 
 
 @router.post("/contracts/{plan_id}/run-task-evaluation")
-async def run_task_evaluation(plan_id: str, body: TaskEvaluationRunRequest) -> dict:
+async def run_task_evaluation(
+    plan_id: str,
+    body: TaskEvaluationRunRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Execute a mission-pinned task suite on an allowlisted OpenAI-compatible runtime."""
+    operator_id = _require_task_evaluation_operator(authorization)
     if len(body.model_dump_json().encode("utf-8")) > 1_050_000:
         raise HTTPException(413, "Task evaluation request exceeds the 1.05 MB execution limit")
     plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
@@ -429,6 +459,7 @@ async def run_task_evaluation(plan_id: str, body: TaskEvaluationRunRequest) -> d
         expected_key_hash = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
         if (extension.get("idempotency_key_sha256") != expected_key_hash
                 or extension.get("candidate_id") != body.candidate_id
+                or extension.get("operator_authentication", {}).get("configured_operator_id") != operator_id
                 or source_report.get("suite_sha256") != profile["task_evaluation_sha256"]
                 or source_report.get("model_id") != body.model_id
                 or source_report.get("target_origin") != target
@@ -468,7 +499,7 @@ async def run_task_evaluation(plan_id: str, body: TaskEvaluationRunRequest) -> d
         telemetry_mode=report["telemetry_mode"],
         evaluation_wall_time_seconds=report["wall_time_seconds"],
     )
-    result = import_task_evaluation(plan_id, imported)
+    result = import_task_evaluation(plan_id, imported, authorization=authorization)
     result["execution"] = {
         "telemetry_mode": report["telemetry_mode"],
         "target_identity_verified": False,
