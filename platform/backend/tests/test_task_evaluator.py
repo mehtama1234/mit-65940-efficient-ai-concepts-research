@@ -73,6 +73,7 @@ async def test_evaluator_runs_pinned_cases_and_hashes_outputs(monkeypatch):
         assert request.headers["X-RooflineOS-Request-SHA256"] == request_sha256 == result["request_sha256"]
         assert request.headers["X-RooflineOS-Case-ID"] == result["case_id"]
         assert request.headers["X-RooflineOS-Run-Ref"] == "task-eval-run:test"
+        assert request.headers["X-RooflineOS-Target-Attestation-Version"] == "1"
     assert report["score"] == 1.0
     assert report["target_identity_verified"] is False
     assert all("target_attestation" not in result for result in report["results"])

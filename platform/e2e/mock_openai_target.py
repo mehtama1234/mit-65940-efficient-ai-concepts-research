@@ -44,6 +44,10 @@ class Handler(BaseHTTPRequestHandler):
         output = "synthetic-eval-miss" if prompt == "case-9" else "synthetic-eval-ok"
         target_id = os.environ["SYNTHETIC_TARGET_ID"]
         challenge = self.headers.get("X-RooflineOS-Target-Challenge", "")
+        attestation_version = self.headers.get("X-RooflineOS-Target-Attestation-Version", "")
+        if attestation_version != "1":
+            self._reply(400, {"error": "unsupported target-attestation version"})
+            return
         case_id = self.headers.get("X-RooflineOS-Case-ID", "")
         request_sha256 = hashlib.sha256(json.dumps(
             request, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
@@ -53,6 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(400, {"error": "request digest mismatch"})
             return
         claims = {
+            "attestation_type": "signal-desk.target-response", "attestation_version": int(attestation_version),
             "iss": target_id, "sub": target_id, "aud": "signal-desk-target-response-v1",
             "iat": int(time.time()), "exp": int(time.time()) + 120,
             "challenge": challenge, "case_id": case_id, "request_sha256": request_sha256,

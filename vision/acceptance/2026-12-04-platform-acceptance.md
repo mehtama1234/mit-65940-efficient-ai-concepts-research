@@ -9,15 +9,17 @@ This snapshot records what was independently exercised from clean repository clo
 | RooflineOS / MIT 6.5940 implementation | `88cad739543bdd5e741a983364293be34a8a1738` | `codex/operator-task-evaluation-import`, draft PR [#1](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/pull/1) |
 | Frontier Signal Atlas / AgentOS implementation | `db67f2e2db991c3b92b1c962cee01e18c055e7ff` | `codex/agentos-fail-fast-plan-verifiers`, draft PR [#6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6) |
 | RooflineOS paired CI pin | `0fdc4780a6e330eb9f635e6287adf1f97177d226` | `codex/operator-task-evaluation-import`, draft PR [#1](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/pull/1) |
+| Atlas target-attestation v1 contract | `241a15bd1b16147b49b83a7bd846cc3ab17027e2` | `codex/agentos-fail-fast-plan-verifiers`, draft PR [#6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6) |
 
 Both checkouts were cloned independently under one parent directory so the documented sibling-repository integration resolved without workspace-only state.
 
 ## Checks completed
 
-- Atlas AgentOS suite from a detached checkout: **127 passed**; `python3 scripts/validate_all.py` passed (90/90 trend packets, 111 signals, 23/23 bet memos, 103 generated HTML pages).
-- RooflineOS backend suite from a detached checkout: **72 passed**; `scripts/verify_site.py` passed (8 files, no broken links/CDN leaks/flagged clichés).
+- Atlas AgentOS suite from a detached checkout: **129 passed**; `python3 scripts/validate_all.py` passed (90/90 trend packets, 111 signals, 23/23 bet memos, 103 generated HTML pages).
+- RooflineOS backend suite from a detached checkout: **73 passed**; `scripts/verify_site.py` passed (8 files, no broken links/CDN leaks/flagged clichés).
 - Paired cross-repository journey: pinned Atlas evidence SHA-256 `49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b`; five simulated RooflineOS plan candidates; ten synthetic task cases scored 0.9; report origin and challenge-bound synthetic target endpoint key were verified; seven AgentOS verifiers passed and replay succeeded.
 - Final E2E state: target endpoint attested; model/hardware identity unverified; task quality `operator_supplied`; `DecisionReceipt=hold`; `claims_allowed=false`; `execution_authorized=false`.
+- The v1 target response schema and fixtures are byte-identical across checkouts (schema SHA-256 `a0e371efa97d95b355f68e1c1f12caf9fc23d6730d892a0840865ba763d8c8af`); both repos validate an accepted claims fixture and reject an unsupported version. See [target endpoint attestation acceptance](2026-12-04-target-endpoint-attestation.md).
 - Hosted RooflineOS checks on paired-CI pin revision `0fdc4780a6e330eb9f635e6287adf1f97177d226` all passed: [Research & Signal Desk CI 47301148619](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148619), [RooflineOS & Signal-Desk CI 47301148641](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148641), and [RooflineOS Platform CI 47301148617](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148617). The platform workflow checked out the exact Atlas verifier revision above.
 - Atlas hosted checks all passed on implementation revision `db67f2e2db991c3b92b1c962cee01e18c055e7ff`: Validate Frontier Signal Atlas `47300702796`, Atlas CI & GitHub Pages `47300702747`, and Signal-Desk Studio including Playwright `47300702787`.
 

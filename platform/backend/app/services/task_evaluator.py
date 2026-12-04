@@ -158,6 +158,7 @@ async def execute_task_suite(
                     request_headers = {
                         **headers,
                         "X-RooflineOS-Target-Challenge": target_challenge,
+                        "X-RooflineOS-Target-Attestation-Version": "1",
                         "X-RooflineOS-Case-ID": case["case_id"],
                         "X-RooflineOS-Request-SHA256": request_sha256,
                         "X-RooflineOS-Target-Origin": target,

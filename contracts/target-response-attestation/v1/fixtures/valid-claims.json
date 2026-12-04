@@ -1,0 +1,16 @@
+{
+  "attestation_type": "signal-desk.target-response",
+  "attestation_version": 1,
+  "iss": "synthetic-cross-repo-target",
+  "sub": "synthetic-cross-repo-target",
+  "aud": "signal-desk-target-response-v1",
+  "iat": 1796356800,
+  "exp": 1796356920,
+  "challenge": "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
+  "case_id": "case-001",
+  "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "completion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "run_ref": "experiment-run:synthetic:001",
+  "target_origin": "https://synthetic-target.example:443",
+  "model_id": "synthetic-model-v1"
+}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import filecmp
 import json
 import os
 import socket
@@ -171,6 +172,12 @@ def stop_service(process: subprocess.Popen | None) -> None:
 def main() -> int:
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
+    contract_rel = Path("contracts/target-response-attestation/v1")
+    for relative in ("README.md", "schema.json", "fixtures/valid-claims.json", "fixtures/invalid-unsupported-version.json"):
+        roofline_file = REPO_ROOT / contract_rel / relative
+        atlas_file = ATLAS_ROOT / contract_rel / relative
+        if not roofline_file.is_file() or not atlas_file.is_file() or not filecmp.cmp(roofline_file, atlas_file, shallow=False):
+            raise RuntimeError(f"Paired target-response-attestation contract differs or is missing: {relative}")
 
     roofline_revision = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True,

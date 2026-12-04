@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signal-desk.dev/contracts/target-response-attestation/v1/schema.json",
+  "title": "Signal-Desk Target Response Attestation v1 claims",
+  "description": "JWT claims signed by a target endpoint over one evaluator request and completion. This authenticates possession of a configured endpoint key only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "attestation_type", "attestation_version", "iss", "sub", "aud", "iat", "exp",
+    "challenge", "case_id", "request_sha256", "completion_sha256", "run_ref",
+    "target_origin", "model_id"
+  ],
+  "properties": {
+    "attestation_type": { "const": "signal-desk.target-response" },
+    "attestation_version": { "const": 1 },
+    "iss": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "sub": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "aud": { "const": "signal-desk-target-response-v1" },
+    "iat": { "type": "integer", "minimum": 0 },
+    "exp": { "type": "integer", "minimum": 0 },
+    "challenge": { "type": "string", "minLength": 32, "maxLength": 200 },
+    "case_id": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "request_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "completion_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "run_ref": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "target_origin": { "type": "string", "format": "uri", "minLength": 1, "maxLength": 2048 },
+    "model_id": { "type": "string", "minLength": 1, "maxLength": 200 }
+  }
+}

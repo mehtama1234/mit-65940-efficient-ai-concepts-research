@@ -25,3 +25,14 @@ The paired smoke used fresh detached worktrees at both implementation revisions.
 ## Boundary and next gates
 
 The target trust map is operator-provisioned and separate from RooflineOS report-signing keys. The endpoint signs a per-run challenge, ExperimentRun ID, case ID, canonical request hash, completion hash, target/model labels, origin, and timestamps. This proves possession of the configured endpoint key for the test response. It does not bind actual active weights or accelerator hardware. Target-key rotation, a standalone versioned wire contract with shared fixtures, the complete negative/failure matrix, a named supported runtime adapter, and independently measured workload quality/SLOs remain open. No production writes were enabled.
+
+## Versioned contract follow-up
+
+The target response is now explicitly `attestation_type=signal-desk.target-response`, `attestation_version=1`. Both repositories carry byte-identical schema and valid/invalid fixtures under `contracts/target-response-attestation/v1/`; the paired verifier rejects missing or differing copies. The verifier rejects unsupported versions and unexpected JWT claims. This versions the synthetic endpoint protocol; it does not authenticate model weights or hardware.
+
+- Atlas contract and verifier: `241a15bd1b16147b49b83a7bd846cc3ab17027e2`.
+- Shared schema SHA-256: `a0e371efa97d95b355f68e1c1f12caf9fc23d6730d892a0840865ba763d8c8af`.
+- Valid-claims fixture SHA-256: `bf8a05a4337d038633362f48f8b1f4fafe604365ee105536e194e31ebebf22d0`.
+- Unsupported-version fixture SHA-256: `fbcceaad53f560fffb861c5c94732fb5022a8c0bd9afa23ead81bdc7189d14e4`.
+- Fresh local checkouts: RooflineOS 73 backend tests passed; Atlas AgentOS 129 backend tests passed; focused paired journey passed (10 synthetic cases, 7 verifiers, replay, hold receipt); site and Atlas corpus/site validators passed.
+- RooflineOS CI now pins the Atlas contract at the exact revision above. Hosted checks for the resulting Root head are pending.
