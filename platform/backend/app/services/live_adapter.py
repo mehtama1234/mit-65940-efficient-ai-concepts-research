@@ -92,27 +92,43 @@ class LiveMetricsAdapter:
             parsed.get("roofline_concurrency", parsed.get("num_requests_running", 0.0)),
         )
         concurrency = max(0, int(round(concurrency_val)))
-        queue_depth = max(0, int(round(parsed.get("vllm:num_requests_waiting", 0.0))))
+        raw_queue_depth = parsed.get("vllm:num_requests_waiting")
+        queue_depth = max(0, int(round(raw_queue_depth))) if raw_queue_depth is not None else None
 
         raw_kv = parsed.get(
             "vllm:gpu_cache_usage_perc",
-            parsed.get("roofline_kv_cache_usage_pct", 0.0),
+            parsed.get("roofline_kv_cache_usage_pct"),
         )
-        kv_pct = round(raw_kv * 100.0 if 0.0 < raw_kv <= 1.0 else raw_kv, 2)
-
-        avg_prompt_len = int(round(parsed.get("roofline_avg_prompt_len", 2048.0)))
-        ttft_ms = round(parsed.get("vllm:time_to_first_token_seconds", 0.18) * 1000.0, 2)
-        tpot_ms = round(parsed.get("vllm:time_per_output_token_seconds", 0.025) * 1000.0, 2)
-
-        state, _ = step_controller(
-            ControllerState(speculation_on=True, pd_disaggregated=False, last_pd_switch_s=-999),
-            ts_s=0,
-            concurrency=concurrency,
-            prompt_len=avg_prompt_len,
-            hardware_id=hardware_id,
-            slo_ttft_ms=500.0,
-            num_gpus=8,
+        kv_pct = (
+            round(raw_kv * 100.0 if 0.0 < raw_kv <= 1.0 else raw_kv, 2)
+            if raw_kv is not None else None
         )
+
+        raw_avg_prompt_len = parsed.get("roofline_avg_prompt_len")
+        avg_prompt_len = int(round(raw_avg_prompt_len)) if raw_avg_prompt_len is not None else None
+        raw_ttft = parsed.get("vllm:time_to_first_token_seconds")
+        raw_tpot = parsed.get("vllm:time_per_output_token_seconds")
+        ttft_ms = round(raw_ttft * 1000.0, 2) if raw_ttft is not None else None
+        tpot_ms = round(raw_tpot * 1000.0, 2) if raw_tpot is not None else None
+
+        # A control recommendation needs both observed concurrency and prompt length.
+        # Never substitute a representative prompt size when the scrape omitted it.
+        recommended_policy = None
+        if raw_avg_prompt_len is not None:
+            state, _ = step_controller(
+                ControllerState(speculation_on=True, pd_disaggregated=False, last_pd_switch_s=-999),
+                ts_s=0,
+                concurrency=concurrency,
+                prompt_len=avg_prompt_len,
+                hardware_id=hardware_id,
+                slo_ttft_ms=500.0,
+                num_gpus=8,
+            )
+            recommended_policy = {
+                "speculation_on": state.speculation_on,
+                "pd_disaggregated": state.pd_disaggregated,
+                "circuit_breaker_tripped": state.circuit_breaker_tripped,
+            }
 
         return {
             "telemetry_mode": "live_prometheus",
@@ -129,11 +145,16 @@ class LiveMetricsAdapter:
                 "ttft_ms": ttft_ms,
                 "tpot_ms": tpot_ms,
             },
-            "recommended_policy": {
-                "speculation_on": state.speculation_on,
-                "pd_disaggregated": state.pd_disaggregated,
-                "circuit_breaker_tripped": state.circuit_breaker_tripped,
+            "metric_availability": {
+                "concurrency": True,
+                "queue_depth": "vllm:num_requests_waiting" in parsed,
+                "kv_cache_usage_pct": raw_kv is not None,
+                "avg_prompt_len": raw_avg_prompt_len is not None,
+                "ttft_ms": raw_ttft is not None,
+                "tpot_ms": raw_tpot is not None,
             },
+            "recommendation_available": recommended_policy is not None,
+            "recommended_policy": recommended_policy,
             "raw_metric_count": len(parsed),
         }
 

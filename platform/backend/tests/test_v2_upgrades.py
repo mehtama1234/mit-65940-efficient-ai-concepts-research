@@ -73,6 +73,7 @@ vllm:num_requests_waiting{model_name="llama-3-70b"} 7
 vllm:gpu_cache_usage_perc{model_name="llama-3-70b"} 0.74
 vllm:time_to_first_token_seconds{model_name="llama-3-70b"} 0.145
 vllm:time_per_output_token_seconds{model_name="llama-3-70b"} 0.022
+roofline_avg_prompt_len 2048
 roofline_concurrency 36
 """
     parsed = parse_prometheus_text(sample_prom)
@@ -119,6 +120,31 @@ roofline_concurrency 36
     fb_bad = LiveMetricsAdapter.fetch(prometheus_url="http://127.0.0.1:1/unreachable", timeout_s=0.3)
     assert fb_bad["telemetry_mode"] == "simulated_fallback"
     assert fb_bad["fallback_used"] is True
+
+
+def test_live_metrics_adapter_preserves_missing_metrics_as_unavailable():
+    snapshot = LiveMetricsAdapter._extract_snapshot(
+        parsed={"vllm:num_requests_running": 12.0},
+        source_url="http://example.invalid/metrics",
+        hardware_id="h100_sxm_80gb",
+    )
+
+    assert snapshot["telemetry_mode"] == "live_prometheus"
+    assert snapshot["metrics"]["queue_depth"] is None
+    assert snapshot["metrics"]["ttft_ms"] is None
+    assert snapshot["metrics"]["tpot_ms"] is None
+    assert snapshot["metrics"]["kv_cache_usage_pct"] is None
+    assert snapshot["metrics"]["avg_prompt_len"] is None
+    assert snapshot["metric_availability"] == {
+        "concurrency": True,
+        "queue_depth": False,
+        "kv_cache_usage_pct": False,
+        "avg_prompt_len": False,
+        "ttft_ms": False,
+        "tpot_ms": False,
+    }
+    assert snapshot["recommendation_available"] is False
+    assert snapshot["recommended_policy"] is None
 
 
 def test_v2_api_endpoints():

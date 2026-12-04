@@ -40,6 +40,14 @@ The planes are clear product responsibilities, not a requirement to merge the re
 | **AgentOS — verified work orchestration** | Turn a mission into bounded, typed work; execute research, engineering, and experiment steps; check artifacts at every handoff; retry only within budgets; escalate uncertainty or failed gates to people. | Agent workflows coordinate the work across Atlas and Fabric. They do not own or rewrite Atlas decisions or bypass deployment controls. |
 | **Signal-Desk Studio — shared experience** | Give researchers, model engineers, and infrastructure operators one way to inspect missions, plans, experiments, evidence, approvals, and outcomes. | A consistent operator experience can span current repository applications without requiring a shared frontend or service boundary on day one. |
 
+## Repository review and product decision
+
+The two repositories already contain the right ingredients for this direction: Atlas preserves research and review state; RooflineOS compiles workload-specific estimates and controls a standalone router; Atlas AgentOS can verify a read-only cross-repository plan handoff. Their current strength is breadth of foundations. Their current weakness is that these foundations do not yet form a measured, authorized operating loop: task-quality evaluation and target hardware evidence are unavailable in the flagship path, Atlas feedback is not yet a complete authenticated review-to-PR cycle, and execution budgets are not shared across provider and deployment boundaries.
+
+The product should therefore deepen one complete, honest journey before adding more dashboards or implying support across every hardware family. The first release path is a reviewed Atlas evidence bundle → explicit serving mission → competing Fabric plans → reproducible configuration → bounded isolated run → task-quality plus target SLO evaluation → append-only decision receipt → human-reviewed Atlas proposal. A stage that lacks a supported adapter ends in a named `unknown` or `hold` state. This keeps the three planes independently evolvable while making their contract transitions testable.
+
+This review also sets a claim boundary for the existing prototypes: plan compilation is not deployment readiness; a successful mock-router check is not task success; parsing an operator-provided Prometheus scrape is not proof that the endpoint is the claimed production target; and a research candidate is not a published Atlas claim. Product breadth becomes support only through a named workload, target, adapter, and acceptance record.
+
 ## The end-to-end user journey
 
 1. **Frame the mission.** The user describes the task, workload, expected quality, constraints, target environment, and acceptable risk. Missing or contradictory requirements are made visible.
@@ -100,6 +108,8 @@ The code and tests below establish deterministic software behavior for these pat
 | Training, adaptation, and clusters | A deterministic planner estimates topology, parallelism, memory, and pipeline tradeoffs. | `platform/backend/app/routers/cluster.py`; `platform/backend/tests/test_physics_invariants.py`. It does not launch distributed training, measure MFU, or validate adaptation quality. |
 
 These five paths currently provide planning and local-verification capabilities. Only serving mocks and operator-supplied calibration persist evidence-classified observations; neither substitutes for a workload-matched target run. The next support upgrade is a bounded task-evaluation adapter with declared datasets and trusted target provenance, followed by a separately approved canary path.
+
+The live Prometheus adapter preserves partial scrapes as partial evidence: absent values remain unavailable, and it withholds a regime recommendation until the scrape includes both concurrency and prompt length. The `live_prometheus` label identifies the input source; metric-level availability identifies what the source actually supplied.
 
 ## Autonomy and evidence boundaries
 
