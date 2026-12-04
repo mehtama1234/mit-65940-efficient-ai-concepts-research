@@ -9,7 +9,7 @@ This acceptance records the browser authentication boundary for compiling a sour
 | RooflineOS / MIT 6.5940 | `726e0d1716cf6d3449355d16c7e43e1ff2a65f35` | Compile-session endpoint and tests |
 | Frontier Signal Atlas | `210843333e69f6a2cc40075294ede8582c640043` | Existing evidence-export session boundary; unchanged by this slice |
 
-The RooflineOS mission compiler test file passed: `pytest -q tests/test_mission_compiler.py` (**17 passed**). It verifies rejection of anonymous, missing-CSRF, invalid-CSRF, and cross-origin browser requests, a successful signed `mission:compile` session, and fail-closed behavior when CSRF configuration is absent. Bearer-token compilation remains supported. The production-scope tests confirm that the returned plan stays simulated, unselected, approval-required, and `claims_allowed=false`.
+The RooflineOS mission compiler test file passed: `pytest -q tests/test_mission_compiler.py` (**17 passed**). The full backend suite passed: `pytest -q` (**89 passed**). The tests verify rejection of anonymous, missing-CSRF, invalid-CSRF, wrong-scope, and cross-origin browser requests, a successful signed `mission:compile` session, and fail-closed behavior when CSRF configuration is absent. Bearer-token compilation remains supported. The production-scope tests confirm that the returned plan stays simulated, unselected, approval-required, and `claims_allowed=false`.
 
 ## Upstream session contract
 
