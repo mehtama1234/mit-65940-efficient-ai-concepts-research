@@ -106,6 +106,67 @@ def start_mock_target(port: int, python_executable: str, logfile):
     ), target_identity
 
 
+def start_attested_qwen_target(port: int, python_executable: str, logfile, model_path: Path) -> tuple[subprocess.Popen, dict[str, str]]:
+    """Start a local Qwen runtime that signs challenge-bound v2 model-manifest claims."""
+    if not model_path.is_file():
+        raise FileNotFoundError(f"Pinned Qwen model artifact is unavailable: {model_path}")
+    model_id = "Qwen2.5-1.5B-Instruct-Q4_0"
+    artifact_digest = hashlib.sha256()
+    with model_path.open("rb") as model_stream:
+        for chunk in iter(lambda: model_stream.read(1024 * 1024), b""):
+            artifact_digest.update(chunk)
+    model_sha256 = artifact_digest.hexdigest()
+    if model_sha256 != "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb":
+        raise RuntimeError("--attested-qwen-model does not match the pinned Qwen2.5-1.5B Q4_0 artifact")
+    runtime_root = Path("/workspace/scratch/llama-runtime")
+    wheel = runtime_root / "llama_cpp_python-0.3.38-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+    adapter = REPO_ROOT / "platform/e2e/local_attested_qwen_target.py"
+    wheel_sha256 = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    if wheel_sha256 != "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426":
+        raise RuntimeError("Cached llama-cpp-python wheel does not match the pinned runtime build")
+    runtime_build_sha256 = hashlib.sha256(json.dumps({
+        "adapter_sha256": hashlib.sha256(adapter.read_bytes()).hexdigest(),
+        "wheel_sha256": wheel_sha256,
+    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    manifest = {
+        "model_id": model_id,
+        "model_artifact_sha256": model_sha256,
+        "quantization": "Q4_0",
+        "runtime": "llama-cpp-python==0.3.38",
+        "runtime_build_sha256": runtime_build_sha256,
+        "load_parameters": {"context_tokens": 2048, "threads": 4, "batch": 128, "temperature": 0.0, "max_output_tokens": 96},
+    }
+    manifest_sha256 = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    signer = signed_target_fixture()
+    signer.update({
+        "target_id": "local-qwen-cpu-operator-key",
+        "model_id": model_id,
+        "model_artifact_sha256": model_sha256,
+        "runtime_build_sha256": runtime_build_sha256,
+        "model_manifest_sha256": manifest_sha256,
+        "wheel_sha256": wheel_sha256,
+    })
+    env = dict(os.environ)
+    env.update({
+        "MODEL_PATH": str(model_path),
+        "RUNTIME_WHEEL_PATH": str(wheel),
+        "MODEL_ID": model_id,
+        "TARGET_ID": signer["target_id"],
+        "TARGET_KEY_ID": signer["key_id"],
+        "TARGET_PRIVATE_KEY_PEM": signer["private_key"],
+        "MODEL_ARTIFACT_SHA256": model_sha256,
+        "RUNTIME_BUILD_SHA256": runtime_build_sha256,
+        "MODEL_MANIFEST_SHA256": manifest_sha256,
+        "MODEL_MANIFEST_JSON": json.dumps(manifest, sort_keys=True, separators=(",", ":")),
+        "PYTHONPATH": str(runtime_root / "py") + os.pathsep + env.get("PYTHONPATH", ""),
+    })
+    process = subprocess.Popen(
+        [python_executable, str(adapter), str(port)], cwd=REPO_ROOT, env=env,
+        stdout=logfile, stderr=subprocess.STDOUT,
+    )
+    return process, signer
+
+
 def signed_identity_fixture() -> dict[str, str]:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     private_pem = private_key.private_bytes(
@@ -173,13 +234,43 @@ def stop_service(process: subprocess.Popen | None) -> None:
         process.wait(timeout=5)
 
 
+def host_cpu_observation() -> dict[str, str | int | None]:
+    """Read a small operator-supplied CPU summary without claiming host attestation."""
+    fields: dict[str, str] = {}
+    try:
+        result = subprocess.run(["lscpu", "-J"], check=True, capture_output=True, text=True, timeout=3)
+        for item in json.loads(result.stdout).get("lscpu", []):
+            key = str(item.get("field", "")).strip().rstrip(":")
+            if key in {"Architecture", "CPU(s)", "On-line CPU(s) list", "Model name", "Hypervisor vendor", "Virtualization type"}:
+                fields[key] = str(item.get("data", ""))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return {
+        "evidence_class": "operator_supplied",
+        "architecture": fields.get("Architecture"),
+        "processor_label": fields.get("Model name"),
+        "exposed_cpu_count": os.cpu_count(),
+        "hypervisor_vendor": fields.get("Hypervisor vendor"),
+        "virtualization_type": fields.get("Virtualization type"),
+        "cpu_identity_verified": False,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--operator-report", type=Path, help="Import a previously measured task report as operator-supplied evidence")
     parser.add_argument("--operator-suite", type=Path, help="Mission-pinned suite corresponding to --operator-report")
+    parser.add_argument("--attested-qwen-model", type=Path, help="Run a pinned local Qwen GGUF behind a challenge-bound v2 target manifest signer")
+    parser.add_argument("--evidence-dir", type=Path, help="Persist a reviewable evidence bundle (requires --attested-qwen-model)")
     args = parser.parse_args(argv)
     if bool(args.operator_report) != bool(args.operator_suite):
         parser.error("--operator-report and --operator-suite must be supplied together")
+    if args.attested_qwen_model and args.operator_report:
+        parser.error("--attested-qwen-model runs a fresh target evaluation and cannot be combined with --operator-report")
+    if args.evidence_dir and not args.attested_qwen_model:
+        parser.error("--evidence-dir requires --attested-qwen-model")
+    if args.evidence_dir and args.evidence_dir.exists() and any(args.evidence_dir.iterdir()):
+        parser.error("--evidence-dir must be new or empty")
     imported_report = json.loads(args.operator_report.read_text()) if args.operator_report else None
     imported_suite = json.loads(args.operator_suite.read_text()) if args.operator_suite else None
     if imported_report is not None:
@@ -205,6 +296,9 @@ def main(argv: list[str] | None = None) -> int:
     roofline_revision = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True,
     ).stdout.strip()
+    atlas_revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ATLAS_ROOT, check=True, capture_output=True, text=True,
+    ).stdout.strip()
 
     atlas_port, roofline_port, target_port = free_port(), free_port(), free_port()
     while roofline_port in {atlas_port, target_port}:
@@ -220,10 +314,36 @@ def main(argv: list[str] | None = None) -> int:
         roofline_log = (tmp_path / "roofline.log").open("w+b")
         target_log = (tmp_path / "target.log").open("w+b")
         try:
-            target_process, target_signer = start_mock_target(
-                target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log,
-            )
+            if args.attested_qwen_model:
+                target_process, target_signer = start_attested_qwen_target(
+                    target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log,
+                    args.attested_qwen_model.resolve(),
+                )
+            else:
+                target_process, target_signer = start_mock_target(
+                    target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log,
+                )
             wait_healthy(target_process, target_log, f"http://127.0.0.1:{target_port}/health")
+            target_trust_entry = {
+                "public_key_pem": target_signer["public_key"],
+                "target_id": target_signer["target_id"],
+                "allowed_origins": [f"http://127.0.0.1:{target_port}"],
+                "allowed_model_ids": [target_signer.get("model_id", "synthetic-openai-compatible-model")],
+                "model_manifest_allowlist": ([{
+                    "model_id": target_signer["model_id"],
+                    "model_artifact_sha256": target_signer["model_artifact_sha256"],
+                    "runtime_build_sha256": target_signer["runtime_build_sha256"],
+                    "model_manifest_sha256": target_signer["model_manifest_sha256"],
+                }] if args.attested_qwen_model else [{
+                    "model_id": "synthetic-openai-compatible-model",
+                    "model_artifact_sha256": "1" * 64,
+                    "runtime_build_sha256": "2" * 64,
+                    "model_manifest_sha256": "3" * 64,
+                }]),
+                "not_before": int(time.time()) - 3600,
+                "not_after": int(time.time()) + 3600,
+            }
+            target_trust_policy = {target_signer["key_id"]: target_trust_entry}
             atlas_process = start_service(
                 ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
                 {
@@ -238,22 +358,7 @@ def main(argv: list[str] | None = None) -> int:
                     "ROOFLINEOS_REPORT_PUBLIC_KEYS_JSON": json.dumps(
                         {report_signer["key_id"]: report_signer["public_key"]}, separators=(",", ":"),
                     ),
-                    "ATLAS_TARGET_ATTESTATION_TRUST_JSON": json.dumps({
-                        target_signer["key_id"]: {
-                            "public_key_pem": target_signer["public_key"],
-                            "target_id": target_signer["target_id"],
-                            "allowed_origins": [f"http://127.0.0.1:{target_port}"],
-                            "allowed_model_ids": ["synthetic-openai-compatible-model"],
-                            "model_manifest_allowlist": [{
-                                "model_id": "synthetic-openai-compatible-model",
-                                "model_artifact_sha256": "1" * 64,
-                                "runtime_build_sha256": "2" * 64,
-                                "model_manifest_sha256": "3" * 64,
-                            }],
-                            "not_before": int(time.time()) - 3600,
-                            "not_after": int(time.time()) + 3600,
-                        },
-                    }, separators=(",", ":")),
+                    "ATLAS_TARGET_ATTESTATION_TRUST_JSON": json.dumps(target_trust_policy, separators=(",", ":")),
                 },
                 atlas_log,
             )
@@ -294,14 +399,17 @@ def main(argv: list[str] | None = None) -> int:
             if evidence is None:
                 raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
 
-            task_suite = imported_suite or {
-                "suite_id": "eval-suite:cross-repo-smoke-v1",
-                "version": "1.0.0",
-                "cases": [
-                    {"case_id": f"case-{index}", "prompt": f"case-{index}", "expected_substrings": ["synthetic-eval-ok"]}
-                    for index in range(10)
-                ],
-            }
+            task_suite = imported_suite or (
+                json.loads((REPO_ROOT / "platform/experiments/serving-triage-preregistered-2026-12-04/task-suite.json").read_text())
+                if args.attested_qwen_model else {
+                    "suite_id": "eval-suite:cross-repo-smoke-v1",
+                    "version": "1.0.0",
+                    "cases": [
+                        {"case_id": f"case-{index}", "prompt": f"case-{index}", "expected_substrings": ["synthetic-eval-ok"]}
+                        for index in range(10)
+                    ],
+                }
+            )
             task_suite_sha256 = hashlib.sha256(
                 json.dumps(task_suite, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
             ).hexdigest()
@@ -314,15 +422,17 @@ def main(argv: list[str] | None = None) -> int:
                     "repository": "https://github.com/mehtama1234/frontier-signal-atlas", "revision": "unknown",
                 },
                 "title": ("Operator-imported local Qwen diagnostic and held serving-plan review" if imported_report
+                          else "Locally attested Qwen runtime and held serving-plan review" if args.attested_qwen_model
                           else "Cross-repository serving plan verification"),
                 "outcome": ("Record an operator-imported local CPU task report beside a non-executing simulated serving plan. The report target is not identity- or hardware-matched to the simulated plan; preserve that gap and require human review."
-                            if imported_report else "Create a traceable, simulated serving plan and independently verify its contract provenance."),
+                            if imported_report else "Run a local Qwen CPU endpoint that signs each response and its operator-pinned model/runtime manifest. Preserve the fact that key possession and manifest binding do not attest hardware or independently prove active weights, and that the measured CPU target does not match the simulated H100 PlanBundle; require human review."
+                            if args.attested_qwen_model else "Create a traceable, simulated serving plan and independently verify its contract provenance."),
                 "decision_owner": "cross-repo-smoke-runner",
                 "workload": {
                     "family": "serving",
                     "profile": {
                         "profile_version": "rooflineos.serving.v1", "modality": "llm",
-                        "hardware_id": "h100_sxm_80gb", "model_params_b": 70,
+                        "hardware_id": "h100_sxm_80gb", "model_params_b": 1.5 if args.attested_qwen_model else 70,
                         "num_devices": 8, "target_bits": 4, "context_tokens": 32768,
                         "task_evaluation_sha256": task_suite_sha256,
                         "task_evaluation_case_count": 10,
@@ -355,15 +465,19 @@ def main(argv: list[str] | None = None) -> int:
             if other_tenant_status != 404:
                 raise RuntimeError(f"RooflineOS contract history leaked across tenants: HTTP {other_tenant_status}")
 
-            candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+            candidate = next((item for item in plan["candidates"]
+                              if item["components"][0]["hardware_id"] == mission["workload"]["profile"]["hardware_id"]
+                              and item["components"][0]["simulated_feasible"]), None)
+            if candidate is None:
+                candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
             if imported_report is None:
                 task_run_request = {
                     "candidate_id": candidate["candidate_id"],
                     "idempotency_key": "cross-repo-bounded-task-run-v1",
                     "suite": task_suite,
                     "target_url": f"http://127.0.0.1:{target_port}",
-                    "target_id": "synthetic-cross-repo-target",
-                    "model_id": "synthetic-openai-compatible-model",
+                    "target_id": target_signer["target_id"],
+                    "model_id": target_signer.get("model_id", "synthetic-openai-compatible-model"),
                 }
                 task_run_path = "run-task-evaluation"
             else:
@@ -394,7 +508,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             score = (task_evaluation_run.get("execution", {}).get("score") if imported_report is None
                      else task_evaluation_run.get("experiment_run", {}).get("extensions", {}).get("rooflineos", {}).get("task_score"))
-            if status != 200 or score != (0.9 if imported_report is None else imported_report["score"]):
+            expected_score = (imported_report["score"] if imported_report is not None else
+                              0.8 if args.attested_qwen_model else 0.9)
+            if status != 200 or score != expected_score:
                 raise RuntimeError(f"RooflineOS task evaluation/import failed: HTTP {status} {task_evaluation_run}")
             task_extension = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]
             expected_origin = "operator_import" if imported_report is not None else "rooflineos_task_evaluator"
@@ -560,12 +676,84 @@ def main(argv: list[str] | None = None) -> int:
             if original_after.get("events") != original_events:
                 raise RuntimeError("AgentOS replay modified original run history")
 
+            if args.evidence_dir:
+                evidence_dir = args.evidence_dir.resolve()
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+                report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
+                evidence_files = {
+                    "mission-spec.json": mission,
+                    "plan-bundle.json": plan,
+                    "evidence-bundle.json": evidence,
+                    "roofline-task-experiment-run.json": task_evaluation_run["experiment_run"],
+                    "roofline-task-decision-receipt.json": task_evaluation_run["decision_receipt"],
+                    "target-task-report.json": report,
+                    "atlas-execution-plan.json": execution,
+                    "atlas-experiment-run.json": experiment,
+                    "atlas-decision-receipt.json": receipt,
+                    "atlas-run-summary.json": summary,
+                    "target-trust-policy.json": target_trust_policy,
+                }
+                for filename, value in evidence_files.items():
+                    (evidence_dir / filename).write_text(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+                (evidence_dir / "target-public-key.pem").write_text(target_signer["public_key"])
+                file_hashes = {}
+                for path in sorted(item for item in evidence_dir.iterdir() if item.is_file()):
+                    file_hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                report_artifact = task_evaluation_run["experiment_run"]["artifacts"][0]
+                evidence_manifest = {
+                    "evidence_kind": "local_qwen_signed_target_cross_repo_review",
+                    "rooflineos_revision": roofline_revision,
+                    "atlas_revision": atlas_revision,
+                    "target_id": target_signer["target_id"],
+                    "target_origin": f"http://127.0.0.1:{target_port}",
+                    "model_id": target_signer["model_id"],
+                    "model_artifact_sha256": target_signer["model_artifact_sha256"],
+                    "runtime_build_sha256": target_signer["runtime_build_sha256"],
+                    "model_manifest_sha256": target_signer["model_manifest_sha256"],
+                    "runtime_wheel_sha256": target_signer["wheel_sha256"],
+                    "target_attestation_protocol_version": 2,
+                    "task_evaluation_ref": task_suite["suite_id"],
+                    "task_suite_sha256": task_suite_sha256,
+                    "host_observation": host_cpu_observation(),
+                    "report_artifact_sha256": report_artifact["sha256"],
+                    "report_origin": "rooflineos_task_evaluator",
+                    "report_origin_verified": True,
+                    "task_quality": score,
+                    "task_quality_evidence_class": "operator_supplied",
+                    "client_latency_summary": roofline_latency,
+                    "client_latency_source_evidence_class": roofline_latency["evidence_class"],
+                    "atlas_target_endpoint_attested": True,
+                    "atlas_model_manifest_attested": True,
+                    "active_model_weights_independently_verified": False,
+                    "target_identity_verified": False,
+                    "hardware_attested": False,
+                    "plan_candidate_hardware_id": candidate["components"][0]["hardware_id"],
+                    "plan_target_matches_runtime": False,
+                    "decision": receipt["decision"],
+                    "claims_allowed": receipt["claims_allowed"],
+                    "execution_authorized": receipt["extensions"]["agentos"]["execution_authorized"],
+                    "verifier_steps": len(run["nodes"]),
+                    "replay_run_id": replay["id"],
+                    "evidence_file_sha256": file_hashes,
+                    "limitations": [
+                        "The local target key and trust policy were generated together for this bounded E2E; this demonstrates protocol verification, not externally governed key enrollment.",
+                        "The v2 manifest signature pins operator-asserted model/runtime digests; it is not independent proof of active device weights or hardware identity.",
+                        "The measured AMD EPYC virtual CPU runtime does not match the simulated H100 PlanBundle candidate; plan-to-target compatibility remains unverified.",
+                        "Task quality is operator-supplied, based on the pinned synthetic 10-case suite, and has not received independent human review.",
+                    ],
+                }
+                (evidence_dir / "manifest.json").write_text(json.dumps(evidence_manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
-            label = "operator-imported local triage" if imported_report is not None else "synthetic task evaluator"
-            print(f"RooflineOS {label}: {len(report['results'])} cases score={score} report_attestation_verified=true target_endpoint_attested={str(expected_target_attested).lower()} model_hardware_identity_verified=false report_origin={expected_origin}")
+            label = ("operator-imported local triage" if imported_report is not None else
+                     "locally attested Qwen target" if args.attested_qwen_model else "synthetic task evaluator")
+            model_manifest_attested = target_attestation.get("model_manifest_attestation", {}).get("verified") is True
+            print(f"RooflineOS {label}: {len(report['results'])} cases score={score} report_attestation_verified=true target_endpoint_attested={str(expected_target_attested).lower()} model_manifest_attested={str(model_manifest_attested).lower()} model_hardware_identity_verified=false report_origin={expected_origin}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
+            if args.evidence_dir:
+                print(f"Evidence bundle: {args.evidence_dir.resolve()}")
             return 0
         finally:
             stop_service(roofline_process)
