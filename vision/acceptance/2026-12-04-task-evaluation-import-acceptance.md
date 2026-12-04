@@ -9,6 +9,8 @@ This record captures a bounded bridge between a serving mission's declared task 
 | RooflineOS / MIT 6.5940 | `4afa08c2c11786a6127b92352ac9d9ee558cdc2c` | `codex/operator-task-evaluation-import` |
 | Frontier Signal Atlas / AgentOS | `4f2c3eb5effae90a2c969426d003de2fe7170a39` | `codex/agentos-fail-fast-plan-verifiers` |
 
+The verified implementation is proposed in [RooflineOS draft PR #1](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/pull/1). Its latest CI head was `6ba9c2422879e2535ab90387deb605d4d9314f49`, which adds only this acceptance wording to the implementation commit above.
+
 ## Implemented boundary
 
 - Serving MissionSpecs must declare one `task_quality >= <ratio>` requirement, pin the task-evaluation suite SHA-256, and state its expected case count in the `rooflineos.serving.v1` workload profile.
@@ -22,6 +24,9 @@ This record captures a bounded bridge between a serving mission's declared task 
 - `python3 -m pytest -q platform/backend/tests`: **48 passed**.
 - `python3 platform/e2e/verify_cross_repo_plan_review.py`: **passed**. It read Atlas source SHA-256 `49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b`, compiled five RooflineOS plan candidates, and passed five AgentOS verifiers. Final state remained pending human decision, with claims and execution disabled.
 - `git diff --check`: **passed**.
+- RooflineOS Platform CI run [47246479910](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47246479910): `platform-verify` **passed** on PR head `6ba9c24`.
+- RooflineOS & Signal-Desk CI run [47246479989](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47246479989): frontend build, backend/router tests, observability smoke test, desktop/mobile browser E2E, and research/site gate all **passed**.
+- MIT 6.5940 Research & Signal Desk CI run [47246479986](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47246479986): `validate-and-build` **passed**; `deploy` was **skipped** for the PR.
 
 ## Remaining limits
 
