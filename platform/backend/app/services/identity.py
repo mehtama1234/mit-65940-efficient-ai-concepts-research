@@ -29,6 +29,11 @@ def require_principal(
     profile = os.environ.get("PLATFORM_ENVIRONMENT", "production").casefold()
     if profile not in {"local", "test"}:
         raise HTTPException(503, "Task-evaluation writes are disabled outside explicit local or test profiles")
+    if profile == "local" and os.environ.get("PLATFORM_AUTH_LOCAL_FIXTURE") == "true" and not authorization:
+        return Principal(
+            subject="local-fixture", tenant_id="local-fixture", issuer="local-only",
+            audience="rooflineos-local", roles=(required_role or "operator",), scopes=(required_scope,),
+        )
     issuer = os.environ.get("PLATFORM_AUTH_ISSUER")
     audience = os.environ.get("PLATFORM_AUTH_AUDIENCE")
     key_set_raw = os.environ.get("PLATFORM_AUTH_PUBLIC_KEYS_JSON")

@@ -35,7 +35,7 @@ def main() -> int:
         stderr=subprocess.DEVNULL,
     )
     front = subprocess.Popen(
-        ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", "4173"],
+        [str(FRONTEND / "node_modules" / ".bin" / "vite"), "preview", "--host", "127.0.0.1", "--port", "4173"],
         cwd=FRONTEND,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

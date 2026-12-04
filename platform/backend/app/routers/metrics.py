@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import math
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
 from fastapi.responses import Response
 
 from app.db import latest_runs_by_hardware
+from app.services.identity import require_principal
 
 router = APIRouter(tags=["metrics"])
 
@@ -15,13 +16,13 @@ def _escape_label(value: str) -> str:
     return value.replace("\\", "\\\\").replace("\n", "\\n").replace('"', '\\"')
 
 
-def render_calibration_metrics() -> str:
+def render_calibration_metrics(owner_tenant_id: str) -> str:
     """Expose latest imports without presenting them as authenticated hardware telemetry.
 
     Source hashes stay in the ledger rather than labels so each import does not create a
     distinct Prometheus time series until retention expires.
     """
-    latest_runs = latest_runs_by_hardware(module="telemetry_calibration")
+    latest_runs = latest_runs_by_hardware(module="telemetry_calibration", owner_tenant_id=owner_tenant_id)
 
     metric_help = {
         "roofline_calibration_measured_b_eff_tb_s": "Latest imported effective bandwidth estimate in TB/s.",
@@ -71,5 +72,6 @@ def render_calibration_metrics() -> str:
 
 
 @router.get("/metrics")
-def metrics() -> Response:
-    return Response(render_calibration_metrics(), media_type="text/plain; version=0.0.4; charset=utf-8")
+def metrics(authorization: str | None = Header(default=None)) -> Response:
+    principal = require_principal(authorization, "ledger:read", required_role="operator")
+    return Response(render_calibration_metrics(principal.tenant_id), media_type="text/plain; version=0.0.4; charset=utf-8")

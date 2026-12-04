@@ -29,7 +29,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 hardware_id TEXT NOT NULL,
                 request_json TEXT NOT NULL,
                 summary_json TEXT NOT NULL,
-                passed_kill_criteria INTEGER NOT NULL
+                passed_kill_criteria INTEGER NOT NULL,
+                owner_tenant_id TEXT,
+                created_by_subject TEXT
             );
             CREATE TABLE IF NOT EXISTS regime_events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,6 +91,16 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 BEGIN SELECT RAISE(ABORT, 'platform contract records are append-only'); END;
             """
         )
+        run_columns = {row["name"] for row in con.execute("PRAGMA table_info(simulation_runs)")}
+        if "owner_tenant_id" not in run_columns:
+            con.execute("ALTER TABLE simulation_runs ADD COLUMN owner_tenant_id TEXT")
+        if "created_by_subject" not in run_columns:
+            con.execute("ALTER TABLE simulation_runs ADD COLUMN created_by_subject TEXT")
+        con.execute("CREATE INDEX IF NOT EXISTS simulation_runs_owner_module_id ON simulation_runs(owner_tenant_id, module, id)")
+        con.execute("""CREATE TRIGGER IF NOT EXISTS simulation_runs_no_update
+            BEFORE UPDATE ON simulation_runs BEGIN SELECT RAISE(ABORT, 'simulation run records are append-only'); END""")
+        con.execute("""CREATE TRIGGER IF NOT EXISTS simulation_runs_no_delete
+            BEFORE DELETE ON simulation_runs BEGIN SELECT RAISE(ABORT, 'simulation run records are append-only'); END""")
         columns = {row["name"] for row in con.execute("PRAGMA table_info(platform_contract_records)")}
         if "owner_tenant_id" not in columns:
             con.execute("ALTER TABLE platform_contract_records ADD COLUMN owner_tenant_id TEXT")
@@ -184,11 +196,13 @@ def log_simulation_run(
     passed_kill: bool,
     events: list[dict[str, Any]] | None = None,
     db_path: Path = DB_PATH,
+    owner_tenant_id: str | None = None,
+    created_by_subject: str | None = None,
 ) -> int:
     with _conn(db_path) as con:
         cur = con.execute(
-            "INSERT INTO simulation_runs (created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria) VALUES (?, ?, ?, ?, ?, ?)",
-            (_now(), module, hardware_id, json.dumps(request_obj), json.dumps(summary_obj), int(passed_kill)),
+            "INSERT INTO simulation_runs (created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria, owner_tenant_id, created_by_subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), module, hardware_id, json.dumps(request_obj), json.dumps(summary_obj), int(passed_kill), owner_tenant_id, created_by_subject),
         )
         run_id = int(cur.lastrowid)
         if events:
@@ -233,10 +247,14 @@ def query_runs(
     module: str | None = None,
     hardware_id: str | None = None,
     passed_only: bool = False,
+    owner_tenant_id: str | None = None,
     db_path: Path = DB_PATH,
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
     params: list[Any] = []
+    clauses.append("(owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')))" if owner_tenant_id else "(owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))")
+    if owner_tenant_id:
+        params.append(owner_tenant_id)
     if module:
         clauses.append("module = ?")
         params.append(module)
@@ -249,7 +267,7 @@ def query_runs(
     params.append(max(1, min(200, limit)))
     with _conn(db_path) as con:
         rows = con.execute(
-            f"SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria "
+            f"SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria, owner_tenant_id, created_by_subject "
             f"FROM simulation_runs {where} ORDER BY id DESC LIMIT ?",
             params,
         ).fetchall()
@@ -262,20 +280,22 @@ def query_runs(
                 "request": json.loads(r["request_json"]),
                 "summary": json.loads(r["summary_json"]),
                 "passed_kill_criteria": bool(r["passed_kill_criteria"]),
+                "owner_tenant_id": r["owner_tenant_id"],
+                "created_by_subject": r["created_by_subject"],
             }
             for r in rows
         ]
 
 
-def latest_runs_by_hardware(*, module: str, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+def latest_runs_by_hardware(*, module: str, owner_tenant_id: str | None = None, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
     """Return the newest row for each hardware ID without a global history limit."""
     with _conn(db_path) as con:
         rows = con.execute(
-            "SELECT r.id, r.created_at, r.module, r.hardware_id, r.request_json, r.summary_json, r.passed_kill_criteria "
+            "SELECT r.id, r.created_at, r.module, r.hardware_id, r.request_json, r.summary_json, r.passed_kill_criteria, r.owner_tenant_id, r.created_by_subject "
             "FROM simulation_runs AS r JOIN ("
-            "SELECT hardware_id, MAX(id) AS id FROM simulation_runs WHERE module = ? GROUP BY hardware_id"
+            "SELECT hardware_id, MAX(id) AS id FROM simulation_runs WHERE module = ? AND owner_tenant_id = ? GROUP BY hardware_id"
             ") AS latest ON r.id = latest.id ORDER BY r.id DESC",
-            (module,),
+            (module, owner_tenant_id),
         ).fetchall()
         return [
             {
@@ -286,17 +306,21 @@ def latest_runs_by_hardware(*, module: str, db_path: Path = DB_PATH) -> list[dic
                 "request": json.loads(row["request_json"]),
                 "summary": json.loads(row["summary_json"]),
                 "passed_kill_criteria": bool(row["passed_kill_criteria"]),
+                "owner_tenant_id": row["owner_tenant_id"],
+                "created_by_subject": row["created_by_subject"],
             }
             for row in rows
         ]
 
 
-def get_run_by_id(run_id: int, db_path: Path = DB_PATH) -> dict[str, Any] | None:
+def get_run_by_id(run_id: int, db_path: Path = DB_PATH, owner_tenant_id: str | None = None) -> dict[str, Any] | None:
+    owner_clause = "owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))" if owner_tenant_id else "owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')"
+    params = (run_id, owner_tenant_id) if owner_tenant_id else (run_id,)
     with _conn(db_path) as con:
         r = con.execute(
-            "SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria "
-            "FROM simulation_runs WHERE id = ?",
-            (run_id,),
+            "SELECT id, created_at, module, hardware_id, request_json, summary_json, passed_kill_criteria, owner_tenant_id, created_by_subject "
+            f"FROM simulation_runs WHERE id = ? AND ({owner_clause})",
+            params,
         ).fetchone()
         if r is None:
             return None
@@ -308,15 +332,19 @@ def get_run_by_id(run_id: int, db_path: Path = DB_PATH) -> dict[str, Any] | None
             "request": json.loads(r["request_json"]),
             "summary": json.loads(r["summary_json"]),
             "passed_kill_criteria": bool(r["passed_kill_criteria"]),
+            "owner_tenant_id": r["owner_tenant_id"],
+            "created_by_subject": r["created_by_subject"],
         }
 
 
-def ledger_stats(db_path: Path = DB_PATH) -> dict[str, Any]:
+def ledger_stats(db_path: Path = DB_PATH, owner_tenant_id: str | None = None) -> dict[str, Any]:
+    owner_clause = "owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))" if owner_tenant_id else "owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')"
+    params = (owner_tenant_id,) if owner_tenant_id else ()
     with _conn(db_path) as con:
-        total = int(con.execute("SELECT COUNT(*) FROM simulation_runs").fetchone()[0])
-        passed = int(con.execute("SELECT COUNT(*) FROM simulation_runs WHERE passed_kill_criteria = 1").fetchone()[0])
-        by_mod_rows = con.execute("SELECT module, COUNT(*) AS c FROM simulation_runs GROUP BY module").fetchall()
-        by_hw_rows = con.execute("SELECT hardware_id, COUNT(*) AS c FROM simulation_runs GROUP BY hardware_id").fetchall()
+        total = int(con.execute(f"SELECT COUNT(*) FROM simulation_runs WHERE ({owner_clause})", params).fetchone()[0])
+        passed = int(con.execute(f"SELECT COUNT(*) FROM simulation_runs WHERE passed_kill_criteria = 1 AND ({owner_clause})", params).fetchone()[0])
+        by_mod_rows = con.execute(f"SELECT module, COUNT(*) AS c FROM simulation_runs WHERE ({owner_clause}) GROUP BY module", params).fetchall()
+        by_hw_rows = con.execute(f"SELECT hardware_id, COUNT(*) AS c FROM simulation_runs WHERE ({owner_clause}) GROUP BY hardware_id", params).fetchall()
         return {
             "total_runs": total,
             "passed_runs": passed,
