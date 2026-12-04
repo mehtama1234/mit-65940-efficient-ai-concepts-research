@@ -94,7 +94,7 @@ def _contract_mission_payload():
     evidence = json.loads((contract_root / "examples/evidence-bundle.json").read_text())
     mission["workload"] = {
         "family": "serving",
-        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768, "task_evaluation_sha256": "a" * 64},
+        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768, "task_evaluation_sha256": "a" * 64, "task_evaluation_case_count": 10},
         "task_evaluation_ref": "eval-suite:agent-task-v1",
     }
     mission["constraints"] = [
@@ -161,7 +161,7 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
         assert receipt["gate_status"] == "human_review_required"
         assert client.post(path, json=report).json() == body
-        changed = {**report, "results": [{"case_id": "case-x", "passed": False}]}
+        changed = {**report, "results": [{"case_id": f"case-x-{i}", "passed": False} for i in range(10)]}
         assert client.post(path, json=changed).status_code == 409
         mismatched_suite = {**report, "idempotency_key": "different", "task_evaluation_ref": "eval-suite:other"}
         assert client.post(path, json=mismatched_suite).status_code == 422
@@ -169,7 +169,9 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         assert client.post(path, json=mismatched_hash).status_code == 422
         duplicate_cases = {**report, "idempotency_key": "duplicate", "results": [{"case_id": "same", "passed": True}, {"case_id": "same", "passed": False}]}
         assert client.post(path, json=duplicate_cases).status_code == 422
-        failing = {**report, "idempotency_key": "below-floor", "results": [{"case_id": "fail", "passed": False}]}
+        partial = {**report, "idempotency_key": "partial", "results": [{"case_id": "only-one", "passed": True}]}
+        assert client.post(path, json=partial).status_code == 422
+        failing = {**report, "idempotency_key": "below-floor", "results": [{"case_id": f"fail-{i}", "passed": False} for i in range(10)]}
         failed = client.post(path, json=failing)
         assert failed.status_code == 200
         assert failed.json()["experiment_run"]["status"] == "failed"

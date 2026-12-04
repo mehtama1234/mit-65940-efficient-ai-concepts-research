@@ -135,10 +135,13 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
         raise HTTPException(422, "Serving workload profile_version must be rooflineos.serving.v1")
     if not isinstance(profile.get("task_evaluation_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", profile["task_evaluation_sha256"]):
         raise HTTPException(422, "Serving workload profile must pin task_evaluation_sha256")
-    required_profile = {"hardware_id", "model_params_b", "num_devices"}
+    required_profile = {"hardware_id", "model_params_b", "num_devices", "task_evaluation_case_count"}
     missing = sorted(required_profile.difference(profile))
     if missing:
         raise HTTPException(422, f"Serving workload profile is missing required fields: {', '.join(missing)}")
+    case_count = profile["task_evaluation_case_count"]
+    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
+        raise HTTPException(422, "Serving workload task_evaluation_case_count must be an integer from 1 through 10000")
     if profile.get("modality", "llm") != "llm":
         raise HTTPException(422, "This first serving contract path currently supports llm modality only")
     if profile["hardware_id"] not in HARDWARE_CATALOG:
@@ -263,6 +266,9 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
     case_ids = [item.case_id for item in body.results]
     if len(set(case_ids)) != len(case_ids):
         raise HTTPException(422, "Task evaluation results must have unique case_id values")
+    expected_case_count = mission["workload"]["profile"].get("task_evaluation_case_count")
+    if len(body.results) != expected_case_count:
+        raise HTTPException(422, "Task evaluation report case count does not match the MissionSpec")
 
     report = body.model_dump(exclude={"idempotency_key"})
     report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")

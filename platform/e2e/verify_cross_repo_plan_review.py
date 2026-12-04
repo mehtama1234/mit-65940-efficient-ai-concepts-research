@@ -149,6 +149,7 @@ def main() -> int:
                         "hardware_id": "h100_sxm_80gb", "model_params_b": 70,
                         "num_devices": 8, "target_bits": 4, "context_tokens": 32768,
                         "task_evaluation_sha256": "a" * 64,
+                        "task_evaluation_case_count": 10,
                     },
                     "task_evaluation_ref": "eval-suite:cross-repo-smoke-v1",
                 },
