@@ -47,7 +47,9 @@ def test_quant_edge_cluster_records_migrate_and_are_append_only(tmp_path):
     with sqlite3.connect(db_path) as con:
         for table in ("quant_recipes", "edge_builds", "cluster_plans"):
             columns = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
+            indexes = {row[1] for row in con.execute(f"PRAGMA index_list({table})")}
             assert {"owner_tenant_id", "created_by_subject"} <= columns
+            assert f"{table}_owner_id" in indexes
             con.execute(f"INSERT INTO {table} (created_at, owner_tenant_id, created_by_subject) VALUES ('now', 'tenant:test', 'user:test')")
             row_id = con.execute(f"SELECT id FROM {table}").fetchone()[0]
             with pytest.raises(sqlite3.IntegrityError, match="append-only"):

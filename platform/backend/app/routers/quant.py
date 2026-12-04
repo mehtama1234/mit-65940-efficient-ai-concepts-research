@@ -4,13 +4,27 @@ from __future__ import annotations
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from app.db import log_quant_recipe, log_simulation_run
+from app.db import log_quant_recipe, log_simulation_run, query_planner_history
 from app.physics.compression import compare_sparsity, evaluate_quant_recipes
 from app.physics.tensor_profiler import profile_real_tensors
 from app.services.uploaded_tensor_profiler import MAX_FILE_BYTES, profile_uploaded_safetensors
 from app.services.identity import require_principal
 
 router = APIRouter(prefix="/api/v1/quant", tags=["quant"])
+
+
+@router.get("/recipes")
+def list_quant_recipes(
+    limit: int = Query(default=25, ge=1, le=100),
+    before_id: int | None = Query(default=None, ge=1),
+    authorization: str | None = Header(default=None),
+) -> dict:
+    principal = require_principal(authorization, "quant:read", required_role="operator")
+    return {
+        "telemetry_mode": "simulated_physics_kernel",
+        "claims_allowed": False,
+        **query_planner_history("quant_recipes", owner_tenant_id=principal.tenant_id, limit=limit, before_id=before_id),
+    }
 
 
 class QuantCompileRequest(BaseModel):

@@ -121,6 +121,7 @@ def init_db(db_path: Path = DB_PATH) -> None:
             if "created_by_subject" not in columns:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN created_by_subject TEXT")
             con.execute(f"CREATE INDEX IF NOT EXISTS {table}_owner_created ON {table}(owner_tenant_id, created_at)")
+            con.execute(f"CREATE INDEX IF NOT EXISTS {table}_owner_id ON {table}(owner_tenant_id, id)")
             con.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are append-only'); END")
             con.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are append-only'); END")
         columns = {row["name"] for row in con.execute("PRAGMA table_info(platform_contract_records)")}
@@ -257,6 +258,47 @@ def log_cluster_plan(params_b: float, num_gpus: int, dp: int, tp: int, pp: int, 
             "INSERT INTO cluster_plans (created_at, model_params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_per_gpu_gb, owner_tenant_id, created_by_subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (_now(), params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_gb, owner_tenant_id, created_by_subject),
         )
+
+
+def query_planner_history(
+    table: str, *, owner_tenant_id: str, limit: int = 25,
+    before_id: int | None = None, db_path: Path = DB_PATH,
+) -> dict[str, Any]:
+    """Read bounded, tenant-owned planner rows in stable newest-ID-first order."""
+    columns = {
+        "quant_recipes": ("model_family", "winner_method", "mse_reduction_x", "eval_gate_status", "config_json"),
+        "edge_builds": ("sram_budget_kb", "peak_sram_kb", "patch_grid", "fits_sram", "schedule_json"),
+        "cluster_plans": ("model_params_b", "num_gpus", "dp", "tp", "pp", "zero_stage", "bubble_pct", "hbm_per_gpu_gb"),
+    }
+    if table not in columns:
+        raise ValueError("Unsupported planner history table")
+    selected = ", ".join(("id", "created_at", "owner_tenant_id", "created_by_subject", *columns[table]))
+    clauses = ["owner_tenant_id = ?", "created_by_subject IS NOT NULL"]
+    params: list[Any] = [owner_tenant_id]
+    if before_id is not None:
+        clauses.append("id < ?")
+        params.append(before_id)
+    params.append(limit + 1)
+    with _conn(db_path) as con:
+        rows = con.execute(
+            f"SELECT {selected} FROM {table} WHERE {' AND '.join(clauses)} ORDER BY id DESC LIMIT ?",
+            params,
+        ).fetchall()
+    has_more = len(rows) > limit
+    rows = rows[:limit]
+    records = []
+    for row in rows:
+        record = dict(row)
+        for json_column in ("config_json", "schedule_json"):
+            if json_column in record:
+                record[json_column.removesuffix("_json")] = json.loads(record.pop(json_column))
+        if "fits_sram" in record:
+            record["fits_sram"] = bool(record["fits_sram"])
+        records.append(record)
+    return {
+        "records": records,
+        "next_before_id": records[-1]["id"] if has_more and records else None,
+    }
 
 
 def recent_runs(limit: int = 20, db_path: Path = DB_PATH) -> list[dict[str, Any]]:

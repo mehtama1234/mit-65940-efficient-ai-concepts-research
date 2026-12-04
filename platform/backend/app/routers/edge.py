@@ -1,14 +1,28 @@
 """Edge & Robotics TinyForge router (/api/v1/edge/*)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, Field
 
-from app.db import log_edge_build
+from app.db import log_edge_build, query_planner_history
 from app.physics.edge import solve_edge_deployment
 from app.services.identity import require_principal
 
 router = APIRouter(prefix="/api/v1/edge", tags=["edge"])
+
+
+@router.get("/builds")
+def list_edge_builds(
+    limit: int = Query(default=25, ge=1, le=100),
+    before_id: int | None = Query(default=None, ge=1),
+    authorization: str | None = Header(default=None),
+) -> dict:
+    principal = require_principal(authorization, "edge:read", required_role="operator")
+    return {
+        "telemetry_mode": "simulated_physics_kernel",
+        "claims_allowed": False,
+        **query_planner_history("edge_builds", owner_tenant_id=principal.tenant_id, limit=limit, before_id=before_id),
+    }
 
 
 class EdgeSynthRequest(BaseModel):
