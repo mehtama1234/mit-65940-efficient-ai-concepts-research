@@ -10,6 +10,7 @@ The paired implementation demonstrates challenge-bound possession of a configure
 |---|---|---|
 | RooflineOS / MIT 6.5940 | `88cad739543bdd5e741a983364293be34a8a1738` | Creates a fresh challenge, binds signed per-case response hashes to the immutable ExperimentRun, and stores attestations in the signed task report. |
 | Frontier Signal Atlas / AtlasOS + AgentOS | `db67f2e2db991c3b92b1c962cee01e18c055e7ff` | Independently validates RS256 signatures and trust-map constraints; keeps endpoint attestation distinct from model/hardware verification. |
+| Atlas target-response v1 contract and key validity policy | `799af94cd0730a31a4a6016e1deb768ca865cc73` | Defines shared v1 claims schema; requires per-key time windows, bounded to one year, supports overlap, and rejects out-of-window signatures. |
 | RooflineOS CI pin update | `0fdc4780a6e330eb9f635e6287adf1f97177d226` | Pins the paired CI verifier to the exact Atlas implementation above. |
 
 ## Checks and journey
@@ -24,7 +25,7 @@ The paired smoke used fresh detached worktrees at both implementation revisions.
 
 ## Boundary and next gates
 
-The target trust map is operator-provisioned and separate from RooflineOS report-signing keys. The endpoint signs a per-run challenge, ExperimentRun ID, case ID, canonical request hash, completion hash, target/model labels, origin, and timestamps. This proves possession of the configured endpoint key for the test response. It does not bind actual active weights or accelerator hardware. Target-key rotation, a standalone versioned wire contract with shared fixtures, the complete negative/failure matrix, a named supported runtime adapter, and independently measured workload quality/SLOs remain open. No production writes were enabled.
+The target trust map is operator-provisioned and separate from RooflineOS report-signing keys. The endpoint signs a per-run challenge, ExperimentRun ID, case ID, canonical request hash, completion hash, target/model labels, origin, and timestamps. This proves possession of the configured endpoint key for the test response. It does not bind actual active weights or accelerator hardware. Shared v1 schema/fixtures and manually managed overlapping key validity windows are implemented. Automated key distribution/rotation, the complete negative/failure matrix, a named supported runtime adapter, and independently measured workload quality/SLOs remain open. No production writes were enabled.
 
 ## Versioned contract follow-up
 
@@ -37,3 +38,11 @@ The target response is now explicitly `attestation_type=signal-desk.target-respo
 - Fresh local checkouts: RooflineOS 73 backend tests passed; Atlas AgentOS 129 backend tests passed; focused paired journey passed (10 synthetic cases, 7 verifiers, replay, hold receipt); site and Atlas corpus/site validators passed.
 - RooflineOS CI pins Atlas contract revision `241a15bd1b16147b49b83a7bd846cc3ab17027e2`. Hosted Root checks on `66bc4f6adf141b1e2f3a208868aaed3f564285bc` all passed: Research & Signal Desk [47303104760](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47303104760), RooflineOS & Signal-Desk [47303104935](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47303104935), and RooflineOS Platform [47303104941](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47303104941). The platform job passed backend tests, the paired Atlas → RooflineOS → AgentOS contract journey, frontend build, and seven-workspace Playwright.
 - Atlas hosted checks on contract implementation `241a15bd1b16147b49b83a7bd846cc3ab17027e2` all passed: Atlas CI & GitHub Pages [47302904410](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47302904410), validation [47302904486](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47302904486), and Signal-Desk Studio with Playwright [47302904435](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47302904435).
+
+## Target-key validity windows and overlap
+
+Atlas target trust configuration requires per-`kid` Unix-second `not_before` / `not_after` bounds, capped at 365 days. A signed token's entire `iat`-to-`exp` interval must fit within its selected key's window. The trust map may contain old and new key IDs at once; tests sign different cases with both keys. Removing a compromised key ID immediately rejects it. Distribution, scheduled rotation, and revocation workflow remain operator-managed.
+
+- Atlas verifier revision: `799af94cd0730a31a4a6016e1deb768ca865cc73`.
+- Full Atlas backend suite: 133 passed; paired RooflineOS → Atlas journey passed with seven verifiers and a hold receipt.
+- Root CI now pins Atlas `799af94cd0730a31a4a6016e1deb768ca865cc73`; hosted Root checks for the updated pin are pending.

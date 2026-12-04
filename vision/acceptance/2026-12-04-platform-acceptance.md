@@ -10,6 +10,7 @@ This snapshot records what was independently exercised from clean repository clo
 | Frontier Signal Atlas / AgentOS implementation | `db67f2e2db991c3b92b1c962cee01e18c055e7ff` | `codex/agentos-fail-fast-plan-verifiers`, draft PR [#6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6) |
 | RooflineOS paired CI pin | `0fdc4780a6e330eb9f635e6287adf1f97177d226` | `codex/operator-task-evaluation-import`, draft PR [#1](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/pull/1) |
 | Atlas target-attestation v1 contract | `241a15bd1b16147b49b83a7bd846cc3ab17027e2` | `codex/agentos-fail-fast-plan-verifiers`, draft PR [#6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6) |
+| Atlas target-key validity and overlap | `799af94cd0730a31a4a6016e1deb768ca865cc73` | `codex/agentos-fail-fast-plan-verifiers`, draft PR [#6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6) |
 
 Both checkouts were cloned independently under one parent directory so the documented sibling-repository integration resolved without workspace-only state.
 
@@ -23,6 +24,7 @@ Both checkouts were cloned independently under one parent directory so the docum
 - Hosted RooflineOS checks on paired-CI pin revision `0fdc4780a6e330eb9f635e6287adf1f97177d226` all passed: [Research & Signal Desk CI 47301148619](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148619), [RooflineOS & Signal-Desk CI 47301148641](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148641), and [RooflineOS Platform CI 47301148617](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47301148617). The platform workflow checked out the exact Atlas verifier revision above.
 - Atlas hosted checks all passed on implementation revision `db67f2e2db991c3b92b1c962cee01e18c055e7ff`: Validate Frontier Signal Atlas `47300702796`, Atlas CI & GitHub Pages `47300702747`, and Signal-Desk Studio including Playwright `47300702787`.
 - After introducing the versioned contract, hosted Root checks all passed on `66bc4f6adf141b1e2f3a208868aaed3f564285bc`: Research `47303104760`, RooflineOS & Signal-Desk `47303104935`, and RooflineOS Platform `47303104941`. Hosted Atlas checks all passed on v1 contract implementation `241a15bd1b16147b49b83a7bd846cc3ab17027e2`: Atlas CI & Pages `47302904410`, validation `47302904486`, and Studio/Playwright `47302904435`.
+- Target-key rotation now allows planned overlap within per-key validity windows capped at 365 days; the verifier rejects signatures that begin before activation or expire beyond retirement. Automated key distribution/scheduled rotation remain open.
 
 Detailed endpoint boundary: [target endpoint attestation acceptance](2026-12-04-target-endpoint-attestation.md).
 

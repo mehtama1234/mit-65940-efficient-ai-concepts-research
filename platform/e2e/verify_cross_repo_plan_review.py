@@ -221,6 +221,8 @@ def main() -> int:
                             "target_id": target_signer["target_id"],
                             "allowed_origins": [f"http://127.0.0.1:{target_port}"],
                             "allowed_model_ids": ["synthetic-openai-compatible-model"],
+                            "not_before": int(time.time()) - 3600,
+                            "not_after": int(time.time()) + 3600,
                         },
                     }, separators=(",", ":")),
                 },
