@@ -170,4 +170,6 @@ The [RooflineOS signing-key overlap acceptance record](acceptance/2026-12-04-roo
 
 The [RooflineOS telemetry calibration isolation acceptance record](acceptance/2026-12-04-rooflineos-calibration-tenant-boundary.md) documents tenant-scoped imports and read/export paths.
 
+The [current cross-repository plan-review smoke](acceptance/2026-12-04-cross-repo-smoke-current-pair.md) refreshes the paired checkout proof: pinned Atlas evidence, five simulated RooflineOS candidates, ten synthetic task cases, seven Atlas AgentOS verifiers, and replay all produced a hold receipt with claims and execution disabled. The target identity was unverified, so this is integration evidence rather than measured serving quality.
+
 At every step, prefer a small, complete, independently verifiable user journey over a broad surface of disconnected features. The north star is the learning loop; the current implementation plan is subordinate to it and should change when new evidence changes the best path.
