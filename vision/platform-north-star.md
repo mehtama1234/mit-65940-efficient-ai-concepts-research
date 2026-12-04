@@ -81,6 +81,8 @@ Atlas AgentOS now accepts these contracts in its `roofline-plan-review` DAG and 
 
 `platform/e2e/verify_cross_repo_plan_review.py` now runs Atlas and RooflineOS as separate local HTTP services with temporary databases, obtains a source-hashed Atlas bundle, compiles it into a RooflineOS PlanBundle, and submits that plan to Atlas AgentOS. This smoke gate verifies the actual wire handoff end to end and asserts that the final AgentOS artifact leaves claims and execution disabled. It intentionally ends at pending human decision; it does not claim a reviewed mission or deployment success.
 
+The [2026-12-04 clean-checkout acceptance snapshot](acceptance/2026-12-04-platform-acceptance.md) records the exact RooflineOS and Atlas revisions, fresh-clone test evidence, CI status, and what the integration still does not prove. Treat each such snapshot as revision-scoped evidence; refresh it when either contract implementation or integration pin changes.
+
 Remote fleet inspection remains read-only. Fleet policy application is held until the control plane can authenticate approvals, verify a canary, and roll back. Direct router policy hot reload now requires a bearer token configured through `ROOFLINE_ADMIN_TOKEN`; when the secret is absent, the write endpoint is disabled. This is an explicit support boundary, not a completed production approval system.
 
 ## The five system families share the same mission engine
