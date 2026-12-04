@@ -235,6 +235,10 @@ def main() -> int:
             report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
             if any("output_sha256" not in item for item in report["results"]):
                 raise RuntimeError("Task-evaluation results did not retain output hashes")
+            roofline_latency = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["latency_summary"]
+            roofline_latency_observation = next(item for item in task_evaluation_run["experiment_run"]["observations"] if item.get("metric") == "evaluator_client_round_trip_p95")
+            if roofline_latency["evidence_class"] != "measured" or roofline_latency["sample_count"] != 10 or roofline_latency_observation.get("value") != roofline_latency.get("p95_ms"):
+                raise RuntimeError("RooflineOS did not scope the evaluator-host request-latency measurement")
 
             status, launch = http_json(
                 f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs",
@@ -300,8 +304,15 @@ def main() -> int:
             task_quality = next(item for item in experiment.get("observations", []) if item.get("metric") == "task_quality")
             if task_quality.get("value") != 0.9 or task_quality.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
-            if any(item.get("evidence_class") != "unavailable" for item in experiment.get("observations", []) if item.get("metric") != "task_quality"):
-                raise RuntimeError("Contract verification was misreported as target performance telemetry")
+            client_latency = next(item for item in experiment.get("observations", []) if item.get("metric") == "evaluator_client_round_trip_p95")
+            if client_latency.get("value") != roofline_latency.get("p95_ms") or client_latency.get("evidence_class") != "operator_supplied":
+                raise RuntimeError("AgentOS did not preserve request timing as operator-supplied client-side evidence")
+            preserved_latency = experiment.get("extensions", {}).get("agentos", {}).get("client_latency_summary", {})
+            if preserved_latency.get("source_evidence_class") != "measured" or preserved_latency.get("evidence_class") != "operator_supplied":
+                raise RuntimeError("AgentOS did not preserve the source class and untrusted-import classification")
+            target_metrics = [item for item in experiment.get("observations", []) if item.get("metric") in {"ttft", "tpot", "goodput", "target_hardware_telemetry"}]
+            if any(item.get("evidence_class") != "unavailable" for item in target_metrics):
+                raise RuntimeError("Evaluator-side round-trip time was promoted to target SLO or hardware telemetry")
 
             original_events = json.loads(json.dumps(run.get("events", [])))
             status, replay = http_json(run_url + "/replay", method="POST")

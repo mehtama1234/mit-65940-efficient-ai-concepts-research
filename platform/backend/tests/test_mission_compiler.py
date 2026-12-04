@@ -170,6 +170,9 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         observation = run["observations"][0]
         assert observation["value"] == 0.9 and observation["evidence_class"] == "operator_supplied"
         assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
+        latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
+        assert latency["availability"] == "unavailable" and latency["evidence_class"] == "unavailable"
+        assert run["extensions"]["rooflineos"]["latency_summary"]["sample_count"] == 0
         assert run["extensions"]["rooflineos"]["operator_authentication"] == {
             "mechanism": "shared_bearer_credential", "credential_validated": True,
             "configured_operator_id": "integration-test-operator", "individual_identity_verified": False,
@@ -299,6 +302,12 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         assert run["extensions"]["rooflineos"]["model_id"] == "test-model"
         assert run["extensions"]["rooflineos"]["wall_time_scope"] == "bounded_runtime_evaluation_plus_report_validation"
         assert all(item.get("output_sha256") for item in run["extensions"]["rooflineos"]["operator_report"]["results"])
+        latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
+        assert latency["availability"] == "available" and latency["evidence_class"] == "measured"
+        summary = run["extensions"]["rooflineos"]["operator_report"]["latency_summary"]
+        assert summary["sample_count"] == 2 and summary["case_count"] == 2
+        assert summary["evidence_class"] == "measured" and summary["p95_ms"] == latency["value"]
+        assert "target-internal TTFT/TPOT" in summary["scope"]
         assert run["observations"][0]["value"] == 1.0
         assert run["observations"][0]["evidence_class"] == "operator_supplied"
         assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False

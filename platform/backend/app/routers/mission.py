@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -45,6 +46,17 @@ def _require_task_evaluation_operator(authorization: str | None) -> str:
     if not secrets.compare_digest(supplied, expected_token):
         raise HTTPException(401, "Valid task-evaluation operator bearer credential required")
     return operator_id
+
+
+def _linear_percentile(values: list[float], percentile: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * percentile
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    value = ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
+    return round(value, 3)
 
 
 class MissionCompileRequest(BaseModel):
@@ -271,14 +283,14 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
     return plan
 
 
-@router.post("/contracts/{plan_id}/import-task-evaluation")
-def import_task_evaluation(
+def _append_task_evaluation(
     plan_id: str,
     body: TaskEvaluationImportRequest,
-    authorization: str | None = Header(default=None),
+    operator_id: str,
+    *,
+    runtime_timing_measured: bool,
 ) -> dict:
     """Append an operator-supplied task report and a non-authorizing hold receipt."""
-    operator_id = _require_task_evaluation_operator(authorization)
     import_started = time.monotonic()
     if len(body.model_dump_json().encode("utf-8")) > 1_000_000:
         raise HTTPException(413, "Task evaluation report exceeds the 1 MB import limit")
@@ -312,6 +324,22 @@ def import_task_evaluation(
         raise HTTPException(422, "Task evaluation report case count does not match the MissionSpec")
 
     report = body.model_dump(exclude={"idempotency_key"}, exclude_none=True)
+    durations = [float(item.duration_ms) for item in body.results if item.duration_ms is not None]
+    latency_evidence_class = "measured" if runtime_timing_measured else "operator_supplied"
+    latency_scope = (
+        "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT."
+    )
+    latency_summary = {
+        "metric": "evaluator_client_round_trip_p95",
+        "unit": "ms",
+        "p50_ms": _linear_percentile(durations, 0.50),
+        "p95_ms": _linear_percentile(durations, 0.95),
+        "sample_count": len(durations),
+        "case_count": len(body.results),
+        "evidence_class": latency_evidence_class if durations else "unavailable",
+        "scope": latency_scope,
+    }
+    report["latency_summary"] = latency_summary
     report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     report_sha256 = hashlib.sha256(report_bytes).hexdigest()
     idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
@@ -355,7 +383,15 @@ def import_task_evaluation(
         "observations": [{
             "metric": "task_quality", "unit": "ratio", "availability": "available", "value": score,
             "evidence_class": "operator_supplied", "evidence_refs": [artifact_id], "unavailable_reason": None,
-        }],
+        }, ({
+            "metric": "evaluator_client_round_trip_p95", "unit": "ms", "availability": "available",
+            "value": latency_summary["p95_ms"], "evidence_class": latency_summary["evidence_class"],
+            "evidence_refs": [artifact_id], "unavailable_reason": None,
+        } if durations else {
+            "metric": "evaluator_client_round_trip_p95", "unit": "ms", "availability": "unavailable",
+            "value": None, "evidence_class": "unavailable", "evidence_refs": [],
+            "unavailable_reason": "No per-case client wall-clock durations were supplied.",
+        })],
         "attempt": 1,
         "extensions": {"rooflineos": {
             "candidate_id": body.candidate_id, "task_evaluation_ref": body.task_evaluation_ref,
@@ -366,7 +402,10 @@ def import_task_evaluation(
                 "configured_operator_id": operator_id, "individual_identity_verified": False,
             },
             "quality_floor": quality_floor, "case_count": len(body.results),
-            "idempotency_key_sha256": idempotency_digest, "telemetry_mode": "operator_supplied_task_report",
+            "runtime_timing_measured": runtime_timing_measured,
+            "latency_summary": latency_summary,
+            "idempotency_key_sha256": idempotency_digest,
+            "telemetry_mode": "allowlisted_openai_compatible_task_run" if runtime_timing_measured else "operator_supplied_task_report",
             "wall_time_scope": "bounded_runtime_evaluation_plus_report_validation" if body.model_id else "report_validation_and_record_construction_only",
             "operator_report": report,
         }},
@@ -404,6 +443,17 @@ def import_task_evaluation(
     except Exception as exc:
         raise HTTPException(503, "Could not durably append task-evaluation ExperimentRun and DecisionReceipt") from exc
     return {"experiment_run": run, "decision_receipt": receipt, "claims_allowed": False}
+
+
+@router.post("/contracts/{plan_id}/import-task-evaluation")
+def import_task_evaluation(
+    plan_id: str,
+    body: TaskEvaluationImportRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Append an operator-supplied task report and a non-authorizing hold receipt."""
+    operator_id = _require_task_evaluation_operator(authorization)
+    return _append_task_evaluation(plan_id, body, operator_id, runtime_timing_measured=False)
 
 
 @router.post("/contracts/{plan_id}/run-task-evaluation")
@@ -468,7 +518,8 @@ async def run_task_evaluation(
         return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False,
                 "execution": {"telemetry_mode": extension.get("telemetry_mode"), "target_identity_verified": False,
                               "score": extension.get("task_score"),
-                              "transcript_sha256": extension.get("transcript_sha256"), "claims_allowed": False}}
+                              "transcript_sha256": extension.get("transcript_sha256"),
+                              "latency_summary": extension.get("latency_summary"), "claims_allowed": False}}
 
     api_key = os.environ.get("ROOFLINE_TASK_EVALUATION_API_KEY")
     try:
@@ -499,12 +550,13 @@ async def run_task_evaluation(
         telemetry_mode=report["telemetry_mode"],
         evaluation_wall_time_seconds=report["wall_time_seconds"],
     )
-    result = import_task_evaluation(plan_id, imported, authorization=authorization)
+    result = _append_task_evaluation(plan_id, imported, operator_id, runtime_timing_measured=True)
     result["execution"] = {
         "telemetry_mode": report["telemetry_mode"],
         "target_identity_verified": False,
         "score": report["score"],
         "transcript_sha256": report["transcript_sha256"],
+        "latency_summary": result["experiment_run"]["extensions"]["rooflineos"]["latency_summary"],
         "claims_allowed": False,
     }
     return result
