@@ -14,6 +14,8 @@ docker compose -f platform/monitoring/docker-compose.observability.yml --profile
 
 The Studio is at `http://127.0.0.1:8000`, the router at `http://127.0.0.1:8080`, Prometheus at `http://127.0.0.1:9090`, and Grafana at `http://127.0.0.1:3000`. Grafana's username defaults to `admin`; its password has no default and Compose refuses to start without `GRAFANA_ADMIN_PASSWORD`.
 
+The live-metrics connector accepts only explicitly allowed origins and the `/metrics` path. Its default allowlist is the local Prometheus origin on port 9090. The observability Compose profile overrides this with the internal `http://prometheus:9090` service origin. For another trusted Prometheus endpoint, set `ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS` to comma-separated exact origins, including scheme and port. The connector does not follow redirects and rejects scrapes over 1 MB. Example local request: `http://127.0.0.1:8000/api/v1/serving/live-metrics?prometheus_url=http%3A%2F%2F127.0.0.1%3A9090%2Fmetrics`.
+
 In a build environment that inspects TLS with a private CA, pass that trusted CA bundle to BuildKit as a temporary secret so npm and pip keep certificate verification enabled:
 
 ```bash

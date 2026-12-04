@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
-import urllib.error
-import urllib.request
+import os
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+import httpx
 
 from app.services.regime_controller import ControllerState, run_serving_simulation, step_controller
 
@@ -12,6 +14,55 @@ from app.services.regime_controller import ControllerState, run_serving_simulati
 _METRIC_LINE_RE = re.compile(
     r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(?P<labels>[^}]*)\})?\s+(?P<value>[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|NaN|\+Inf|-Inf)(?:\s+\d+)?$"
 )
+MAX_PROMETHEUS_RESPONSE_BYTES = 1_000_000
+DEFAULT_PROMETHEUS_ALLOWED_ORIGINS = {
+    "http://127.0.0.1:9090",
+    "http://localhost:9090",
+    "http://[::1]:9090",
+}
+
+
+def _canonical_origin(value: str) -> str | None:
+    try:
+        parts = urlsplit(value)
+        if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username or parts.password:
+            return None
+        port = parts.port
+        if port == 0:
+            return None
+        port = port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return None
+    hostname = parts.hostname.lower().rstrip(".")
+    if ":" in hostname:
+        hostname = f"[{hostname}]"
+    return f"{parts.scheme}://{hostname}:{port}"
+
+
+def _allowed_prometheus_url(raw_url: str) -> tuple[str | None, str | None]:
+    if len(raw_url) > 2048:
+        return None, "prometheus_url_exceeds_2048_characters"
+    try:
+        parts = urlsplit(raw_url)
+        origin = _canonical_origin(raw_url)
+    except ValueError:
+        return None, "invalid_prometheus_url"
+    if origin is None or parts.username or parts.password or parts.query or parts.fragment:
+        return None, "invalid_prometheus_url"
+    if parts.path not in {"", "/", "/metrics"}:
+        return None, "prometheus_path_must_be_metrics"
+
+    configured = os.environ.get("ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS", "").strip()
+    allowed = (
+        {_canonical_origin(value.strip()) for value in configured.split(",") if value.strip()}
+        if configured else DEFAULT_PROMETHEUS_ALLOWED_ORIGINS
+    )
+    allowed.discard(None)
+    if origin not in allowed:
+        return None, "prometheus_origin_not_allowlisted"
+
+    target = urlunsplit((parts.scheme, parts.netloc, "/metrics", "", ""))
+    return target, None
 
 
 def parse_prometheus_text(text: str) -> dict[str, float]:
@@ -168,15 +219,29 @@ class LiveMetricsAdapter:
         if not prometheus_url or not prometheus_url.strip():
             return SimAdapter.snapshot(hardware_id=hardware_id, reason="no_prometheus_url_provided")
 
-        url = prometheus_url.strip()
-        if not (url.startswith("http://") or url.startswith("https://")):
-            return SimAdapter.snapshot(hardware_id=hardware_id, reason="invalid_url_scheme")
+        url, rejection_reason = _allowed_prometheus_url(prometheus_url.strip())
+        if rejection_reason:
+            return SimAdapter.snapshot(hardware_id=hardware_id, reason=rejection_reason)
 
         try:
-            req = urllib.request.Request(url, headers={"Accept": "text/plain"})
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                body = resp.read().decode("utf-8", errors="replace")
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            chunks: list[bytes] = []
+            size = 0
+            oversized = False
+            with httpx.Client(timeout=timeout_s, follow_redirects=False, trust_env=False) as client:
+                with client.stream("GET", url, headers={"Accept": "text/plain"}) as resp:
+                    if 300 <= resp.status_code < 400:
+                        return SimAdapter.snapshot(hardware_id=hardware_id, reason="prometheus_redirect_rejected")
+                    resp.raise_for_status()
+                    for chunk in resp.iter_bytes():
+                        size += len(chunk)
+                        if size > MAX_PROMETHEUS_RESPONSE_BYTES:
+                            oversized = True
+                            break
+                        chunks.append(chunk)
+            if oversized:
+                return SimAdapter.snapshot(hardware_id=hardware_id, reason="prometheus_response_exceeds_1mb")
+            body = b"".join(chunks).decode("utf-8", errors="replace")
+        except (httpx.HTTPError, OSError, ValueError) as exc:
             return SimAdapter.snapshot(
                 hardware_id=hardware_id,
                 reason=f"scrape_failed: {type(exc).__name__}",

@@ -60,7 +60,7 @@ def test_visual_fastgen_physics_invariants():
     assert var_hart["effective_steps"] == 10
 
 
-def test_prometheus_text_parser_and_live_adapter():
+def test_prometheus_text_parser_and_live_adapter(monkeypatch):
     sample_prom = """
 # HELP vllm:num_requests_running Number of requests currently running on GPU.
 # TYPE vllm:num_requests_running gauge
@@ -100,6 +100,7 @@ roofline_concurrency 36
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
+        monkeypatch.setenv("ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS", f"http://127.0.0.1:{port}")
         live = LiveMetricsAdapter.fetch(prometheus_url=f"http://127.0.0.1:{port}/metrics", hardware_id="h100_sxm_80gb")
         assert live["telemetry_mode"] == "live_prometheus"
         assert live["fallback_used"] is False
@@ -120,6 +121,86 @@ roofline_concurrency 36
     fb_bad = LiveMetricsAdapter.fetch(prometheus_url="http://127.0.0.1:1/unreachable", timeout_s=0.3)
     assert fb_bad["telemetry_mode"] == "simulated_fallback"
     assert fb_bad["fallback_used"] is True
+
+
+def test_live_metrics_adapter_allowlists_origins_rejects_redirects_and_caps_response(monkeypatch):
+    target_hits = []
+
+    class _TargetHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            target_hits.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"vllm:num_requests_running 1\n")
+
+        def log_message(self, format, *args):
+            return
+
+    target_server = http.server.HTTPServer(("127.0.0.1", 0), _TargetHandler)
+    target_thread = threading.Thread(target=target_server.serve_forever, daemon=True)
+    target_thread.start()
+
+    class _RedirectHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{target_server.server_port}/metrics")
+            self.end_headers()
+
+        def log_message(self, format, *args):
+            return
+
+    redirect_server = http.server.HTTPServer(("127.0.0.1", 0), _RedirectHandler)
+    redirect_thread = threading.Thread(target=redirect_server.serve_forever, daemon=True)
+    redirect_thread.start()
+    try:
+        monkeypatch.setenv("ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS", f"http://127.0.0.1:{redirect_server.server_port}")
+        redirected = LiveMetricsAdapter.fetch(
+            prometheus_url=f"http://127.0.0.1:{redirect_server.server_port}/metrics"
+        )
+        assert redirected["telemetry_mode"] == "simulated_fallback"
+        assert redirected["fallback_reason"] == "prometheus_redirect_rejected"
+        assert target_hits == []
+
+        class _LargeHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                payload = b"x" * 1_000_001
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format, *args):
+                return
+
+        large_server = http.server.HTTPServer(("127.0.0.1", 0), _LargeHandler)
+        large_thread = threading.Thread(target=large_server.serve_forever, daemon=True)
+        large_thread.start()
+        try:
+            monkeypatch.setenv("ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS", f"http://127.0.0.1:{large_server.server_port}")
+            oversized = LiveMetricsAdapter.fetch(
+                prometheus_url=f"http://127.0.0.1:{large_server.server_port}/metrics"
+            )
+            assert oversized["telemetry_mode"] == "simulated_fallback"
+            assert oversized["fallback_reason"] == "prometheus_response_exceeds_1mb"
+        finally:
+            large_server.shutdown()
+            large_server.server_close()
+    finally:
+        redirect_server.shutdown()
+        redirect_server.server_close()
+        target_server.shutdown()
+        target_server.server_close()
+
+
+def test_live_metrics_adapter_rejects_non_allowlisted_targets_without_requesting_them(monkeypatch):
+    monkeypatch.delenv("ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS", raising=False)
+    blocked = LiveMetricsAdapter.fetch(prometheus_url="http://169.254.169.254/latest/meta-data/")
+    assert blocked["telemetry_mode"] == "simulated_fallback"
+    assert blocked["fallback_reason"] == "prometheus_path_must_be_metrics"
+
+    unapproved_origin = LiveMetricsAdapter.fetch(prometheus_url="http://169.254.169.254/metrics")
+    assert unapproved_origin["telemetry_mode"] == "simulated_fallback"
+    assert unapproved_origin["fallback_reason"] == "prometheus_origin_not_allowlisted"
 
 
 def test_live_metrics_adapter_preserves_missing_metrics_as_unavailable():

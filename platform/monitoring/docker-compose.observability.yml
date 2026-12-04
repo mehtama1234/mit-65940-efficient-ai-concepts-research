@@ -9,6 +9,7 @@ services:
     profiles: [observability]
     environment:
       ROOFLINE_DB_PATH: /var/lib/rooflineos/rooflineos.db
+      ROOFLINE_PROMETHEUS_ALLOWED_ORIGINS: http://prometheus:9090
     volumes:
       - rooflineos_data:/var/lib/rooflineos
     ports:
