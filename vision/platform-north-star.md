@@ -6,6 +6,8 @@ This is the umbrella vision for RooflineOS and Frontier Signal Atlas and their l
 
 The Atlas-specific execution sequence is maintained in Frontier Signal Atlas's [North-Star End-to-End Roadmap](https://github.com/mehtama1234/frontier-signal-atlas/blob/main/vision/06-NORTH-STAR-END-TO-END-ROADMAP.md). Use that roadmap for Atlas durability, review-to-PR publication, cross-plane budgets, real measurement, and service hardening; use this document to govern the shared platform outcome and seams.
 
+The five FabricOS workload families now have explicit shared and family-specific proof gates in the [platform capability-family acceptance matrix](acceptance/platform-family-acceptance-matrix.md). Its status is intentionally conservative: existing planners and synthetic integrations are foundations, not measured family support.
+
 ## The product we are building
 
 An AI systems team should be able to move from **“What should we build or change?”** to a measured, reviewable answer without losing the reasoning, constraints, approvals, or evidence along the way. The platform is a mission-centered operating system for AI work: it helps people discover a system opportunity, choose a solution, execute bounded experiments, operate the resulting system, and learn from its outcomes.

@@ -1,0 +1,74 @@
+{
+  "experiment_id": "local-qwen-cpu-probe-2026-12-04",
+  "evaluator_invocation_run_ref": "serving-probe-replay-2026-12-04-02",
+  "evaluator_revision": "4decad8802b40b97432b6a52bb69ce87489dfa1d",
+  "evaluator_source": {
+    "path": "platform/backend/app/services/task_evaluator.py",
+    "sha256": "0f511e3332d8e84b3ac3902a925b0a31eca86a6f6c9a39aae3f71e529ff75208"
+  },
+  "suite": {
+    "path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/task-suite.json",
+    "canonical_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+    "file_sha256": "abb89aedc43ad3bc65c2716e548339a36f26bdbee22e5075119194dd6e7a5fd4",
+    "case_count": 8,
+    "representative_mission_suite": false,
+    "preregistered_quality_floor": null,
+    "preregistered_slo": null
+  },
+  "target": {
+    "kind": "local_experiment_shim",
+    "origin": "http://127.0.0.1:8080",
+    "operator_label": "local-loopback-qwen-cpu",
+    "model_label": "Qwen2.5-0.5B-Instruct-Q4_0",
+    "model_identity_verified": false,
+    "target_identity_verified": false,
+    "target_attestation_present": false,
+    "shim_source_sha256": "a56e1821c3e10cbe31f31f01ab91fa39fb98391742bb719917c64e386476d42a"
+  },
+  "model_artifact": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_0.gguf",
+    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+    "size_bytes": 428730208
+  },
+  "runtime": {
+    "package": "llama-cpp-python==0.3.38",
+    "wheel_sha256": "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426",
+    "wheel_source": "https://abetlen.github.io/llama-cpp-python/whl/cpu",
+    "python": "3.12.14",
+    "parameters": {
+      "context_tokens": 2048,
+      "threads": 4,
+      "batch": 128,
+      "temperature": 0,
+      "max_output_tokens": 96
+    }
+  },
+  "host_observation": {
+    "architecture": "x86_64",
+    "exposed_cpus": 5,
+    "reported_processor": "AMD EPYC 9V74 80-Core Processor",
+    "nvidia_gpu_or_runtime_available": false,
+    "energy_measured": false,
+    "peak_memory_measured": false,
+    "load_concurrency": 1
+  },
+  "result": {
+    "path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/task-report.json",
+    "file_sha256": "abf7d79e541e88b57e1492bacce6ea495a160b73c4ff92d7d21d0576f17acf04",
+    "transcript_sha256": "8610aae594c960677af9e9faba91973e9a8a6465bf45d6bf388ea9ede5f6dc5e",
+    "score": 0.625,
+    "passed_cases": 5,
+    "case_count": 8,
+    "request_latency_ms_min": 78.957,
+    "request_latency_ms_max": 148.531,
+    "wall_time_seconds": 0.977511,
+    "claims_allowed": false,
+    "target_identity_verified": false
+  },
+  "limitations": [
+    "No production mission, task-quality floor, or target SLO was declared for this exploratory probe.",
+    "No plan alternatives, compiled artifact, AgentOS verification, Atlas review, publication, or durable cross-plane receipt were exercised.",
+    "The report schema omits the evaluator invocation run_ref; this manifest records the invocation context and binds it to the report hash.",
+    "The operator-provided model label and local host are not cryptographically bound to actual weights or hardware."
+  ]
+}
