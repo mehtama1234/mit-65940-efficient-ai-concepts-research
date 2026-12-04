@@ -282,7 +282,12 @@ def main() -> int:
             )
             if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
                 raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
-            operator_auth = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_authentication"]
+            task_extension = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]
+            if (task_extension.get("report_origin") != "rooflineos_task_evaluator"
+                    or task_extension.get("report_origin_verified") is not False
+                    or task_extension.get("operator_supplied_report") is not False):
+                raise RuntimeError("RooflineOS report origin is not accurately distinguished from verification status")
+            operator_auth = task_extension["operator_authentication"]
             if (operator_auth.get("subject") != "user:e2e-operator"
                     or operator_auth.get("tenant_id") != "tenant:e2e"
                     or operator_auth.get("signed_subject_claim_verified") is not True

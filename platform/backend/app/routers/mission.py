@@ -282,7 +282,7 @@ def _append_task_evaluation(
     *,
     runtime_timing_measured: bool,
 ) -> dict:
-    """Append an operator-supplied task report and a non-authorizing hold receipt."""
+    """Append a task report with declared origin and a non-authorizing hold receipt."""
     import_started = time.monotonic()
     if len(body.model_dump_json().encode("utf-8")) > 1_000_000:
         raise HTTPException(413, "Task evaluation report exceeds the 1 MB import limit")
@@ -315,7 +315,10 @@ def _append_task_evaluation(
     if len(body.results) != expected_case_count:
         raise HTTPException(422, "Task evaluation report case count does not match the MissionSpec")
 
+    report_origin = "rooflineos_task_evaluator" if runtime_timing_measured else "operator_import"
     report = body.model_dump(exclude={"idempotency_key"}, exclude_none=True)
+    report["report_origin"] = report_origin
+    report["report_origin_verified"] = False
     durations = [float(item.duration_ms) for item in body.results if item.duration_ms is not None]
     latency_evidence_class = "measured" if runtime_timing_measured else "operator_supplied"
     latency_scope = (
@@ -389,7 +392,9 @@ def _append_task_evaluation(
         "extensions": {"rooflineos": {
             "candidate_id": body.candidate_id, "task_evaluation_ref": body.task_evaluation_ref,
             "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
-            "operator_supplied_report": True, "target_identity_verified": False,
+            "operator_supplied_report": report_origin == "operator_import",
+            "report_origin": report_origin, "report_origin_verified": False,
+            "target_identity_verified": False,
             "operator_authentication": {
                 "mechanism": "jwt_rs256", "credential_validated": True,
                 "issuer": principal.issuer, "audience": principal.audience,

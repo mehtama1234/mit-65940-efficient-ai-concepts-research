@@ -266,6 +266,10 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         receipt = body["decision_receipt"]
         assert run["status"] == "passed"
         assert run["environment"] == {"mode": "external_observation", "host": {"target_id": "operator-named-target"}}
+        task_extension = run["extensions"]["rooflineos"]
+        assert task_extension["report_origin"] == "operator_import"
+        assert task_extension["report_origin_verified"] is False
+        assert task_extension["operator_supplied_report"] is True
         observation = run["observations"][0]
         assert observation["value"] == 0.9 and observation["evidence_class"] == "operator_supplied"
         assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
@@ -413,10 +417,16 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         assert run["status"] == "passed"
         assert run["environment"]["mode"] == "external_observation"
         assert run["budgets"]["tool_calls"] == 2
-        assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
-        assert run["extensions"]["rooflineos"]["model_id"] == "test-model"
-        assert run["extensions"]["rooflineos"]["wall_time_scope"] == "bounded_runtime_evaluation_plus_report_validation"
-        assert all(item.get("output_sha256") for item in run["extensions"]["rooflineos"]["operator_report"]["results"])
+        task_extension = run["extensions"]["rooflineos"]
+        assert task_extension["target_identity_verified"] is False
+        assert task_extension["report_origin"] == "rooflineos_task_evaluator"
+        assert task_extension["report_origin_verified"] is False
+        assert task_extension["operator_supplied_report"] is False
+        assert task_extension["model_id"] == "test-model"
+        assert task_extension["wall_time_scope"] == "bounded_runtime_evaluation_plus_report_validation"
+        assert task_extension["operator_report"]["report_origin"] == "rooflineos_task_evaluator"
+        assert task_extension["operator_report"]["report_origin_verified"] is False
+        assert all(item.get("output_sha256") for item in task_extension["operator_report"]["results"])
         latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
         assert latency["availability"] == "available" and latency["evidence_class"] == "measured"
         summary = run["extensions"]["rooflineos"]["operator_report"]["latency_summary"]
