@@ -1,5 +1,5 @@
 {
-  "experiment_id": "local-qwen-cpu-probe-2026-12-04",
+  "experiment_id": "local-qwen-cpu-model-size-probe-2026-12-04",
   "evaluator_invocation_run_ref": "serving-probe-replay-2026-12-04-02",
   "evaluator_revision": "4decad8802b40b97432b6a52bb69ce87489dfa1d",
   "evaluator_source": {
@@ -86,6 +86,46 @@
     "No production mission, task-quality floor, or target SLO was declared for this exploratory probe.",
     "No plan alternatives, compiled artifact, AgentOS verification, Atlas review, publication, or durable cross-plane receipt were exercised.",
     "The report schema omits the evaluator invocation run_ref; this manifest records the invocation context and binds it to the report hash.",
-    "The operator-provided model label and local host are not cryptographically bound to actual weights or hardware."
-  ]
+    "The operator-provided model label and local host are not cryptographically bound to actual weights or hardware.",
+    "There is one measured run per model with no warmup or randomized candidate order; latency ranges are exploratory and not a stable comparative SLO.",
+    "The two model labels identify operator-selected hash-pinned files, but the endpoint signature and hardware identity are absent; reports remain operator-supplied."
+  ],
+  "comparison_model_artifact": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
+    "sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+    "size_bytes": 1066227232,
+    "model_label": "Qwen2.5-1.5B-Instruct-Q4_0"
+  },
+  "comparison": {
+    "comparison_run_ref": "serving-probe-qwen15b-2026-12-04-01",
+    "evaluator_revision": "3d0aa2b0823886878de66b54e280aadb3e27cbbe",
+    "suite_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+    "report_path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/qwen15b-task-report.json",
+    "report_sha256": "22a63e5b883795bb9881e6e43350f863d718b763e2d4c3ba264ec87e69a3697e",
+    "transcript_sha256": "ec93e7b726bca4a88f42bb1c4bcb2bc8cc7c0c08174e6a7a142d4b45e9e899f7",
+    "target_id": "local-loopback-qwen-cpu",
+    "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+    "target_identity_verified": false,
+    "claims_allowed": false,
+    "score": 0.75,
+    "passed_cases": 6,
+    "case_count": 8,
+    "request_latency_ms_min": 199.38,
+    "request_latency_ms_max": 422.221,
+    "wall_time_seconds": 2.235048,
+    "passed_case_ids": [
+      "capital-canberra",
+      "sum-42",
+      "word-winter",
+      "word-blue",
+      "sum-7",
+      "month-june"
+    ],
+    "failed_case_ids": [
+      "animal-mammal",
+      "water-h2o"
+    ],
+    "warmup_performed": false,
+    "concurrency": 1
+  }
 }
