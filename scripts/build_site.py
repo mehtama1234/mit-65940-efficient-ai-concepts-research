@@ -27,7 +27,7 @@ def load_packets() -> dict[str, dict]:
 
 def page_shell(title: str, active: str, body_html: str) -> str:
     nav_items = [
-        ("index.html", "Start", "start"),
+        ("earlier-index.html", "Start", "start"),
         ("themes.html", "Themes", "themes"),
         ("lectures.html", "Lectures (19)", "lectures"),
         ("concepts.html", "Why-Ladder (15)", "concepts"),
@@ -54,7 +54,7 @@ def page_shell(title: str, active: str, body_html: str) -> str:
 <body>
   <header class="sd-nav">
     <div class="sd-nav-inner">
-      <a class="sd-brand" href="index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <a class="sd-brand" href="earlier-index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
       <nav class="sd-links">{nav_links}</nav>
       <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
     </div>
@@ -397,7 +397,7 @@ def main() -> int:
     packets = load_packets()
     (SITE / "reader.css").write_text(READER_CSS.strip() + "\n", encoding="utf-8")
     pages = {
-        "index.html": build_index(packets),
+        "earlier-index.html": build_index(packets),
         "themes.html": build_themes(packets),
         "lectures.html": build_lectures(),
         "concepts.html": build_concepts(packets),

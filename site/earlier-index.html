@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Start — MIT 6.5940 Signal Desk</title>
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/site.css" />
+  <link rel="stylesheet" href="kit/course.css" />
+  <link rel="stylesheet" href="reader.css" />
+</head>
+<body>
+  <header class="sd-nav">
+    <div class="sd-nav-inner">
+      <a class="sd-brand" href="earlier-index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
+      <nav class="sd-links"><a href="earlier-index.html" class="ck-nav-link is-active">Start</a><a href="themes.html" class="ck-nav-link">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="papers.html" class="ck-nav-link">Papers (21)</a><a href="vision.html" class="ck-nav-link">Platform Vision</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a><a href="learn.html" class="ck-nav-link">Workbench</a></nav>
+      <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+  <main class="sd-main">
+    
+    <section class="sd-hero">
+      <h1>Why do fast AI chips spend most of their time waiting on memory wires instead of doing math?</h1>
+      <p class="sd-sub">MIT 6.5940 (Fall 2026) — TinyML &amp; Efficient AI Computing, distilled from 19 official slide decks and transcripts into 5 themes, 15 plain-language Why-Ladder packets, and 5 zero-GPU verification labs.</p>
+      <div class="sd-actions">
+        <a class="sd-btn sd-btn-primary" href="concepts.html">Explore 15 Why-Ladder Briefs</a>
+        <a class="sd-btn sd-btn-ghost" href="themes.html">View 5 Themes &amp; 15 Subthemes</a>
+        <a class="sd-btn sd-btn-ghost" href="labs.html">Run Zero-GPU Labs</a>
+      </div>
+      <div class="sd-stats">
+        <div class="sd-stat"><strong>19</strong><span>Official Fall 2026 Slide Decks</span></div>
+        <div class="sd-stat"><strong>5 / 15</strong><span>Themes &amp; Subthemes Mapped</span></div>
+        <div class="sd-stat"><strong>15/15</strong><span>Validated MML Packets</span></div>
+        <div class="sd-stat"><strong>5</strong><span>Zero-GPU Verification Labs</span></div>
+      </div>
+    </section>
+    <h2>Five First-Principles Doors</h2>
+    <div class="sd-grid">
+        <article class="sd-card">
+          <div><span class="sd-pill">waiting_or_movement</span><span class="sd-pill">boundary_constraint</span></div>
+          <h3>Hardware Roofline &amp; IO-Aware Execution</h3>
+          <p><em>Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?</em></p>
+          <p><small>Lectures: 1, 2, 11 · Subthemes: 3</small></p>
+        </article>
+        <article class="sd-card">
+          <div><span class="sd-pill">information</span><span class="sd-pill">waiting_or_movement</span><span class="sd-pill">sample_support</span></div>
+          <h3>Model Compression &amp; Representation Precision</h3>
+          <p><em>How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?</em></p>
+          <p><small>Lectures: 3, 4, 5, 6, 9 · Subthemes: 3</small></p>
+        </article>
+        <article class="sd-card">
+          <div><span class="sd-pill">boundary_constraint</span><span class="sd-pill">sample_support</span></div>
+          <h3>Hardware-Aware Search &amp; Extreme-Edge TinyML</h3>
+          <p><em>How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?</em></p>
+          <p><small>Lectures: 7, 8, 10 · Subthemes: 3</small></p>
+        </article>
+        <article class="sd-card">
+          <div><span class="sd-pill">waiting_or_movement</span><span class="sd-pill">information</span><span class="sd-pill">sample_support</span></div>
+          <h3>Efficient Generative AI: LLMs, Long Context, ViTs &amp; Diffusion</h3>
+          <p><em>What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?</em></p>
+          <p><small>Lectures: 12, 13, 14, 15, 16, 17, 18 · Subthemes: 5</small></p>
+        </article>
+        <article class="sd-card">
+          <div><span class="sd-pill">waiting_or_movement</span><span class="sd-pill">feedback_or_delay</span><span class="sd-pill">incentive_or_proxy_gap</span></div>
+          <h3>Distributed Training &amp; Production Serving Systems</h3>
+          <p><em>When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?</em></p>
+          <p><small>Lectures: 19 · Subthemes: 1</small></p>
+        </article></div>
+    
+  </main>
+  <footer class="sd-footer">
+    <div class="sd-footer-inner">
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
+      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+    </div>
+  </footer>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const cur = root.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("sd-theme", next); } catch (e) {}
+    }
+    (function() {
+      try {
+        const saved = localStorage.getItem("sd-theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
