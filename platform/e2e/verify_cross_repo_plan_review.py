@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ATLAS_ROOT = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", REPO_ROOT.parent / "frontier-signal-atlas")).resolve()
+PAIR_ROOT = Path(os.path.commonpath([str(REPO_ROOT), str(ATLAS_ROOT)])).resolve()
 ATLAS_BACKEND = ATLAS_ROOT / "platform/backend"
 ROOFLINE_BACKEND = REPO_ROOT / "platform/backend"
 MAX_WAIT_SECONDS = 20
@@ -193,9 +194,9 @@ def signed_identity_fixture() -> dict[str, str]:
         "other_roofline_tenant_token": issue("rooflineos-e2e", "user:other-operator", "tenant:other", ["operator"],
                                              ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
         "agent_audience": "agentos-e2e",
-        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read"]),
-        "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read"]),
-        "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read"]),
+        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:propose"]),
+        "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read", "atlas:feedback:read"]),
+        "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:read"]),
     }
 
 
@@ -263,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--attested-qwen-model", type=Path, help="Run a pinned local Qwen GGUF behind a challenge-bound v2 target manifest signer")
     parser.add_argument("--evidence-dir", type=Path, help="Persist a reviewable evidence bundle (requires --attested-qwen-model)")
     args = parser.parse_args(argv)
+    if not REPO_ROOT.is_relative_to(PAIR_ROOT) or not ATLAS_ROOT.is_relative_to(PAIR_ROOT) or REPO_ROOT == ATLAS_ROOT:
+        raise RuntimeError("RooflineOS and Frontier Signal Atlas must share a paired checkout root")
     if bool(args.operator_report) != bool(args.operator_suite):
         parser.error("--operator-report and --operator-suite must be supplied together")
     if args.attested_qwen_model and args.operator_report:
@@ -360,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
                 ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
                 {
                     "DATABASE_URL": f"sqlite:///{tmp_path / 'atlas.db' }",
-                    "REPOS_ROOT": str(REPO_ROOT.parent),
+                    "REPOS_ROOT": str(PAIR_ROOT),
                     "PLATFORM_ENVIRONMENT": "test",
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["agent_audience"],
@@ -368,11 +371,11 @@ def main(argv: list[str] | None = None) -> int:
                     "PLATFORM_AUTH_SERVICE_POLICIES_JSON": json.dumps({
                         "service:rooflineos-e2e": {
                             "roles": ["agent_service"],
-                            "scopes": ["agent:run", "agent:read"],
+                            "scopes": ["agent:run", "agent:read", "atlas:feedback:propose", "atlas:feedback:read"],
                         },
                         "service:other-tenant": {
                             "roles": ["agent_service"],
-                            "scopes": ["agent:run", "agent:read"],
+                            "scopes": ["agent:run", "agent:read", "atlas:feedback:read"],
                         },
                     }, separators=(",", ":")),
                     "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
@@ -420,6 +423,11 @@ def main(argv: list[str] | None = None) -> int:
                     break
             if evidence is None:
                 raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
+            source_ref = evidence.get("sources", [{}])[0].get("source_ref", "")
+            if not source_ref.startswith(f"{ATLAS_ROOT.name}/mml/"):
+                raise RuntimeError(
+                    f"Atlas evidence source {source_ref!r} did not come from the selected sibling checkout"
+                )
 
             task_suite = imported_suite or (
                 json.loads((REPO_ROOT / "platform/experiments/serving-triage-preregistered-2026-12-04/task-suite.json").read_text())
@@ -667,6 +675,44 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
             if receipt.get("gate_status") != "human_review_required":
                 raise RuntimeError("AgentOS receipt did not preserve the imported report's human review requirement")
+
+            feedback_url = f"http://127.0.0.1:{atlas_port}/api/v1/platform/feedback/runs/{launch['id']}/proposals"
+            read_only_proposal_status, _ = http_json(
+                feedback_url, method="POST", headers={"Authorization": f"Bearer {identity['agent_read_token']}"},
+            )
+            if read_only_proposal_status != 403:
+                raise RuntimeError(f"Read-only AgentOS service should not submit feedback: HTTP {read_only_proposal_status}")
+            proposal_status, feedback_proposal = http_json(
+                feedback_url, method="POST", headers=agent_headers,
+            )
+            if proposal_status != 201:
+                raise RuntimeError(f"Atlas did not accept the held AgentOS receipt for review: HTTP {proposal_status} {feedback_proposal}")
+            proposal = feedback_proposal.get("proposal", {})
+            if (proposal.get("status") != "draft_awaiting_meaning_review"
+                    or proposal.get("review_required") is not True
+                    or proposal.get("reviewed_by") is not None
+                    or proposal.get("claims_allowed") is not False
+                    or proposal.get("atlas_promotion_authorized") is not False):
+                raise RuntimeError("Atlas feedback proposal bypassed human review or claims controls")
+            if proposal.get("source", {}).get("agentos_run_id") != launch["id"]:
+                raise RuntimeError("Atlas feedback proposal lost its AgentOS run provenance")
+            repeated_status, repeated_proposal = http_json(
+                feedback_url, method="POST", headers=agent_headers,
+            )
+            if repeated_status != 201 or repeated_proposal.get("id") != feedback_proposal.get("id"):
+                raise RuntimeError("Atlas feedback proposal retry was not idempotent")
+            read_proposal_status, read_proposal = http_json(
+                f"http://127.0.0.1:{atlas_port}/api/v1/platform/feedback/proposals/{feedback_proposal['id']}",
+                headers={"Authorization": f"Bearer {identity['agent_read_token']}"},
+            )
+            if read_proposal_status != 200 or read_proposal != feedback_proposal:
+                raise RuntimeError("Atlas feedback proposal could not be read back under its tenant scope")
+            other_proposal_status, _ = http_json(
+                f"http://127.0.0.1:{atlas_port}/api/v1/platform/feedback/proposals/{feedback_proposal['id']}",
+                headers={"Authorization": f"Bearer {identity['other_tenant_token']}"},
+            )
+            if other_proposal_status != 404:
+                raise RuntimeError(f"Atlas exposed a feedback proposal to another tenant: HTTP {other_proposal_status}")
             task_quality = next(item for item in experiment.get("observations", []) if item.get("metric") == "task_quality")
             if task_quality.get("value") != score or task_quality.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
@@ -717,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
                     "atlas-experiment-run.json": experiment,
                     "atlas-decision-receipt.json": receipt,
                     "atlas-run-summary.json": summary,
+                    "atlas-feedback-proposal.json": feedback_proposal,
                     "target-trust-policy.json": target_trust_policy,
                     "roofline-report-trust-policy.json": {
                         "issuer": report_signer["issuer"],
@@ -788,6 +835,7 @@ def main(argv: list[str] | None = None) -> int:
             model_manifest_attested = target_attestation.get("model_manifest_attestation", {}).get("verified") is True
             print(f"RooflineOS {label}: {len(report['results'])} cases score={score} report_attestation_verified=true target_endpoint_attested={str(expected_target_attested).lower()} model_manifest_attested={str(model_manifest_attested).lower()} model_hardware_identity_verified=false report_origin={expected_origin}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
+            print(f"Atlas feedback proposal: {feedback_proposal['id']} status=draft_awaiting_meaning_review; claims_allowed=false; atlas_promotion_authorized=false")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             if args.evidence_dir:
                 print(f"Evidence bundle: {args.evidence_dir.resolve()}")
