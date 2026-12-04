@@ -45,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         target_id = os.environ["SYNTHETIC_TARGET_ID"]
         challenge = self.headers.get("X-RooflineOS-Target-Challenge", "")
         attestation_version = self.headers.get("X-RooflineOS-Target-Attestation-Version", "")
-        if attestation_version not in {"1", "2"}:
+        if attestation_version not in {"1", "2", "3"}:
             self._reply(400, {"error": "unsupported target-attestation version"})
             return
         case_id = self.headers.get("X-RooflineOS-Case-ID", "")
@@ -64,11 +64,24 @@ class Handler(BaseHTTPRequestHandler):
             "completion_sha256": completion_sha256,
             "run_ref": self.headers.get("X-RooflineOS-Run-Ref"),
             "target_origin": self.headers.get("X-RooflineOS-Target-Origin"),
-            "model_id": request["model"],
         }
         if attestation_version == "2":
+            claims["model_id"] = request["model"]
             claims.update({
                 "model_artifact_sha256": os.environ["SYNTHETIC_MODEL_ARTIFACT_SHA256"],
+                "runtime_build_sha256": os.environ["SYNTHETIC_RUNTIME_BUILD_SHA256"],
+                "model_manifest_sha256": os.environ["SYNTHETIC_MODEL_MANIFEST_SHA256"],
+            })
+        elif attestation_version == "1":
+            claims["model_id"] = request["model"]
+        elif attestation_version == "3":
+            fallback = case_id.endswith(("0", "2", "4", "6", "8"))
+            claims.update({
+                "router_id": request["model"],
+                "route_plan_sha256": "4" * 64,
+                "selected_candidate_id": "candidate-fallback" if fallback else "candidate-primary",
+                "model_id": "synthetic-fallback-model" if fallback else "synthetic-primary-model",
+                "model_artifact_sha256": "5" * 64 if fallback else os.environ["SYNTHETIC_MODEL_ARTIFACT_SHA256"],
                 "runtime_build_sha256": os.environ["SYNTHETIC_RUNTIME_BUILD_SHA256"],
                 "model_manifest_sha256": os.environ["SYNTHETIC_MODEL_MANIFEST_SHA256"],
             })

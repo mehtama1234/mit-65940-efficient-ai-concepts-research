@@ -121,8 +121,8 @@ async def execute_task_suite(
     client_factory: Callable[..., httpx.AsyncClient] | None = None,
 ) -> dict[str, Any]:
     """Run bounded, sequential requests and return a pin-compatible report."""
-    if TARGET_ATTESTATION_VERSION not in {"1", "2"}:
-        raise TaskEvaluationError("ROOFLINEOS_TARGET_ATTESTATION_VERSION must be 1 or 2")
+    if TARGET_ATTESTATION_VERSION not in {"1", "2", "3"}:
+        raise TaskEvaluationError("ROOFLINEOS_TARGET_ATTESTATION_VERSION must be 1, 2, or 3")
     cases = validate_suite(
         suite, expected_ref=expected_ref, expected_sha256=expected_sha256,
         expected_case_count=expected_case_count,

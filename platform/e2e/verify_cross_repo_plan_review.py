@@ -285,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError("Imported task report does not match its pinned suite or conservative evidence boundary")
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
-    for version in ("v1", "v2"):
+    for version in ("v1", "v2", "v3"):
         contract_rel = Path("contracts/target-response-attestation") / version
         for relative in ("README.md", "schema.json", "fixtures/valid-claims.json", "fixtures/invalid-unsupported-version.json"):
             roofline_file = REPO_ROOT / contract_rel / relative
@@ -328,15 +328,26 @@ def main(argv: list[str] | None = None) -> int:
                 "public_key_pem": target_signer["public_key"],
                 "target_id": target_signer["target_id"],
                 "allowed_origins": [f"http://127.0.0.1:{target_port}"],
-                "allowed_model_ids": [target_signer.get("model_id", "synthetic-openai-compatible-model")],
+                "allowed_model_ids": ([target_signer["model_id"]] if args.attested_qwen_model else [
+                    "synthetic-openai-compatible-model", "synthetic-primary-model", "synthetic-fallback-model",
+                ]),
                 "model_manifest_allowlist": ([{
                     "model_id": target_signer["model_id"],
                     "model_artifact_sha256": target_signer["model_artifact_sha256"],
                     "runtime_build_sha256": target_signer["runtime_build_sha256"],
                     "model_manifest_sha256": target_signer["model_manifest_sha256"],
                 }] if args.attested_qwen_model else [{
-                    "model_id": "synthetic-openai-compatible-model",
+                    "selected_candidate_id": "candidate-primary",
+                    "route_plan_sha256": "4" * 64,
+                    "model_id": "synthetic-primary-model",
                     "model_artifact_sha256": "1" * 64,
+                    "runtime_build_sha256": "2" * 64,
+                    "model_manifest_sha256": "3" * 64,
+                }, {
+                    "selected_candidate_id": "candidate-fallback",
+                    "route_plan_sha256": "4" * 64,
+                    "model_id": "synthetic-fallback-model",
+                    "model_artifact_sha256": "5" * 64,
                     "runtime_build_sha256": "2" * 64,
                     "model_manifest_sha256": "3" * 64,
                 }]),
@@ -375,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
                     "ROOFLINEOS_REPORT_SIGNING_KEY_ID": report_signer["key_id"],
                     "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
                     "ROOFLINEOS_REPORT_AUDIENCE": report_signer["audience"],
-                    "ROOFLINEOS_TARGET_ATTESTATION_VERSION": "2",
+                    "ROOFLINEOS_TARGET_ATTESTATION_VERSION": "2" if args.attested_qwen_model else "3",
                     "PLATFORM_ENVIRONMENT": "test",
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["roofline_audience"],
@@ -631,9 +642,13 @@ def main(argv: list[str] | None = None) -> int:
                     or target_attestation.get("verified") is not expected_target_attested
                     or task_verifier.get("evidence_class") != "operator_supplied"):
                 raise RuntimeError("AgentOS report attestation or target signature state is incorrect, or task-quality evidence was promoted")
-            if imported_report is None and (target_attestation.get("protocol_version") != 2
+            if imported_report is None and (target_attestation.get("protocol_version") != (2 if args.attested_qwen_model else 3)
                     or target_attestation.get("model_manifest_attestation", {}).get("verified") is not True):
                 raise RuntimeError("Synthetic target manifest attestation did not verify")
+            if imported_report is None and not args.attested_qwen_model and (
+                    len(target_attestation.get("candidate_manifests", [])) != 2
+                    or target_attestation.get("route_plan_sha256") != "4" * 64):
+                raise RuntimeError("Adaptive target route did not verify both candidate manifests under one route plan")
             if imported_report is not None and (target_attestation.get("model_manifest_attestation", {}).get("verified") is True
                     or task_verifier.get("report_origin") != "operator_import"):
                 raise RuntimeError("Imported local report acquired an unsupported target or model claim")
