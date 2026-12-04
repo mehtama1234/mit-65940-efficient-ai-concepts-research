@@ -6,8 +6,8 @@ This slice closes one missing transition in the flagship serving path: RooflineO
 
 | Repository | Revision | Ref |
 |---|---|---|
-| RooflineOS / MIT 6.5940 | `be20ff266d908a0dbc049255067a1498911ea798` | `codex/operator-task-evaluation-import` |
-| Frontier Signal Atlas / AgentOS | `51d2a4b71ccfbb393a2531f3b1b44f522f066445` | `codex/agentos-fail-fast-plan-verifiers` |
+| RooflineOS / MIT 6.5940 | `fc214a566015ca6876992b2d282f54ac5fcd20d7` | `codex/operator-task-evaluation-import` |
+| Frontier Signal Atlas / AgentOS | `fc1fc5659de8a9454edc1fa9feefe2cc537dcee5` | `codex/agentos-fail-fast-plan-verifiers` |
 
 The changes are proposed in [RooflineOS draft PR #1](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/pull/1) and [Atlas draft PR #6](https://github.com/mehtama1234/frontier-signal-atlas/pull/6). Both remain unmerged.
 
@@ -19,6 +19,8 @@ The changes are proposed in [RooflineOS draft PR #1](https://github.com/mehtama1
 - The target must match `ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS`. That dedicated egress allowlist is separate from router-inspection permissions. The optional bearer key comes from `ROOFLINE_TASK_EVALUATION_API_KEY`; the key is not stored in the report.
 - Each request uses the OpenAI-compatible chat completion API with at most 256 output tokens. Responses are streamed through an 8 KiB reader and capped at 64 KB each. A suite run has a 55-second wall-time budget and no retries.
 - The append-only report records each case ID and pass/fail result, plus output SHA-256 and duration when a response exists and a bounded error when it does not; a transcript digest pins those result rows. Prompt and completion text are not retained. Incomplete runtime cases are failed and remain in the record.
+- RooflineOS derives p50 and p95 `evaluator_client_round_trip` from its own monotonic wall clock. Scope is before HTTP POST through full response-body read and JSON parse; it includes network transit, server queue/compute, and response transit, but excludes suite scheduling and target-internal TTFT/TPOT. The source run labels this direct runtime measurement `measured`; an imported report is `operator_supplied`.
+- Atlas AgentOS validates each duration, independently recomputes p50/p95, sample count, and report observation, and rejects a mismatched summary. Because the cross-service payload is not signed by an authenticated runtime, AgentOS exposes the imported latency summary as `operator_supplied`; it never promotes client round-trip time to TTFT, TPOT, goodput, or target hardware telemetry.
 - Reusing the same idempotency key and request returns the existing run and receipt without contacting the runtime again. A changed candidate, model, target origin, or target label conflicts; a suite that no longer matches the MissionSpec pin is rejected.
 - RooflineOS recomputes the score and appends an `ExperimentRun` plus a `hold` `DecisionReceipt`. Atlas AgentOS checks the report artifact digest, suite/candidate/count, pass ratio, quality floor, and completeness; runtime errors fail its quality gate even when the numeric score meets the floor.
 - The score remains `operator_supplied`; target and evaluator identity are false/unverified. TTFT, TPOT, goodput, hardware telemetry, and production authorization remain unavailable.
@@ -29,13 +31,13 @@ Both repositories were checked out as clean detached clones at the revisions abo
 
 - RooflineOS backend tests: **53 passed**; `scripts/verify_site.py`: **passed**.
 - Atlas backend tests: **80 passed**; `scripts/validate_all.py`: **passed** (90/90 trend packets, 111 signals, 23/23 bet memos, 103 HTML files with valid links).
-- Cross-repo HTTP journey: **passed**. The anonymous evaluation request was rejected with HTTP 401; the configured shared test credential then ran ten synthetic cases. Nine passed, producing a `0.9` score; Atlas AgentOS completed seven verifiers; deterministic replay preserved the result. The receipt remained `hold`, with `claims_allowed=false` and `execution_authorized=false`.
-- Exact fresh-checkout revisions: RooflineOS `be20ff266d908a0dbc049255067a1498911ea798`; Atlas `51d2a4b71ccfbb393a2531f3b1b44f522f066445`.
+- Cross-repo HTTP journey: **passed**. The anonymous evaluation request was rejected with HTTP 401; the configured shared test credential then ran ten synthetic cases. Nine passed, producing a `0.9` score. RooflineOS recorded ten evaluator-host latency samples; Atlas independently recomputed the p95 and downgraded it to `operator_supplied`. The other seven verifiers and deterministic replay passed. The receipt remained `hold`, with `claims_allowed=false` and `execution_authorized=false`.
+- Exact fresh-checkout revisions: RooflineOS `fc214a566015ca6876992b2d282f54ac5fcd20d7`; Atlas `fc1fc5659de8a9454edc1fa9feefe2cc537dcee5`.
 - `git diff --check`: **passed** in both repositories.
 
 **GitHub CI on the implementation revisions:** RooflineOS Platform CI run `47253175956` passed, and RooflineOS & Signal-Desk CI run `47253175981` passed (backend/router tests, observability smoke, frontend build, browser E2E, Zero-GPU labs, and site gate). Atlas Validate run `47252872571`, Atlas CI & Pages run `47252872642`, and Signal-Desk Studio run `47252872579` all passed.
 
-**GitHub CI on the exact pair above:** RooflineOS Platform CI `47255189630`, RooflineOS & Signal-Desk CI `47255189610`, and MIT Research & Signal Desk CI `47255189573` passed. Atlas Validate `47255180119`, Atlas CI & Pages `47255180104`, and Signal-Desk Studio `47255180137` passed.
+**GitHub CI on the exact pair above:** RooflineOS Platform CI `47257488106` and RooflineOS & Signal-Desk CI `47257488160` are in progress; MIT Research & Signal Desk CI `47257488378` passed. Atlas Validate `47257488905` and Atlas CI & Pages `47257488926` passed; Signal-Desk Studio `47257488890` is in progress.
 
 ## Limits and next gates
 
