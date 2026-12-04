@@ -2,11 +2,42 @@
 import json
 import hashlib
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from app.main import app
+
+
+def _configure_signed_identity(monkeypatch, *, scopes=None):
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    issuer, audience = "https://identity.test", "rooflineos-test"
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", issuer)
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
+    monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", public_pem)
+
+    def token(*, signing_key=None, **overrides):
+        claims = {
+            "iss": issuer, "aud": audience, "sub": "user:integration-test",
+            "tenant_id": "tenant:integration-test", "roles": ["operator"],
+            "scopes": scopes if scopes is not None else ["task-eval:run"],
+            "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        }
+        claims.update(overrides)
+        return jwt.encode(claims, signing_key or private_pem, algorithm="RS256")
+
+    return token
 
 
 def test_mission_compiler_all_presets():
@@ -131,8 +162,8 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     db_path = tmp_path / "task-evaluation.sqlite"
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token-01234567890123456789")
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
     payload = _contract_mission_payload()
     with TestClient(app) as unauthenticated:
         compiled = unauthenticated.post("/api/v1/mission/compile-contract", json=payload)
@@ -148,7 +179,21 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         }
         assert unauthenticated.post(path, json=unauthorized_report).status_code == 401
         assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": "Bearer invalid"}).status_code == 401
-    with TestClient(app, headers={"Authorization": "Bearer test-operator-token-01234567890123456789"}) as client:
+        no_scope = make_token(scopes=["fabric:plan"])
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {no_scope}"}).status_code == 403
+        no_role = make_token(roles=["reviewer"])
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {no_role}"}).status_code == 403
+        wrong_audience = make_token(aud="another-service")
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {wrong_audience}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(iss='https://wrong-issuer.test')}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(exp=datetime.now(timezone.utc) - timedelta(minutes=1))}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(tenant_id=None)}"}).status_code == 401
+        other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+        ).decode()
+        forged = make_token(signing_key=other_key)
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
         report = {
             "candidate_id": candidate["candidate_id"],
@@ -173,10 +218,12 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
         assert latency["availability"] == "unavailable" and latency["evidence_class"] == "unavailable"
         assert run["extensions"]["rooflineos"]["latency_summary"]["sample_count"] == 0
-        assert run["extensions"]["rooflineos"]["operator_authentication"] == {
-            "mechanism": "shared_bearer_credential", "credential_validated": True,
-            "configured_operator_id": "integration-test-operator", "individual_identity_verified": False,
-        }
+        auth = run["extensions"]["rooflineos"]["operator_authentication"]
+        assert auth["mechanism"] == "jwt_rs256" and auth["credential_validated"] is True
+        assert auth["subject"] == "user:integration-test" and auth["tenant_id"] == "tenant:integration-test"
+        assert "task-eval:run" in auth["scopes"] and auth["signed_subject_claim_verified"] is True
+        assert auth["individual_identity_verified"] is False
+        assert auth["tenant_isolation_enforced"] is False
         assert run["artifacts"][0]["sha256"] == receipt["extensions"]["rooflineos"]["task_report_sha256"]
         assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
         assert receipt["gate_status"] == "human_review_required"
@@ -207,9 +254,11 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path)[0]["contract"] == run
 
 
-def test_task_evaluation_write_paths_fail_closed_without_operator_configuration(monkeypatch):
-    monkeypatch.delenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", raising=False)
-    monkeypatch.delenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", raising=False)
+def test_task_evaluation_write_paths_fail_closed_without_identity_configuration(monkeypatch):
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.delenv("PLATFORM_AUTH_ISSUER", raising=False)
+    monkeypatch.delenv("PLATFORM_AUTH_AUDIENCE", raising=False)
+    monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
     with TestClient(app) as client:
         response = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
             "candidate_id": "candidate", "idempotency_key": "disabled", "task_evaluation_ref": "suite",
@@ -223,8 +272,8 @@ def test_task_evaluation_write_paths_fail_closed_without_operator_configuration(
     assert response.status_code == 503
     assert "disabled" in response.json()["detail"]
     assert run_response.status_code == 503
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "too-short")
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "configured-operator")
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", "https://identity.test")
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", "rooflineos-test")
     with TestClient(app) as client:
         short_token = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
             "candidate_id": "candidate", "idempotency_key": "short", "task_evaluation_ref": "suite",
@@ -232,6 +281,19 @@ def test_task_evaluation_write_paths_fail_closed_without_operator_configuration(
             "results": [{"case_id": "case", "passed": True}],
         })
     assert short_token.status_code == 503
+
+
+def test_task_evaluation_writes_are_disabled_outside_local_and_test_profiles(monkeypatch):
+    make_token = _configure_signed_identity(monkeypatch)
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    with TestClient(app, headers={"Authorization": f"Bearer {make_token()}"}) as client:
+        response = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "production-disabled", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+    assert response.status_code == 503
+    assert "outside explicit local or test profiles" in response.json()["detail"]
 
 
 def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempotent_run(tmp_path, monkeypatch):
@@ -246,8 +308,7 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
     monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token-01234567890123456789")
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
+    token = _configure_signed_identity(monkeypatch)()
 
     suite = {
         "suite_id": "eval-suite:agent-task-v1", "version": "1.0.0",
@@ -277,7 +338,7 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         return async_client(transport=httpx.MockTransport(handler), **kwargs)
 
     monkeypatch.setattr(task_evaluator.httpx, "AsyncClient", client_factory)
-    with TestClient(app, headers={"Authorization": "Bearer test-operator-token-01234567890123456789"}) as client:
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()

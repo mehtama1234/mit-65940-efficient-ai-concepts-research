@@ -4,7 +4,7 @@
 
 This document defines the identity and authorization seam for AtlasOS, FabricOS/RooflineOS, and AgentOS. It is an architecture and acceptance target; the current applications do not yet satisfy it.
 
-The current RooflineOS task-evaluation write gate uses a configured bearer secret and principal label. It prevents anonymous execution/import and rejects short credentials, but it does not identify an individual, establish roles, partition tenants, authenticate the target model, or secure the rest of either application. Do not use this gate as evidence of production authentication.
+RooflineOS task-evaluation execution/import now verifies RS256 bearer tokens against explicitly configured issuer, audience, and public key, and requires the `task-eval:run` scope. It records the verified signed subject claim, tenant claim, roles, and scopes in the report; the token alone does not prove that the subject is an individual human. This increment covers only those two RooflineOS routes. It does not yet establish tenant isolation, protect plan reads/ownership, authenticate the target model, or protect AgentOS routes and cross-service calls. It is not platform-wide or production authorization.
 
 ## Authorization model
 
@@ -63,3 +63,12 @@ Until those checks pass, raw prompt/completion artifacts remain unavailable; min
 6. **Deployment profile:** production startup fails closed without identity configuration; local fixtures are not reachable or enabled in the deployed profile.
 
 Only after these gates pass may the platform describe user identity, role authorization, or tenant isolation as supported. Production writes and raw-output retention remain disabled until then.
+
+## Implemented increment: RooflineOS task evaluation
+
+- `PLATFORM_AUTH_ISSUER`, `PLATFORM_AUTH_AUDIENCE`, and `PLATFORM_AUTH_PUBLIC_KEY_PEM` are mandatory for task-evaluation writes; missing configuration returns 503.
+- The runtime profile defaults to `production`; these writes are enabled only in explicit `local` or `test` profiles. Production, staging, and unrecognized profiles fail closed until staged execution and approval gates are implemented.
+- Verification is restricted to RS256 and requires issuer, audience, subject, expiration, tenant ID, and scopes. Run/import requires both `task-eval:run` scope and `operator` role. Invalid signatures, wrong issuer/audience, expired tokens, missing tenant, missing scope, or missing role fail closed.
+- Idempotency keys are scoped to signed subject and tenant. The report stores identity claims and never stores the bearer token; it does not establish that the subject is an individual human.
+- The configured PEM is a single static verification key. Automated key discovery/rotation and overlap behavior are not implemented.
+- The signed tenant claim is recorded but no MissionSpec, PlanBundle, or ExperimentRun is owned or filtered by tenant yet; this is not tenant isolation. The Atlas AgentOS launch/replay/approval APIs and service-to-service calls remain unauthenticated in this increment.

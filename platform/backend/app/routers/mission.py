@@ -7,7 +7,6 @@ import json
 import math
 import os
 import re
-import secrets
 import sys
 import time
 from datetime import datetime, timezone
@@ -27,25 +26,13 @@ from app.services.mission_compiler import (
 )
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
+from app.services.identity import Principal, require_principal
 from app.services.router_fleet import normalize_target
 
 router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
 IN_PROCESS_VERIFY_TIMEOUT_SECONDS = 10
 IN_PROCESS_VERIFY_MAX_REQUESTS = 304
 IN_PROCESS_VERIFY_MAX_BODY_BYTES = 512
-
-
-def _require_task_evaluation_operator(authorization: str | None) -> str:
-    """Require a configured shared credential; its label is not an individual identity."""
-    expected_token = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN")
-    operator_id = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_ID")
-    if not expected_token or len(expected_token) < 32 or not operator_id or len(operator_id) > 200:
-        raise HTTPException(503, "Task-evaluation writes are disabled until a 32-character operator token and identity label (maximum 200 characters) are configured")
-    scheme, separator, supplied = (authorization or "").partition(" ")
-    supplied = supplied.strip() if separator and scheme.casefold() == "bearer" else ""
-    if not secrets.compare_digest(supplied, expected_token):
-        raise HTTPException(401, "Valid task-evaluation operator bearer credential required")
-    return operator_id
 
 
 def _linear_percentile(values: list[float], percentile: float) -> float | None:
@@ -286,7 +273,7 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
 def _append_task_evaluation(
     plan_id: str,
     body: TaskEvaluationImportRequest,
-    operator_id: str,
+    principal: Principal,
     *,
     runtime_timing_measured: bool,
 ) -> dict:
@@ -343,7 +330,7 @@ def _append_task_evaluation(
     report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     report_sha256 = hashlib.sha256(report_bytes).hexdigest()
     idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
-    run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
+    run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     run_id = f"task-eval-run:{plan_id}:{run_token}"
     decision_id = f"task-eval-decision:{plan_id}:{run_token}"
     prior_run = platform_contract_records(run_id, db_path=DB_PATH)
@@ -357,8 +344,9 @@ def _append_task_evaluation(
         ext = existing.get("extensions", {}).get("rooflineos", {})
         if ext.get("idempotency_key_sha256") != idempotency_digest or ext.get("candidate_id") != body.candidate_id:
             raise HTTPException(409, "idempotency_key was already used with a different candidate")
-        if ext.get("operator_authentication", {}).get("configured_operator_id") != operator_id:
-            raise HTTPException(409, "idempotency_key belongs to a different configured operator principal")
+        auth = ext.get("operator_authentication", {})
+        if auth.get("subject") != principal.subject or auth.get("tenant_id") != principal.tenant_id:
+            raise HTTPException(409, "idempotency_key belongs to a different signed principal")
         if not existing.get("artifacts") or existing["artifacts"][0].get("sha256") != report_sha256:
             raise HTTPException(409, "idempotency_key was already used with a different task report")
         return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False}
@@ -398,8 +386,12 @@ def _append_task_evaluation(
             "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
             "operator_supplied_report": True, "target_identity_verified": False,
             "operator_authentication": {
-                "mechanism": "shared_bearer_credential", "credential_validated": True,
-                "configured_operator_id": operator_id, "individual_identity_verified": False,
+                "mechanism": "jwt_rs256", "credential_validated": True,
+                "issuer": principal.issuer, "audience": principal.audience,
+                "subject": principal.subject, "tenant_id": principal.tenant_id,
+                "roles": list(principal.roles), "scopes": list(principal.scopes),
+                "signed_subject_claim_verified": True, "individual_identity_verified": False,
+                "tenant_isolation_enforced": False,
             },
             "quality_floor": quality_floor, "case_count": len(body.results),
             "runtime_timing_measured": runtime_timing_measured,
@@ -428,7 +420,7 @@ def _append_task_evaluation(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
-        "decision": "hold", "rationale": "The task score was recomputed from the supplied per-case report, but the evaluator and target identity are not independently authenticated; require review and supported target telemetry.",
+        "decision": "hold", "rationale": "The signed operator identity does not authenticate the evaluator runtime or target model; require human review and supported target telemetry.",
         "gate_status": "human_review_required", "approvals": [], "claims_allowed": False,
         "extensions": {"rooflineos": {"execution_authorized": False, "task_report_sha256": report_sha256}},
     }
@@ -452,8 +444,8 @@ def import_task_evaluation(
     authorization: str | None = Header(default=None),
 ) -> dict:
     """Append an operator-supplied task report and a non-authorizing hold receipt."""
-    operator_id = _require_task_evaluation_operator(authorization)
-    return _append_task_evaluation(plan_id, body, operator_id, runtime_timing_measured=False)
+    principal = require_principal(authorization, "task-eval:run", required_role="operator")
+    return _append_task_evaluation(plan_id, body, principal, runtime_timing_measured=False)
 
 
 @router.post("/contracts/{plan_id}/run-task-evaluation")
@@ -463,7 +455,7 @@ async def run_task_evaluation(
     authorization: str | None = Header(default=None),
 ) -> dict:
     """Execute a mission-pinned task suite on an allowlisted OpenAI-compatible runtime."""
-    operator_id = _require_task_evaluation_operator(authorization)
+    principal = require_principal(authorization, "task-eval:run", required_role="operator")
     if len(body.model_dump_json().encode("utf-8")) > 1_050_000:
         raise HTTPException(413, "Task evaluation request exceeds the 1.05 MB execution limit")
     plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
@@ -493,7 +485,7 @@ async def run_task_evaluation(
     except (TaskEvaluationError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
 
-    run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
+    run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     prior_run_id = f"task-eval-run:{plan_id}:{run_token}"
     prior_receipt_id = f"task-eval-decision:{plan_id}:{run_token}"
     prior_runs = platform_contract_records(prior_run_id, db_path=DB_PATH)
@@ -509,7 +501,8 @@ async def run_task_evaluation(
         expected_key_hash = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
         if (extension.get("idempotency_key_sha256") != expected_key_hash
                 or extension.get("candidate_id") != body.candidate_id
-                or extension.get("operator_authentication", {}).get("configured_operator_id") != operator_id
+                or extension.get("operator_authentication", {}).get("subject") != principal.subject
+                or extension.get("operator_authentication", {}).get("tenant_id") != principal.tenant_id
                 or source_report.get("suite_sha256") != profile["task_evaluation_sha256"]
                 or source_report.get("model_id") != body.model_id
                 or source_report.get("target_origin") != target
@@ -550,7 +543,7 @@ async def run_task_evaluation(
         telemetry_mode=report["telemetry_mode"],
         evaluation_wall_time_seconds=report["wall_time_seconds"],
     )
-    result = _append_task_evaluation(plan_id, imported, operator_id, runtime_timing_measured=True)
+    result = _append_task_evaluation(plan_id, imported, principal, runtime_timing_measured=True)
     result["execution"] = {
         "telemetry_mode": report["telemetry_mode"],
         "target_identity_verified": False,

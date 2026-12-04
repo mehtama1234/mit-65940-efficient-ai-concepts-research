@@ -11,8 +11,12 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ATLAS_ROOT = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", REPO_ROOT.parent / "frontier-signal-atlas")).resolve()
@@ -89,6 +93,23 @@ def start_mock_target(port: int, python_executable: str, logfile):
     )
 
 
+def signed_identity_fixture() -> tuple[str, str, str, str]:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    issuer, audience = "https://identity.e2e.invalid", "rooflineos-e2e"
+    token = jwt.encode({
+        "iss": issuer, "aud": audience, "sub": "user:e2e-operator", "tenant_id": "tenant:e2e",
+        "roles": ["operator"], "scopes": ["task-eval:run"],
+        "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }, private_pem, algorithm="RS256")
+    return public_pem, issuer, audience, token
+
+
 def stop_service(process: subprocess.Popen | None) -> None:
     if process is None or process.poll() is not None:
         return
@@ -114,6 +135,7 @@ def main() -> int:
     while target_port in {atlas_port, roofline_port}:
         target_port = free_port()
     atlas_process = roofline_process = target_process = None
+    public_key, issuer, audience, operator_token = signed_identity_fixture()
     with tempfile.TemporaryDirectory(prefix="platform-cross-repo-") as tmp:
         tmp_path = Path(tmp)
         atlas_log = (tmp_path / "atlas.log").open("w+b")
@@ -136,8 +158,10 @@ def main() -> int:
                     "ROOFLINEOS_REVISION": roofline_revision,
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
-                    "ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN": "synthetic-cross-repo-operator-token-0123456789",
-                    "ROOFLINE_TASK_EVALUATION_OPERATOR_ID": "synthetic-cross-repo-operator",
+                    "PLATFORM_ENVIRONMENT": "test",
+                    "PLATFORM_AUTH_ISSUER": issuer,
+                    "PLATFORM_AUTH_AUDIENCE": audience,
+                    "PLATFORM_AUTH_PUBLIC_KEY_PEM": public_key,
                 },
                 roofline_log,
             )
@@ -225,13 +249,17 @@ def main() -> int:
             status, task_evaluation_run = http_json(
                 task_run_url,
                 task_run_request,
-                headers={"Authorization": "Bearer synthetic-cross-repo-operator-token-0123456789"},
+                headers={"Authorization": f"Bearer {operator_token}"},
             )
             if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
                 raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
             operator_auth = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_authentication"]
-            if operator_auth.get("configured_operator_id") != "synthetic-cross-repo-operator" or operator_auth.get("individual_identity_verified") is not False:
-                raise RuntimeError("Task evaluation did not record the configured shared-credential principal boundary")
+            if (operator_auth.get("subject") != "user:e2e-operator"
+                    or operator_auth.get("tenant_id") != "tenant:e2e"
+                    or operator_auth.get("signed_subject_claim_verified") is not True
+                    or operator_auth.get("individual_identity_verified") is not False
+                    or operator_auth.get("tenant_isolation_enforced") is not False):
+                raise RuntimeError("Task evaluation did not record signed identity and the unimplemented tenant-isolation boundary")
             report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
             if any("output_sha256" not in item for item in report["results"]):
                 raise RuntimeError("Task-evaluation results did not retain output hashes")
