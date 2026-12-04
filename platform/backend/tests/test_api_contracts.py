@@ -14,7 +14,8 @@ def test_all_api_endpoints(signed_auth):
         assert r.status_code == 200
         assert r.json()["flash_attention"]["reduction_x"] >= 15.0
 
-        r = client.post("/api/v1/serving/simulate", json={"hardware_id": "h100_sxm_80gb", "num_gpus": 8})
+        assert client.post("/api/v1/serving/simulate", json={"hardware_id": "h100_sxm_80gb", "num_gpus": 8}).status_code == 401
+        r = client.post("/api/v1/serving/simulate", json={"hardware_id": "h100_sxm_80gb", "num_gpus": 8}, headers=signed_auth(scopes=["serving:simulate"]))
         assert r.status_code == 200
         body = r.json()
         assert body["telemetry_mode"] == "simulated_physics_kernel"

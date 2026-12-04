@@ -19,7 +19,7 @@ Local development may use an explicit local-only identity fixture. Deployed prof
 | Launch, replay, or advance an AgentOS run | `agent:run` | Authenticated subject and tenant; enforce per-run budgets and tenant-filtered inputs/artifacts. |
 | Approve a gate or authorize an action | `agent:approve`, `fabric:execute` | Named human approver with appropriate role; approval subject must differ from the requesting agent/service where policy requires separation of duties. |
 | Propose repository publication | `atlas:propose` | Authorized publisher identity; create a reviewable PR only, retain human merge gate. |
-| Apply serving policy or perform external evaluation | `serving:policy-write`, `task-eval:run` | Authenticated operator/service identity, explicit target policy, persisted budget and audit record. |
+| Simulate serving, inspect an allowed router fleet, run the local proxy benchmark, or request a fleet policy change | `serving:simulate`, `serving:fleet-read`, `serving:bench`, `serving:fleet-policy` | Signed operator identity; tenant-owned simulation and fleet audit records; exact target allowlist for outbound inspection. Policy mutation stays disabled pending approval, canary, and rollback. |
 | Read or delete retained raw artifacts | `artifact:read`, `artifact:delete` | Tenant ownership, role-checked access, retention/deletion policy, and audit event for every read or deletion. |
 
 Pure reads and deterministic computations must remain separate from persistent writes, outbound provider calls, publication, and runtime changes. A `POST` method alone does not determine risk; the implementation must classify each route by durable mutation, external cost/egress, and operational effect.
@@ -113,3 +113,10 @@ Only after these gates pass may the platform describe user identity, role author
 - The E2E harness explicitly selects the single-machine local fixture profile for its interactive planner workflows. Deployed profiles continue to fail closed without signed identity configuration.
 - API tests cover anonymous, wrong-scope, and wrong-role denials and verify that tenant/subject metadata is taken from signed claims for two tenants. Migration and append-only tests use an older schema fixture.
 - Records in these tables have no tenant-aware history read endpoints yet. This does not authenticate image/tensor upload handling, scope router-fleet records, establish human identity, or authorize production writes.
+
+## Implemented increment: RooflineOS serving and router-fleet operations
+
+- Serving simulation requires `serving:simulate`; the in-process proxy benchmark requires `serving:bench`; router-fleet inspection requires `serving:fleet-read`; a denied policy request requires `serving:fleet-policy`. All require the `operator` role and verified signed tenant identity, except for the explicit local-only demo fixture.
+- Serving and fleet ledger rows store tenant and subject claims. Fleet inspection also appends its bounded allowlisted result for audit. The policy endpoint continues to make no remote write and returns 503 after recording a tenant-owned denial event.
+- `serving`, `live_router_bench`, `router_fleet_status`, and `router_fleet_policy_denied` are private ledger modules: tenant readers see only their own rows; anonymous views, other tenants, and legacy unowned rows do not expose them. Existing public shared simulation rows remain available.
+- Tests verify route scopes, tenant ownership, ledger/list/diff filtering, rejection of unauthenticated fleet network requests, and hidden legacy rows. This does not impose per-tenant call quotas, provide a durable network egress proxy, or enable production policy writes.

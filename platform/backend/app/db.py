@@ -11,6 +11,13 @@ from typing import Any
 from app.config import DB_PATH
 
 
+PRIVATE_LEDGER_MODULES = (
+    "telemetry_calibration", "telemetry_calibration_rejected", "serving",
+    "live_router_bench", "router_fleet_status", "router_fleet_policy_denied",
+)
+PRIVATE_LEDGER_MODULES_SQL = ", ".join(f"'{module}'" for module in PRIVATE_LEDGER_MODULES)
+
+
 def _conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(db_path))
@@ -267,7 +274,7 @@ def query_runs(
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
     params: list[Any] = []
-    clauses.append("(owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')))" if owner_tenant_id else "(owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))")
+    clauses.append(f"(owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL})))" if owner_tenant_id else f"(owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL}))")
     if owner_tenant_id:
         params.append(owner_tenant_id)
     if module:
@@ -329,7 +336,7 @@ def latest_runs_by_hardware(*, module: str, owner_tenant_id: str | None = None, 
 
 
 def get_run_by_id(run_id: int, db_path: Path = DB_PATH, owner_tenant_id: str | None = None) -> dict[str, Any] | None:
-    owner_clause = "owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))" if owner_tenant_id else "owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')"
+    owner_clause = f"owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL}))" if owner_tenant_id else f"owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL})"
     params = (run_id, owner_tenant_id) if owner_tenant_id else (run_id,)
     with _conn(db_path) as con:
         r = con.execute(
@@ -353,7 +360,7 @@ def get_run_by_id(run_id: int, db_path: Path = DB_PATH, owner_tenant_id: str | N
 
 
 def ledger_stats(db_path: Path = DB_PATH, owner_tenant_id: str | None = None) -> dict[str, Any]:
-    owner_clause = "owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected'))" if owner_tenant_id else "owner_tenant_id IS NULL AND module NOT IN ('telemetry_calibration', 'telemetry_calibration_rejected')"
+    owner_clause = f"owner_tenant_id = ? OR (owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL}))" if owner_tenant_id else f"owner_tenant_id IS NULL AND module NOT IN ({PRIVATE_LEDGER_MODULES_SQL})"
     params = (owner_tenant_id,) if owner_tenant_id else ()
     with _conn(db_path) as con:
         total = int(con.execute(f"SELECT COUNT(*) FROM simulation_runs WHERE ({owner_clause})", params).fetchone()[0])

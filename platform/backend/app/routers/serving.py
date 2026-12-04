@@ -5,7 +5,7 @@ import asyncio
 import json
 from typing import AsyncGenerator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 import httpx
@@ -15,6 +15,7 @@ from app.physics.roofline import compute_roofline, flash_attention_traffic
 from app.services.live_adapter import LiveMetricsAdapter
 from app.services.regime_controller import run_serving_simulation
 from app.services.router_fleet import TIMEOUT, inspect_target, normalize_target, validate_allowed_target, validate_policy
+from app.services.identity import require_principal
 
 router = APIRouter(prefix="/api/v1/serving", tags=["serving"])
 
@@ -45,7 +46,8 @@ class FleetPolicyRequest(FleetTargetsRequest):
 
 
 @router.post("/simulate")
-def simulate_serving(req: ServingSimRequest) -> dict:
+def simulate_serving(req: ServingSimRequest, authorization: str | None = Header(default=None)) -> dict:
+    principal = require_principal(authorization, "serving:simulate", required_role="operator")
     res = run_serving_simulation(**req.model_dump())
     run_id = log_simulation_run(
         module="serving",
@@ -54,6 +56,8 @@ def simulate_serving(req: ServingSimRequest) -> dict:
         summary_obj=res["summary"],
         passed_kill=res["summary"]["kill_criterion_passed"],
         events=res["events"],
+        owner_tenant_id=principal.tenant_id,
+        created_by_subject=principal.subject,
     )
     res["run_id"] = run_id
     return res
@@ -85,10 +89,11 @@ def get_live_metrics(
 
 
 @router.post("/fleet/status")
-async def inspect_router_fleet(req: FleetTargetsRequest) -> dict:
+async def inspect_router_fleet(req: FleetTargetsRequest, authorization: str | None = Header(default=None)) -> dict:
     """Poll status and Prometheus metrics for an operator-selected router fleet."""
     from fastapi import HTTPException
 
+    principal = require_principal(authorization, "serving:fleet-read", required_role="operator")
     try:
         targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
         for target in targets:
@@ -97,15 +102,23 @@ async def inspect_router_fleet(req: FleetTargetsRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
         results = await asyncio.gather(*(inspect_target(client, target) for target in targets))
+    ok = all(item["ok"] for item in results)
+    log_simulation_run(
+        module="router_fleet_status", hardware_id="router_fleet",
+        request_obj={"targets": targets},
+        summary_obj={"telemetry_mode": "live_router_http", "claims_allowed": False, "ok": ok, "targets": results},
+        passed_kill=ok, owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
+    )
     return {"telemetry_mode": "live_router_http", "claims_allowed": False,
-            "ok": all(item["ok"] for item in results), "targets": results}
+            "ok": ok, "targets": results}
 
 
 @router.post("/fleet/policy")
-async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
+async def apply_router_fleet_policy(req: FleetPolicyRequest, authorization: str | None = Header(default=None)) -> dict:
     """Hold remote policy writes until authorization, canary, and rollback controls are implemented."""
     from fastapi import HTTPException
 
+    principal = require_principal(authorization, "serving:fleet-policy", required_role="operator")
     try:
         req.validate_thresholds()
         targets = list(dict.fromkeys(normalize_target(t) for t in req.targets))
@@ -121,6 +134,7 @@ async def apply_router_fleet_policy(req: FleetPolicyRequest) -> dict:
             request_obj={"target": target, "policy": policy},
             summary_obj={"ok": False, "write_attempted": False, "reason": reason},
             passed_kill=False,
+            owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
         )
     raise HTTPException(status_code=503, detail=reason)
 
@@ -148,8 +162,9 @@ async def stream_serving(
 
 
 @router.post("/run-live-router-bench")
-async def run_live_router_bench() -> dict:
+async def run_live_router_bench(authorization: str | None = Header(default=None)) -> dict:
     """Execute real roofline-router OpenAI reverse proxy diurnal benchmark and parse its live Prometheus /metrics."""
+    principal = require_principal(authorization, "serving:bench", required_role="operator")
     import sys
     from app.config import BACKEND_ROOT
     from app.services.live_adapter import parse_prometheus_text
@@ -181,6 +196,7 @@ async def run_live_router_bench() -> dict:
         request_obj={"workers": 2, "mode": "diurnal_async_proxy"},
         summary_obj=summary,
         passed_kill=summary["prefix_hit_rate_pct"] >= 80.0 and summary["speculation_toggles"] >= 1,
+        owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
     )
     return {
         "telemetry_mode": "live_router_in_process_proxy",

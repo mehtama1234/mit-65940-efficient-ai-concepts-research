@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import init_db
+from app.db import init_db, log_simulation_run
 from app.main import app
 
 
@@ -54,3 +54,31 @@ def test_quant_edge_cluster_records_migrate_and_are_append_only(tmp_path):
                 con.execute(f"UPDATE {table} SET owner_tenant_id = 'tenant:other' WHERE id = ?", (row_id,))
             with pytest.raises(sqlite3.IntegrityError, match="append-only"):
                 con.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
+
+
+@pytest.mark.parametrize("module", [
+    "serving", "live_router_bench", "router_fleet_status", "router_fleet_policy_denied",
+])
+def test_private_serving_ledger_modules_are_hidden_and_tenant_filtered(module, signed_auth):
+    from uuid import uuid4
+
+    suffix = uuid4().hex
+    owner, outsider = f"tenant:serving:{suffix}", f"tenant:other:{suffix}"
+    private_id = log_simulation_run(
+        module, "router_fleet", {}, {"claims_allowed": False}, False,
+        owner_tenant_id=owner, created_by_subject=f"operator:{suffix}",
+    )
+    legacy_id = log_simulation_run(module, "router_fleet", {}, {"legacy": True}, False)
+    with TestClient(app) as client:
+        anonymous = client.get(f"/api/v1/ledger/runs?module={module}").json()
+        owned_headers = signed_auth(tenant=owner, scopes=["ledger:read"])
+        other_headers = signed_auth(tenant=outsider, scopes=["ledger:read"])
+        owned = client.get(f"/api/v1/ledger/runs?module={module}", headers=owned_headers).json()
+        other = client.get(f"/api/v1/ledger/runs?module={module}", headers=other_headers).json()
+        assert private_id not in {row["id"] for row in anonymous["runs"]}
+        assert legacy_id not in {row["id"] for row in anonymous["runs"]}
+        assert private_id in {row["id"] for row in owned["runs"]}
+        assert legacy_id not in {row["id"] for row in owned["runs"]}
+        assert private_id not in {row["id"] for row in other["runs"]}
+        assert client.get(f"/api/v1/ledger/diff?run_a={private_id}&run_b={private_id}", headers=owned_headers).status_code == 200
+        assert client.get(f"/api/v1/ledger/diff?run_a={private_id}&run_b={private_id}", headers=other_headers).status_code == 404
