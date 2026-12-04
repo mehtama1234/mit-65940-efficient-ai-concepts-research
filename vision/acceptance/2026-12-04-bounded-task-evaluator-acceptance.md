@@ -42,3 +42,7 @@ Both repositories were checked out as clean detached clones at the revisions abo
 ## Limits and next gates
 
 The E2E target is a local deterministic test double, not a model or hardware endpoint. This verifies bounded HTTP execution, suite pin enforcement, report persistence, independent Atlas checks, and replay. It does not authenticate an actual runtime, retain full outputs, evaluate general answer quality beyond the declared substring rubric, execute more than 100 cases, or measure serving SLOs. The [platform authorization boundary](../platform-authorization-boundary.md) defines the cross-repo identity, scope, service-call, and tenant-isolation acceptance gates. Remaining gates are individual operator identity and authorization, authenticated evaluator/runtime identity, tenant-isolated retrievable raw-output artifacts with retention/deletion policy, workload-matched target SLO measurements, and staged operation with independent approval and rollback.
+
+## Follow-up: exclude ambient proxy configuration
+
+The evaluator's bounded HTTP client now passes `trust_env=False` alongside `follow_redirects=False`. An exact-origin allowlist can therefore no longer be silently routed through a proxy selected by ambient `HTTP_PROXY` or `HTTPS_PROXY` variables. The allowlist still constrains the requested URL, and this change does not create a global egress firewall or authenticate the target.

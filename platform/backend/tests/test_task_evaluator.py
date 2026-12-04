@@ -42,6 +42,7 @@ async def test_evaluator_runs_pinned_cases_and_hashes_outputs(monkeypatch):
     suite = _suite()
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
     requests = []
+    client_options = []
 
     def handler(request):
         requests.append(request)
@@ -52,10 +53,14 @@ async def test_evaluator_runs_pinned_cases_and_hashes_outputs(monkeypatch):
         return httpx.Response(200, json={"choices": [{"message": {"content": output}}]})
 
     def client_factory(**kwargs):
+        client_options.append(kwargs)
         return httpx.AsyncClient(transport=httpx.MockTransport(handler), **kwargs)
 
     report = await execute_task_suite(**_arguments(suite), api_key="test-secret", client_factory=client_factory)
     assert len(requests) == 2
+    assert len(client_options) == 1
+    assert client_options[0]["follow_redirects"] is False
+    assert client_options[0]["trust_env"] is False
     assert all(request.headers["authorization"] == "Bearer test-secret" for request in requests)
     assert report["score"] == 1.0
     assert report["target_identity_verified"] is False

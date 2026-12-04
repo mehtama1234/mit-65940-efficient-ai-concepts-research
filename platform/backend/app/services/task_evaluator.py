@@ -140,7 +140,9 @@ async def execute_task_suite(
     started = time.monotonic()
     try:
         async with asyncio.timeout(MAX_RUN_SECONDS):
-            async with client_factory(timeout=TIMEOUT, follow_redirects=False) as client:
+            # Do not let ambient HTTP_PROXY/HTTPS_PROXY variables route an
+            # allowlisted request through an unreviewed network intermediary.
+            async with client_factory(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
                 for case in cases:
                     case_started = time.monotonic()
                     try:
