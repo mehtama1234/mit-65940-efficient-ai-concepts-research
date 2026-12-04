@@ -21,7 +21,7 @@ Both revisions were checked out under `/tmp/atlas-publish-acceptance` as indepen
 - Atlas PR Studio run [47243109429](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47243109429) on exact revision `4f2c3eb`: `studio` **passed** in 1m02; `e2e-playwright` was **in progress** at 2026-12-04 01:28 UTC.
 - Atlas validation run [47243109438](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47243109438): **success** on exact revision `4f2c3eb`.
 - Atlas CI and GitHub Pages run [47243109537](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47243109537): `validate-and-deploy` **passed**; the `deploy` job was **skipped** for this pull request.
-- Manual Studio run [47242427695](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47242427695) duplicated the PR E2E run. A cancellation was requested; the PR-triggered run above is the authoritative check.
+- Manual Studio run [47242427695](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47242427695) duplicated the PR E2E run and its Playwright job was cancelled after the PR-triggered run started. The PR-triggered run above is the authoritative check.
 - The prior Studio run [47241163498](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47241163498) failed at revision `bbc41ae` because its publisher-test fixture tried to clone a shallow Git checkout into a bare remote; Git rejected updating a shallow root. Revision `4f2c3eb` changes the fixture to create a synthetic full root commit over the same checked-out tree. The fixture now passes both from a shallow clone and the exact fresh checkout; CI must complete before the remote gate is considered green.
 
 ## What changed
