@@ -112,7 +112,7 @@ Only after these gates pass may the platform describe user identity, role author
 - `quant_recipes`, `edge_builds`, and `cluster_plans` store the verified principal's tenant and subject. Startup migrations add the ownership fields and tenant/time indexes; these tables reject row updates and deletes.
 - The E2E harness explicitly selects the single-machine local fixture profile for its interactive planner workflows. Deployed profiles continue to fail closed without signed identity configuration.
 - API tests cover anonymous, wrong-scope, and wrong-role denials and verify that tenant/subject metadata is taken from signed claims for two tenants. Migration and append-only tests use an older schema fixture.
-- Records in these tables have no tenant-aware history read endpoints yet. This does not authenticate image/tensor upload handling, scope router-fleet records, establish human identity, or authorize production writes.
+- Tenant history endpoints now expose `/api/v1/quant/recipes` (`quant:read`), `/api/v1/edge/builds` (`edge:read`), and `/api/v1/cluster/plans` (`cluster:read`) to signed operators. Each read is bounded to 100 records with stable ID cursors and filters by tenant and attributed creator; migrated rows without those claims stay hidden. These endpoints preserve the simulated classification and `claims_allowed=false`. This does not authenticate image/tensor upload handling, scope router-fleet records, establish human identity, or authorize production writes. See the [planner history tenant-read acceptance](acceptance/2026-12-04-rooflineos-planner-history-tenant-read.md).
 
 ## Implemented increment: RooflineOS serving and router-fleet operations
 
