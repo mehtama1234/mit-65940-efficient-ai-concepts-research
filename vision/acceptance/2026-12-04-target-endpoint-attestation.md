@@ -32,7 +32,17 @@ The target trust map is operator-provisioned and separate from RooflineOS report
 
 The target response supports explicitly versioned `attestation_type=signal-desk.target-response` claims for v1, v2, and v3. Both repositories carry byte-identical schemas and valid/invalid fixtures under `contracts/target-response-attestation/{v1,v2,v3}/`; the paired verifier rejects missing or differing copies. V1 proves challenge-bound endpoint-key possession. V2 additionally binds one signed model/runtime manifest to an operator-managed per-key allowlist. V3 binds each response to a selected candidate and its allowlisted model/runtime manifest under one route-plan hash, so a run may attest multiple candidates while rejecting route-plan drift or a candidate whose manifest changes mid-run. V3 still records what a trusted endpoint key asserts; it does not execute the route policy, independently prove active weights or hardware, or promote task-quality evidence. The paired journey requires a held receipt, `claims_allowed=false`, `model_identity_verified=false`, and `hardware_attested=false`.
 
-The v3 verifier has passed the focused Atlas schema and AgentOS verifier tests, including a mixed-candidate run and route-plan drift rejection. The RooflineOS paired smoke passed against the same working trees with 10 synthetic cases, 7 AgentOS verifiers, deterministic replay, and a hold receipt. Fresh-checkout acceptance and exact committed revisions are pending; do not treat this as hosted or release acceptance.
+The v3 verifier passed the Atlas schema and AgentOS verifier tests, including a mixed-candidate run and route-plan drift rejection. The RooflineOS paired smoke passed with 10 synthetic cases, 7 AgentOS verifiers, deterministic replay, and a hold receipt. Fresh-checkout evidence follows; hosted or release acceptance remains open.
+
+## V3 fresh-checkout acceptance
+
+- RooflineOS revision: `012ba6a59173db61d9d3b1c255c97afb8f3b9d53`.
+- Atlas revision: `20c5e89411fa9f388727027c8412a5cf58d8fe74`.
+- Both revisions were checked from detached fresh worktrees under `/workspace/fresh-pair-v3-012ba6a`.
+- `pytest -q platform/backend/tests/test_target_attestation_contract.py platform/backend/tests/test_agent_verifier_gates.py` in Atlas: 65 passed.
+- `pytest -q platform/backend/tests/test_task_evaluator.py` in RooflineOS: 3 passed; the paired E2E module and synthetic target passed Python compilation.
+- `python3 platform/e2e/verify_cross_repo_plan_review.py` in the fresh RooflineOS worktree, pointed at the fresh Atlas checkout: five simulated plans, ten synthetic responses, two allowlisted candidate manifests under route-plan SHA-256 `4444444444444444444444444444444444444444444444444444444444444444`, seven AgentOS verifiers, and deterministic replay all passed. The receipt remained `hold`, with `claims_allowed=false` and `execution_authorized=false`.
+- The task-quality score is synthetic and operator-supplied. This does not measure real serving quality, SLOs, resource use, hardware identity, or active model weights. Hosted checks and production acceptance remain open.
 
 ## V2 paired fresh-checkout evidence
 
