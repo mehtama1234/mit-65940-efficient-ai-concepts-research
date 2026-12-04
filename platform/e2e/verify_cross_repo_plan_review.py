@@ -172,12 +172,29 @@ def main() -> int:
             if plan["selected_candidate_id"] is not None or not plan["approval_required"]:
                 raise RuntimeError("RooflineOS selected a plan or removed its approval requirement")
 
+            candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+            task_report = {
+                "candidate_id": candidate["candidate_id"],
+                "idempotency_key": "cross-repo-operator-task-report-v1",
+                "task_evaluation_ref": mission["workload"]["task_evaluation_ref"],
+                "suite_sha256": mission["workload"]["profile"]["task_evaluation_sha256"],
+                "target_id": "synthetic-cross-repo-target-assertion",
+                "evaluator_revision": "synthetic-cross-repo-evaluator-v1",
+                "results": [{"case_id": f"case-{index}", "passed": index < 9} for index in range(10)],
+            }
+            status, task_evaluation_run = http_json(
+                f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/import-task-evaluation",
+                task_report,
+            )
+            if status != 200:
+                raise RuntimeError(f"RooflineOS task report import failed: HTTP {status} {task_evaluation_run}")
+
             status, launch = http_json(
                 f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs",
                 {
                     "blueprint_id": "roofline-plan-review",
-                    "input_contract": {"mission_spec": mission, "evidence_bundles": [evidence], "plan_bundle": plan},
-                    "max_verifier_steps": 5,
+                    "input_contract": {"mission_spec": mission, "evidence_bundles": [evidence], "plan_bundle": plan, "task_evaluation_run": task_evaluation_run["experiment_run"]},
+                    "max_verifier_steps": 7,
                 },
             )
             if status != 201:
@@ -223,7 +240,7 @@ def main() -> int:
                 raise RuntimeError("ExecutionPlan widened the read-only review scope")
             if execution_budgets.get("provider_calls", {}).get("value") != 0 or execution_budgets.get("external_writes", {}).get("value") != 0:
                 raise RuntimeError("ExecutionPlan permits provider calls or external writes")
-            if execution_budgets.get("input_size", {}).get("value") != 1024 * 1024 or execution_budgets.get("verifier_steps", {}).get("value") != 5 or execution_budgets.get("wall_time", {}).get("value") != 10:
+            if execution_budgets.get("input_size", {}).get("value") != 1024 * 1024 or execution_budgets.get("verifier_steps", {}).get("value") != 7 or execution_budgets.get("wall_time", {}).get("value") != 10:
                 raise RuntimeError("ExecutionPlan does not carry the configured input, step, and time ceilings")
             if experiment.get("extensions", {}).get("agentos", {}).get("execution_plan_sha256") != execution_digest:
                 raise RuntimeError("ExperimentRun does not link to its exact ExecutionPlan")
@@ -231,8 +248,13 @@ def main() -> int:
                 raise RuntimeError("AgentOS ExperimentRun does not accurately scope the completed verification")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
-            if any(item.get("evidence_class") != "unavailable" for item in experiment.get("observations", [])):
-                raise RuntimeError("Contract verification was misreported as performance telemetry")
+            if receipt.get("gate_status") != "human_review_required":
+                raise RuntimeError("AgentOS receipt did not preserve the imported report's human review requirement")
+            task_quality = next(item for item in experiment.get("observations", []) if item.get("metric") == "task_quality")
+            if task_quality.get("value") != 0.9 or task_quality.get("evidence_class") != "operator_supplied":
+                raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
+            if any(item.get("evidence_class") != "unavailable" for item in experiment.get("observations", []) if item.get("metric") != "task_quality"):
+                raise RuntimeError("Contract verification was misreported as target performance telemetry")
 
             original_events = json.loads(json.dumps(run.get("events", [])))
             status, replay = http_json(run_url + "/replay", method="POST")
