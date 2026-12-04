@@ -11,6 +11,7 @@ The paired implementation demonstrates challenge-bound possession of a configure
 | RooflineOS / MIT 6.5940 | `88cad739543bdd5e741a983364293be34a8a1738` | Creates a fresh challenge, binds signed per-case response hashes to the immutable ExperimentRun, and stores attestations in the signed task report. |
 | Frontier Signal Atlas / AtlasOS + AgentOS | `db67f2e2db991c3b92b1c962cee01e18c055e7ff` | Independently validates RS256 signatures and trust-map constraints; keeps endpoint attestation distinct from model/hardware verification. |
 | Atlas target-response v1 contract and key validity policy | `799af94cd0730a31a4a6016e1deb768ca865cc73` | Defines shared v1 claims schema; requires per-key time windows, bounded to one year, supports overlap, and rejects out-of-window signatures. |
+| Atlas target-attestation failure matrix | `e582f81efdbba3d14e204af62c420595c8eee5a9` | Adds regression cases for malformed, mismatched, expired, replayed, unsupported, and unsigned target evidence. |
 | RooflineOS CI pin update | `0fdc4780a6e330eb9f635e6287adf1f97177d226` | Pins the paired CI verifier to the exact Atlas implementation above. |
 
 ## Checks and journey
@@ -25,7 +26,7 @@ The paired smoke used fresh detached worktrees at both implementation revisions.
 
 ## Boundary and next gates
 
-The target trust map is operator-provisioned and separate from RooflineOS report-signing keys. The endpoint signs a per-run challenge, ExperimentRun ID, case ID, canonical request hash, completion hash, target/model labels, origin, and timestamps. This proves possession of the configured endpoint key for the test response. It does not bind actual active weights or accelerator hardware. Shared v1 schema/fixtures and manually managed overlapping key validity windows are implemented. Automated key distribution/rotation, the complete negative/failure matrix, a named supported runtime adapter, and independently measured workload quality/SLOs remain open. No production writes were enabled.
+The target trust map is operator-provisioned and separate from RooflineOS report-signing keys. The endpoint signs a per-run challenge, ExperimentRun ID, case ID, canonical request hash, completion hash, target/model labels, origin, and timestamps. This proves possession of the configured endpoint key for the test response. It does not bind actual active weights or accelerator hardware. Shared v1 schema/fixtures, manually managed overlapping key validity windows, and the target-attestation negative/failure matrix are implemented. Automated key distribution/rotation, a named supported runtime adapter, and independently measured workload quality/SLOs remain open. No production writes were enabled.
 
 ## Versioned contract follow-up
 
@@ -47,3 +48,11 @@ Atlas target trust configuration requires per-`kid` Unix-second `not_before` / `
 - Full Atlas backend suite: 133 passed; paired RooflineOS → Atlas journey passed with seven verifiers and a hold receipt.
 - Root CI now pins Atlas `799af94cd0730a31a4a6016e1deb768ca865cc73`. Hosted Root checks on `a35cc3ea8f319b682c2e059407c6a32f49655319` all passed: Research & Signal Desk [47304251539](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47304251539), RooflineOS & Signal-Desk [47304251460](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47304251460), and RooflineOS Platform [47304251562](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47304251562). The platform run passed backend pytest, the paired contract journey, frontend build, and all seven workspaces in Playwright.
 - Atlas hosted checks on the key-window implementation revision `799af94cd0730a31a4a6016e1deb768ca865cc73` all passed: validation [47304023842](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47304023842), Atlas CI & GitHub Pages [47304023843](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47304023843), and Studio/Playwright [47304024080](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47304024080).
+
+## Target-attestation failure matrix
+
+Atlas AgentOS tests fail closed for a bad request/completion digest, signed target/origin/model mismatch, report target/origin/model outside trust policy, invalid time window, malformed token or public key, modified signature, unsupported algorithm/version, unknown key ID, replayed challenge/run, and duplicate result case. A missing target signature remains an explicit unverified result and does not upgrade task quality.
+
+- Atlas test/documentation revision: `e582f81efdbba3d14e204af62c420595c8eee5a9`.
+- Focused verifier-gate suite: 55 passed; full Atlas backend suite: 147 passed.
+- Atlas hosted checks for this revision are running. The paired RooflineOS CI pin remains `799af94`, the exact Atlas runtime implementation; this follow-up adds tests and acceptance documentation only.
