@@ -6,14 +6,14 @@ This record captures a bounded bridge between a serving mission's declared task 
 
 | Repository | Revision | Ref at verification |
 |---|---|---|
-| RooflineOS / MIT 6.5940 | `3ba7ea757b3963663bcb23fb1a16d89c4e89ce0c` | `codex/operator-task-evaluation-import` |
+| RooflineOS / MIT 6.5940 | `4afa08c2c11786a6127b92352ac9d9ee558cdc2c` | `codex/operator-task-evaluation-import` |
 | Frontier Signal Atlas / AgentOS | `4f2c3eb5effae90a2c969426d003de2fe7170a39` | `codex/agentos-fail-fast-plan-verifiers` |
 
 ## Implemented boundary
 
-- Serving MissionSpecs must declare one `task_quality >= <ratio>` requirement and pin the task-evaluation suite SHA-256 in the `rooflineos.serving.v1` workload profile.
+- Serving MissionSpecs must declare one `task_quality >= <ratio>` requirement, pin the task-evaluation suite SHA-256, and state its expected case count in the `rooflineos.serving.v1` workload profile.
 - `POST /api/v1/mission/contracts/{plan_id}/import-task-evaluation` accepts a candidate, matching suite reference and pinned hash, an operator-named target and evaluator revision, and bounded per-case pass/fail results.
-- The route rejects mismatched suite references/hashes, duplicate case identifiers, unknown candidates, reports over 1 MB, and changed content on an idempotency retry. It recomputes the pass ratio, retains the complete operator report, and records its canonical SHA-256 as an ExperimentRun artifact.
+- The route rejects mismatched suite references/hashes, duplicate case identifiers, partial case sets, unknown candidates, reports over 1 MB, and changed content on an idempotency retry. It recomputes the pass ratio, retains the complete operator report, and records its canonical SHA-256 as an ExperimentRun artifact.
 - The run labels the score `operator_supplied` and records that target identity is unverified. A score below the mission floor produces a failed run. Any score produces a `hold` DecisionReceipt with `gate_status: human_review_required`, `claims_allowed: false`, and execution unauthorized.
 
 ## Verification
