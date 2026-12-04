@@ -327,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
             target_trust_entry = {
                 "public_key_pem": target_signer["public_key"],
                 "target_id": target_signer["target_id"],
+                "allowed_tenant_ids": ["tenant:e2e"],
                 "allowed_origins": [f"http://127.0.0.1:{target_port}"],
                 "allowed_model_ids": ([target_signer["model_id"]] if args.attested_qwen_model else [
                     "synthetic-openai-compatible-model", "synthetic-primary-model", "synthetic-fallback-model",

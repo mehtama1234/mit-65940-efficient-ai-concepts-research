@@ -47,6 +47,12 @@ The v3 verifier passed the Atlas schema and AgentOS verifier tests, including a 
 - Hosted Atlas checks on the acceptance head `a9fa728cf62b97ad20e7d14a443ccc39efd98db5` all passed: validation [47331885662](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47331885662), CI & GitHub Pages [47331885572](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47331885572), and Studio/Playwright [47331885554](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47331885554).
 - Production acceptance, measured workload quality/SLOs, active model-weight identity, and hardware attestation remain open.
 
+## Tenant-scoped target-key authorization
+
+Atlas now requires each target-key trust entry to list `allowed_tenant_ids`. Verification receives the tenant from the authenticated Atlas `DepartmentRun` record, never from the imported RooflineOS report. The verification result records the trust tenant and basis for audit. A correctly signed target response configured for tenant A is rejected when replayed into a run owned by tenant B; the resulting receipt remains `hold` with claims disabled.
+
+The Atlas integration test covers the cross-tenant rejection. The paired synthetic run provides a positive same-tenant path. Exact fresh-checkout revisions and hosted checks will be appended after this slice is committed.
+
 ## V2 paired fresh-checkout evidence
 
 - RooflineOS: `ccc5784163b7e02b7962bbde954a13ec05758eb4`.
