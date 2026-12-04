@@ -45,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         target_id = os.environ["SYNTHETIC_TARGET_ID"]
         challenge = self.headers.get("X-RooflineOS-Target-Challenge", "")
         attestation_version = self.headers.get("X-RooflineOS-Target-Attestation-Version", "")
-        if attestation_version != "1":
+        if attestation_version not in {"1", "2"}:
             self._reply(400, {"error": "unsupported target-attestation version"})
             return
         case_id = self.headers.get("X-RooflineOS-Case-ID", "")
@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         claims = {
             "attestation_type": "signal-desk.target-response", "attestation_version": int(attestation_version),
-            "iss": target_id, "sub": target_id, "aud": "signal-desk-target-response-v1",
+            "iss": target_id, "sub": target_id, "aud": f"signal-desk-target-response-v{attestation_version}",
             "iat": int(time.time()), "exp": int(time.time()) + 120,
             "challenge": challenge, "case_id": case_id, "request_sha256": request_sha256,
             "completion_sha256": completion_sha256,
@@ -66,6 +66,12 @@ class Handler(BaseHTTPRequestHandler):
             "target_origin": self.headers.get("X-RooflineOS-Target-Origin"),
             "model_id": request["model"],
         }
+        if attestation_version == "2":
+            claims.update({
+                "model_artifact_sha256": os.environ["SYNTHETIC_MODEL_ARTIFACT_SHA256"],
+                "runtime_build_sha256": os.environ["SYNTHETIC_RUNTIME_BUILD_SHA256"],
+                "model_manifest_sha256": os.environ["SYNTHETIC_MODEL_MANIFEST_SHA256"],
+            })
         token = jwt.encode(
             claims, os.environ["SYNTHETIC_TARGET_PRIVATE_KEY_PEM"], algorithm="RS256",
             headers={"kid": os.environ["SYNTHETIC_TARGET_KEY_ID"]},

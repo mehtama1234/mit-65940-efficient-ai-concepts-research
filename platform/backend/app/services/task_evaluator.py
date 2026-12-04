@@ -27,6 +27,7 @@ MAX_EXPECTED_CHARS = 500
 MAX_RESPONSE_BYTES = 64_000
 MAX_RUN_SECONDS = 55.0
 MAX_OUTPUT_TOKENS = 256
+TARGET_ATTESTATION_VERSION = os.environ.get("ROOFLINEOS_TARGET_ATTESTATION_VERSION", "1")
 DEFAULT_TASK_EVALUATION_ORIGINS = {
     "http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080",
 }
@@ -120,6 +121,8 @@ async def execute_task_suite(
     client_factory: Callable[..., httpx.AsyncClient] | None = None,
 ) -> dict[str, Any]:
     """Run bounded, sequential requests and return a pin-compatible report."""
+    if TARGET_ATTESTATION_VERSION not in {"1", "2"}:
+        raise TaskEvaluationError("ROOFLINEOS_TARGET_ATTESTATION_VERSION must be 1 or 2")
     cases = validate_suite(
         suite, expected_ref=expected_ref, expected_sha256=expected_sha256,
         expected_case_count=expected_case_count,
@@ -158,7 +161,7 @@ async def execute_task_suite(
                     request_headers = {
                         **headers,
                         "X-RooflineOS-Target-Challenge": target_challenge,
-                        "X-RooflineOS-Target-Attestation-Version": "1",
+                        "X-RooflineOS-Target-Attestation-Version": TARGET_ATTESTATION_VERSION,
                         "X-RooflineOS-Case-ID": case["case_id"],
                         "X-RooflineOS-Request-SHA256": request_sha256,
                         "X-RooflineOS-Target-Origin": target,

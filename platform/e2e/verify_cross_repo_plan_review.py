@@ -92,6 +92,9 @@ def start_mock_target(port: int, python_executable: str, logfile):
         "SYNTHETIC_TARGET_ID": target_identity["target_id"],
         "SYNTHETIC_TARGET_PRIVATE_KEY_PEM": target_identity["private_key"],
         "SYNTHETIC_TARGET_KEY_ID": target_identity["key_id"],
+        "SYNTHETIC_MODEL_ARTIFACT_SHA256": "1" * 64,
+        "SYNTHETIC_RUNTIME_BUILD_SHA256": "2" * 64,
+        "SYNTHETIC_MODEL_MANIFEST_SHA256": "3" * 64,
     })
     return subprocess.Popen(
         [python_executable, str(REPO_ROOT / "platform/e2e/mock_openai_target.py"), str(port)],
@@ -172,12 +175,13 @@ def stop_service(process: subprocess.Popen | None) -> None:
 def main() -> int:
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
-    contract_rel = Path("contracts/target-response-attestation/v1")
-    for relative in ("README.md", "schema.json", "fixtures/valid-claims.json", "fixtures/invalid-unsupported-version.json"):
-        roofline_file = REPO_ROOT / contract_rel / relative
-        atlas_file = ATLAS_ROOT / contract_rel / relative
-        if not roofline_file.is_file() or not atlas_file.is_file() or not filecmp.cmp(roofline_file, atlas_file, shallow=False):
-            raise RuntimeError(f"Paired target-response-attestation contract differs or is missing: {relative}")
+    for version in ("v1", "v2"):
+        contract_rel = Path("contracts/target-response-attestation") / version
+        for relative in ("README.md", "schema.json", "fixtures/valid-claims.json", "fixtures/invalid-unsupported-version.json"):
+            roofline_file = REPO_ROOT / contract_rel / relative
+            atlas_file = ATLAS_ROOT / contract_rel / relative
+            if not roofline_file.is_file() or not atlas_file.is_file() or not filecmp.cmp(roofline_file, atlas_file, shallow=False):
+                raise RuntimeError(f"Paired target-response-attestation {version} contract differs or is missing: {relative}")
 
     roofline_revision = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True,
@@ -221,6 +225,12 @@ def main() -> int:
                             "target_id": target_signer["target_id"],
                             "allowed_origins": [f"http://127.0.0.1:{target_port}"],
                             "allowed_model_ids": ["synthetic-openai-compatible-model"],
+                            "model_manifest_allowlist": [{
+                                "model_id": "synthetic-openai-compatible-model",
+                                "model_artifact_sha256": "1" * 64,
+                                "runtime_build_sha256": "2" * 64,
+                                "model_manifest_sha256": "3" * 64,
+                            }],
                             "not_before": int(time.time()) - 3600,
                             "not_after": int(time.time()) + 3600,
                         },
@@ -241,6 +251,7 @@ def main() -> int:
                     "ROOFLINEOS_REPORT_SIGNING_KEY_ID": report_signer["key_id"],
                     "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
                     "ROOFLINEOS_REPORT_AUDIENCE": report_signer["audience"],
+                    "ROOFLINEOS_TARGET_ATTESTATION_VERSION": "2",
                     "PLATFORM_ENVIRONMENT": "test",
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["roofline_audience"],
@@ -442,11 +453,16 @@ def main() -> int:
             if (agentos_evidence.get("declared_task_report_origin") != "rooflineos_task_evaluator"
                     or agentos_evidence.get("task_report_origin_verified") is not True
                     or agentos_evidence.get("target_endpoint_attested") is not True
+                    or agentos_evidence.get("model_manifest_attested") is not True
+                    or agentos_evidence.get("model_identity_verified") is not False
+                    or agentos_evidence.get("hardware_attested") is not False
                     or agentos_evidence.get("target_identity_verified") is not False):
                 raise RuntimeError("AgentOS did not independently verify both report and target endpoint provenance while preserving model/hardware uncertainty")
             task_verifier = summary.get("task_evaluation_verifier", {})
             if (task_verifier.get("report_origin_verified") is not True
                     or task_verifier.get("target_endpoint_attestation", {}).get("verified") is not True
+                    or task_verifier.get("target_endpoint_attestation", {}).get("protocol_version") != 2
+                    or task_verifier.get("target_endpoint_attestation", {}).get("model_manifest_attestation", {}).get("verified") is not True
                     or task_verifier.get("evidence_class") != "operator_supplied"):
                 raise RuntimeError("AgentOS report or target signature did not verify, or incorrectly promoted task-quality evidence")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:

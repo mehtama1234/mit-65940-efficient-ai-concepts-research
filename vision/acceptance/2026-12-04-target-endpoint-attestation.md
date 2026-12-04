@@ -30,7 +30,7 @@ The target trust map is operator-provisioned and separate from RooflineOS report
 
 ## Versioned contract follow-up
 
-The target response is now explicitly `attestation_type=signal-desk.target-response`, `attestation_version=1`. Both repositories carry byte-identical schema and valid/invalid fixtures under `contracts/target-response-attestation/v1/`; the paired verifier rejects missing or differing copies. The verifier rejects unsupported versions and unexpected JWT claims. This versions the synthetic endpoint protocol; it does not authenticate model weights or hardware.
+The target response supports explicitly versioned `attestation_type=signal-desk.target-response` claims for v1 and v2. Both repositories carry byte-identical schemas and valid/invalid fixtures under `contracts/target-response-attestation/{v1,v2}/`; the paired verifier rejects missing or differing copies. V1 proves challenge-bound endpoint-key possession. V2 additionally binds signed `model_artifact_sha256`, `runtime_build_sha256`, and `model_manifest_sha256` claims to an operator-managed per-key allowlist. The paired journey exercises v2 and requires a held receipt, `claims_allowed=false`, `model_identity_verified=false`, and `hardware_attested=false`. This is not independent proof of active weights or hardware and does not promote task-quality evidence.
 
 - Atlas contract and verifier: `241a15bd1b16147b49b83a7bd846cc3ab17027e2`.
 - Shared schema SHA-256: `a0e371efa97d95b355f68e1c1f12caf9fc23d6730d892a0840865ba763d8c8af`.
