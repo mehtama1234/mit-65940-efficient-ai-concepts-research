@@ -38,8 +38,8 @@ def _require_task_evaluation_operator(authorization: str | None) -> str:
     """Require a configured shared credential; its label is not an individual identity."""
     expected_token = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN")
     operator_id = os.environ.get("ROOFLINE_TASK_EVALUATION_OPERATOR_ID")
-    if not expected_token or not operator_id:
-        raise HTTPException(503, "Task-evaluation writes are disabled until operator credentials and identity label are configured")
+    if not expected_token or len(expected_token) < 32 or not operator_id or len(operator_id) > 200:
+        raise HTTPException(503, "Task-evaluation writes are disabled until a 32-character operator token and identity label (maximum 200 characters) are configured")
     scheme, separator, supplied = (authorization or "").partition(" ")
     supplied = supplied.strip() if separator and scheme.casefold() == "bearer" else ""
     if not secrets.compare_digest(supplied, expected_token):

@@ -131,7 +131,7 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     db_path = tmp_path / "task-evaluation.sqlite"
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token-01234567890123456789")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
     payload = _contract_mission_payload()
     with TestClient(app) as unauthenticated:
@@ -148,7 +148,7 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         }
         assert unauthenticated.post(path, json=unauthorized_report).status_code == 401
         assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": "Bearer invalid"}).status_code == 401
-    with TestClient(app, headers={"Authorization": "Bearer test-operator-token"}) as client:
+    with TestClient(app, headers={"Authorization": "Bearer test-operator-token-01234567890123456789"}) as client:
         candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
         report = {
             "candidate_id": candidate["candidate_id"],
@@ -220,6 +220,15 @@ def test_task_evaluation_write_paths_fail_closed_without_operator_configuration(
     assert response.status_code == 503
     assert "disabled" in response.json()["detail"]
     assert run_response.status_code == 503
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "too-short")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "configured-operator")
+    with TestClient(app) as client:
+        short_token = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "short", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+    assert short_token.status_code == 503
 
 
 def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempotent_run(tmp_path, monkeypatch):
@@ -234,7 +243,7 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
     monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
-    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN", "test-operator-token-01234567890123456789")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_OPERATOR_ID", "integration-test-operator")
 
     suite = {
@@ -265,7 +274,7 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         return async_client(transport=httpx.MockTransport(handler), **kwargs)
 
     monkeypatch.setattr(task_evaluator.httpx, "AsyncClient", client_factory)
-    with TestClient(app, headers={"Authorization": "Bearer test-operator-token"}) as client:
+    with TestClient(app, headers={"Authorization": "Bearer test-operator-token-01234567890123456789"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()

@@ -136,7 +136,7 @@ def main() -> int:
                     "ROOFLINEOS_REVISION": roofline_revision,
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
-                    "ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN": "synthetic-cross-repo-operator-token",
+                    "ROOFLINE_TASK_EVALUATION_OPERATOR_TOKEN": "synthetic-cross-repo-operator-token-0123456789",
                     "ROOFLINE_TASK_EVALUATION_OPERATOR_ID": "synthetic-cross-repo-operator",
                 },
                 roofline_log,
@@ -225,7 +225,7 @@ def main() -> int:
             status, task_evaluation_run = http_json(
                 task_run_url,
                 task_run_request,
-                headers={"Authorization": "Bearer synthetic-cross-repo-operator-token"},
+                headers={"Authorization": "Bearer synthetic-cross-repo-operator-token-0123456789"},
             )
             if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
                 raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
