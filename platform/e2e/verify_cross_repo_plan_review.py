@@ -148,10 +148,12 @@ def main() -> int:
                         "profile_version": "rooflineos.serving.v1", "modality": "llm",
                         "hardware_id": "h100_sxm_80gb", "model_params_b": 70,
                         "num_devices": 8, "target_bits": 4, "context_tokens": 32768,
+                        "task_evaluation_sha256": "a" * 64,
                     },
                     "task_evaluation_ref": "eval-suite:cross-repo-smoke-v1",
                 },
                 "constraints": [
+                    {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
                     {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms"},
                     {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms"},
                 ],

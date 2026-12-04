@@ -94,10 +94,11 @@ def _contract_mission_payload():
     evidence = json.loads((contract_root / "examples/evidence-bundle.json").read_text())
     mission["workload"] = {
         "family": "serving",
-        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768},
+        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768, "task_evaluation_sha256": "a" * 64},
         "task_evaluation_ref": "eval-suite:agent-task-v1",
     }
     mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
         {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms"},
         {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms"},
     ]
@@ -121,6 +122,67 @@ def test_contract_mission_compile_returns_valid_simulated_planbundle():
     assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_physics_kernel"
     assert all(metric["evidence_class"] == "simulated" for candidate in plan["candidates"] for metric in candidate["metrics"])
     assert plan["extensions"]["rooflineos"]["evidence_bundle_sha256"]["fixture:evidence:one"]
+
+
+def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path, monkeypatch):
+    from app.db import init_db, platform_contract_records, platform_contracts_by_parent
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "task-evaluation.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    payload = _contract_mission_payload()
+    with TestClient(app) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        report = {
+            "candidate_id": candidate["candidate_id"],
+            "idempotency_key": "task-report-one",
+            "task_evaluation_ref": "eval-suite:agent-task-v1",
+            "suite_sha256": "a" * 64,
+            "target_id": "operator-named-target",
+            "evaluator_revision": "eval-runner@abc123",
+            "results": [{"case_id": f"case-{i}", "passed": i < 9} for i in range(10)],
+        }
+        path = f"/api/v1/mission/contracts/{plan['id']}/import-task-evaluation"
+        imported = client.post(path, json=report)
+        assert imported.status_code == 200, imported.text
+        body = imported.json()
+        run = body["experiment_run"]
+        receipt = body["decision_receipt"]
+        assert run["status"] == "passed"
+        assert run["environment"] == {"mode": "external_observation", "host": {"target_id": "operator-named-target"}}
+        observation = run["observations"][0]
+        assert observation["value"] == 0.9 and observation["evidence_class"] == "operator_supplied"
+        assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
+        assert run["artifacts"][0]["sha256"] == receipt["extensions"]["rooflineos"]["task_report_sha256"]
+        assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
+        assert receipt["gate_status"] == "human_review_required"
+        assert client.post(path, json=report).json() == body
+        changed = {**report, "results": [{"case_id": "case-x", "passed": False}]}
+        assert client.post(path, json=changed).status_code == 409
+        mismatched_suite = {**report, "idempotency_key": "different", "task_evaluation_ref": "eval-suite:other"}
+        assert client.post(path, json=mismatched_suite).status_code == 422
+        mismatched_hash = {**report, "idempotency_key": "wrong-hash", "suite_sha256": "b" * 64}
+        assert client.post(path, json=mismatched_hash).status_code == 422
+        duplicate_cases = {**report, "idempotency_key": "duplicate", "results": [{"case_id": "same", "passed": True}, {"case_id": "same", "passed": False}]}
+        assert client.post(path, json=duplicate_cases).status_code == 422
+        failing = {**report, "idempotency_key": "below-floor", "results": [{"case_id": "fail", "passed": False}]}
+        failed = client.post(path, json=failing)
+        assert failed.status_code == 200
+        assert failed.json()["experiment_run"]["status"] == "failed"
+        assert failed.json()["decision_receipt"]["decision"] == "hold"
+        oversized = {**report, "idempotency_key": "oversized", "results": [{"case_id": f"{i}-{'x' * (158 - len(str(i))) }", "passed": True} for i in range(6000)]}
+        assert client.post(path, json=oversized).status_code == 413
+
+        missing_quality_floor = _contract_mission_payload()
+        missing_quality_floor["mission_spec"]["constraints"] = [item for item in missing_quality_floor["mission_spec"]["constraints"] if item["name"] != "task_quality"]
+        assert client.post("/api/v1/mission/compile-contract", json=missing_quality_floor).status_code == 422
+
+    assert platform_contract_records(run["id"], db_path=db_path)
+    assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path)[0]["contract"] == run
 
 
 def test_contract_plan_identity_pins_evidence_content():

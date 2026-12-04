@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -52,6 +53,27 @@ class ContractProxyVerificationRequest(BaseModel):
     idempotency_key: str = Field(min_length=1, max_length=160)
 
 
+class TaskEvaluationCaseResult(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    case_id: str = Field(min_length=1, max_length=160)
+    passed: bool
+
+
+class TaskEvaluationImportRequest(BaseModel):
+    """A bounded, operator-supplied task report; never treated as authenticated measurement."""
+
+    model_config = {"extra": "forbid"}
+
+    candidate_id: str = Field(min_length=1, max_length=160)
+    idempotency_key: str = Field(min_length=1, max_length=160)
+    task_evaluation_ref: str = Field(min_length=1, max_length=500)
+    suite_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    target_id: str = Field(min_length=1, max_length=200)
+    evaluator_revision: str = Field(min_length=1, max_length=160)
+    results: list[TaskEvaluationCaseResult] = Field(min_length=1, max_length=10000)
+
+
 @router.get("/presets")
 def get_presets() -> dict:
     return {"presets": list(MISSION_PRESETS.values())}
@@ -64,6 +86,16 @@ def _required_slo(mission: dict, names: set[str]) -> float:
     value = matches[0]["value"]
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         raise HTTPException(422, f"MissionSpec constraint {matches[0]['name']} must have a positive numeric value")
+    return float(value)
+
+
+def _required_task_quality_floor(mission: dict) -> float:
+    matches = [c for c in mission["constraints"] if c["name"].strip().lower() == "task_quality"]
+    if len(matches) != 1 or matches[0]["operator"] != "gte" or matches[0]["unit"].lower() != "ratio":
+        raise HTTPException(422, "MissionSpec must declare one gte task_quality constraint in ratio units")
+    value = matches[0]["value"]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise HTTPException(422, "MissionSpec task_quality constraint must be a ratio from 0 through 1")
     return float(value)
 
 
@@ -85,6 +117,7 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
         raise HTTPException(422, "This compiler only emits non-executing analysis or sandbox plans")
     if not mission["workload"].get("task_evaluation_ref"):
         raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
     refs = set(mission["evidence_bundle_refs"])
     bundles = {bundle["id"]: bundle for bundle in body.evidence_bundles}
     if refs != refs.intersection(bundles):
@@ -100,6 +133,8 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
     profile = workload["profile"]
     if profile.get("profile_version") != "rooflineos.serving.v1":
         raise HTTPException(422, "Serving workload profile_version must be rooflineos.serving.v1")
+    if not isinstance(profile.get("task_evaluation_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", profile["task_evaluation_sha256"]):
+        raise HTTPException(422, "Serving workload profile must pin task_evaluation_sha256")
     required_profile = {"hardware_id", "model_params_b", "num_devices"}
     missing = sorted(required_profile.difference(profile))
     if missing:
@@ -195,6 +230,117 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
     except Exception as exc:
         raise HTTPException(503, "Could not durably append platform contracts; no plan was returned") from exc
     return plan
+
+
+@router.post("/contracts/{plan_id}/import-task-evaluation")
+def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> dict:
+    """Append an operator-supplied task report and a non-authorizing hold receipt."""
+    import_started = time.monotonic()
+    if len(body.model_dump_json().encode("utf-8")) > 1_000_000:
+        raise HTTPException(413, "Task evaluation report exceeds the 1 MB import limit")
+    plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
+    plan_record = next((item for item in reversed(plan_records) if item["contract_type"] == "PlanBundle"), None)
+    if plan_record is None:
+        raise HTTPException(404, "Unknown PlanBundle")
+    plan = plan_record["contract"]
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(409, f"Stored PlanBundle is invalid: {error}")
+    candidate = next((item for item in plan["candidates"] if item["candidate_id"] == body.candidate_id), None)
+    if candidate is None:
+        raise HTTPException(422, "candidate_id is not present in the PlanBundle")
+    mission_records = platform_contract_records(plan["mission_ref"], db_path=DB_PATH)
+    mission_record = next((item for item in reversed(mission_records) if item["contract_type"] == "MissionSpec"), None)
+    if mission_record is None:
+        raise HTTPException(409, "PlanBundle MissionSpec is unavailable")
+    mission = mission_record["contract"]
+    expected_suite = mission["workload"].get("task_evaluation_ref")
+    if body.task_evaluation_ref != expected_suite:
+        raise HTTPException(422, "task_evaluation_ref does not match the MissionSpec")
+    if body.suite_sha256 != mission["workload"]["profile"].get("task_evaluation_sha256"):
+        raise HTTPException(422, "suite_sha256 does not match the MissionSpec-pinned evaluation suite")
+    quality_floor = _required_task_quality_floor(mission)
+    case_ids = [item.case_id for item in body.results]
+    if len(set(case_ids)) != len(case_ids):
+        raise HTTPException(422, "Task evaluation results must have unique case_id values")
+
+    report = body.model_dump(exclude={"idempotency_key"})
+    report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    report_sha256 = hashlib.sha256(report_bytes).hexdigest()
+    idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
+    run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
+    run_id = f"task-eval-run:{plan_id}:{run_token}"
+    decision_id = f"task-eval-decision:{plan_id}:{run_token}"
+    prior_run = platform_contract_records(run_id, db_path=DB_PATH)
+    prior_receipt = platform_contract_records(decision_id, db_path=DB_PATH)
+    if prior_run or prior_receipt:
+        run_record = next((item for item in reversed(prior_run) if item["contract_type"] == "ExperimentRun"), None)
+        receipt_record = next((item for item in reversed(prior_receipt) if item["contract_type"] == "DecisionReceipt"), None)
+        if run_record is None or receipt_record is None:
+            raise HTTPException(409, "Idempotent task-evaluation records are incomplete; inspect the durable ledger")
+        existing = run_record["contract"]
+        ext = existing.get("extensions", {}).get("rooflineos", {})
+        if ext.get("idempotency_key_sha256") != idempotency_digest or ext.get("candidate_id") != body.candidate_id:
+            raise HTTPException(409, "idempotency_key was already used with a different candidate")
+        if not existing.get("artifacts") or existing["artifacts"][0].get("sha256") != report_sha256:
+            raise HTTPException(409, "idempotency_key was already used with a different task report")
+        return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False}
+
+    score = sum(item.passed for item in body.results) / len(body.results)
+    quality_passed = score >= quality_floor
+    started = datetime.now(timezone.utc)
+    artifact_id = f"task-eval-report:{run_token}"
+    run = {
+        "contract_type": "ExperimentRun", "contract_version": "1.0.0", "id": run_id,
+        "created_at": started.isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
+        "status": "passed" if quality_passed else "failed",
+        "environment": {"mode": "external_observation", "host": {"target_id": body.target_id}},
+        "budgets": {"wall_time_seconds": max(time.monotonic() - import_started, 0.000001), "tokens": None, "tool_calls": 0, "cost_usd": None},
+        "verifiers": [
+            {"name": "task_suite_matches_mission", "status": "passed", "result_ref": body.task_evaluation_ref},
+            {"name": "task_quality_floor", "status": "passed" if quality_passed else "failed", "result_ref": None},
+        ],
+        "artifacts": [{"artifact_id": artifact_id, "sha256": report_sha256, "media_type": "application/json"}],
+        "observations": [{
+            "metric": "task_quality", "unit": "ratio", "availability": "available", "value": score,
+            "evidence_class": "operator_supplied", "evidence_refs": [artifact_id], "unavailable_reason": None,
+        }],
+        "attempt": 1,
+        "extensions": {"rooflineos": {
+            "candidate_id": body.candidate_id, "task_evaluation_ref": body.task_evaluation_ref,
+            "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
+            "operator_supplied_report": True, "target_identity_verified": False,
+            "quality_floor": quality_floor, "case_count": len(body.results),
+            "idempotency_key_sha256": idempotency_digest, "telemetry_mode": "operator_supplied_task_report",
+            "wall_time_scope": "report_validation_and_record_construction_only",
+            "operator_report": report,
+        }},
+    }
+    error = contract_validation_error(run)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid task-evaluation ExperimentRun: {error}")
+    receipt = {
+        "contract_type": "DecisionReceipt", "contract_version": "1.0.0", "id": decision_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
+        "decision": "hold", "rationale": "The task score was recomputed from the supplied per-case report, but the evaluator and target identity are not independently authenticated; require review and supported target telemetry.",
+        "gate_status": "human_review_required", "approvals": [], "claims_allowed": False,
+        "extensions": {"rooflineos": {"execution_authorized": False, "task_report_sha256": report_sha256}},
+    }
+    error = contract_validation_error(receipt)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid task-evaluation DecisionReceipt: {error}")
+    try:
+        append_platform_contracts([
+            (run, [plan["mission_ref"], plan_id]),
+            (receipt, [plan["mission_ref"], plan_id, run_id]),
+        ], db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append task-evaluation ExperimentRun and DecisionReceipt") from exc
+    return {"experiment_run": run, "decision_receipt": receipt, "claims_allowed": False}
 
 
 @router.get("/contracts/{contract_id}")
