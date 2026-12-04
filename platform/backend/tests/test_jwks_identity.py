@@ -29,12 +29,13 @@ def _key_pair():
     return private_pem, public_jwk
 
 
-def _token(private_pem: str, kid: str = "key-1") -> str:
+def _token(private_pem: str, kid: str = "key-1", *, subject="service:agentos-test", roles=None, scopes=None) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode({
         "iss": "https://identity.example", "aud": "rooflineos-test",
-        "sub": "service:agentos-test", "tenant_id": "tenant:test",
-        "roles": ["operator"], "scopes": ["mission:read"],
+        "sub": subject, "tenant_id": "tenant:test",
+        "roles": roles if roles is not None else ["operator"],
+        "scopes": scopes if scopes is not None else ["mission:read"],
         "iat": now, "exp": now + timedelta(minutes=5),
     }, private_pem, algorithm="RS256", headers={"kid": kid})
 
@@ -46,6 +47,9 @@ def _configure(monkeypatch, transport):
     monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", "rooflineos-test")
     monkeypatch.setenv("PLATFORM_AUTH_JWKS_URL", "https://identity.example/keys")
     monkeypatch.setenv("PLATFORM_AUTH_JWKS_CACHE_SECONDS", "300")
+    monkeypatch.setenv("PLATFORM_AUTH_SERVICE_POLICIES_JSON", json.dumps({
+        "service:agentos-test": {"roles": ["operator"], "scopes": ["mission:read"]},
+    }))
     monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEYS_JSON", raising=False)
     monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
     original = httpx.Client
@@ -86,6 +90,39 @@ def test_jwks_identity_rejects_unknown_key_without_refetching(monkeypatch):
         require_principal(f"Bearer {_token(private, 'unknown')}", "mission:read", required_role="operator")
     assert error.value.status_code == 401
     assert len(calls) == 1
+
+
+def test_service_identity_authority_is_clamped_by_receiver_policy(monkeypatch):
+    private, public_jwk = _key_pair()
+    _configure(monkeypatch, httpx.MockTransport(lambda request: httpx.Response(200, json={"keys": [public_jwk]})))
+    token = _token(private, roles=["operator", "reviewer"], scopes=["mission:read", "serving:fleet-policy"])
+    principal = require_principal(f"Bearer {token}", "mission:read", required_role="operator")
+    assert principal.roles == ("operator",)
+    assert principal.scopes == ("mission:read",)
+    with pytest.raises(HTTPException) as error:
+        require_principal(f"Bearer {token}", "serving:fleet-policy", required_role="operator")
+    assert error.value.status_code == 403
+
+
+def test_service_identity_without_receiver_policy_fails_closed(monkeypatch):
+    private, public_jwk = _key_pair()
+    _configure(monkeypatch, httpx.MockTransport(lambda request: httpx.Response(200, json={"keys": [public_jwk]})))
+    monkeypatch.delenv("PLATFORM_AUTH_SERVICE_POLICIES_JSON", raising=False)
+    with pytest.raises(HTTPException) as error:
+        require_principal(f"Bearer {_token(private)}", "mission:read", required_role="operator")
+    assert error.value.status_code == 503
+
+
+def test_service_receiver_policy_cannot_grant_human_reviewer_role(monkeypatch):
+    private, public_jwk = _key_pair()
+    _configure(monkeypatch, httpx.MockTransport(lambda request: httpx.Response(200, json={"keys": [public_jwk]})))
+    monkeypatch.setenv("PLATFORM_AUTH_SERVICE_POLICIES_JSON", json.dumps({
+        "service:agentos-test": {"roles": ["reviewer"], "scopes": ["agent:approve"]},
+    }))
+    token = _token(private, scopes=["agent:approve"])
+    with pytest.raises(HTTPException) as error:
+        require_principal(f"Bearer {token}", "agent:approve", required_role="reviewer")
+    assert error.value.status_code == 503
 
 
 def test_jwks_identity_refreshes_expired_cache_for_rotation(monkeypatch):

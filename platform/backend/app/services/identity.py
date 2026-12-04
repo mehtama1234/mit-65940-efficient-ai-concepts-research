@@ -9,6 +9,7 @@ import jwt
 from fastapi import HTTPException
 
 from .jwks import JWKSConfigurationError, UnknownSigningKeyError, load_signing_key
+from .service_policy import ServicePolicyError, effective_service_authority
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,10 @@ def require_principal(
         or not isinstance(roles, list) or any(not isinstance(value, str) for value in roles)
     ):
         raise HTTPException(401, "Bearer token identity or authorization claims are invalid")
+    try:
+        roles, scopes = effective_service_authority(subject, roles, scopes)
+    except ServicePolicyError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
     if required_scope not in scopes:
         raise HTTPException(403, f"Required scope is missing: {required_scope}")
     if required_role is not None and required_role not in roles:
