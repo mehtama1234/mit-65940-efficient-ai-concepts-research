@@ -102,6 +102,10 @@ def main() -> int:
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
 
+    roofline_revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
     atlas_port, roofline_port, target_port = free_port(), free_port(), free_port()
     while roofline_port in {atlas_port, target_port}:
         roofline_port = free_port()
@@ -127,6 +131,7 @@ def main() -> int:
                 {
                     "ROOFLINE_DB_PATH": str(tmp_path / "roofline.db"),
                     "FRONTIER_SIGNAL_ATLAS_ROOT": str(ATLAS_ROOT),
+                    "ROOFLINEOS_REVISION": roofline_revision,
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
                 },
