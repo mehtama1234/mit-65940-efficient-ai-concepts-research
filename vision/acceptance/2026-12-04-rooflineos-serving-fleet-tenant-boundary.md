@@ -16,9 +16,9 @@ The `serving`, `live_router_bench`, `router_fleet_status`, and `router_fleet_pol
 - Desktop/mobile E2E: all seven workspaces passed in light and dark modes; zero console errors, failed API calls, or overflow.
 - Cross-repo Atlas → RooflineOS → AgentOS mission review: five simulated candidates; ten synthetic evaluator cases; seven verifiers; replay and experiment passed; final receipt `hold`, with `claims_allowed=false` and `execution_authorized=false`.
 - Site verifier and `git diff --check`: passed.
+- Fresh paired clones were independently checked at RooflineOS `0c881d71ce09f588418409018d53791448ebfd0c` and Atlas `e2a766fcab4712edc3b289b1002272143e437ee3`, both clean. The complete final verification passed against this exact pair.
+- The initial clean-clone suite caught an API test that expected an anonymous serving simulation to appear in a public ledger. The test now reads with the same authorized tenant; the updated full suite passes.
 
 ## Limits
 
 This slice does not add per-tenant rate or spend quotas, a general egress proxy, verified human identities, measured target SLOs, canary/rollback authorization, or production fleet policy writes. Local proxy and planning results remain simulated or synthetic; no measured-target claim is enabled.
-
-Fresh paired-checkout revisions will be added after independent verification.
