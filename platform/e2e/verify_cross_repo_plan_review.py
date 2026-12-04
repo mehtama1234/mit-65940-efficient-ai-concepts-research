@@ -125,6 +125,18 @@ def signed_identity_fixture() -> dict[str, str]:
     }
 
 
+def signed_report_fixture() -> dict[str, str]:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    return {"private_key": private_pem, "public_key": public_pem, "key_id": "rooflineos-e2e-report-1",
+            "issuer": "https://rooflineos-reports.e2e.invalid", "audience": "atlas-agentos-report-e2e"}
+
+
 def stop_service(process: subprocess.Popen | None) -> None:
     if process is None or process.poll() is not None:
         return
@@ -151,6 +163,7 @@ def main() -> int:
         target_port = free_port()
     atlas_process = roofline_process = target_process = None
     identity = signed_identity_fixture()
+    report_signer = signed_report_fixture()
     with tempfile.TemporaryDirectory(prefix="platform-cross-repo-") as tmp:
         tmp_path = Path(tmp)
         atlas_log = (tmp_path / "atlas.log").open("w+b")
@@ -168,6 +181,11 @@ def main() -> int:
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["agent_audience"],
                     "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
+                    "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
+                    "ROOFLINEOS_REPORT_AUDIENCE": report_signer["audience"],
+                    "ROOFLINEOS_REPORT_PUBLIC_KEYS_JSON": json.dumps(
+                        {report_signer["key_id"]: report_signer["public_key"]}, separators=(",", ":"),
+                    ),
                 },
                 atlas_log,
             )
@@ -180,6 +198,10 @@ def main() -> int:
                     "ROOFLINEOS_REVISION": roofline_revision,
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
+                    "ROOFLINEOS_REPORT_SIGNING_PRIVATE_KEY_PEM": report_signer["private_key"],
+                    "ROOFLINEOS_REPORT_SIGNING_KEY_ID": report_signer["key_id"],
+                    "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
+                    "ROOFLINEOS_REPORT_AUDIENCE": report_signer["audience"],
                     "PLATFORM_ENVIRONMENT": "test",
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["roofline_audience"],
@@ -285,7 +307,8 @@ def main() -> int:
             task_extension = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]
             if (task_extension.get("report_origin") != "rooflineos_task_evaluator"
                     or task_extension.get("report_origin_verified") is not False
-                    or task_extension.get("operator_supplied_report") is not False):
+                    or task_extension.get("operator_supplied_report") is not False
+                    or not task_extension.get("report_attestation")):
                 raise RuntimeError("RooflineOS report origin is not accurately distinguished from verification status")
             operator_auth = task_extension["operator_authentication"]
             if (operator_auth.get("subject") != "user:e2e-operator"
@@ -375,6 +398,14 @@ def main() -> int:
                 raise RuntimeError("ExperimentRun does not link to its exact ExecutionPlan")
             if experiment.get("status") != "passed" or experiment.get("extensions", {}).get("agentos", {}).get("execution_scope") != "contract_verification_only":
                 raise RuntimeError("AgentOS ExperimentRun does not accurately scope the completed verification")
+            agentos_evidence = experiment.get("extensions", {}).get("agentos", {})
+            if (agentos_evidence.get("declared_task_report_origin") != "rooflineos_task_evaluator"
+                    or agentos_evidence.get("task_report_origin_verified") is not True
+                    or agentos_evidence.get("target_identity_verified") is not False):
+                raise RuntimeError("AgentOS did not independently verify RooflineOS report provenance while preserving target uncertainty")
+            task_verifier = summary.get("task_evaluation_verifier", {})
+            if task_verifier.get("report_origin_verified") is not True or task_verifier.get("evidence_class") != "operator_supplied":
+                raise RuntimeError("AgentOS report signature did not verify, or incorrectly promoted task-quality evidence")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
             if receipt.get("gate_status") != "human_review_required":
@@ -415,7 +446,7 @@ def main() -> int:
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
-            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} target_identity_verified=false")
+            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} report_origin_verified=true target_identity_verified=false")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0

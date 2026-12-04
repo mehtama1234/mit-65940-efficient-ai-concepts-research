@@ -27,6 +27,7 @@ from app.services.mission_compiler import (
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
 from app.services.identity import Principal, require_principal
+from app.services.report_attestation import ReportAttestationConfigurationError, sign_report_attestation
 from app.services.router_fleet import normalize_target
 
 router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
@@ -359,6 +360,14 @@ def _append_task_evaluation(
             raise HTTPException(409, "idempotency_key was already used with a different task report")
         return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False}
 
+    try:
+        report_attestation = sign_report_attestation(
+            report_sha256=report_sha256, mission_ref=plan["mission_ref"], plan_ref=plan_id,
+            run_ref=run_id, candidate_id=body.candidate_id, report_origin=report_origin,
+        )
+    except ReportAttestationConfigurationError as exc:
+        raise HTTPException(503, "RooflineOS report signing is configured incorrectly; no report was recorded") from exc
+
     score = sum(item.passed for item in body.results) / len(body.results)
     quality_passed = score >= quality_floor and all(item.error is None for item in body.results)
     started = datetime.now(timezone.utc)
@@ -394,6 +403,7 @@ def _append_task_evaluation(
             "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
             "operator_supplied_report": report_origin == "operator_import",
             "report_origin": report_origin, "report_origin_verified": False,
+            **({"report_attestation": report_attestation} if report_attestation else {}),
             "target_identity_verified": False,
             "operator_authentication": {
                 "mechanism": "jwt_rs256", "credential_validated": True,

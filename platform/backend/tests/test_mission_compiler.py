@@ -364,6 +364,17 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
     monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
+    report_private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    report_private_pem = report_private.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    report_public_pem = report_private.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    monkeypatch.setenv("ROOFLINEOS_REPORT_SIGNING_PRIVATE_KEY_PEM", report_private_pem)
+    monkeypatch.setenv("ROOFLINEOS_REPORT_SIGNING_KEY_ID", "test-report-key-1")
+    monkeypatch.setenv("ROOFLINEOS_REPORT_ISSUER", "https://rooflineos-reports.test")
+    monkeypatch.setenv("ROOFLINEOS_REPORT_AUDIENCE", "atlas-agentos-report-test")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
     monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
     token = _configure_signed_identity(monkeypatch)()
@@ -418,6 +429,14 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         assert run["environment"]["mode"] == "external_observation"
         assert run["budgets"]["tool_calls"] == 2
         task_extension = run["extensions"]["rooflineos"]
+        attestation = jwt.decode(
+            task_extension["report_attestation"], report_public_pem, algorithms=["RS256"],
+            issuer="https://rooflineos-reports.test", audience="atlas-agentos-report-test",
+        )
+        assert attestation["sub"] == "service:rooflineos-task-evaluator"
+        assert attestation["report_sha256"] == run["artifacts"][0]["sha256"]
+        assert attestation["mission_ref"] == run["mission_ref"] and attestation["plan_ref"] == run["plan_ref"]
+        assert attestation["run_ref"] == run["id"] and attestation["report_origin"] == "rooflineos_task_evaluator"
         assert task_extension["target_identity_verified"] is False
         assert task_extension["report_origin"] == "rooflineos_task_evaluator"
         assert task_extension["report_origin_verified"] is False
