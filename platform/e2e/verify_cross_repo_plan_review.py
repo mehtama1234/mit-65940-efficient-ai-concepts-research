@@ -698,6 +698,14 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError("Atlas feedback proposal bypassed human review or claims controls")
             if proposal.get("source", {}).get("agentos_run_id") != launch["id"]:
                 raise RuntimeError("Atlas feedback proposal lost its AgentOS run provenance")
+            source_refs = proposal.get("source", {}).get("source_refs", [])
+            if not any(
+                source.get("source_ref", "").startswith(f"{ATLAS_ROOT.name}/mml/")
+                and source.get("source_sha256") == evidence["sources"][0]["sha256"]
+                and source.get("revision_kind") == evidence["sources"][0].get("revision_kind")
+                for source in source_refs
+            ):
+                raise RuntimeError("Atlas feedback proposal did not preserve an inspectable, source-pinned Atlas document")
             repeated_status, repeated_proposal = http_json(
                 feedback_url, method="POST", headers=agent_headers,
             )
