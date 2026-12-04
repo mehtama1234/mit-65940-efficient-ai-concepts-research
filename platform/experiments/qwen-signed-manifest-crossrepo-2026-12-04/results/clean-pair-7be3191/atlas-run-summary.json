@@ -1,0 +1,178 @@
+{
+  "candidate_count": 5,
+  "claims_allowed": false,
+  "evidence_bundle_sha256": {
+    "evidence:d296000114c23e9c1778d87cc3606528": "d92b2a14615ccf2920ae7ce2d77b1b5c236c601837b1f2b0be39d3bb836cacb6"
+  },
+  "execution_authorized": false,
+  "mission_ref": "mission:cross-repo-smoke",
+  "mission_sha256": "6fa8931d1bf994128e0ff1b33a56fbb202049653d50a91b8714b05d3436e62b2",
+  "plan_ref": "plan:fdaf9b7c386b61f2096c32f94fcd2c1e",
+  "plan_review_state": "verifiers_passed_pending_human_decision",
+  "plan_sha256": "1b8a62d67896262a4c1f4d1ea92bdf8074f6f0b4816f285bebcc8011a2112b69",
+  "simulated_feasible_count": 5,
+  "task_evaluation_verifier": {
+    "candidate_id": "candidate-h100_sxm_80gb",
+    "client_latency_summary": {
+      "availability": "available",
+      "case_count": 10,
+      "evidence_class": "operator_supplied",
+      "metric": "evaluator_client_round_trip_p95",
+      "p50_ms": 363.947,
+      "p95_ms": 765.145,
+      "sample_count": 10,
+      "scope": "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT.",
+      "source_evidence_class": "measured",
+      "unavailable_reason": null,
+      "unit": "ms"
+    },
+    "evaluation_complete": true,
+    "evidence_class": "operator_supplied",
+    "hardware_attested": false,
+    "model_identity_verified": false,
+    "model_manifest_attestation": {
+      "key_ids": [
+        "synthetic-target-e2e-1"
+      ],
+      "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+      "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+      "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+      "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+      "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+      "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+      "verified": true
+    },
+    "quality_floor": 0.8,
+    "quality_passed": true,
+    "report_artifact": {
+      "artifact_id": "task-eval-report:a7226f3e3d352862dbcfccee6c303f96",
+      "media_type": "application/json",
+      "sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda"
+    },
+    "report_origin": "rooflineos_task_evaluator",
+    "report_origin_verified": true,
+    "report_sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda",
+    "run_ref": "task-eval-run:plan:fdaf9b7c386b61f2096c32f94fcd2c1e:a7226f3e3d352862dbcfccee6c303f96",
+    "score": 0.8,
+    "status": "verified",
+    "target_endpoint_attestation": {
+      "case_count": 10,
+      "challenge_sha256": "24d2b380f63fd02e5ff468fe762230169d691b70fa5fba32d5534cda76d52073",
+      "key_ids": [
+        "synthetic-target-e2e-1"
+      ],
+      "meaning": "trusted target endpoint key answered this run challenge for each pinned request and completion hash; hardware identity and independent task-quality evidence remain unverified",
+      "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+      "model_manifest_attestation": {
+        "key_ids": [
+          "synthetic-target-e2e-1"
+        ],
+        "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+        "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+        "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+        "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+        "verified": true
+      },
+      "protocol_version": 2,
+      "target_id": "local-qwen-cpu-operator-key",
+      "target_origin": "http://127.0.0.1:55039",
+      "verified": true
+    },
+    "target_identity_verified": false
+  },
+  "telemetry_mode": "contract_validation_only",
+  "verifier_results": {
+    "bounds": {
+      "candidate_count": 5,
+      "simulated_feasible_count": 5,
+      "status": "passed"
+    },
+    "policy": {
+      "claims_allowed": false,
+      "execution_authorized": false,
+      "status": "passed"
+    },
+    "provenance": {
+      "method": "independent_canonical_sha256_recomputation",
+      "status": "passed"
+    },
+    "task_evaluation": {
+      "candidate_id": "candidate-h100_sxm_80gb",
+      "client_latency_summary": {
+        "availability": "available",
+        "case_count": 10,
+        "evidence_class": "operator_supplied",
+        "metric": "evaluator_client_round_trip_p95",
+        "p50_ms": 363.947,
+        "p95_ms": 765.145,
+        "sample_count": 10,
+        "scope": "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT.",
+        "source_evidence_class": "measured",
+        "unavailable_reason": null,
+        "unit": "ms"
+      },
+      "evaluation_complete": true,
+      "evidence_class": "operator_supplied",
+      "hardware_attested": false,
+      "model_identity_verified": false,
+      "model_manifest_attestation": {
+        "key_ids": [
+          "synthetic-target-e2e-1"
+        ],
+        "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+        "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+        "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+        "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+        "verified": true
+      },
+      "quality_floor": 0.8,
+      "quality_passed": true,
+      "report_artifact": {
+        "artifact_id": "task-eval-report:a7226f3e3d352862dbcfccee6c303f96",
+        "media_type": "application/json",
+        "sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda"
+      },
+      "report_origin": "rooflineos_task_evaluator",
+      "report_origin_verified": true,
+      "report_sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda",
+      "run_ref": "task-eval-run:plan:fdaf9b7c386b61f2096c32f94fcd2c1e:a7226f3e3d352862dbcfccee6c303f96",
+      "score": 0.8,
+      "status": "verified",
+      "target_endpoint_attestation": {
+        "case_count": 10,
+        "challenge_sha256": "24d2b380f63fd02e5ff468fe762230169d691b70fa5fba32d5534cda76d52073",
+        "key_ids": [
+          "synthetic-target-e2e-1"
+        ],
+        "meaning": "trusted target endpoint key answered this run challenge for each pinned request and completion hash; hardware identity and independent task-quality evidence remain unverified",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_attestation": {
+          "key_ids": [
+            "synthetic-target-e2e-1"
+          ],
+          "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+          "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+          "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+          "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+          "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+          "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+          "verified": true
+        },
+        "protocol_version": 2,
+        "target_id": "local-qwen-cpu-operator-key",
+        "target_origin": "http://127.0.0.1:55039",
+        "verified": true
+      },
+      "target_identity_verified": false
+    },
+    "task_quality": {
+      "floor": 0.8,
+      "score": 0.8,
+      "status": "passed"
+    }
+  }
+}

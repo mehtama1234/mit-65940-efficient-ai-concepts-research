@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signal-desk.dev/contracts/target-response-attestation/v3/schema.json",
+  "title": "Signal-Desk Adaptive Target Response Attestation v3 claims",
+  "description": "JWT claims signed by a target router over one evaluator request and completion, its route-plan hash and selected candidate, and that candidate's operator-allowlisted model/runtime manifest. This does not prove active weights or hardware.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attestation_type", "attestation_version", "iss", "sub", "aud", "iat", "exp", "challenge", "case_id", "request_sha256", "completion_sha256", "run_ref", "target_origin", "router_id", "route_plan_sha256", "selected_candidate_id", "model_id", "model_artifact_sha256", "runtime_build_sha256", "model_manifest_sha256"],
+  "properties": {
+    "attestation_type": {"const": "signal-desk.target-response"},
+    "attestation_version": {"const": 3},
+    "iss": {"type": "string", "minLength": 1, "maxLength": 200},
+    "sub": {"type": "string", "minLength": 1, "maxLength": 200},
+    "aud": {"const": "signal-desk-target-response-v3"},
+    "iat": {"type": "integer", "minimum": 0}, "exp": {"type": "integer", "minimum": 0},
+    "challenge": {"type": "string", "minLength": 32, "maxLength": 200},
+    "case_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "request_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "completion_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "run_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+    "target_origin": {"type": "string", "format": "uri", "minLength": 1, "maxLength": 2048},
+    "router_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "route_plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "selected_candidate_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "model_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "model_artifact_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "runtime_build_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "model_manifest_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

@@ -1,0 +1,329 @@
+{
+  "candidate_order": [
+    "Qwen2.5-0.5B-Instruct-Q4_0",
+    "Qwen2.5-1.5B-Instruct-Q4_0"
+  ],
+  "candidate_order_seed": 20261204,
+  "candidates": {
+    "Qwen2.5-0.5B-Instruct-Q4_0": {
+      "artifact_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+      "artifact_size_bytes": 428730208
+    },
+    "Qwen2.5-1.5B-Instruct-Q4_0": {
+      "artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+      "artifact_size_bytes": 1066227232
+    }
+  },
+  "evaluator_revision": "2d9e5da6c1216ba937aa8c119ed76599a669cb90",
+  "evaluator_source_sha256": "4f4d8f031919c86c615d4eb251fdb487609617d32803100e199eb07cef4d8090",
+  "evidence_verifier_sha256": "be52b349b73c523143a0c305ad530bf33e9132a919bb2ebb497ada658531b509",
+  "experiment_id": "serving-agent-ops-triage-preregistered-2026-12-04",
+  "gates": {
+    "concurrency": 1,
+    "pooled_p95_latency_ms_max": 1500,
+    "quality_floor_per_trial": 0.8,
+    "required_passing_trials": 5,
+    "trials": 5,
+    "warmup_suites": 1
+  },
+  "host": {
+    "exposed_cpu_count": 5,
+    "machine": "x86_64",
+    "nvidia_device_probe": "not performed in this experiment",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processor_label": ""
+  },
+  "limitations": [
+    "The local shim has no endpoint signature; target and active model identity are unverified.",
+    "The workload is a small synthetic triage suite with substring grading, not a production trace or human review.",
+    "Process RSS and CPU time are local OS observations, not target hardware attestation, energy, or cost measurements.",
+    "This experiment does not compare a regime-aware router against a static serving baseline or create an Atlas decision receipt."
+  ],
+  "preregistration_sha256": "6e3b3b6ff86a87f267c3b7ef1607d2fef588ecbda1618b7dca66751e4c5395c0",
+  "results": {
+    "Qwen2.5-0.5B-Instruct-Q4_0": {
+      "candidate_gate_passed": false,
+      "claims_allowed": false,
+      "model_identity_verified": false,
+      "pooled_latency_ms_max": 466.577,
+      "pooled_latency_ms_min": 66.22,
+      "pooled_p95_latency_ms": 444.142,
+      "pooled_request_count": 50,
+      "server_process_cpu_seconds_scored": 42.83,
+      "server_process_vm_hwm_kib": 811280,
+      "target_identity_verified": false,
+      "trials": [
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 6,
+          "report_path": "qwen25-05b-q4_0/trial-01.json",
+          "report_sha256": "4b35a7c5db7bd14e989915783854a1b201d2cd4a02589ec556453295abad0ca9",
+          "request_latency_ms": [
+            133.051,
+            66.22,
+            93.327,
+            88.671,
+            147.131,
+            389.467,
+            358.016,
+            113.1,
+            261.267,
+            444.142
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-trial-01",
+          "score": 0.6,
+          "transcript_sha256": "562e47160f4552876b834522d745c6cc9093d9af4cbcd78b30002e1d65b86afa",
+          "wall_time_seconds": 2.101589
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 6,
+          "report_path": "qwen25-05b-q4_0/trial-02.json",
+          "report_sha256": "29be83891f54b8c6681940721a0fae8a0277cf9eef7b22b6d991c0a6775b270b",
+          "request_latency_ms": [
+            145.834,
+            87.552,
+            114.764,
+            109.586,
+            133.904,
+            466.577,
+            373.172,
+            124.609,
+            270.048,
+            460.886
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-trial-02",
+          "score": 0.6,
+          "transcript_sha256": "e08646a60ab462242d315e71250a6574c4187219d6dce261e2a40e21ff7b4f49",
+          "wall_time_seconds": 2.294385
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 6,
+          "report_path": "qwen25-05b-q4_0/trial-03.json",
+          "report_sha256": "e4a252831b01177908915f93a42f68280ff0feeb1743e2303d6be48ba58cde90",
+          "request_latency_ms": [
+            149.629,
+            103.69,
+            120.635,
+            100.108,
+            159.118,
+            426.496,
+            359.965,
+            136.224,
+            248.255,
+            437.532
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-trial-03",
+          "score": 0.6,
+          "transcript_sha256": "89e7622c3dfae908d6b033b080ee77a94e4b82e7c1366823aa0fa7057301c4dc",
+          "wall_time_seconds": 2.249249
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 6,
+          "report_path": "qwen25-05b-q4_0/trial-04.json",
+          "report_sha256": "5e12562e90507a6f15cfb3fab76ad5ddb64510952ad3e601935480aba8adf988",
+          "request_latency_ms": [
+            121.162,
+            86.776,
+            97.801,
+            84.164,
+            143.836,
+            439.294,
+            345.494,
+            115.877,
+            253.148,
+            420.843
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-trial-04",
+          "score": 0.6,
+          "transcript_sha256": "46d431b62dbb0bfbfea472dcf1325967ff5f3d13f462889336a2c01b0638bbce",
+          "wall_time_seconds": 2.116254
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 6,
+          "report_path": "qwen25-05b-q4_0/trial-05.json",
+          "report_sha256": "8ce608fd3a764f7c6175d11331ac55a11a5a2495ad801c29a8bf92f5d4267781",
+          "request_latency_ms": [
+            123.806,
+            82.235,
+            100.315,
+            87.195,
+            131.179,
+            398.078,
+            339.403,
+            137.82,
+            254.91,
+            424.574
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-trial-05",
+          "score": 0.6,
+          "transcript_sha256": "a9503d18202aaa285bf880dd9d237bc4395ddf854358a765c1cf23bbf88a665f",
+          "wall_time_seconds": 2.087012
+        }
+      ],
+      "warmup_excluded_from_scored_results": true,
+      "warmup_report_path": "qwen25-05b-q4_0/warmup.json",
+      "warmup_report_sha256": "e1f87c07eebd704daaf5b0ab6f586f9f44233400248097d28f2f57a8ca9ed61c",
+      "warmup_run_ref": "triage-prereg-2026-12-04-qwen25-05b-q4_0-warmup",
+      "warmup_score": 0.6,
+      "warmup_transcript_sha256": "11cd714a5a2eaa5fee99f555ffc1d1f65e5d062b728d79eaa375679ea8dadb2e"
+    },
+    "Qwen2.5-1.5B-Instruct-Q4_0": {
+      "candidate_gate_passed": true,
+      "claims_allowed": false,
+      "model_identity_verified": false,
+      "pooled_latency_ms_max": 861.622,
+      "pooled_latency_ms_min": 208.992,
+      "pooled_p95_latency_ms": 795.676,
+      "pooled_request_count": 50,
+      "server_process_cpu_seconds_scored": 79.72,
+      "server_process_vm_hwm_kib": 1993256,
+      "target_identity_verified": false,
+      "trials": [
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 8,
+          "report_path": "qwen25-15b-q4_0/trial-01.json",
+          "report_sha256": "a0fc53d7534df93ad866c56c5aa8bb4987529139249a6dcfdcea1a2286f22f73",
+          "request_latency_ms": [
+            402.597,
+            208.992,
+            268.898,
+            230.448,
+            325.443,
+            538.604,
+            316.266,
+            327.958,
+            737.601,
+            358.771
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-trial-01",
+          "score": 0.8,
+          "transcript_sha256": "0361965e8d0d4ed5c6813943912bb792bf5d5fd201fbaa769053893babe41dde",
+          "wall_time_seconds": 3.724027
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 8,
+          "report_path": "qwen25-15b-q4_0/trial-02.json",
+          "report_sha256": "e8e7d228bf69f06bf44b546c2c80f4df105924311a2383ba5051f1e47cc0898a",
+          "request_latency_ms": [
+            402.09,
+            271.076,
+            294.395,
+            228.978,
+            319.611,
+            573.556,
+            301.988,
+            375.792,
+            847.207,
+            387.707
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-trial-02",
+          "score": 0.8,
+          "transcript_sha256": "5fa7cf36582dc9aed3769ac2c523bd01cf4c6f661fcb33f4843399d5383a4e97",
+          "wall_time_seconds": 4.010219
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 8,
+          "report_path": "qwen25-15b-q4_0/trial-03.json",
+          "report_sha256": "64a324c90f5fdd45fa9841484f9774a94907641c59f2aa64e0844ffd2399a256",
+          "request_latency_ms": [
+            411.663,
+            248.952,
+            300.448,
+            241.226,
+            432.103,
+            660.006,
+            302.299,
+            387.483,
+            795.676,
+            375.808
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-trial-03",
+          "score": 0.8,
+          "transcript_sha256": "b380574bdf8fb6267b6679462592f6ddb7f46f408025f852e8d113a88eda8c75",
+          "wall_time_seconds": 4.164314
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 8,
+          "report_path": "qwen25-15b-q4_0/trial-04.json",
+          "report_sha256": "87ea8891b6c0131279960666a13742964f422a4a2ec58fee3d971e69d753e311",
+          "request_latency_ms": [
+            411.226,
+            217.266,
+            282.641,
+            272.65,
+            347.828,
+            688.957,
+            398.916,
+            321.579,
+            861.622,
+            378.507
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-trial-04",
+          "score": 0.8,
+          "transcript_sha256": "ecc26080e5d3acdba169b99185a168693ef6621bdf90c880f70030e62ad516c7",
+          "wall_time_seconds": 4.18983
+        },
+        {
+          "case_count": 10,
+          "complete": true,
+          "passed_cases": 8,
+          "report_path": "qwen25-15b-q4_0/trial-05.json",
+          "report_sha256": "44d77d15de972445f0397ce6ede20ccace8065bf7003e9ba686577db3945e6e8",
+          "request_latency_ms": [
+            424.683,
+            292.284,
+            313.315,
+            263.66,
+            346.154,
+            592.693,
+            301.884,
+            344.067,
+            766.729,
+            401.379
+          ],
+          "run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-trial-05",
+          "score": 0.8,
+          "transcript_sha256": "94bbc6f9e976cccc204d14fa3deb25f698e041eb9c878831b224adbeb20a87a0",
+          "wall_time_seconds": 4.053363
+        }
+      ],
+      "warmup_excluded_from_scored_results": true,
+      "warmup_report_path": "qwen25-15b-q4_0/warmup.json",
+      "warmup_report_sha256": "9a7ba5287446ee9039ed5047d304bec0ebfe0250751648ce72ff6608fb1c91d1",
+      "warmup_run_ref": "triage-prereg-2026-12-04-qwen25-15b-q4_0-warmup",
+      "warmup_score": 0.8,
+      "warmup_transcript_sha256": "ecee2d271def710c6769986be510f3a048c2445af17297625236bdbce6d73274"
+    }
+  },
+  "runner_sha256": "20b6c3dfb7b54093dcef1862f36a77c1d0429d2013c9828b49c85073a2156773",
+  "runtime": {
+    "batch": 128,
+    "context_tokens": 2048,
+    "max_output_tokens": 96,
+    "package": "llama-cpp-python",
+    "temperature": 0,
+    "threads": 4,
+    "version": "0.3.38",
+    "wheel_sha256": "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426"
+  },
+  "status": "completed",
+  "target_adapter_sha256": "a56e1821c3e10cbe31f31f01ab91fa39fb98391742bb719917c64e386476d42a",
+  "task_suite_sha256": "c56eb71fc94bcd94a1b5243e39db9ecd3929f3295a6bc8ff4eea23a6b030245d"
+}

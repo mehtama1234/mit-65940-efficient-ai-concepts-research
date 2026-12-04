@@ -1,0 +1,6 @@
+{
+  "agent_audience": "agentos-e2e",
+  "issuer": "https://identity.e2e.invalid",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnGau7I8qIYsxaszjwRL6\nopYvXxQOdkl34455MV9I1pEIStKGK9VEpLl2J6yCJg2r3SI4kfaIDLHx2WHVcjG6\n8x8uQQUq/Y5sMCoNc/Mmr88W0Mn8SBIhiNdXflc9gS9FJQ75jpixM4UYHp+QixzA\nUuiyFJbj9WbsglkCypq/lfmjCbLcJWKlleIJjj2Q4zAk4VtyaMVpvvkseXkRq2nm\noidviQgticDVVoBzI4f0t649r7I0RzfalvScFtZ9zgzavtIQrYYVcOwDeF+2RoAO\nxM67gDPdSkDX/G+qTMoI8fyHQEHBWvdUBG3/fYySqB122ikNYmlTp+874PYTG81Y\ncwIDAQAB\n-----END PUBLIC KEY-----\n",
+  "roofline_audience": "rooflineos-e2e"
+}

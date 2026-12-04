@@ -83,6 +83,16 @@ export const api = {
     }
     return res.blob();
   },
+  exportContractReviewBundle: async (planId: string): Promise<Blob> => {
+    const res = await fetch(`/api/v1/mission/contracts/${encodeURIComponent(planId)}/export-review-bundle`, {
+      method: "GET",
+      credentials: "same-origin",
+    });
+    if (!res.ok) {
+      throw new Error(`API ${res.status}: ${await res.text()}`);
+    }
+    return res.blob();
+  },
   ledgerRuns: (module?: string, limit = 12) => {
     const q = new URLSearchParams({ limit: String(limit) });
     if (module) q.set("module", module);

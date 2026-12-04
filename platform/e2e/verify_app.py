@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -31,11 +32,12 @@ def main() -> int:
     back = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
         cwd=BACKEND,
+        env={**os.environ, "PLATFORM_ENVIRONMENT": "local", "PLATFORM_AUTH_LOCAL_FIXTURE": "true"},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     front = subprocess.Popen(
-        ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", "4173"],
+        [str(FRONTEND / "node_modules" / ".bin" / "vite"), "preview", "--host", "127.0.0.1", "--port", "4173"],
         cwd=FRONTEND,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -48,6 +50,12 @@ def main() -> int:
             browser = p.chromium.launch()
             for label, vp in [("desktop", {"width": 1280, "height": 800}), ("mobile", {"width": 390, "height": 844})]:
                 ctx = browser.new_context(viewport=vp)
+                if label == "desktop":
+                    ctx.add_cookies([{
+                        "name": "rooflineos_read_session", "value": "browser-session-fixture",
+                        "domain": "127.0.0.1", "path": "/api/v1/mission/contracts",
+                        "httpOnly": True, "secure": False, "sameSite": "Strict",
+                    }])
                 page = ctx.new_page()
                 console_errors: list[str] = []
                 failed_reqs: list[str] = []
@@ -149,7 +157,7 @@ def main() -> int:
                     page.click('button[data-tab="mission"]')
                     page.wait_for_selector('[data-testid="mission-verdict-pill"]')
                     verdict_txt = (page.text_content('[data-testid="mission-verdict-pill"]') or "").strip()
-                    assert verdict_txt == "READY_TO_DEPLOY", f"Expected READY_TO_DEPLOY, got {verdict_txt}"
+                    assert verdict_txt == "SIMULATED FEASIBLE · DEPLOYMENT NOT AUTHORIZED", f"Expected explicit simulated feasibility label, got {verdict_txt}"
                     page.click('[data-testid="preset-btn-local_4k_video_studio"]')
                     page.wait_for_timeout(300)
                     art_vis = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
@@ -170,11 +178,42 @@ def main() -> int:
                     page.wait_for_selector('[data-testid="mission-compare-table"]')
                     cmp_rows = page.locator('[data-testid="mission-compare-table"] tbody tr').count()
                     assert cmp_rows >= 4, f"Expected >= 4 hardware comparison rows, got {cmp_rows}"
+                    cmp_txt = page.text_content('[data-testid="mission-compare-table"]') or ""
+                    assert "Simulated Accelerator Feasibility" in cmp_txt
+                    assert "No deployment authorization" in cmp_txt
 
                     page.click('[data-testid="btn-verify-live"]')
                     page.wait_for_selector('[data-testid="mission-live-receipt"]', timeout=15000)
+
+                    # Contract package download uses the same-origin signed-session cookie.
+                    page.locator('[data-testid="review-bundle-plan-id"]').fill("plan:ui-test")
+                    assert page.locator('[data-testid="export-review-bundle-button"]').is_enabled()
+                    observed_bundle_request: dict[str, str] = {}
+
+                    def review_bundle_fixture(route):
+                        request = route.request
+                        observed_bundle_request.update({
+                            "method": request.method,
+                            "url": request.url,
+                            "cookie": request.headers.get("cookie", ""),
+                        })
+                        route.fulfill(status=200, body=b"review-bundle-fixture", headers={
+                            "Content-Type": "application/zip",
+                            "Content-Disposition": "attachment; filename=rooflineos-review-plan-ui-test.zip",
+                            "X-Content-SHA256": "fixture-digest",
+                        })
+
+                    page.route("**/api/v1/mission/contracts/*/export-review-bundle", review_bundle_fixture)
+                    with page.expect_download() as download_event:
+                        page.click('[data-testid="export-review-bundle-button"]')
+                    review_download = download_event.value
+                    assert review_download.suggested_filename == "rooflineos-review-plan-ui-test.zip"
+                    assert observed_bundle_request.get("method") == "GET"
+                    assert "plan%3Aui-test" in observed_bundle_request.get("url", "")
+                    assert "rooflineos_read_session=browser-session-fixture" in observed_bundle_request.get("cookie", "")
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
+                    assert "deployment authorization is not granted" in receipt_txt, f"Expected deployment boundary in receipt, got {receipt_txt!r}"
 
                     # Interactive check 10: Calibration receipt and measured/theoretical roofline overlay
                     page.route("**/api/v1/ledger/calibrate", lambda route: route.fulfill(json={

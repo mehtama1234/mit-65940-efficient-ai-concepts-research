@@ -1,10 +1,12 @@
 # RooflineOS — Unified Platform System Architecture (Frontend + Backend + Control Plane)
 
-> **Visionary Thesis:** AI infrastructure is transitioning from *static checkpoint deployment* to a **Closed-Loop, Physics-Aware Operating System**. Because raw compute (FLOPs) scales faster than HBM bandwidth, SRAM capacity, and inter-node wires, every winning AI product in 2026–2028 treats **model precision, attention/KV sparsity, architecture slicing, and hardware scheduling** as one continuously co-optimized stack.
+> **Visionary Thesis:** Build a **Closed-Loop AI Systems Operating Platform** that helps teams choose, verify, and improve systems against declared task, resource, reliability, privacy, and hardware constraints. Co-optimizing model precision, memory, serving, and topology is a product direction to validate workload by workload, not a universal or measured claim.
+
+> **Status and truth boundary:** This is a target architecture. It is not a description of currently available production controls. See the [platform north star](../platform-north-star.md) and [family acceptance matrix](../acceptance/platform-family-acceptance-matrix.md) for implemented boundaries and evidence status. A simulation, planner response, or UI visualization must remain labeled as such; missing identity, runtime, and hardware evidence stays `unknown` and cannot authorize deployment.
 
 ---
 
-## 1. End-to-End Platform Topology
+## 1. Target End-to-End Platform Topology
 
 ```mermaid
 flowchart TB
@@ -19,7 +21,7 @@ flowchart TB
 
   subgraph BE["Layer B · Backend Control & Compilation Plane (FastAPI + Python 3.12)"]
     API["REST + SSE API Gateway (/api/v1/*)"]
-    RC["Regime Controller\n(100ms Hysteresis Loop)"]
+    RC["Serving Policy\n(verified per runtime and workload)"]
     QC["QuantOps Compiler\n(Outlier + Task-Eval Gate)"]
     EC["Edge Co-Designer\n(OFA + Patch SRAM + AOT)"]
     VE["Visual/Video Planner\n(DC-AE + SANA + Radial)"]
@@ -30,7 +32,7 @@ flowchart TB
 
   subgraph EX["Layer C · Execution & Telemetry Adapters"]
     SIM["Deterministic Zero-GPU SimAdapter\n(Diurnal Chat, Agent, Robotics Traces)"]
-    LIVE["Optional LiveAdapter\n(vLLM / SGLang / NVML / Prometheus)"]
+    LIVE["Future named adapters\n(capability and identity gated)"]
   end
 
   FE <-->|"REST JSON + 10Hz SSE"| API
@@ -38,7 +40,7 @@ flowchart TB
   RC & QC & EC & VE & CP --> PK
   API <--> DB
   RC <--> SIM
-  RC -.->|"Production Hook"| LIVE
+  RC -.->|"only after target-specific acceptance and approval"| LIVE
 ```
 
 ---
@@ -47,26 +49,20 @@ flowchart TB
 
 Rather than building five disconnected point tools, RooflineOS unifies them around **three shared primitives**:
 
-1. **The Physics Kernel (`physics_kernel`):**
+1. **The Physics Kernel (`physics_kernel`) — target shared primitive:**
    - Parameterizes every verified equation from MIT 6.5940 (`labs/lab01`–`lab11`): Roofline ridge point `I_ridge = P_peak / B_HBM`, FlashAttention SRAM tiling traffic, 2:4 vs. CSR sparsity overhead, per-group/SmoothQuant/AWQ/SVDQuant MSE, MCUNetV2 patch-based peak SRAM, PagedAttention fragmentation, QLoRA `0.63P` state math, DuoAttention `ρ S_ctx + (1-ρ)(S_sink + S_win)`, DC-AE `r^4` token reduction, Ring vs. Recursive-Halving All-Reduce, ZeRO `16P/N`, and pipeline bubble `(p-1)/(m+p-1)`.
-   - Every frontend slider and every backend control decision queries this exact same deterministic kernel—guaranteeing **zero divergence** between documentation, simulation, and production policy.
+   - Where a shared equation is implemented, the frontend and backend should use the same versioned definition or tested contract. This reduces drift; it does not prove that a simulation matches a runtime or that a policy is safe in production.
 
-2. **The Closed-Loop Regime Controller (`regime_controller`):**
+2. **The Closed-Loop Regime Controller (`regime_controller`) — target capability:**
    - Continuously observes live workload regime: `(batch_concurrency, prompt_len, output_len, prefix_hit_rate, p99_ttft_ms, p99_tpot_ms, hbm_util_pct)`.
-   - Evaluates the workload's live position against hardware boundaries and emits **safe, hysteresis-guarded actions**:
-     - **Speculation Guard:** Enable MTP/EAGLE-3/DFlash *only* while `batch_concurrency < B_ridge_spec` (memory-bound regime, 1.5×–4× gain); automatically disable when compute saturates (`batch >= 32`, preventing 0.5×–0.6× regressions).
-     - **PD Disaggregation Guard:** Split GPU pool into `N_prefill` + `N_decode` *only* above the RPS and prompt-length crossover where prefill interference exceeds KV-transfer network cost.
-     - **Long-Context KV Guard:** Activate DuoAttention/LServe streaming-head compression when active KV footprint crosses `80%` HBM utilization.
+   - Any action must be derived from a named target's verified capabilities, constrained by explicit limits, and reversible. Thresholds and policy benefits must be established with preregistered workload-matched comparisons against strong static baselines. The mock policy comparison currently documented in the acceptance matrix does not demonstrate a production controller win.
 
-3. **The Provenance & Disproof Registry (`knowledge_service`):**
-   - Binds every platform recommendation directly to its backing paper (`papers/paper-registry.json`), plain-language Why-Ladder explanation (`mml/*.json`), and explicit **Kill / Disproof Criterion**, so engineers can inspect *why* the system recommended a change and *what measurement would falsify it*.
+3. **The Provenance & Disproof Registry (`knowledge_service`) — shared contract:**
+   - The target is to bind each evidence-backed recommendation to its source, plain-language explanation, uncertainty, and explicit **disproof test**, so engineers can inspect why it was proposed and what measurement would falsify it.
 
 ---
 
-## 3. Dual-Mode Execution (Zero-GPU Local First → Production Ready)
+## 3. Local Exploration and Target Runtime Operation
 
-* **Mode 1 — Deterministic Zero-GPU Studio (Default for Codex Build & Local Dev):**
-  - Runs 100% locally on any CPU laptop with zero GPU required.
-  - Uses `SimAdapter` to replay realistic 24-hour diurnal traffic curves (quiet morning single-user coding → midday high-concurrency enterprise chat → evening long-context agent bursts) so users can visually watch the Regime Controller beat static vLLM/SGLang configurations in real time.
-* **Mode 2 — Production Telemetry & Control Plane (Pluggable Adapter):**
-  - Swaps `SimAdapter` for `LiveAdapter` polling Prometheus/DCGM (`vllm:num_requests_running`, `vllm:gpu_cache_usage_perc`, `sglang:cache_hit_rate`, `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE`) and issuing non-disruptive routing/config updates via SGLang/vLLM/NVIDIA Dynamo admin APIs.
+* **Mode 1 — Local analytical and simulated workflows:** CPU-only planning and deterministic simulations can support exploration. Their workload realism and conclusions must be labeled and validated; they do not establish runtime support or prove superiority over a serving baseline.
+* **Mode 2 — Named runtime adapters (future, target-specific):** Telemetry reads and control writes require an explicit adapter capability contract, verified service and target identity, scoped credentials, budgets, audit, monitoring, canary and rollback procedures, and human approval at the required risk tier. A connected Prometheus endpoint or compatible API alone does not establish production readiness.
