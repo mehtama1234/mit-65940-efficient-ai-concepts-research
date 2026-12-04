@@ -45,6 +45,6 @@ def test_all_api_endpoints(signed_auth):
         assert kg["counts"]["labs"] >= 12
         assert kg["counts"]["products"] == 5
 
-        r = client.get("/api/v1/runs")
+        r = client.get("/api/v1/runs", headers=signed_auth(scopes=["ledger:read"]))
         assert r.status_code == 200
         assert len(r.json()["runs"]) >= 1
