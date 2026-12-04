@@ -36,9 +36,9 @@ The v3 verifier passed the Atlas schema and AgentOS verifier tests, including a 
 
 ## V3 fresh-checkout acceptance
 
-- RooflineOS revision: `012ba6a59173db61d9d3b1c255c97afb8f3b9d53`.
+- RooflineOS revision: `0594206f06c866cfc9e59f41177e6f4a3f2fa154` (includes the CI pin to the verified Atlas implementation).
 - Atlas revision: `20c5e89411fa9f388727027c8412a5cf58d8fe74`.
-- Both revisions were checked from detached fresh worktrees under `/workspace/fresh-pair-v3-012ba6a`.
+- Both revisions were checked from detached fresh worktrees under `/workspace/fresh-pair-v3-final`.
 - `pytest -q platform/backend/tests/test_target_attestation_contract.py platform/backend/tests/test_agent_verifier_gates.py` in Atlas: 65 passed.
 - `pytest -q platform/backend/tests/test_task_evaluator.py` in RooflineOS: 3 passed; the paired E2E module and synthetic target passed Python compilation.
 - `python3 platform/e2e/verify_cross_repo_plan_review.py` in the fresh RooflineOS worktree, pointed at the fresh Atlas checkout: five simulated plans, ten synthetic responses, two allowlisted candidate manifests under route-plan SHA-256 `4444444444444444444444444444444444444444444444444444444444444444`, seven AgentOS verifiers, and deterministic replay all passed. The receipt remained `hold`, with `claims_allowed=false` and `execution_authorized=false`.
