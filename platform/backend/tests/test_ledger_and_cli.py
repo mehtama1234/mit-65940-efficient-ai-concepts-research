@@ -89,6 +89,10 @@ def test_roofline_cli_end_to_end(tmp_path: Path, capsys):
     assert bundle_path.is_file()
     with zipfile.ZipFile(bundle_path) as zf:
         assert {"roofline-router.yaml", "launch.sh", "quant-recipe.json", "ADR.md", "README-DEPLOY.md"} <= set(zf.namelist())
+        bundle_readme = zf.read("README-DEPLOY.md").decode("utf-8")
+        assert "Deployment Authorization:** not granted" in bundle_readme
+        assert "not been validated on the named target" in bundle_readme
+        assert "## Quickstart" not in bundle_readme
 
     # 5. verify-live
     assert cli_main(["verify-live", "--preset", "enterprise_coding_agent_70b", "--json"]) == 0

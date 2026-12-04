@@ -101,6 +101,7 @@ def test_mission_compiler_all_presets():
             body = res.json()
             assert body["telemetry_mode"] == "simulated_physics_kernel"
             assert body["claims_allowed"] is False
+            assert body["deployment_authorized"] is False
             assert body["verdict"] == "READY_TO_DEPLOY"
             assert len(body["stages"]) >= 3
             assert body["artifacts"]["router_yaml"]
@@ -132,6 +133,7 @@ def test_mission_compare_export_and_live_verify():
         assert comp.status_code == 200
         cdata = comp.json()
         assert cdata["claims_allowed"] is False
+        assert cdata["deployment_authorized"] is False
         assert len(cdata["candidates"]) >= 4
         assert cdata["recommended_hardware_id"] == cdata["candidates"][0]["hardware_id"]
 
@@ -159,6 +161,7 @@ def test_mission_compare_export_and_live_verify():
         vdata = ver.json()
         assert vdata["telemetry_mode"] == "live_router_in_process_proxy"
         assert vdata["claims_allowed"] is False
+        assert vdata["deployment_authorized"] is False
         assert vdata["compiled_hysteresis"] == {"b_on": 21, "b_off": 28}
         assert vdata["verified"] is True
         assert vdata["summary"]["speculation_toggles"] >= 1

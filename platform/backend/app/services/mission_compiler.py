@@ -266,6 +266,7 @@ def compile_mission(
     return {
         "telemetry_mode": "simulated_physics_kernel",
         "claims_allowed": False,
+        "deployment_authorized": False,
         "mission_name": name,
         "modality": modality,
         "hardware_id": hw["id"],
@@ -338,6 +339,7 @@ def compare_hardware_for_mission(
     return {
         "telemetry_mode": "simulated_physics_kernel",
         "claims_allowed": False,
+        "deployment_authorized": False,
         "mission_name": name,
         "modality": modality,
         "recommended_hardware_id": recommended,
@@ -346,24 +348,23 @@ def compare_hardware_for_mission(
 
 
 def build_mission_bundle_zip(compiled: dict[str, Any]) -> bytes:
-    """Package compiled deployment artifacts into an operator-ready ZIP archive."""
+    """Package simulation-derived plan artifacts into a reviewable ZIP archive."""
     import io
     import zipfile
 
     buf = io.BytesIO()
     artifacts = compiled["artifacts"]
     readme = (
-        f"# RooflineOS Deployment Bundle — {compiled['mission_name']}\n\n"
+        f"# RooflineOS Simulated Mission Plan — {compiled['mission_name']}\n\n"
         f"- **Target Hardware:** {compiled['hardware_name']}\n"
         f"- **Modality:** `{compiled['modality']}`\n"
-        f"- **Verdict:** `{compiled['verdict']}`\n"
+        f"- **Simulated Feasibility:** `{compiled['verdict']}`\n"
+        "- **Deployment Authorization:** not granted\n"
         f"- **Kill Criterion:** {compiled['kill_criterion']}\n"
         f"- **Provenance:** `telemetry_mode={compiled['telemetry_mode']}`, `claims_allowed={compiled['claims_allowed']}`\n\n"
-        "## Quickstart\n\n"
-        "```bash\n"
-        "chmod +x launch.sh\n"
-        "./launch.sh\n"
-        "```\n"
+        "This archive contains simulation-derived configuration examples. It has not been validated on the named target, and compiling it does not authorize a deployment or production write.\n\n"
+        "## Required review before any execution\n\n"
+        "Verify a representative workload, named runtime and hardware, quality and SLO limits, resource measurements, identity, tenant scope, canary, rollback, and human approval. Until those gates pass, keep this archive in review and do not run launch.sh against a production service.\n"
     )
     prom_yml = (
         "global:\n"

@@ -151,7 +151,7 @@ def main() -> int:
                     page.click('button[data-tab="mission"]')
                     page.wait_for_selector('[data-testid="mission-verdict-pill"]')
                     verdict_txt = (page.text_content('[data-testid="mission-verdict-pill"]') or "").strip()
-                    assert verdict_txt == "READY_TO_DEPLOY", f"Expected READY_TO_DEPLOY, got {verdict_txt}"
+                    assert verdict_txt == "SIMULATED FEASIBLE · DEPLOYMENT NOT AUTHORIZED", f"Expected explicit simulated feasibility label, got {verdict_txt}"
                     page.click('[data-testid="preset-btn-local_4k_video_studio"]')
                     page.wait_for_timeout(300)
                     art_vis = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
@@ -172,11 +172,15 @@ def main() -> int:
                     page.wait_for_selector('[data-testid="mission-compare-table"]')
                     cmp_rows = page.locator('[data-testid="mission-compare-table"] tbody tr').count()
                     assert cmp_rows >= 4, f"Expected >= 4 hardware comparison rows, got {cmp_rows}"
+                    cmp_txt = page.text_content('[data-testid="mission-compare-table"]') or ""
+                    assert "Simulated Accelerator Feasibility" in cmp_txt
+                    assert "No deployment authorization" in cmp_txt
 
                     page.click('[data-testid="btn-verify-live"]')
                     page.wait_for_selector('[data-testid="mission-live-receipt"]', timeout=15000)
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
+                    assert "deployment authorization is not granted" in receipt_txt, f"Expected deployment boundary in receipt, got {receipt_txt!r}"
 
                     # Interactive check 10: Calibration receipt and measured/theoretical roofline overlay
                     page.route("**/api/v1/ledger/calibrate", lambda route: route.fulfill(json={

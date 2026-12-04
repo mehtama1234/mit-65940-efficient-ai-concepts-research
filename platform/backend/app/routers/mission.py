@@ -657,7 +657,7 @@ async def verify_contract_plan_in_process(
             raise HTTPException(409, "Idempotent workflow records are incomplete; inspect the durable ledger")
         if run_record["contract"].get("extensions", {}).get("rooflineos", {}).get("candidate_id") != body.candidate_id:
             raise HTTPException(409, "idempotency_key was already used with a different candidate")
-        return {"execution_plan": execution_record["contract"], "experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_mock_router", "claims_allowed": False}
+        return {"execution_plan": execution_record["contract"], "experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_mock_router", "claims_allowed": False, "deployment_authorized": False}
     attempt = 1 + max(
         (item["contract"].get("attempt", 0) for item in platform_contracts_by_parent(plan_id, "ExperimentRun", owner_tenant_id=principal.tenant_id, db_path=DB_PATH)),
         default=0,
@@ -801,7 +801,7 @@ async def verify_contract_plan_in_process(
         ], owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject, db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append ExperimentRun and DecisionReceipt") from exc
-    return {"execution_plan": execution_plan, "experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_mock_router", "claims_allowed": False}
+    return {"execution_plan": execution_plan, "experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_mock_router", "claims_allowed": False, "deployment_authorized": False}
 
 
 @router.post("/compile")
@@ -884,6 +884,7 @@ async def verify_mission_live_proxy(req: MissionCompileRequest) -> dict:
     return {
         "telemetry_mode": "live_router_in_process_proxy",
         "claims_allowed": False,
+        "deployment_authorized": False,
         "run_id": run_id,
         "mission_name": compiled["mission_name"],
         "hardware_name": compiled["hardware_name"],

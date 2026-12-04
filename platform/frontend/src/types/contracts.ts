@@ -378,6 +378,7 @@ export interface MissionStage {
 export interface MissionCompileResponse {
   telemetry_mode: string;
   claims_allowed: boolean;
+  deployment_authorized: boolean;
   run_id?: number;
   mission_name: string;
   modality: string;
@@ -413,6 +414,7 @@ export interface MissionCompareCandidate {
 export interface MissionCompareResponse {
   telemetry_mode: string;
   claims_allowed: boolean;
+  deployment_authorized: boolean;
   mission_name: string;
   modality: string;
   recommended_hardware_id: string;
@@ -422,6 +424,7 @@ export interface MissionCompareResponse {
 export interface MissionLiveVerifyResponse {
   telemetry_mode: string;
   claims_allowed: boolean;
+  deployment_authorized: boolean;
   run_id: number;
   mission_name: string;
   hardware_name: string;
