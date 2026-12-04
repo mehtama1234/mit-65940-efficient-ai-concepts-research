@@ -213,6 +213,62 @@ def test_contract_mission_compile_returns_valid_simulated_planbundle(tmp_path, m
     assert plan["extensions"]["rooflineos"]["evidence_bundle_sha256"]["fixture:evidence:one"]
 
 
+def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "compile-session.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    monkeypatch.setenv("ROOFLINEOS_SESSION_ORIGIN", "https://roofline.example")
+    monkeypatch.setenv("ROOFLINEOS_COMPILE_CSRF_SECRET", "c" * 48)
+    wrong_scope_token = make_token(scopes=["mission:read"])
+
+    with TestClient(app) as browser:
+        assert browser.get("/api/v1/mission/session/csrf").status_code == 401
+        browser.cookies.set("rooflineos_compile_session", wrong_scope_token)
+        assert browser.get("/api/v1/mission/session/csrf").status_code == 403
+        browser.cookies.set("rooflineos_compile_session", token)
+        csrf_response = browser.get("/api/v1/mission/session/csrf")
+        assert csrf_response.status_code == 200, csrf_response.text
+        assert csrf_response.headers["cache-control"] == "no-store"
+        csrf_token = csrf_response.json()["csrf_token"]
+        path = "/api/v1/mission/compile-contract"
+        payload = _contract_mission_payload()
+        origin = {"Origin": "https://roofline.example"}
+        assert browser.post(path, json=payload, headers=origin).status_code == 403
+        assert browser.post(path, json=payload, headers={**origin, "X-CSRF-Token": csrf_token + "x"}).status_code == 403
+        cross_origin = {"Origin": "https://attacker.example", "X-CSRF-Token": csrf_token}
+        assert browser.post(path, json=payload, headers=cross_origin).status_code == 403
+        compiled = browser.post(path, json=payload, headers={**origin, "X-CSRF-Token": csrf_token})
+
+    assert compiled.status_code == 200, compiled.text
+    plan = compiled.json()
+    assert plan["selected_candidate_id"] is None
+    assert plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["claims_allowed"] is False
+
+
+def test_compile_session_cookie_fails_closed_without_csrf_configuration(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "compile-session-unconfigured.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    monkeypatch.delenv("ROOFLINEOS_SESSION_ORIGIN", raising=False)
+    monkeypatch.delenv("ROOFLINEOS_COMPILE_CSRF_SECRET", raising=False)
+    with TestClient(app) as browser:
+        browser.cookies.set("rooflineos_compile_session", token)
+        response = browser.get("/api/v1/mission/session/csrf")
+    assert response.status_code == 503
+
+
 def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path, monkeypatch):
     from app.db import init_db, platform_contract_records, platform_contracts_by_parent
     from app.routers import mission as mission_router
@@ -758,9 +814,13 @@ def test_review_bundle_browser_cookie_is_narrow_production_read_exception(tmp_pa
         assert exported.status_code == 200
         assert exported.headers["cache-control"] == "private, no-store"
         assert exported.headers["cross-origin-resource-policy"] == "same-origin"
+        # A signed bearer with mission:compile may append a non-executing plan in
+        # production; the separate compile cookie path still requires CSRF.
         blocked_write = browser.post(
             "/api/v1/mission/compile-contract", json=payload,
             headers={"Authorization": f"Bearer {token}"},
         )
-        assert blocked_write.status_code == 503
+        assert blocked_write.status_code == 200
+        assert blocked_write.json()["selected_candidate_id"] is None
+        assert blocked_write.json()["approval_required"] is True
 

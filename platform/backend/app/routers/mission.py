@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -10,8 +11,9 @@ import re
 import sys
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Cookie, Header, HTTPException
+from fastapi import APIRouter, Cookie, Header, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError as PydanticValidationError
 
@@ -139,13 +141,64 @@ def _required_task_quality_floor(mission: dict) -> float:
     return float(value)
 
 
+def _compile_session_csrf_token(session_token: str) -> str:
+    secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
+    if len(secret.encode("utf-8")) < 32:
+        raise HTTPException(503, "RooflineOS compile-session CSRF protection is not configured")
+    return hmac.new(secret.encode("utf-8"), session_token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _require_compile_session_csrf(request: Request, session_token: str, csrf_token: str | None) -> None:
+    expected_origin = os.environ.get("ROOFLINEOS_SESSION_ORIGIN", "").rstrip("/")
+    parsed_origin = urlsplit(expected_origin)
+    local_profile = os.environ.get("PLATFORM_ENVIRONMENT", "production").casefold() in {"local", "test"}
+    if (
+        not expected_origin or parsed_origin.scheme not in ({"https", "http"} if local_profile else {"https"})
+        or not parsed_origin.netloc or parsed_origin.username or parsed_origin.password
+        or parsed_origin.path or parsed_origin.query or parsed_origin.fragment
+    ):
+        raise HTTPException(503, "RooflineOS browser-session origin is not configured")
+    if request.headers.get("origin") != expected_origin:
+        raise HTTPException(403, "RooflineOS browser-session requests must use the configured same origin")
+    expected_token = _compile_session_csrf_token(session_token)
+    if not csrf_token or not hmac.compare_digest(csrf_token, expected_token):
+        raise HTTPException(403, "A valid RooflineOS compile-session CSRF token is required")
+
+
+@router.get("/session/csrf")
+def compile_session_csrf(
+    session_token: str | None = Cookie(default=None, alias="rooflineos_compile_session"),
+) -> Response:
+    """Return an origin-bound CSRF token for the upstream-issued compile session."""
+    if not session_token:
+        raise HTTPException(401, "A signed RooflineOS compile session is required")
+    require_principal(f"Bearer {session_token}", "mission:compile", required_role="operator", allow_production=True)
+    return Response(
+        content=json.dumps({"csrf_token": _compile_session_csrf_token(session_token)}),
+        media_type="application/json",
+        headers={"Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "same-origin", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.post("/compile-contract")
 def compile_contract_mission(
     body: ContractMissionRequest,
+    request: Request,
     authorization: str | None = Header(default=None),
+    csrf_token: str | None = Header(default=None, alias="X-CSRF-Token"),
+    session_token: str | None = Cookie(default=None, alias="rooflineos_compile_session"),
 ) -> dict:
-    """Compile a versioned serving mission with pinned evidence into a simulated PlanBundle."""
-    principal = require_principal(authorization, "mission:compile", required_role="operator")
+    """Compile a versioned serving mission into a simulated, non-executing PlanBundle."""
+    if authorization:
+        credential = authorization
+    elif session_token:
+        _require_compile_session_csrf(request, session_token, csrf_token)
+        credential = f"Bearer {session_token}"
+    else:
+        credential = None
+    # This route only appends a simulated PlanBundle with no selected candidate and
+    # approval_required=true. It cannot execute or authorize deployment.
+    principal = require_principal(credential, "mission:compile", required_role="operator", allow_production=True)
     mission = body.mission_spec
     error = contract_validation_error(mission)
     if error:
