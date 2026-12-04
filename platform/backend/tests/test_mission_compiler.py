@@ -42,6 +42,51 @@ def _configure_signed_identity(monkeypatch, *, scopes=None):
     return token
 
 
+def test_signed_identity_accepts_overlapping_key_ids_and_rejects_unknown_kid(monkeypatch):
+    from fastapi import HTTPException
+    from app.services.identity import require_principal
+
+    def key_pair():
+        private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        private_pem = private.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+        ).decode()
+        public_pem = private.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode()
+        return private_pem, public_pem
+
+    old_private, old_public = key_pair()
+    new_private, new_public = key_pair()
+    issuer, audience = "https://identity.rotation.test", "rooflineos-test"
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", issuer)
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
+    monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
+    monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEYS_JSON", json.dumps({"old-2026-12": old_public, "new-2026-12": new_public}))
+
+    def issue(private_key: str, kid: str) -> str:
+        claims = {
+            "iss": issuer, "aud": audience, "sub": "user:rotation-test",
+            "tenant_id": "tenant:rotation-test", "roles": ["operator"],
+            "scopes": ["mission:read"], "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        }
+        return jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": kid})
+
+    old_principal = require_principal(f"Bearer {issue(old_private, 'old-2026-12')}", "mission:read", required_role="operator")
+    new_principal = require_principal(f"Bearer {issue(new_private, 'new-2026-12')}", "mission:read", required_role="operator")
+    assert old_principal.subject == new_principal.subject == "user:rotation-test"
+    assert old_principal.tenant_id == new_principal.tenant_id == "tenant:rotation-test"
+
+    try:
+        require_principal(f"Bearer {issue(old_private, 'retired-key')}", "mission:read", required_role="operator")
+    except HTTPException as exc:
+        assert exc.status_code == 401
+        assert "unknown" in exc.detail
+    else:
+        raise AssertionError("unknown key ID was accepted")
+
+
 def test_mission_compiler_all_presets():
     with TestClient(app) as client:
         r = client.get("/api/v1/mission/presets")

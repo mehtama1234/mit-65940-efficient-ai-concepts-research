@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import json
 from dataclasses import dataclass
 
 import jwt
@@ -30,17 +31,41 @@ def require_principal(
         raise HTTPException(503, "Task-evaluation writes are disabled outside explicit local or test profiles")
     issuer = os.environ.get("PLATFORM_AUTH_ISSUER")
     audience = os.environ.get("PLATFORM_AUTH_AUDIENCE")
+    key_set_raw = os.environ.get("PLATFORM_AUTH_PUBLIC_KEYS_JSON")
     public_key = os.environ.get("PLATFORM_AUTH_PUBLIC_KEY_PEM")
-    if not issuer or not audience or not public_key:
+    key_set = None
+    if key_set_raw:
+        try:
+            parsed = json.loads(key_set_raw)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(503, "Signed identity key set configuration is invalid") from exc
+        if (
+            not isinstance(parsed, dict) or not parsed
+            or any(not isinstance(kid, str) or not kid.strip() or len(kid) > 128 for kid in parsed)
+            or any(not isinstance(pem, str) or not pem.strip() for pem in parsed.values())
+        ):
+            raise HTTPException(503, "Signed identity key set configuration is invalid")
+        key_set = parsed
+    if not issuer or not audience or (key_set is None and not public_key):
         raise HTTPException(503, "Signed identity verification is not configured; protected writes are disabled")
 
     scheme, separator, token = (authorization or "").partition(" ")
     if not separator or scheme.casefold() != "bearer" or not token.strip():
         raise HTTPException(401, "A valid signed bearer token is required")
     try:
+        if key_set is not None:
+            token_header = jwt.get_unverified_header(token.strip())
+            kid = token_header.get("kid")
+            if not isinstance(kid, str) or kid not in key_set:
+                raise HTTPException(401, "Bearer token key ID is missing or unknown")
+            verify_key = key_set[kid]
+        else:
+            # Backward-compatible static PEM mode. Rotation-aware deployments should
+            # configure overlapping keys and require `kid` selection via the key set.
+            verify_key = public_key
         claims = jwt.decode(
             token.strip(),
-            public_key,
+            verify_key,
             algorithms=["RS256"],
             issuer=issuer,
             audience=audience,
