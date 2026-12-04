@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mehtama1234/frontier-signal-atlas
-          ref: dea02bccf14d9519c7683a76fa7612eac54f820c
+          ref: af1833e234b72f3738d77d8fe69a02d8c87f3bff
           path: frontier-signal-atlas
 
       - uses: actions/setup-python@v5
