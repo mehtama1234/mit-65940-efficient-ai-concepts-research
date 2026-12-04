@@ -197,6 +197,8 @@ def signed_identity_fixture() -> dict[str, str]:
         "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:propose"]),
         "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read", "atlas:feedback:read"]),
         "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:read"]),
+        "curator_token": issue("agentos-e2e", "user:e2e-curator", "tenant:e2e", ["atlas_curator"], ["atlas:feedback:review:read", "atlas:feedback:review:record"]),
+        "other_curator_token": issue("agentos-e2e", "user:other-curator", "tenant:other", ["atlas_curator"], ["atlas:feedback:review:read"]),
     }
 
 
@@ -713,6 +715,40 @@ def main(argv: list[str] | None = None) -> int:
             )
             if other_proposal_status != 404:
                 raise RuntimeError(f"Atlas exposed a feedback proposal to another tenant: HTTP {other_proposal_status}")
+            feedback_queue_url = f"http://127.0.0.1:{atlas_port}/api/v1/platform/feedback/proposals"
+            curator_headers = {"Authorization": f"Bearer {identity['curator_token']}"}
+            curator_queue_status, curator_queue = http_json(feedback_queue_url, headers=curator_headers)
+            if (curator_queue_status != 200 or len(curator_queue) != 1
+                    or curator_queue[0].get("proposal", {}).get("id") != feedback_proposal["id"]
+                    or curator_queue[0].get("review") is not None):
+                raise RuntimeError(f"Atlas curator queue did not return the unreviewed tenant proposal: HTTP {curator_queue_status} {curator_queue}")
+            review_url = f"{feedback_queue_url}/{feedback_proposal['id']}/reviews"
+            review_status, feedback_review = http_json(review_url, {
+                "decision": "accept",
+                "rationale": "Reviewed the pinned source hash, contract digests, and held decision. Accept for research follow-up only.",
+                "proposal_sha256": feedback_proposal["proposal_sha256"],
+            }, method="POST", headers=curator_headers)
+            review = feedback_review.get("review", {})
+            if (review_status != 201 or review.get("decision") != "accept"
+                    or review.get("reviewed_by") != "user:e2e-curator"
+                    or review.get("claims_allowed") is not False
+                    or review.get("atlas_promotion_authorized") is not False):
+                raise RuntimeError(f"Atlas curator review changed authority or failed to record: HTTP {review_status} {feedback_review}")
+            stale_review_status, _ = http_json(review_url, {
+                "decision": "reject", "rationale": "A second decision must not overwrite the first.",
+                "proposal_sha256": feedback_proposal["proposal_sha256"],
+            }, method="POST", headers=curator_headers)
+            if stale_review_status != 409:
+                raise RuntimeError(f"Atlas allowed a second decision to replace an immutable review: HTTP {stale_review_status}")
+            final_queue_status, final_queue = http_json(feedback_queue_url, headers=curator_headers)
+            if (final_queue_status != 200 or len(final_queue) != 1
+                    or final_queue[0].get("review", {}).get("id") != review.get("id")):
+                raise RuntimeError(f"Atlas curator decision did not persist in its review queue: HTTP {final_queue_status} {final_queue}")
+            other_queue_status, other_queue = http_json(
+                feedback_queue_url, headers={"Authorization": f"Bearer {identity['other_curator_token']}"},
+            )
+            if other_queue_status != 200 or other_queue != []:
+                raise RuntimeError(f"Atlas curator queue exposed another tenant's proposals: HTTP {other_queue_status} {other_queue}")
             task_quality = next(item for item in experiment.get("observations", []) if item.get("metric") == "task_quality")
             if task_quality.get("value") != score or task_quality.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
@@ -764,6 +800,7 @@ def main(argv: list[str] | None = None) -> int:
                     "atlas-decision-receipt.json": receipt,
                     "atlas-run-summary.json": summary,
                     "atlas-feedback-proposal.json": feedback_proposal,
+                    "atlas-feedback-review.json": feedback_review,
                     "target-trust-policy.json": target_trust_policy,
                     "roofline-report-trust-policy.json": {
                         "issuer": report_signer["issuer"],
@@ -835,7 +872,7 @@ def main(argv: list[str] | None = None) -> int:
             model_manifest_attested = target_attestation.get("model_manifest_attestation", {}).get("verified") is True
             print(f"RooflineOS {label}: {len(report['results'])} cases score={score} report_attestation_verified=true target_endpoint_attested={str(expected_target_attested).lower()} model_manifest_attested={str(model_manifest_attested).lower()} model_hardware_identity_verified=false report_origin={expected_origin}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
-            print(f"Atlas feedback proposal: {feedback_proposal['id']} status=draft_awaiting_meaning_review; claims_allowed=false; atlas_promotion_authorized=false")
+            print(f"Atlas feedback proposal: {feedback_proposal['id']} status=draft_awaiting_meaning_review; curator_decision={review['decision']}; claims_allowed=false; atlas_promotion_authorized=false")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             if args.evidence_dir:
                 print(f"Evidence bundle: {args.evidence_dir.resolve()}")
