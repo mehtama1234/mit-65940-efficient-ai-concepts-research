@@ -1,6 +1,7 @@
 """Exercise Atlas evidence -> RooflineOS plan -> Atlas AgentOS verifiers over HTTP."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import filecmp
 import json
@@ -172,7 +173,25 @@ def stop_service(process: subprocess.Popen | None) -> None:
         process.wait(timeout=5)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--operator-report", type=Path, help="Import a previously measured task report as operator-supplied evidence")
+    parser.add_argument("--operator-suite", type=Path, help="Mission-pinned suite corresponding to --operator-report")
+    args = parser.parse_args(argv)
+    if bool(args.operator_report) != bool(args.operator_suite):
+        parser.error("--operator-report and --operator-suite must be supplied together")
+    imported_report = json.loads(args.operator_report.read_text()) if args.operator_report else None
+    imported_suite = json.loads(args.operator_suite.read_text()) if args.operator_suite else None
+    if imported_report is not None:
+        suite_digest = hashlib.sha256(
+            json.dumps(imported_suite, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        ).hexdigest()
+        if (imported_report.get("suite_sha256") != suite_digest
+                or imported_report.get("task_evaluation_ref") != imported_suite.get("suite_id")
+                or len(imported_report.get("results", [])) != len(imported_suite.get("cases", []))
+                or imported_report.get("target_identity_verified") is not False
+                or imported_report.get("claims_allowed") is not False):
+            raise RuntimeError("Imported task report does not match its pinned suite or conservative evidence boundary")
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
     for version in ("v1", "v2"):
@@ -275,7 +294,7 @@ def main() -> int:
             if evidence is None:
                 raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
 
-            task_suite = {
+            task_suite = imported_suite or {
                 "suite_id": "eval-suite:cross-repo-smoke-v1",
                 "version": "1.0.0",
                 "cases": [
@@ -294,8 +313,10 @@ def main() -> int:
                     "system": "signal_desk", "version": "cross-repo-smoke-1",
                     "repository": "https://github.com/mehtama1234/frontier-signal-atlas", "revision": "unknown",
                 },
-                "title": "Cross-repository serving plan verification",
-                "outcome": "Create a traceable, simulated serving plan and independently verify its contract provenance.",
+                "title": ("Operator-imported local Qwen diagnostic and held serving-plan review" if imported_report
+                          else "Cross-repository serving plan verification"),
+                "outcome": ("Record an operator-imported local CPU task report beside a non-executing simulated serving plan. The report target is not identity- or hardware-matched to the simulated plan; preserve that gap and require human review."
+                            if imported_report else "Create a traceable, simulated serving plan and independently verify its contract provenance."),
                 "decision_owner": "cross-repo-smoke-runner",
                 "workload": {
                     "family": "serving",
@@ -306,7 +327,7 @@ def main() -> int:
                         "task_evaluation_sha256": task_suite_sha256,
                         "task_evaluation_case_count": 10,
                     },
-                    "task_evaluation_ref": "eval-suite:cross-repo-smoke-v1",
+                    "task_evaluation_ref": task_suite["suite_id"],
                 },
                 "constraints": [
                     {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
@@ -335,29 +356,52 @@ def main() -> int:
                 raise RuntimeError(f"RooflineOS contract history leaked across tenants: HTTP {other_tenant_status}")
 
             candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
-            task_run_request = {
-                "candidate_id": candidate["candidate_id"],
-                "idempotency_key": "cross-repo-bounded-task-run-v1",
-                "suite": task_suite,
-                "target_url": f"http://127.0.0.1:{target_port}",
-                "target_id": "synthetic-cross-repo-target",
-                "model_id": "synthetic-openai-compatible-model",
-            }
-            task_run_url = f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/run-task-evaluation"
+            if imported_report is None:
+                task_run_request = {
+                    "candidate_id": candidate["candidate_id"],
+                    "idempotency_key": "cross-repo-bounded-task-run-v1",
+                    "suite": task_suite,
+                    "target_url": f"http://127.0.0.1:{target_port}",
+                    "target_id": "synthetic-cross-repo-target",
+                    "model_id": "synthetic-openai-compatible-model",
+                }
+                task_run_path = "run-task-evaluation"
+            else:
+                task_run_request = {
+                    "candidate_id": candidate["candidate_id"],
+                    "idempotency_key": "cross-repo-preregistered-qwen-import-v1",
+                    "task_evaluation_ref": imported_report["task_evaluation_ref"],
+                    "suite_sha256": imported_report["suite_sha256"],
+                    "target_id": imported_report["target_id"],
+                    "evaluator_revision": imported_report["evaluator_revision"],
+                    "results": imported_report["results"],
+                    "model_id": imported_report["model_id"],
+                    "target_origin": imported_report["target_origin"],
+                    "target_challenge": imported_report["target_challenge"],
+                    "transcript_sha256": imported_report["transcript_sha256"],
+                    "telemetry_mode": imported_report["telemetry_mode"],
+                    "evaluation_wall_time_seconds": imported_report["wall_time_seconds"],
+                }
+                task_run_path = "import-task-evaluation"
+            task_run_url = f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/{task_run_path}"
             unauthenticated_status, _ = http_json(task_run_url, task_run_request)
             if unauthenticated_status != 401:
-                raise RuntimeError(f"Task-evaluation execution should reject an anonymous caller: HTTP {unauthenticated_status}")
+                raise RuntimeError(f"Task-evaluation request should reject an anonymous caller: HTTP {unauthenticated_status}")
             status, task_evaluation_run = http_json(
                 task_run_url,
                 task_run_request,
                 headers={"Authorization": f"Bearer {identity['operator_token']}"},
             )
-            if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
-                raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
+            score = (task_evaluation_run.get("execution", {}).get("score") if imported_report is None
+                     else task_evaluation_run.get("experiment_run", {}).get("extensions", {}).get("rooflineos", {}).get("task_score"))
+            if status != 200 or score != (0.9 if imported_report is None else imported_report["score"]):
+                raise RuntimeError(f"RooflineOS task evaluation/import failed: HTTP {status} {task_evaluation_run}")
             task_extension = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]
-            if (task_extension.get("report_origin") != "rooflineos_task_evaluator"
+            expected_origin = "operator_import" if imported_report is not None else "rooflineos_task_evaluator"
+            expected_import_flag = imported_report is not None
+            if (task_extension.get("report_origin") != expected_origin
                     or task_extension.get("report_origin_verified") is not False
-                    or task_extension.get("operator_supplied_report") is not False
+                    or task_extension.get("operator_supplied_report") is not expected_import_flag
                     or not task_extension.get("report_attestation")):
                 raise RuntimeError("RooflineOS report origin is not accurately distinguished from verification status")
             operator_auth = task_extension["operator_authentication"]
@@ -368,13 +412,18 @@ def main() -> int:
                     or operator_auth.get("tenant_isolation_enforced") is not False):
                 raise RuntimeError("Task evaluation did not record signed identity and the unimplemented tenant-isolation boundary")
             report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
-            if (not report.get("target_challenge")
-                    or any("output_sha256" not in item or "request_sha256" not in item or "target_attestation" not in item for item in report["results"])):
-                raise RuntimeError("Task-evaluation results did not retain challenge-bound request, response, and target signatures")
+            if imported_report is None:
+                if (not report.get("target_challenge")
+                        or any("output_sha256" not in item or "request_sha256" not in item or "target_attestation" not in item for item in report["results"])):
+                    raise RuntimeError("Task-evaluation results did not retain challenge-bound request, response, and target signatures")
+            elif (task_extension.get("target_identity_verified") is not False
+                    or any("output_sha256" not in item or "request_sha256" not in item or "target_attestation" in item for item in report["results"])):
+                raise RuntimeError("Imported report incorrectly promoted target identity or added missing endpoint signatures")
             roofline_latency = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["latency_summary"]
             roofline_latency_observation = next(item for item in task_evaluation_run["experiment_run"]["observations"] if item.get("metric") == "evaluator_client_round_trip_p95")
-            if roofline_latency["evidence_class"] != "measured" or roofline_latency["sample_count"] != 10 or roofline_latency_observation.get("value") != roofline_latency.get("p95_ms"):
-                raise RuntimeError("RooflineOS did not scope the evaluator-host request-latency measurement")
+            expected_latency_class = "operator_supplied" if imported_report is not None else "measured"
+            if roofline_latency["evidence_class"] != expected_latency_class or roofline_latency["sample_count"] != len(task_suite["cases"]) or roofline_latency_observation.get("value") != roofline_latency.get("p95_ms"):
+                raise RuntimeError("RooflineOS did not preserve client request-latency provenance and measurement scope")
 
             agent_runs_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs"
             anon_launch_status, _ = http_json(agent_runs_url, {"blueprint_id": "roofline-plan-review"})
@@ -450,33 +499,41 @@ def main() -> int:
             if experiment.get("status") != "passed" or experiment.get("extensions", {}).get("agentos", {}).get("execution_scope") != "contract_verification_only":
                 raise RuntimeError("AgentOS ExperimentRun does not accurately scope the completed verification")
             agentos_evidence = experiment.get("extensions", {}).get("agentos", {})
-            if (agentos_evidence.get("declared_task_report_origin") != "rooflineos_task_evaluator"
+            expected_origin = "operator_import" if imported_report is not None else "rooflineos_task_evaluator"
+            expected_target_attested = imported_report is None
+            if (agentos_evidence.get("declared_task_report_origin") != expected_origin
                     or agentos_evidence.get("task_report_origin_verified") is not True
-                    or agentos_evidence.get("target_endpoint_attested") is not True
-                    or agentos_evidence.get("model_manifest_attested") is not True
+                    or agentos_evidence.get("target_endpoint_attested") is not expected_target_attested
+                    or agentos_evidence.get("model_manifest_attested") is not expected_target_attested
                     or agentos_evidence.get("model_identity_verified") is not False
                     or agentos_evidence.get("hardware_attested") is not False
                     or agentos_evidence.get("target_identity_verified") is not False):
-                raise RuntimeError("AgentOS did not independently verify both report and target endpoint provenance while preserving model/hardware uncertainty")
+                raise RuntimeError("AgentOS report and target provenance state differs from the imported evidence boundary")
             task_verifier = summary.get("task_evaluation_verifier", {})
+            target_attestation = task_verifier.get("target_endpoint_attestation", {})
             if (task_verifier.get("report_origin_verified") is not True
-                    or task_verifier.get("target_endpoint_attestation", {}).get("verified") is not True
-                    or task_verifier.get("target_endpoint_attestation", {}).get("protocol_version") != 2
-                    or task_verifier.get("target_endpoint_attestation", {}).get("model_manifest_attestation", {}).get("verified") is not True
+                    or target_attestation.get("verified") is not expected_target_attested
                     or task_verifier.get("evidence_class") != "operator_supplied"):
-                raise RuntimeError("AgentOS report or target signature did not verify, or incorrectly promoted task-quality evidence")
+                raise RuntimeError("AgentOS report attestation or target signature state is incorrect, or task-quality evidence was promoted")
+            if imported_report is None and (target_attestation.get("protocol_version") != 2
+                    or target_attestation.get("model_manifest_attestation", {}).get("verified") is not True):
+                raise RuntimeError("Synthetic target manifest attestation did not verify")
+            if imported_report is not None and (target_attestation.get("model_manifest_attestation", {}).get("verified") is True
+                    or task_verifier.get("report_origin") != "operator_import"):
+                raise RuntimeError("Imported local report acquired an unsupported target or model claim")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
             if receipt.get("gate_status") != "human_review_required":
                 raise RuntimeError("AgentOS receipt did not preserve the imported report's human review requirement")
             task_quality = next(item for item in experiment.get("observations", []) if item.get("metric") == "task_quality")
-            if task_quality.get("value") != 0.9 or task_quality.get("evidence_class") != "operator_supplied":
+            if task_quality.get("value") != score or task_quality.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
             client_latency = next(item for item in experiment.get("observations", []) if item.get("metric") == "evaluator_client_round_trip_p95")
             if client_latency.get("value") != roofline_latency.get("p95_ms") or client_latency.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve request timing as operator-supplied client-side evidence")
             preserved_latency = experiment.get("extensions", {}).get("agentos", {}).get("client_latency_summary", {})
-            if preserved_latency.get("source_evidence_class") != "measured" or preserved_latency.get("evidence_class") != "operator_supplied":
+            expected_source_class = "operator_supplied" if imported_report is not None else "measured"
+            if preserved_latency.get("source_evidence_class") != expected_source_class or preserved_latency.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the source class and untrusted-import classification")
             target_metrics = [item for item in experiment.get("observations", []) if item.get("metric") in {"ttft", "tpot", "goodput", "target_hardware_telemetry"}]
             if any(item.get("evidence_class") != "unavailable" for item in target_metrics):
@@ -505,7 +562,8 @@ def main() -> int:
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
-            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} report_origin_verified=true target_endpoint_attested=true model_hardware_identity_verified=false")
+            label = "operator-imported local triage" if imported_report is not None else "synthetic task evaluator"
+            print(f"RooflineOS {label}: {len(report['results'])} cases score={score} report_attestation_verified=true target_endpoint_attested={str(expected_target_attested).lower()} model_hardware_identity_verified=false report_origin={expected_origin}")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0

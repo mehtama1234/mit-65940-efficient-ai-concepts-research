@@ -53,6 +53,12 @@ jobs:
       - name: Run Atlas → RooflineOS → AgentOS contract journey
         run: python3 platform/e2e/verify_cross_repo_plan_review.py
 
+      - name: Import a preregistered Qwen result and verify the held receipt
+        run: |
+          python3 platform/e2e/verify_cross_repo_plan_review.py \
+            --operator-report platform/experiments/serving-triage-preregistered-2026-12-04/results/qwen25-15b-q4_0/trial-01.json \
+            --operator-suite platform/experiments/serving-triage-preregistered-2026-12-04/task-suite.json
+
       - name: Typecheck and build frontend
         working-directory: platform/frontend
         run: |
