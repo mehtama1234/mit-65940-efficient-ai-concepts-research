@@ -131,6 +131,8 @@ The platform earns autonomy incrementally. Each adapter and mission declares its
 
 An integration does not inherit a higher level just because another integration has it. The default is no production write authority. Human approval remains mandatory for research-claim acceptance, high-impact policy changes, unsafe or irreversible experiments, and any action whose evidence or rollback path is inadequate.
 
+The cross-plane identity target is specified in the [platform authorization boundary](platform-authorization-boundary.md). The current shared task-evaluation credential is only an endpoint-specific interim guard; identity, scopes, human approval, tenant isolation, and per-hop service authentication remain unimplemented across the platform.
+
 Maintain the evidence contracts already established in these repositories: six fundamental-limit categories; a complete Why-Ladder and falsifiable disproof test for research claims; source hashes and review state; `claims_allowed: false` for drafts; explicit telemetry modes; zero external CDN assets; local, deterministic tests; and audit records for failed as well as successful actions. A simulator must never be presented as measured hardware or production evidence.
 
 ## What “end to end” means at completion
