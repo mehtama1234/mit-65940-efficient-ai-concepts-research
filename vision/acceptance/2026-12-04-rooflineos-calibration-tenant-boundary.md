@@ -16,9 +16,10 @@ The local observability Compose profile uses `PLATFORM_ENVIRONMENT=local` with `
 - Observability Docker Compose configuration validation: passed.
 - RooflineOS site verifier: passed (8 files, no broken links, CDN leaks, or clichés).
 - Identity tests cover anonymous write/read rejection, missing-scope denial, and tenant-specific list, diff, CSV, and `/metrics` visibility.
+- Cross-repo fresh-checkout mission review against Atlas `e2a766fcab4712edc3b289b1002272143e437ee3`: five simulated candidates; ten synthetic evaluator cases (score 0.9, target identity unverified); seven AgentOS verifiers; replay and experiment passed; final DecisionReceipt `hold`, `claims_allowed=false`, `execution_authorized=false`.
+- RooflineOS implementation revision: `da74f160fadcd3b4786244a186148779b4528ccb`; test assertion correction: `335928c33c66bff243b977f9f3ca8f3d49c624ab`. Fresh independent checkout at the latter revision passed all checks above. Atlas paired checkout was clean at `e2a766fcab4712edc3b289b1002272143e437ee3`.
 
 ## Limits
 
 This covers operator-supplied calibration rows only. Other simulation, recipe, edge, cluster, and fleet records remain outside this tenant boundary. Calibration source origin and hardware identity remain unverified; values remain labeled `operator_supplied_telemetry` and `claims_allowed=false`. SQLite triggers are not a tamper-proof audit system. The local fixture must not be enabled in networked or multi-user deployments.
 
-Exact commit pair and fresh-checkout evidence will be added after verification.
