@@ -207,7 +207,7 @@ def signed_identity_fixture() -> dict[str, str]:
         "other_roofline_tenant_token": issue("rooflineos-e2e", "user:other-operator", "tenant:other", ["operator"],
                                              ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
         "agent_audience": "agentos-e2e",
-        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:propose"]),
+        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:evidence:read", "atlas:feedback:propose"]),
         "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read", "atlas:feedback:read"]),
         "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:read"]),
         "curator_token": issue("agentos-e2e", "user:e2e-curator", "tenant:e2e", ["atlas_curator"], ["atlas:feedback:review:read", "atlas:feedback:review:record"]),
@@ -386,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
                     "PLATFORM_AUTH_SERVICE_POLICIES_JSON": json.dumps({
                         "service:rooflineos-e2e": {
                             "roles": ["agent_service"],
-                            "scopes": ["agent:run", "agent:read", "atlas:feedback:propose", "atlas:feedback:read"],
+                            "scopes": ["agent:run", "agent:read", "atlas:evidence:read", "atlas:feedback:propose", "atlas:feedback:read"],
                         },
                         "service:other-tenant": {
                             "roles": ["agent_service"],
@@ -431,7 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             evidence = None
             for theme in themes:
                 status, candidate = http_json(
-                    f"http://127.0.0.1:{atlas_port}/api/v1/atlas/contracts/evidence-bundles/{theme['id']}"
+                    f"http://127.0.0.1:{atlas_port}/api/v1/atlas/contracts/evidence-bundles/{theme['id']}",
+                    headers={"Authorization": f"Bearer {identity['agent_run_token']}"},
                 )
                 if status == 200:
                     evidence = candidate
