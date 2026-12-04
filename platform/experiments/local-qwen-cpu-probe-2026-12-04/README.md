@@ -73,3 +73,15 @@ PYTHONPATH=platform/backend python3 \
 ```
 
 The shim is an experiment fixture with no authentication or endpoint signing. Keep it bound to loopback. It ignores attestation headers and never manufactures an attestation. The evaluator's default task-target allowlist permits `127.0.0.1:8080`; no wider egress was enabled for these runs. Neither model's weights or host hardware are cryptographically bound to the operator labels. No mission receipt, Atlas review, production write, sustained-load measurement, peak-memory observation, or energy measurement was produced.
+
+## Adapter capability boundary
+
+The local experiment adapter now serves `GET /capabilities` and advertises dynamic speculative decoding, streaming, target response attestation, model identity verification, and hardware attestation as unsupported. It explicitly rejects non-empty `extra_body` controls with HTTP 422 instead of silently ignoring the router's speculative-decoding flag. It also rejects streaming, nonzero temperature, and token limits outside its configured 1–256 range.
+
+The adapter test suite uses a stub model and verifies both the capability response and HTTP 422 behavior without loading the 1.5B artifact:
+
+```sh
+pytest -q platform/experiments/local-qwen-cpu-probe-2026-12-04/test_adapter_capabilities.py platform/experiments/local-qwen-cpu-probe-2026-12-04/test_adapter_http.py
+```
+
+This makes the experiment boundary explicit. The local Qwen endpoint cannot validate the RooflineOS adaptive speculation policy or satisfy the serving-family target contract.
