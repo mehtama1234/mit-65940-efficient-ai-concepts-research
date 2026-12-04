@@ -17,7 +17,7 @@ Both checkouts were cloned independently under one parent directory so the docum
 
 ## Checks completed
 
-- Atlas AgentOS suite from a detached checkout: **129 passed**; `python3 scripts/validate_all.py` passed (90/90 trend packets, 111 signals, 23/23 bet memos, 103 generated HTML pages).
+- Atlas AgentOS suite from a detached checkout: **147 passed**; `python3 scripts/validate_all.py` passed (90/90 trend packets, 111 signals, 23/23 bet memos, 103 generated HTML pages).
 - RooflineOS backend suite from a detached checkout: **73 passed**; `scripts/verify_site.py` passed (8 files, no broken links/CDN leaks/flagged clichés).
 - Paired cross-repository journey: pinned Atlas evidence SHA-256 `49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b`; five simulated RooflineOS plan candidates; ten synthetic task cases scored 0.9; report origin and challenge-bound synthetic target endpoint key were verified; seven AgentOS verifiers passed and replay succeeded.
 - Final E2E state: target endpoint attested; model/hardware identity unverified; task quality `operator_supplied`; `DecisionReceipt=hold`; `claims_allowed=false`; `execution_authorized=false`.
@@ -26,8 +26,9 @@ Both checkouts were cloned independently under one parent directory so the docum
 - Atlas hosted checks all passed on implementation revision `db67f2e2db991c3b92b1c962cee01e18c055e7ff`: Validate Frontier Signal Atlas `47300702796`, Atlas CI & GitHub Pages `47300702747`, and Signal-Desk Studio including Playwright `47300702787`.
 - After introducing the versioned contract, hosted Root checks all passed on `66bc4f6adf141b1e2f3a208868aaed3f564285bc`: Research `47303104760`, RooflineOS & Signal-Desk `47303104935`, and RooflineOS Platform `47303104941`. Hosted Atlas checks all passed on v1 contract implementation `241a15bd1b16147b49b83a7bd846cc3ab17027e2`: Atlas CI & Pages `47302904410`, validation `47302904486`, and Studio/Playwright `47302904435`.
 - Target-key rotation now allows planned overlap within per-key validity windows capped at 365 days; the verifier rejects signatures that begin before activation or expire beyond retirement. Automated key distribution/scheduled rotation remain open.
-- The Atlas failure matrix now exercises tampered hashes, target/origin/model mismatches, expiry, malformed tokens/keys, invalid signatures/algorithms/versions, duplicate cases, replay, and absent signatures. The absent-signature route stays unverified. Atlas suite passed 147 tests; hosted checks for this test-only follow-up are running.
+- The Atlas failure matrix now exercises tampered hashes, target/origin/model mismatches, expiry, malformed tokens/keys, invalid signatures/algorithms/versions, duplicate cases, replay, and absent signatures. The absent-signature route stays unverified. Atlas hosted checks on `e582f81efdbba3d14e204af62c420595c8eee5a9` passed: validation `47305673317`, CI/Pages `47305673336`, and Studio/Playwright `47305673310`.
 - Hosted checks for the exact overlap policy and paired Root pin all passed: Atlas `799af94` validation `47304023842`, CI/Pages `47304023843`, Studio/Playwright `47304024080`; Root `a35cc3e` Research `47304251539`, RooflineOS/Signal-Desk `47304251460`, and Platform `47304251562`.
+- Latest Root docs-head CI on `d8a3abd88630a684b4ce26fcd9f47a4d629eebf4` passed: Research `47305885975`, Platform `47305886011`, and RooflineOS/Signal-Desk `47305886130`.
 
 Detailed endpoint boundary: [target endpoint attestation acceptance](2026-12-04-target-endpoint-attestation.md).
 
