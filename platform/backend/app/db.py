@@ -77,10 +77,10 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 contract_version TEXT NOT NULL,
                 contract_json TEXT NOT NULL,
                 parent_ids_json TEXT NOT NULL,
-                recorded_at TEXT NOT NULL
+                recorded_at TEXT NOT NULL,
+                owner_tenant_id TEXT,
+                created_by_subject TEXT
             );
-            CREATE INDEX IF NOT EXISTS platform_contract_records_by_id
-                ON platform_contract_records(contract_id, recorded_at);
             CREATE TRIGGER IF NOT EXISTS platform_contract_records_no_update
                 BEFORE UPDATE ON platform_contract_records
                 BEGIN SELECT RAISE(ABORT, 'platform contract records are append-only'); END;
@@ -89,6 +89,14 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 BEGIN SELECT RAISE(ABORT, 'platform contract records are append-only'); END;
             """
         )
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(platform_contract_records)")}
+        if "owner_tenant_id" not in columns:
+            con.execute("ALTER TABLE platform_contract_records ADD COLUMN owner_tenant_id TEXT")
+        if "created_by_subject" not in columns:
+            con.execute("ALTER TABLE platform_contract_records ADD COLUMN created_by_subject TEXT")
+        con.execute("DROP INDEX IF EXISTS platform_contract_records_by_id")
+        con.execute("CREATE INDEX platform_contract_records_by_id ON platform_contract_records(owner_tenant_id, contract_id, recorded_at)")
+        con.execute("CREATE INDEX IF NOT EXISTS platform_contract_records_by_parent ON platform_contract_records(owner_tenant_id, contract_type, recorded_at)")
 
 
 def _now() -> str:
@@ -96,24 +104,28 @@ def _now() -> str:
 
 
 def append_platform_contracts(
-    records: list[tuple[dict[str, Any], list[str]]], db_path: Path = DB_PATH
+    records: list[tuple[dict[str, Any], list[str]]], *, owner_tenant_id: str,
+    created_by_subject: str, db_path: Path = DB_PATH,
 ) -> list[dict[str, Any]]:
     """Append validated wire records and their lineage links in one SQLite transaction."""
     appended: list[dict[str, Any]] = []
     with _conn(db_path) as con:
         for contract, parent_ids in records:
             contract_json = json.dumps(contract, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-            digest = hashlib.sha256(contract_json.encode("utf-8")).hexdigest()
+            parent_ids_json = json.dumps(sorted(set(parent_ids)))
+            digest = hashlib.sha256(
+                f"{owner_tenant_id}\0{contract_json}\0{parent_ids_json}".encode("utf-8")
+            ).hexdigest()
             recorded_at = datetime.now(timezone.utc).isoformat()
             con.execute(
                 "INSERT OR IGNORE INTO platform_contract_records "
-                "(record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "(record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at, owner_tenant_id, created_by_subject) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (digest, contract["id"], contract["contract_type"], contract["contract_version"],
-                 contract_json, json.dumps(sorted(set(parent_ids))), recorded_at),
+                 contract_json, parent_ids_json, recorded_at, owner_tenant_id, created_by_subject),
             )
             row = con.execute(
-                "SELECT recorded_at FROM platform_contract_records WHERE record_digest = ?", (digest,)
+                "SELECT recorded_at FROM platform_contract_records WHERE record_digest = ? AND owner_tenant_id = ?", (digest, owner_tenant_id)
             ).fetchone()
             appended.append({
                 "record_digest": digest, "contract_id": contract["id"],
@@ -124,7 +136,9 @@ def append_platform_contracts(
 
 def _platform_record_from_row(row: sqlite3.Row) -> dict[str, Any]:
     contract_json = row["contract_json"]
-    expected_digest = hashlib.sha256(contract_json.encode("utf-8")).hexdigest()
+    expected_digest = hashlib.sha256(
+        f"{row['owner_tenant_id']}\0{contract_json}\0{row['parent_ids_json']}".encode("utf-8")
+    ).hexdigest()
     if expected_digest != row["record_digest"]:
         raise ValueError(f"Platform contract record integrity check failed for {row['contract_id']}")
     return {
@@ -135,24 +149,24 @@ def _platform_record_from_row(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
-def platform_contract_records(contract_id: str, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+def platform_contract_records(contract_id: str, *, owner_tenant_id: str, db_path: Path = DB_PATH) -> list[dict[str, Any]]:
     with _conn(db_path) as con:
         rows = con.execute(
-            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at "
-            "FROM platform_contract_records WHERE contract_id = ? ORDER BY recorded_at, record_digest",
-            (contract_id,),
+            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at, owner_tenant_id "
+            "FROM platform_contract_records WHERE contract_id = ? AND owner_tenant_id = ? ORDER BY recorded_at, record_digest",
+            (contract_id, owner_tenant_id),
         ).fetchall()
     return [_platform_record_from_row(row) for row in rows]
 
 
 def platform_contracts_by_parent(
-    parent_id: str, contract_type: str, db_path: Path = DB_PATH
+    parent_id: str, contract_type: str, *, owner_tenant_id: str, db_path: Path = DB_PATH
 ) -> list[dict[str, Any]]:
     with _conn(db_path) as con:
         rows = con.execute(
-            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at "
-            "FROM platform_contract_records WHERE contract_type = ? ORDER BY recorded_at, record_digest",
-            (contract_type,),
+            "SELECT record_digest, contract_id, contract_type, contract_version, contract_json, parent_ids_json, recorded_at, owner_tenant_id "
+            "FROM platform_contract_records WHERE contract_type = ? AND owner_tenant_id = ? ORDER BY recorded_at, record_digest",
+            (contract_type, owner_tenant_id),
         ).fetchall()
     matching = []
     for row in rows:

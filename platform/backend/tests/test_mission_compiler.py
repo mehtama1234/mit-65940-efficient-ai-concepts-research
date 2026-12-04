@@ -31,7 +31,9 @@ def _configure_signed_identity(monkeypatch, *, scopes=None):
         claims = {
             "iss": issuer, "aud": audience, "sub": "user:integration-test",
             "tenant_id": "tenant:integration-test", "roles": ["operator"],
-            "scopes": scopes if scopes is not None else ["task-eval:run"],
+            "scopes": scopes if scopes is not None else [
+                "task-eval:run", "mission:compile", "mission:read", "mission:verify",
+            ],
             "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
         }
         claims.update(overrides)
@@ -136,10 +138,16 @@ def _contract_mission_payload():
     return {"mission_spec": mission, "evidence_bundles": [evidence]}
 
 
-def test_contract_mission_compile_returns_valid_simulated_planbundle():
+def test_contract_mission_compile_returns_valid_simulated_planbundle(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
     from app.services.platform_contracts import validate_contract
 
-    with TestClient(app) as client:
+    db_path = tmp_path / "compile-contract.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         response = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
     assert response.status_code == 200, response.text
     plan = response.json()
@@ -166,7 +174,8 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     token = make_token()
     payload = _contract_mission_payload()
     with TestClient(app) as unauthenticated:
-        compiled = unauthenticated.post("/api/v1/mission/compile-contract", json=payload)
+        compiled = unauthenticated.post("/api/v1/mission/compile-contract", json=payload,
+                                        headers={"Authorization": f"Bearer {token}"})
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
         candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
@@ -250,8 +259,8 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
         missing_quality_floor["mission_spec"]["constraints"] = [item for item in missing_quality_floor["mission_spec"]["constraints"] if item["name"] != "task_quality"]
         assert client.post("/api/v1/mission/compile-contract", json=missing_quality_floor).status_code == 422
 
-    assert platform_contract_records(run["id"], db_path=db_path)
-    assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path)[0]["contract"] == run
+    assert platform_contract_records(run["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
+    assert platform_contracts_by_parent(plan["id"], "ExperimentRun", owner_tenant_id="tenant:integration-test", db_path=db_path)[0]["contract"] == run
 
 
 def test_task_evaluation_write_paths_fail_closed_without_identity_configuration(monkeypatch):
@@ -389,9 +398,16 @@ def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempote
         assert failed.json()["decision_receipt"]["gate_status"] == "human_review_required"
 
 
-def test_contract_plan_identity_pins_evidence_content():
+def test_contract_plan_identity_pins_evidence_content(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "plan-identity.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         first = client.post("/api/v1/mission/compile-contract", json=payload).json()
         same = client.post("/api/v1/mission/compile-contract", json=payload).json()
         payload["evidence_bundles"][0]["claims"][0]["disproof_test"] += " Additional falsification detail."
@@ -408,11 +424,23 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     db_path = tmp_path / "contract-flow.sqlite"
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    other_token = make_token(tenant_id="tenant:other", sub="user:other")
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    with TestClient(app) as anonymous:
+        assert anonymous.post("/api/v1/mission/compile-contract", json=payload).status_code == 401
+        assert anonymous.get("/api/v1/mission/contracts/unknown").status_code == 401
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
+        with TestClient(app, headers={"Authorization": f"Bearer {other_token}"}) as other:
+            assert other.get(f"/api/v1/mission/contracts/{plan['id']}").status_code == 404
+            assert other.post(
+                f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+                json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "cross-tenant"},
+            ).status_code == 404
         recompiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert recompiled.status_code == 200
         assert recompiled.json() == plan
@@ -422,7 +450,7 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
             json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "invalid-candidate"},
         )
         assert rejected.status_code == 422
-        assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path) == []
+        assert platform_contracts_by_parent(plan["id"], "ExperimentRun", owner_tenant_id="tenant:integration-test", db_path=db_path) == []
         selected = next(candidate for candidate in plan["candidates"] if candidate["components"][0]["simulated_feasible"])
         verified = client.post(
             f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
@@ -478,7 +506,7 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     assert run_ext["actual_resource_use"]["requests"] <= 304
     assert run_ext["actual_resource_use"]["provider_calls"] == run_ext["actual_resource_use"]["external_writes"] == 0
     assert execution_history.json()["latest"]["contract"] == execution
-    assert platform_contract_records(execution["id"], db_path=db_path)
+    assert platform_contract_records(execution["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
     observed = {observation["metric"]: observation for observation in run["observations"]}
     assert {item["evidence_class"] for item in observed.values() if item["availability"] == "available"} == {"in_process"}
     assert {metric for metric, item in observed.items() if item["availability"] == "unavailable"} == {
@@ -489,6 +517,36 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     assert receipt["decision"] == "hold"
     assert receipt["gate_status"] == "incomplete"
     assert receipt["claims_allowed"] is False
+
+
+def test_persisted_contract_records_are_tenant_scoped(tmp_path, monkeypatch):
+    from app.db import init_db, platform_contract_records
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "tenant-contract-flow.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    tenant_a = make_token()
+    tenant_b = make_token(tenant_id="tenant:other", sub="user:other-operator")
+    payload = _contract_mission_payload()
+    with TestClient(app, headers={"Authorization": f"Bearer {tenant_a}"}) as client_a:
+        compiled_a = client_a.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled_a.status_code == 200
+        plan_a = compiled_a.json()
+        plan_path = f"/api/v1/mission/contracts/{plan_a['id']}"
+        assert client_a.get(plan_path).status_code == 200
+    with TestClient(app, headers={"Authorization": f"Bearer {tenant_b}"}) as client_b:
+        assert client_b.get(plan_path).status_code == 404
+        compiled_b = client_b.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled_b.status_code == 200
+        assert compiled_b.json()["id"] == plan_a["id"]
+        history_b = client_b.get(plan_path)
+        assert history_b.status_code == 200
+    a_records = platform_contract_records(plan_a["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
+    b_records = platform_contract_records(plan_a["id"], owner_tenant_id="tenant:other", db_path=db_path)
+    assert len(a_records) == len(b_records) == 1
+    assert a_records[0]["record_digest"] != b_records[0]["record_digest"]
 
 
 def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, monkeypatch):
@@ -502,7 +560,8 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
     monkeypatch.setattr(mission_router, "_run_in_process_benchmark", timeout)
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
@@ -523,9 +582,10 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     assert "10-second wall-time budget" in body["decision_receipt"]["rationale"]
 
 
-def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox():
+def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox(monkeypatch):
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         missing_evidence = json.loads(json.dumps(payload))
         missing_evidence["mission_spec"]["evidence_bundle_refs"] = ["evidence:missing"]
         response = client.post("/api/v1/mission/compile-contract", json=missing_evidence)
@@ -542,9 +602,10 @@ def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_san
         assert response.status_code == 422
 
 
-def test_contract_mission_compile_rejects_unsupported_family_and_hardware():
+def test_contract_mission_compile_rejects_unsupported_family_and_hardware(monkeypatch):
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         unsupported_family = json.loads(json.dumps(payload))
         unsupported_family["mission_spec"]["workload"]["family"] = "visual_video"
         response = client.post("/api/v1/mission/compile-contract", json=unsupported_family)

@@ -135,8 +135,12 @@ def _required_task_quality_floor(mission: dict) -> float:
 
 
 @router.post("/compile-contract")
-def compile_contract_mission(body: ContractMissionRequest) -> dict:
+def compile_contract_mission(
+    body: ContractMissionRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Compile a versioned serving mission with pinned evidence into a simulated PlanBundle."""
+    principal = require_principal(authorization, "mission:compile", required_role="operator")
     mission = body.mission_spec
     error = contract_validation_error(mission)
     if error:
@@ -252,7 +256,7 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, db_path=DB_PATH)
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
     if prior_plan is not None:
         return prior_plan["contract"]
@@ -264,7 +268,8 @@ def compile_contract_mission(body: ContractMissionRequest) -> dict:
         (plan, [mission["id"], *sorted(refs)]),
     ])
     try:
-        append_platform_contracts(records, db_path=DB_PATH)
+        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append platform contracts; no plan was returned") from exc
     return plan
@@ -281,7 +286,7 @@ def _append_task_evaluation(
     import_started = time.monotonic()
     if len(body.model_dump_json().encode("utf-8")) > 1_000_000:
         raise HTTPException(413, "Task evaluation report exceeds the 1 MB import limit")
-    plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
+    plan_records = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     plan_record = next((item for item in reversed(plan_records) if item["contract_type"] == "PlanBundle"), None)
     if plan_record is None:
         raise HTTPException(404, "Unknown PlanBundle")
@@ -292,7 +297,7 @@ def _append_task_evaluation(
     candidate = next((item for item in plan["candidates"] if item["candidate_id"] == body.candidate_id), None)
     if candidate is None:
         raise HTTPException(422, "candidate_id is not present in the PlanBundle")
-    mission_records = platform_contract_records(plan["mission_ref"], db_path=DB_PATH)
+    mission_records = platform_contract_records(plan["mission_ref"], owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     mission_record = next((item for item in reversed(mission_records) if item["contract_type"] == "MissionSpec"), None)
     if mission_record is None:
         raise HTTPException(409, "PlanBundle MissionSpec is unavailable")
@@ -333,8 +338,8 @@ def _append_task_evaluation(
     run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     run_id = f"task-eval-run:{plan_id}:{run_token}"
     decision_id = f"task-eval-decision:{plan_id}:{run_token}"
-    prior_run = platform_contract_records(run_id, db_path=DB_PATH)
-    prior_receipt = platform_contract_records(decision_id, db_path=DB_PATH)
+    prior_run = platform_contract_records(run_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_receipt = platform_contract_records(decision_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     if prior_run or prior_receipt:
         run_record = next((item for item in reversed(prior_run) if item["contract_type"] == "ExperimentRun"), None)
         receipt_record = next((item for item in reversed(prior_receipt) if item["contract_type"] == "DecisionReceipt"), None)
@@ -431,7 +436,7 @@ def _append_task_evaluation(
         append_platform_contracts([
             (run, [plan["mission_ref"], plan_id]),
             (receipt, [plan["mission_ref"], plan_id, run_id]),
-        ], db_path=DB_PATH)
+        ], owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject, db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append task-evaluation ExperimentRun and DecisionReceipt") from exc
     return {"experiment_run": run, "decision_receipt": receipt, "claims_allowed": False}
@@ -458,7 +463,7 @@ async def run_task_evaluation(
     principal = require_principal(authorization, "task-eval:run", required_role="operator")
     if len(body.model_dump_json().encode("utf-8")) > 1_050_000:
         raise HTTPException(413, "Task evaluation request exceeds the 1.05 MB execution limit")
-    plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
+    plan_records = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     plan_record = next((item for item in reversed(plan_records) if item["contract_type"] == "PlanBundle"), None)
     if plan_record is None:
         raise HTTPException(404, "Unknown PlanBundle")
@@ -466,7 +471,7 @@ async def run_task_evaluation(
     candidate = next((item for item in plan["candidates"] if item["candidate_id"] == body.candidate_id), None)
     if candidate is None:
         raise HTTPException(422, "candidate_id is not present in the PlanBundle")
-    mission_records = platform_contract_records(plan["mission_ref"], db_path=DB_PATH)
+    mission_records = platform_contract_records(plan["mission_ref"], owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     mission_record = next((item for item in reversed(mission_records) if item["contract_type"] == "MissionSpec"), None)
     if mission_record is None:
         raise HTTPException(409, "PlanBundle MissionSpec is unavailable")
@@ -488,8 +493,8 @@ async def run_task_evaluation(
     run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     prior_run_id = f"task-eval-run:{plan_id}:{run_token}"
     prior_receipt_id = f"task-eval-decision:{plan_id}:{run_token}"
-    prior_runs = platform_contract_records(prior_run_id, db_path=DB_PATH)
-    prior_receipts = platform_contract_records(prior_receipt_id, db_path=DB_PATH)
+    prior_runs = platform_contract_records(prior_run_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_receipts = platform_contract_records(prior_receipt_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     if prior_runs or prior_receipts:
         run_record = next((item for item in reversed(prior_runs) if item["contract_type"] == "ExperimentRun"), None)
         receipt_record = next((item for item in reversed(prior_receipts) if item["contract_type"] == "DecisionReceipt"), None)
@@ -556,8 +561,9 @@ async def run_task_evaluation(
 
 
 @router.get("/contracts/{contract_id}")
-def get_contract_history(contract_id: str) -> dict:
-    records = platform_contract_records(contract_id, db_path=DB_PATH)
+def get_contract_history(contract_id: str, authorization: str | None = Header(default=None)) -> dict:
+    principal = require_principal(authorization, "mission:read", required_role="operator")
+    records = platform_contract_records(contract_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     if not records:
         raise HTTPException(404, "Unknown platform contract")
     return {"contract_id": contract_id, "versions": records, "latest": records[-1]}
@@ -586,9 +592,13 @@ async def _run_in_process_benchmark(
 
 
 @router.post("/contracts/{plan_id}/verify-in-process")
-async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerificationRequest) -> dict:
+async def verify_contract_plan_in_process(
+    plan_id: str, body: ContractProxyVerificationRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Run a bounded in-process proxy check under a persisted, non-production ExecutionPlan."""
-    records = platform_contract_records(plan_id, db_path=DB_PATH)
+    principal = require_principal(authorization, "mission:verify", required_role="operator")
+    records = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     plan_record = next((item for item in reversed(records) if item["contract_type"] == "PlanBundle"), None)
     if plan_record is None:
         raise HTTPException(404, "Unknown PlanBundle")
@@ -616,9 +626,9 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
     run_id = f"run:{plan_id}:{run_token}"
     execution_id = f"execution:{run_id}"
     decision_id = f"decision:{plan_id}:{run_token}"
-    prior_run = platform_contract_records(run_id, db_path=DB_PATH)
-    prior_execution = platform_contract_records(execution_id, db_path=DB_PATH)
-    prior_receipt = platform_contract_records(decision_id, db_path=DB_PATH)
+    prior_run = platform_contract_records(run_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_execution = platform_contract_records(execution_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_receipt = platform_contract_records(decision_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
     if prior_run or prior_receipt or prior_execution:
         run_record = next((item for item in reversed(prior_run) if item["contract_type"] == "ExperimentRun"), None)
         execution_record = next((item for item in reversed(prior_execution) if item["contract_type"] == "ExecutionPlan"), None)
@@ -629,7 +639,7 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
             raise HTTPException(409, "idempotency_key was already used with a different candidate")
         return {"execution_plan": execution_record["contract"], "experiment_run": run_record["contract"], "decision_receipt": receipt_record["contract"], "telemetry_mode": "in_process_mock_router", "claims_allowed": False}
     attempt = 1 + max(
-        (item["contract"].get("attempt", 0) for item in platform_contracts_by_parent(plan_id, "ExperimentRun", db_path=DB_PATH)),
+        (item["contract"].get("attempt", 0) for item in platform_contracts_by_parent(plan_id, "ExperimentRun", owner_tenant_id=principal.tenant_id, db_path=DB_PATH)),
         default=0,
     )
     started = datetime.now(timezone.utc)
@@ -659,7 +669,9 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid ExecutionPlan: {error}")
     try:
-        append_platform_contracts([(execution_plan, [plan["mission_ref"], plan_id])], db_path=DB_PATH)
+        append_platform_contracts([(execution_plan, [plan["mission_ref"], plan_id])],
+                                  owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append the ExecutionPlan; no adapter was run") from exc
     report = None
@@ -766,7 +778,7 @@ async def verify_contract_plan_in_process(plan_id: str, body: ContractProxyVerif
         append_platform_contracts([
             (run, [plan["mission_ref"], plan_id]),
             (receipt, [plan["mission_ref"], plan_id, run_id]),
-        ], db_path=DB_PATH)
+        ], owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject, db_path=DB_PATH)
     except Exception as exc:
         raise HTTPException(503, "Could not durably append ExperimentRun and DecisionReceipt") from exc
     return {"execution_plan": execution_plan, "experiment_run": run, "decision_receipt": receipt, "telemetry_mode": "in_process_mock_router", "claims_allowed": False}

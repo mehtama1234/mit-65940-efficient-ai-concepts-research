@@ -114,7 +114,10 @@ def signed_identity_fixture() -> dict[str, str]:
         "public_key": public_pem,
         "issuer": issuer,
         "roofline_audience": "rooflineos-e2e",
-        "operator_token": issue("rooflineos-e2e", "user:e2e-operator", "tenant:e2e", ["operator"], ["task-eval:run"]),
+        "operator_token": issue("rooflineos-e2e", "user:e2e-operator", "tenant:e2e", ["operator"],
+                                 ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
+        "other_roofline_tenant_token": issue("rooflineos-e2e", "user:other-operator", "tenant:other", ["operator"],
+                                             ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
         "agent_audience": "agentos-e2e",
         "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read"]),
         "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read"]),
@@ -246,11 +249,18 @@ def main() -> int:
             status, plan = http_json(
                 f"http://127.0.0.1:{roofline_port}/api/v1/mission/compile-contract",
                 {"mission_spec": mission, "evidence_bundles": [evidence]},
+                headers={"Authorization": f"Bearer {identity['operator_token']}"},
             )
             if status != 200:
                 raise RuntimeError(f"RooflineOS contract compilation failed: HTTP {status} {plan}")
             if plan["selected_candidate_id"] is not None or not plan["approval_required"]:
                 raise RuntimeError("RooflineOS selected a plan or removed its approval requirement")
+            other_tenant_status, _ = http_json(
+                f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}",
+                headers={"Authorization": f"Bearer {identity['other_roofline_tenant_token']}"},
+            )
+            if other_tenant_status != 404:
+                raise RuntimeError(f"RooflineOS contract history leaked across tenants: HTTP {other_tenant_status}")
 
             candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
             task_run_request = {
