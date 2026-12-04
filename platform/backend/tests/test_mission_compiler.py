@@ -187,6 +187,89 @@ def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path
     assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path)[0]["contract"] == run
 
 
+def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempotent_run(tmp_path, monkeypatch):
+    import httpx
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services import task_evaluator
+
+    db_path = tmp_path / "executed-task-suite.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
+
+    suite = {
+        "suite_id": "eval-suite:agent-task-v1", "version": "1.0.0",
+        "cases": [
+            {"case_id": "alpha", "prompt": "Return alpha", "expected_substrings": ["alpha"]},
+            {"case_id": "beta", "prompt": "Return beta", "expected_substrings": ["beta"]},
+        ],
+    }
+    suite_bytes = json.dumps(suite, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    payload = _contract_mission_payload()
+    payload["mission_spec"]["workload"]["profile"]["task_evaluation_case_count"] = 2
+    payload["mission_spec"]["workload"]["profile"]["task_evaluation_sha256"] = hashlib.sha256(suite_bytes).hexdigest()
+
+    requests = []
+    async_client = httpx.AsyncClient
+    fail_runtime = False
+
+    def handler(request):
+        if fail_runtime:
+            return httpx.Response(503, json={"error": "test runtime failure"})
+        requests.append(request)
+        body = json.loads(request.read())
+        output = "alpha answer" if "Return alpha" in body["messages"][0]["content"] else "beta answer"
+        return httpx.Response(200, json={"choices": [{"message": {"content": output}}]})
+
+    def client_factory(**kwargs):
+        return async_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(task_evaluator.httpx, "AsyncClient", client_factory)
+    with TestClient(app) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        request = {
+            "candidate_id": candidate["candidate_id"], "idempotency_key": "task-suite-run-one",
+            "suite": suite, "target_url": "http://127.0.0.1:8080", "target_id": "test-router", "model_id": "test-model",
+        }
+        path = f"/api/v1/mission/contracts/{plan['id']}/run-task-evaluation"
+        first = client.post(path, json=request)
+        assert first.status_code == 200, first.text
+        body = first.json()
+        run, receipt = body["experiment_run"], body["decision_receipt"]
+        assert len(requests) == 2
+        assert run["status"] == "passed"
+        assert run["environment"]["mode"] == "external_observation"
+        assert run["budgets"]["tool_calls"] == 2
+        assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
+        assert run["extensions"]["rooflineos"]["model_id"] == "test-model"
+        assert run["extensions"]["rooflineos"]["wall_time_scope"] == "bounded_runtime_evaluation_plus_report_validation"
+        assert all(item.get("output_sha256") for item in run["extensions"]["rooflineos"]["operator_report"]["results"])
+        assert run["observations"][0]["value"] == 1.0
+        assert run["observations"][0]["evidence_class"] == "operator_supplied"
+        assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
+        replay = client.post(path, json=request)
+        assert replay.status_code == 200 and replay.json() == body
+        assert len(requests) == 2, "idempotent retry must not call the runtime again"
+        changed = {**request, "model_id": "other-model"}
+        assert client.post(path, json=changed).status_code == 409
+        fail_runtime = True
+        failed_request = {**request, "idempotency_key": "task-suite-runtime-failure"}
+        failed = client.post(path, json=failed_request)
+        assert failed.status_code == 200, failed.text
+        failed_run = failed.json()["experiment_run"]
+        assert failed_run["status"] == "failed"
+        assert failed_run["observations"][0]["value"] == 0.0
+        assert all(item.get("error") for item in failed_run["extensions"]["rooflineos"]["operator_report"]["results"])
+        assert failed.json()["decision_receipt"]["decision"] == "hold"
+        assert failed.json()["decision_receipt"]["gate_status"] == "human_review_required"
+
+
 def test_contract_plan_identity_pins_evidence_content():
     payload = _contract_mission_payload()
     with TestClient(app) as client:

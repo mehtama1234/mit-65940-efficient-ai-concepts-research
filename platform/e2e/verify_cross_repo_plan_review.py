@@ -78,6 +78,15 @@ def start_service(backend: Path, port: int, python_executable: str, env: dict[st
     )
 
 
+def start_mock_target(port: int, python_executable: str, logfile):
+    return subprocess.Popen(
+        [python_executable, str(REPO_ROOT / "platform/e2e/mock_openai_target.py"), str(port)],
+        cwd=REPO_ROOT,
+        stdout=logfile,
+        stderr=subprocess.STDOUT,
+    )
+
+
 def stop_service(process: subprocess.Popen | None) -> None:
     if process is None or process.poll() is not None:
         return
@@ -93,15 +102,20 @@ def main() -> int:
     if not (ATLAS_BACKEND / "app/main.py").is_file():
         raise SystemExit(f"Frontier Signal Atlas checkout is missing: {ATLAS_BACKEND}")
 
-    atlas_port, roofline_port = free_port(), free_port()
-    while roofline_port == atlas_port:
+    atlas_port, roofline_port, target_port = free_port(), free_port(), free_port()
+    while roofline_port in {atlas_port, target_port}:
         roofline_port = free_port()
-    atlas_process = roofline_process = None
+    while target_port in {atlas_port, roofline_port}:
+        target_port = free_port()
+    atlas_process = roofline_process = target_process = None
     with tempfile.TemporaryDirectory(prefix="platform-cross-repo-") as tmp:
         tmp_path = Path(tmp)
         atlas_log = (tmp_path / "atlas.log").open("w+b")
         roofline_log = (tmp_path / "roofline.log").open("w+b")
+        target_log = (tmp_path / "target.log").open("w+b")
         try:
+            target_process = start_mock_target(target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log)
+            wait_healthy(target_process, target_log, f"http://127.0.0.1:{target_port}/health")
             atlas_process = start_service(
                 ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
                 {"DATABASE_URL": f"sqlite:///{tmp_path / 'atlas.db' }", "REPOS_ROOT": str(REPO_ROOT.parent)},
@@ -113,6 +127,8 @@ def main() -> int:
                 {
                     "ROOFLINE_DB_PATH": str(tmp_path / "roofline.db"),
                     "FRONTIER_SIGNAL_ATLAS_ROOT": str(ATLAS_ROOT),
+                    "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
+                    "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
                 },
                 roofline_log,
             )
@@ -132,6 +148,18 @@ def main() -> int:
             if evidence is None:
                 raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
 
+            task_suite = {
+                "suite_id": "eval-suite:cross-repo-smoke-v1",
+                "version": "1.0.0",
+                "cases": [
+                    {"case_id": f"case-{index}", "prompt": f"case-{index}", "expected_substrings": ["synthetic-eval-ok"]}
+                    for index in range(10)
+                ],
+            }
+            task_suite_sha256 = hashlib.sha256(
+                json.dumps(task_suite, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            ).hexdigest()
+
             mission = {
                 "contract_type": "MissionSpec", "contract_version": "1.0.0", "id": "mission:cross-repo-smoke",
                 "created_at": "2026-12-03T00:00:00Z",
@@ -148,7 +176,7 @@ def main() -> int:
                         "profile_version": "rooflineos.serving.v1", "modality": "llm",
                         "hardware_id": "h100_sxm_80gb", "model_params_b": 70,
                         "num_devices": 8, "target_bits": 4, "context_tokens": 32768,
-                        "task_evaluation_sha256": "a" * 64,
+                        "task_evaluation_sha256": task_suite_sha256,
                         "task_evaluation_case_count": 10,
                     },
                     "task_evaluation_ref": "eval-suite:cross-repo-smoke-v1",
@@ -173,21 +201,23 @@ def main() -> int:
                 raise RuntimeError("RooflineOS selected a plan or removed its approval requirement")
 
             candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
-            task_report = {
+            task_run_request = {
                 "candidate_id": candidate["candidate_id"],
-                "idempotency_key": "cross-repo-operator-task-report-v1",
-                "task_evaluation_ref": mission["workload"]["task_evaluation_ref"],
-                "suite_sha256": mission["workload"]["profile"]["task_evaluation_sha256"],
-                "target_id": "synthetic-cross-repo-target-assertion",
-                "evaluator_revision": "synthetic-cross-repo-evaluator-v1",
-                "results": [{"case_id": f"case-{index}", "passed": index < 9} for index in range(10)],
+                "idempotency_key": "cross-repo-bounded-task-run-v1",
+                "suite": task_suite,
+                "target_url": f"http://127.0.0.1:{target_port}",
+                "target_id": "synthetic-cross-repo-target",
+                "model_id": "synthetic-openai-compatible-model",
             }
             status, task_evaluation_run = http_json(
-                f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/import-task-evaluation",
-                task_report,
+                f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/run-task-evaluation",
+                task_run_request,
             )
-            if status != 200:
-                raise RuntimeError(f"RooflineOS task report import failed: HTTP {status} {task_evaluation_run}")
+            if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
+                raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
+            report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
+            if any("output_sha256" not in item for item in report["results"]):
+                raise RuntimeError("Task-evaluation results did not retain output hashes")
 
             status, launch = http_json(
                 f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs",
@@ -279,14 +309,17 @@ def main() -> int:
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
+            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} target_identity_verified=false")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0
         finally:
             stop_service(roofline_process)
             stop_service(atlas_process)
+            stop_service(target_process)
             atlas_log.close()
             roofline_log.close()
+            target_log.close()
 
 
 if __name__ == "__main__":

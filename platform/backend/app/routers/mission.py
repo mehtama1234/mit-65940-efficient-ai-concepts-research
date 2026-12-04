@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -23,6 +24,8 @@ from app.services.mission_compiler import (
     compile_mission,
 )
 from app.services.platform_contracts import contract_validation_error, producer_revision
+from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
+from app.services.router_fleet import normalize_target
 
 router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
 IN_PROCESS_VERIFY_TIMEOUT_SECONDS = 10
@@ -58,6 +61,9 @@ class TaskEvaluationCaseResult(BaseModel):
 
     case_id: str = Field(min_length=1, max_length=160)
     passed: bool
+    output_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    duration_ms: float | None = Field(default=None, ge=0, le=60_000)
+    error: str | None = Field(default=None, max_length=500)
 
 
 class TaskEvaluationImportRequest(BaseModel):
@@ -72,6 +78,22 @@ class TaskEvaluationImportRequest(BaseModel):
     target_id: str = Field(min_length=1, max_length=200)
     evaluator_revision: str = Field(min_length=1, max_length=160)
     results: list[TaskEvaluationCaseResult] = Field(min_length=1, max_length=10000)
+    model_id: str | None = Field(default=None, min_length=1, max_length=200)
+    target_origin: str | None = Field(default=None, min_length=1, max_length=500)
+    transcript_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    telemetry_mode: str | None = Field(default=None, min_length=1, max_length=100)
+    evaluation_wall_time_seconds: float | None = Field(default=None, gt=0, le=60)
+
+
+class TaskEvaluationRunRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    candidate_id: str = Field(min_length=1, max_length=160)
+    idempotency_key: str = Field(min_length=1, max_length=160)
+    suite: dict
+    target_url: str = Field(min_length=1, max_length=2048)
+    target_id: str = Field(min_length=1, max_length=200)
+    model_id: str = Field(min_length=1, max_length=200)
 
 
 @router.get("/presets")
@@ -270,7 +292,7 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
     if len(body.results) != expected_case_count:
         raise HTTPException(422, "Task evaluation report case count does not match the MissionSpec")
 
-    report = body.model_dump(exclude={"idempotency_key"})
+    report = body.model_dump(exclude={"idempotency_key"}, exclude_none=True)
     report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     report_sha256 = hashlib.sha256(report_bytes).hexdigest()
     idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
@@ -293,7 +315,7 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
         return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False}
 
     score = sum(item.passed for item in body.results) / len(body.results)
-    quality_passed = score >= quality_floor
+    quality_passed = score >= quality_floor and all(item.error is None for item in body.results)
     started = datetime.now(timezone.utc)
     artifact_id = f"task-eval-report:{run_token}"
     run = {
@@ -303,7 +325,7 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
         "status": "passed" if quality_passed else "failed",
         "environment": {"mode": "external_observation", "host": {"target_id": body.target_id}},
-        "budgets": {"wall_time_seconds": max(time.monotonic() - import_started, 0.000001), "tokens": None, "tool_calls": 0, "cost_usd": None},
+        "budgets": {"wall_time_seconds": max((body.evaluation_wall_time_seconds or 0) + time.monotonic() - import_started, 0.000001), "tokens": None, "tool_calls": len(body.results) if body.model_id else 0, "cost_usd": None},
         "verifiers": [
             {"name": "task_suite_matches_mission", "status": "passed", "result_ref": body.task_evaluation_ref},
             {"name": "task_quality_floor", "status": "passed" if quality_passed else "failed", "result_ref": None},
@@ -320,10 +342,20 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
             "operator_supplied_report": True, "target_identity_verified": False,
             "quality_floor": quality_floor, "case_count": len(body.results),
             "idempotency_key_sha256": idempotency_digest, "telemetry_mode": "operator_supplied_task_report",
-            "wall_time_scope": "report_validation_and_record_construction_only",
+            "wall_time_scope": "bounded_runtime_evaluation_plus_report_validation" if body.model_id else "report_validation_and_record_construction_only",
             "operator_report": report,
         }},
     }
+    runtime_metadata = {key: value for key, value in {
+        "model_id": body.model_id,
+        "target_origin": body.target_origin,
+        "target_identity_verified": False if body.model_id else None,
+        "transcript_sha256": body.transcript_sha256,
+        "telemetry_mode": body.telemetry_mode,
+        "task_score": score if body.model_id else None,
+    }.items() if value is not None}
+    if runtime_metadata:
+        run["extensions"]["rooflineos"].update(runtime_metadata)
     error = contract_validation_error(run)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid task-evaluation ExperimentRun: {error}")
@@ -347,6 +379,104 @@ def import_task_evaluation(plan_id: str, body: TaskEvaluationImportRequest) -> d
     except Exception as exc:
         raise HTTPException(503, "Could not durably append task-evaluation ExperimentRun and DecisionReceipt") from exc
     return {"experiment_run": run, "decision_receipt": receipt, "claims_allowed": False}
+
+
+@router.post("/contracts/{plan_id}/run-task-evaluation")
+async def run_task_evaluation(plan_id: str, body: TaskEvaluationRunRequest) -> dict:
+    """Execute a mission-pinned task suite on an allowlisted OpenAI-compatible runtime."""
+    if len(body.model_dump_json().encode("utf-8")) > 1_050_000:
+        raise HTTPException(413, "Task evaluation request exceeds the 1.05 MB execution limit")
+    plan_records = platform_contract_records(plan_id, db_path=DB_PATH)
+    plan_record = next((item for item in reversed(plan_records) if item["contract_type"] == "PlanBundle"), None)
+    if plan_record is None:
+        raise HTTPException(404, "Unknown PlanBundle")
+    plan = plan_record["contract"]
+    candidate = next((item for item in plan["candidates"] if item["candidate_id"] == body.candidate_id), None)
+    if candidate is None:
+        raise HTTPException(422, "candidate_id is not present in the PlanBundle")
+    mission_records = platform_contract_records(plan["mission_ref"], db_path=DB_PATH)
+    mission_record = next((item for item in reversed(mission_records) if item["contract_type"] == "MissionSpec"), None)
+    if mission_record is None:
+        raise HTTPException(409, "PlanBundle MissionSpec is unavailable")
+    mission = mission_record["contract"]
+    workload = mission["workload"]
+    profile = workload["profile"]
+    try:
+        validate_suite(
+            body.suite,
+            expected_ref=workload["task_evaluation_ref"],
+            expected_sha256=profile["task_evaluation_sha256"],
+            expected_case_count=profile["task_evaluation_case_count"],
+        )
+        target = normalize_target(body.target_url)
+        validate_task_evaluation_target(target)
+    except (TaskEvaluationError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    run_token = hashlib.sha256(f"{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
+    prior_run_id = f"task-eval-run:{plan_id}:{run_token}"
+    prior_receipt_id = f"task-eval-decision:{plan_id}:{run_token}"
+    prior_runs = platform_contract_records(prior_run_id, db_path=DB_PATH)
+    prior_receipts = platform_contract_records(prior_receipt_id, db_path=DB_PATH)
+    if prior_runs or prior_receipts:
+        run_record = next((item for item in reversed(prior_runs) if item["contract_type"] == "ExperimentRun"), None)
+        receipt_record = next((item for item in reversed(prior_receipts) if item["contract_type"] == "DecisionReceipt"), None)
+        if run_record is None or receipt_record is None:
+            raise HTTPException(409, "Idempotent task-evaluation records are incomplete; inspect the durable ledger")
+        existing = run_record["contract"]
+        extension = existing.get("extensions", {}).get("rooflineos", {})
+        source_report = extension.get("operator_report", {})
+        expected_key_hash = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
+        if (extension.get("idempotency_key_sha256") != expected_key_hash
+                or extension.get("candidate_id") != body.candidate_id
+                or source_report.get("suite_sha256") != profile["task_evaluation_sha256"]
+                or source_report.get("model_id") != body.model_id
+                or source_report.get("target_origin") != target
+                or source_report.get("target_id") != body.target_id):
+            raise HTTPException(409, "idempotency_key was already used with a different task evaluation request")
+        return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False,
+                "execution": {"telemetry_mode": extension.get("telemetry_mode"), "target_identity_verified": False,
+                              "score": extension.get("task_score"),
+                              "transcript_sha256": extension.get("transcript_sha256"), "claims_allowed": False}}
+
+    api_key = os.environ.get("ROOFLINE_TASK_EVALUATION_API_KEY")
+    try:
+        report = await execute_task_suite(
+            suite=body.suite,
+            expected_ref=workload["task_evaluation_ref"],
+            expected_sha256=profile["task_evaluation_sha256"],
+            expected_case_count=profile["task_evaluation_case_count"],
+            target_url=target,
+            target_id=body.target_id,
+            model_id=body.model_id,
+            evaluator_revision=producer_revision(),
+            api_key=api_key,
+        )
+    except TaskEvaluationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    imported = TaskEvaluationImportRequest(
+        candidate_id=body.candidate_id,
+        idempotency_key=body.idempotency_key,
+        task_evaluation_ref=report["task_evaluation_ref"],
+        suite_sha256=report["suite_sha256"],
+        target_id=report["target_id"],
+        evaluator_revision=report["evaluator_revision"],
+        results=report["results"],
+        model_id=report["model_id"],
+        target_origin=report["target_origin"],
+        transcript_sha256=report["transcript_sha256"],
+        telemetry_mode=report["telemetry_mode"],
+        evaluation_wall_time_seconds=report["wall_time_seconds"],
+    )
+    result = import_task_evaluation(plan_id, imported)
+    result["execution"] = {
+        "telemetry_mode": report["telemetry_mode"],
+        "target_identity_verified": False,
+        "score": report["score"],
+        "transcript_sha256": report["transcript_sha256"],
+        "claims_allowed": False,
+    }
+    return result
 
 
 @router.get("/contracts/{contract_id}")
