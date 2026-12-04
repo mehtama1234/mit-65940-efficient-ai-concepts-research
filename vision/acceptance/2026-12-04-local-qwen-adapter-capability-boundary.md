@@ -11,6 +11,7 @@ The loopback Qwen experiment adapter advertises its supported scope at `GET /cap
 - Live smoke with the cached Qwen2.5-0.5B-Instruct Q4_0 model and CPU llama-cpp-python 0.3.38 wheel: the capability response advertised speculation disabled; the router-style request returned 422; the ordinary bounded evaluator request completed.
 - The smoke scored 0.625 on the synthetic eight-case suite. Target identity stayed false and claims stayed disabled.
 - Raw report, scenario and artifact/runtime/source hashes: [adapter capability smoke bundle](../../platform/experiments/local-qwen-cpu-probe-2026-12-04/results/adapter-capability-smoke-2026-12-04/manifest.json). Verify it with `python3 platform/experiments/local-qwen-cpu-probe-2026-12-04/verify_adapter_smoke.py --model-root /workspace/scratch/llama-runtime`.
+- Hosted checks passed on the adapter implementation revision: Research & Signal Desk [47340059593](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47340059593), RooflineOS Platform [47340059621](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47340059621), and RooflineOS & Signal-Desk [47340059811](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47340059811).
 
 ## Boundary
 
