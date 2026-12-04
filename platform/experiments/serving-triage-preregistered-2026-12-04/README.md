@@ -27,3 +27,20 @@ The CPU process-time deltas during scored trials were 42.83 s for 0.5B and 79.72
 This establishes one bounded observation for each named artifact/runtime/workload tuple. It is not a regime-aware router comparison, production workload, independent human review, or family acceptance. Latency is sequential client round-trip time, not TTFT/TPOT or sustained-load goodput. The local endpoint does not sign responses; model identity, target identity, and hardware identity remain unverified. Task quality remains `operator_supplied`, `claims_allowed=false`, and no Atlas decision or production action was created. See the [serving family gate](../../../vision/acceptance/platform-family-acceptance-matrix.md).
 
 The evidence validator can be rerun with `python3 verify_evidence.py --model-root /workspace/scratch/llama-runtime`; it recomputes suite identity, per-report hashes and scores, pooled p95 values, gate decisions, and cached artifact hashes.
+
+## Cross-repository held-receipt import
+
+One scored 1.5B trial is now exercised end to end from a clean pair of checkouts through RooflineOS report import and Atlas AgentOS review:
+
+```sh
+FRONTIER_SIGNAL_ATLAS_ROOT=/path/to/fresh-pair/frontier-signal-atlas \
+  python3 platform/e2e/verify_cross_repo_plan_review.py \
+  --operator-report platform/experiments/serving-triage-preregistered-2026-12-04/results/qwen25-15b-q4_0/trial-01.json \
+  --operator-suite platform/experiments/serving-triage-preregistered-2026-12-04/task-suite.json
+```
+
+- Imported case report SHA-256: `a0fc53d7534df93ad866c56c5aa8bb4987529139249a6dcfdcea1a2286f22f73`.
+- Fresh tested revisions: RooflineOS `aead541f3f4e36579d8df50323994323d75f7b91`; Atlas AgentOS `f08cecfd265ef28b5b992b60ec950e636a21cdfe`.
+- RooflineOS records the report as `operator_import`, signs the exact stored report, and leaves `report_origin_verified=false` at intake. Atlas verifies that Roofline signed the unchanged import and preserves `report_origin=operator_import`, task quality `operator_supplied` at 0.80, request latency `operator_supplied`, and endpoint attestation false. All seven plan-review verifiers pass and replay is deterministic.
+- The final DecisionReceipt is `hold`, with `claims_allowed=false` and `execution_authorized=false`.
+- The PlanBundle remains a simulated reference; its hardware candidate is not matched to this local CPU report. This journey proves durable evidence transport and conservative review of a real local run artifact. It does not prove target/model/hardware identity, plan-to-target compatibility, or serving-family acceptance.
