@@ -30,14 +30,14 @@ The changes are proposed in [RooflineOS draft PR #1](https://github.com/mehtama1
 Both repositories were checked out as clean detached clones at the revisions above. Validation left both checkouts clean.
 
 - RooflineOS backend tests: **53 passed**; `scripts/verify_site.py`: **passed**.
-- Atlas backend tests: **80 passed**; `scripts/validate_all.py`: **passed** (90/90 trend packets, 111 signals, 23/23 bet memos, 103 HTML files with valid links).
+- Atlas backend tests: **81 passed**; `scripts/validate_all.py`: **passed** (90/90 trend packets, 111 signals, 23/23 bet memos, 103 HTML files with valid links).
 - Cross-repo HTTP journey: **passed**. The anonymous evaluation request was rejected with HTTP 401; the configured shared test credential then ran ten synthetic cases. Nine passed, producing a `0.9` score. RooflineOS recorded ten evaluator-host latency samples; Atlas independently recomputed the p95 and downgraded it to `operator_supplied`. The other seven verifiers and deterministic replay passed. The receipt remained `hold`, with `claims_allowed=false` and `execution_authorized=false`.
 - Exact fresh-checkout revisions: RooflineOS `fc214a566015ca6876992b2d282f54ac5fcd20d7`; Atlas `fc1fc5659de8a9454edc1fa9feefe2cc537dcee5`.
 - `git diff --check`: **passed** in both repositories.
 
 **GitHub CI on the implementation revisions:** RooflineOS Platform CI run `47253175956` passed, and RooflineOS & Signal-Desk CI run `47253175981` passed (backend/router tests, observability smoke, frontend build, browser E2E, Zero-GPU labs, and site gate). Atlas Validate run `47252872571`, Atlas CI & Pages run `47252872642`, and Signal-Desk Studio run `47252872579` all passed.
 
-**GitHub CI on the exact pair above:** RooflineOS Platform CI `47257488106` and RooflineOS & Signal-Desk CI `47257488160` are in progress; MIT Research & Signal Desk CI `47257488378` passed. Atlas Validate `47257488905` and Atlas CI & Pages `47257488926` passed; Signal-Desk Studio `47257488890` is in progress.
+**GitHub CI on the exact pair above:** RooflineOS Platform CI `47257488106` failed because its fixture pin referenced an Atlas revision predating the p95 observation; this was a CI integration pin mismatch, not a product-test failure. The same stale pin appeared in two additional RooflineOS CI jobs. Commit `bf06591bd0da907b041e4f3c823e795d622b128e` updates all three fixture pins to Atlas `fc1fc5659de8a9454edc1fa9feefe2cc537dcee5`. The E2E journey passed locally against that exact pair after the change. Awaiting GitHub CI for the pin-fix commit. RooflineOS & Signal-Desk `47257488160` and MIT Research & Signal Desk `47257488378` passed. Atlas Validate `47257488905` and Atlas CI & Pages `47257488926` passed; Signal-Desk Studio `47257488890` passed.
 
 ## Limits and next gates
 
