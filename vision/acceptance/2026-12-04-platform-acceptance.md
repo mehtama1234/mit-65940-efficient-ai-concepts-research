@@ -36,3 +36,13 @@ Detailed endpoint boundary: [target endpoint attestation acceptance](2026-12-04-
 ## Support boundary
 
 The cross-repository acceptance covers pinned evidence transport, simulated serving-plan alternatives, local deterministic verifiers, immutable run records, and a conservative hold receipt. It does not execute a target deployment, evaluate user task quality, establish real serving SLOs, authenticate a reviewer, authorize production writes, or promote Atlas claims. Those remain explicit end-to-end roadmap work.
+
+## AgentOS restart-recovery slice — 2026-12-04
+
+The read-only `roofline-plan-review` workflow now persists its input snapshot and digest, acquires a bounded worker lease, and exposes a tenant-authorized recovery endpoint for expired leases. Recovery resumes from committed verifier outputs and rejects active leases or hash mismatches. It clears the temporary recovery snapshot after successful completion; claims remain disabled and the receipt remains on hold.
+
+- Exact fresh pair: RooflineOS `e69b00f6206bafce7c8ec3ae4eaadb6ebcd266d0`; Atlas `a873f3dd042e6dfd3c46d0239123c44220be9234`.
+- Atlas backend: 153 passed. RooflineOS task-evaluator tests: 3 passed; site verifier passed.
+- Paired mission smoke passed with five simulated candidates, ten synthetic target cases, seven AgentOS verifiers, and replay. V2 manifest attestation was allowlist-verified; target/model/hardware identity remained unverified; task quality remained `operator_supplied`; receipt was `hold`, claims and execution disabled.
+- The database-reopen test exercises a fresh FastAPI lifespan in-process after closing and reopening the same SQLite file. It is not a hard-kill/process-supervisor test.
+- This is limited to deterministic plan review. General AgentOS runs still use FastAPI `BackgroundTasks`; no durable queue or automatic recovery worker is claimed. Details: [AgentOS plan-review recovery acceptance](https://github.com/mehtama1234/frontier-signal-atlas/blob/codex/agentos-fail-fast-plan-verifiers/vision/acceptance/2026-12-04-agentos-plan-review-recovery.md).
