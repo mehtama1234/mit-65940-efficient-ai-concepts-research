@@ -79,4 +79,13 @@ Only after these gates pass may the platform describe user identity, role author
 - Launch requires `agent:run` and operator or service role. Detail, stream, and aggregate telemetry require `agent:read` and filter by tenant. Replay requires `agent:run` and can only replay a run in the same tenant.
 - Approval requires `agent:approve` and reviewer role, rejects the creator subject, and records the approving subject and tenant in the event history. This separates signed principals, not necessarily distinct humans.
 - `PLATFORM_ENVIRONMENT` defaults to `production`; these endpoints fail closed outside explicit `local` or `test`. An explicit `PLATFORM_AUTH_LOCAL_FIXTURE=true` works only with `PLATFORM_ENVIRONMENT=local` for the local browser demo.
-- Scope is limited to AgentOS DepartmentRun records and endpoints. Atlas reviews, watchlists, decisions, outcomes, artifacts, and other durable records are not tenant-filtered yet; the identity key remains one static PEM with no discovery/rotation behavior.
+- This is scoped to AgentOS DepartmentRun data and endpoints. Extraction DecisionRun data is a separate Atlas-local increment recorded below. Atlas claims/reviews, watchlists, imported mission/plan data, and general artifacts are not tenant-filtered; the identity key remains one static PEM with no discovery/rotation behavior.
+
+## Implemented increment: Atlas extraction decisions
+
+- Extraction `DecisionRun` records carry tenant-owner and creator-subject claims. Launch uses `decision:run`; reads and receipts use `decision:read`; human review uses `decision:review` with reviewer role; outcome writes use `decision:observe` with operator role.
+- Decision history, run reads, review receipts, blind-review sessions, and outcome observations resolve through the run's tenant. Cross-tenant run and child-record access is hidden as not found. Published comparison replays use stable tenant-specific IDs.
+- A startup migration adds nullable owner/creator columns and a tenant index. Existing rows without an owner are not exposed through the protected endpoints.
+- Review events record the authorized subject and tenant claims. These signed claims do not prove a human identity or that two principals belong to distinct people.
+- Tests cover anonymous rejection, missing scope/role, cross-tenant read/outcome denial, and repeatable migration. The Atlas extraction review surfaces now require the explicit local/test identity profile and fail closed by default in production.
+- This does not scope Atlas claim/review/watchlist records, imported RooflineOS MissionSpec/PlanBundle/evaluation records, or arbitrary artifacts. It does not provide key rotation, service-token delegation, verified human identities, or production-ready identity operations.
