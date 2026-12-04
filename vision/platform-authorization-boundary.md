@@ -4,7 +4,7 @@
 
 This document defines the identity and authorization seam for AtlasOS, FabricOS/RooflineOS, and AgentOS. It is an architecture and acceptance target; the current applications do not yet satisfy it.
 
-RooflineOS task-evaluation execution/import now verifies RS256 bearer tokens against explicitly configured issuer, audience, and public key, and requires the `task-eval:run` scope. It records the verified signed subject claim, tenant claim, roles, and scopes in the report; the token alone does not prove that the subject is an individual human. This increment covers only those two RooflineOS routes. It does not yet establish tenant isolation, protect plan reads/ownership, authenticate the target model, or protect AgentOS routes and cross-service calls. It is not platform-wide or production authorization.
+RooflineOS task-evaluation execution/import and the Atlas AgentOS run lifecycle now verify RS256 bearer tokens against explicitly configured issuer, audience, and public key. RooflineOS requires `task-eval:run` plus `operator`; AgentOS run/replay requires `agent:run` plus an operator/service role, read/stream/telemetry requires `agent:read`, and approval requires `agent:approve` plus reviewer. AgentOS `DepartmentRun` records store tenant and creator claims, and run reads, telemetry, replay, and approval are tenant-filtered. A signed subject token alone does not prove an individual human. Other Atlas entities, RooflineOS mission/plan ownership, artifacts, key rotation, and all other mutation routes remain outside these increments. This is not platform-wide or production authorization.
 
 ## Authorization model
 
@@ -71,4 +71,12 @@ Only after these gates pass may the platform describe user identity, role author
 - Verification is restricted to RS256 and requires issuer, audience, subject, expiration, tenant ID, and scopes. Run/import requires both `task-eval:run` scope and `operator` role. Invalid signatures, wrong issuer/audience, expired tokens, missing tenant, missing scope, or missing role fail closed.
 - Idempotency keys are scoped to signed subject and tenant. The report stores identity claims and never stores the bearer token; it does not establish that the subject is an individual human.
 - The configured PEM is a single static verification key. Automated key discovery/rotation and overlap behavior are not implemented.
-- The signed tenant claim is recorded but no MissionSpec, PlanBundle, or ExperimentRun is owned or filtered by tenant yet; this is not tenant isolation. The Atlas AgentOS launch/replay/approval APIs and service-to-service calls remain unauthenticated in this increment.
+- The RooflineOS signed tenant claim is recorded but no MissionSpec, PlanBundle, or ExperimentRun is owned or filtered by tenant yet; this is not tenant isolation for RooflineOS. Atlas AgentOS run authorization is covered below; an application-to-application service call that issues or delegates its own scoped token is not yet implemented.
+
+## Implemented increment: Atlas AgentOS run lifecycle
+
+- `DepartmentRun` stores the signed tenant owner and creator subject. A startup migration adds nullable columns and a tenant index to existing databases; old rows with no owner are not visible through the protected run endpoints.
+- Launch requires `agent:run` and operator or service role. Detail, stream, and aggregate telemetry require `agent:read` and filter by tenant. Replay requires `agent:run` and can only replay a run in the same tenant.
+- Approval requires `agent:approve` and reviewer role, rejects the creator subject, and records the approving subject and tenant in the event history. This separates signed principals, not necessarily distinct humans.
+- `PLATFORM_ENVIRONMENT` defaults to `production`; these endpoints fail closed outside explicit `local` or `test`. An explicit `PLATFORM_AUTH_LOCAL_FIXTURE=true` works only with `PLATFORM_ENVIRONMENT=local` for the local browser demo.
+- Scope is limited to AgentOS DepartmentRun records and endpoints. Atlas reviews, watchlists, decisions, outcomes, artifacts, and other durable records are not tenant-filtered yet; the identity key remains one static PEM with no discovery/rotation behavior.

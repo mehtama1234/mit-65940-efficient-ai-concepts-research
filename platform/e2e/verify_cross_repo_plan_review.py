@@ -93,7 +93,7 @@ def start_mock_target(port: int, python_executable: str, logfile):
     )
 
 
-def signed_identity_fixture() -> tuple[str, str, str, str]:
+def signed_identity_fixture() -> dict[str, str]:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     private_pem = private_key.private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
@@ -101,13 +101,26 @@ def signed_identity_fixture() -> tuple[str, str, str, str]:
     public_pem = private_key.public_key().public_bytes(
         serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
     ).decode()
-    issuer, audience = "https://identity.e2e.invalid", "rooflineos-e2e"
-    token = jwt.encode({
-        "iss": issuer, "aud": audience, "sub": "user:e2e-operator", "tenant_id": "tenant:e2e",
-        "roles": ["operator"], "scopes": ["task-eval:run"],
-        "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
-    }, private_pem, algorithm="RS256")
-    return public_pem, issuer, audience, token
+    issuer = "https://identity.e2e.invalid"
+
+    def issue(audience: str, subject: str, tenant: str, roles: list[str], scopes: list[str]) -> str:
+        return jwt.encode({
+            "iss": issuer, "aud": audience, "sub": subject, "tenant_id": tenant,
+            "roles": roles, "scopes": scopes,
+            "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        }, private_pem, algorithm="RS256")
+
+    return {
+        "public_key": public_pem,
+        "issuer": issuer,
+        "roofline_audience": "rooflineos-e2e",
+        "operator_token": issue("rooflineos-e2e", "user:e2e-operator", "tenant:e2e", ["operator"], ["task-eval:run"]),
+        "agent_audience": "agentos-e2e",
+        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read"]),
+        "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read"]),
+        "reviewer_token": issue("agentos-e2e", "user:e2e-reviewer", "tenant:e2e", ["reviewer"], ["agent:approve"]),
+        "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read"]),
+    }
 
 
 def stop_service(process: subprocess.Popen | None) -> None:
@@ -135,7 +148,7 @@ def main() -> int:
     while target_port in {atlas_port, roofline_port}:
         target_port = free_port()
     atlas_process = roofline_process = target_process = None
-    public_key, issuer, audience, operator_token = signed_identity_fixture()
+    identity = signed_identity_fixture()
     with tempfile.TemporaryDirectory(prefix="platform-cross-repo-") as tmp:
         tmp_path = Path(tmp)
         atlas_log = (tmp_path / "atlas.log").open("w+b")
@@ -146,7 +159,14 @@ def main() -> int:
             wait_healthy(target_process, target_log, f"http://127.0.0.1:{target_port}/health")
             atlas_process = start_service(
                 ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
-                {"DATABASE_URL": f"sqlite:///{tmp_path / 'atlas.db' }", "REPOS_ROOT": str(REPO_ROOT.parent)},
+                {
+                    "DATABASE_URL": f"sqlite:///{tmp_path / 'atlas.db' }",
+                    "REPOS_ROOT": str(REPO_ROOT.parent),
+                    "PLATFORM_ENVIRONMENT": "test",
+                    "PLATFORM_AUTH_ISSUER": identity["issuer"],
+                    "PLATFORM_AUTH_AUDIENCE": identity["agent_audience"],
+                    "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
+                },
                 atlas_log,
             )
             wait_healthy(atlas_process, atlas_log, f"http://127.0.0.1:{atlas_port}/api/v1/health")
@@ -159,9 +179,9 @@ def main() -> int:
                     "ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS": f"http://127.0.0.1:{target_port}",
                     "ROOFLINE_TASK_EVALUATION_API_KEY": "synthetic-cross-repo-test-key",
                     "PLATFORM_ENVIRONMENT": "test",
-                    "PLATFORM_AUTH_ISSUER": issuer,
-                    "PLATFORM_AUTH_AUDIENCE": audience,
-                    "PLATFORM_AUTH_PUBLIC_KEY_PEM": public_key,
+                    "PLATFORM_AUTH_ISSUER": identity["issuer"],
+                    "PLATFORM_AUTH_AUDIENCE": identity["roofline_audience"],
+                    "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
                 },
                 roofline_log,
             )
@@ -249,7 +269,7 @@ def main() -> int:
             status, task_evaluation_run = http_json(
                 task_run_url,
                 task_run_request,
-                headers={"Authorization": f"Bearer {operator_token}"},
+                headers={"Authorization": f"Bearer {identity['operator_token']}"},
             )
             if status != 200 or task_evaluation_run.get("execution", {}).get("score") != 0.9:
                 raise RuntimeError(f"RooflineOS bounded task evaluation failed: HTTP {status} {task_evaluation_run}")
@@ -268,24 +288,40 @@ def main() -> int:
             if roofline_latency["evidence_class"] != "measured" or roofline_latency["sample_count"] != 10 or roofline_latency_observation.get("value") != roofline_latency.get("p95_ms"):
                 raise RuntimeError("RooflineOS did not scope the evaluator-host request-latency measurement")
 
+            agent_runs_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs"
+            anon_launch_status, _ = http_json(agent_runs_url, {"blueprint_id": "roofline-plan-review"})
+            if anon_launch_status != 401:
+                raise RuntimeError(f"AgentOS launch should reject an anonymous caller: HTTP {anon_launch_status}")
+            read_only_status, _ = http_json(
+                agent_runs_url, {"blueprint_id": "roofline-plan-review"},
+                headers={"Authorization": f"Bearer {identity['agent_read_token']}"},
+            )
+            if read_only_status != 403:
+                raise RuntimeError(f"AgentOS launch should reject a read-only principal: HTTP {read_only_status}")
             status, launch = http_json(
-                f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs",
+                agent_runs_url,
                 {
                     "blueprint_id": "roofline-plan-review",
                     "input_contract": {"mission_spec": mission, "evidence_bundles": [evidence], "plan_bundle": plan, "task_evaluation_run": task_evaluation_run["experiment_run"]},
                     "max_verifier_steps": 7,
                 },
+                headers={"Authorization": f"Bearer {identity['agent_run_token']}"},
             )
             if status != 201:
                 raise RuntimeError(f"Atlas AgentOS launch failed: HTTP {status} {launch}")
             run_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs/{launch['id']}"
             deadline = time.monotonic() + 15
-            status, run = http_json(run_url)
+            agent_headers = {"Authorization": f"Bearer {identity['agent_run_token']}"}
+            status, run = http_json(run_url, headers=agent_headers)
             while status == 200 and run.get("status") == "running" and time.monotonic() < deadline:
                 time.sleep(0.1)
-                status, run = http_json(run_url)
+                status, run = http_json(run_url, headers=agent_headers)
             if status != 200 or run["status"] != "completed":
                 raise RuntimeError(f"Atlas AgentOS verifier workflow failed: HTTP {status} {run}")
+            other_tenant_headers = {"Authorization": f"Bearer {identity['other_tenant_token']}"}
+            other_status, _ = http_json(run_url, headers=other_tenant_headers)
+            if other_status != 404:
+                raise RuntimeError(f"AgentOS exposed another tenant's run: HTTP {other_status}")
             summary = run["nodes"][-1]["output_json"]
             if summary.get("execution_authorized") is not False or summary.get("claims_allowed") is not False:
                 raise RuntimeError("AgentOS plan review crossed a no-execution/no-claim boundary")
@@ -343,15 +379,15 @@ def main() -> int:
                 raise RuntimeError("Evaluator-side round-trip time was promoted to target SLO or hardware telemetry")
 
             original_events = json.loads(json.dumps(run.get("events", [])))
-            status, replay = http_json(run_url + "/replay", method="POST")
+            status, replay = http_json(run_url + "/replay", method="POST", headers=agent_headers)
             if status != 201:
                 raise RuntimeError(f"AgentOS could not replay its validated plan snapshot: HTTP {status} {replay}")
             replay_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs/{replay['id']}"
-            status, replay_run = http_json(replay_url)
+            status, replay_run = http_json(replay_url, headers=agent_headers)
             replay_deadline = time.monotonic() + 15
             while status == 200 and replay_run.get("status") == "running" and time.monotonic() < replay_deadline:
                 time.sleep(0.1)
-                status, replay_run = http_json(replay_url)
+                status, replay_run = http_json(replay_url, headers=agent_headers)
             replay_link = next((e for e in replay_run.get("events", []) if e.get("event_type") == "replay_of"), {})
             if status != 200 or replay_run.get("status") != "completed":
                 raise RuntimeError(f"AgentOS replay did not complete: HTTP {status} {replay_run}")
@@ -359,9 +395,34 @@ def main() -> int:
                 raise RuntimeError("AgentOS replay lost its original-run or frozen-input provenance")
             if replay_run["nodes"][-1]["output_json"] != summary:
                 raise RuntimeError("AgentOS deterministic replay changed the verifier result")
-            status, original_after = http_json(run_url)
+            status, original_after = http_json(run_url, headers=agent_headers)
             if original_after.get("events") != original_events:
                 raise RuntimeError("AgentOS replay modified original run history")
+
+            human_launch_status, human_launch = http_json(
+                agent_runs_url, {"blueprint_id": "research-paper-to-mml"}, headers=agent_headers,
+            )
+            if human_launch_status != 201:
+                raise RuntimeError(f"AgentOS human-gated launch failed: HTTP {human_launch_status} {human_launch}")
+            human_run_url = f"{agent_runs_url}/{human_launch['id']}"
+            status, human_run = http_json(human_run_url, headers=agent_headers)
+            human_deadline = time.monotonic() + 15
+            while status == 200 and human_run.get("status") == "running" and time.monotonic() < human_deadline:
+                time.sleep(0.1)
+                status, human_run = http_json(human_run_url, headers=agent_headers)
+            if status != 200 or human_run.get("status") != "halted":
+                raise RuntimeError(f"AgentOS human review gate did not halt as expected: HTTP {status} {human_run}")
+            self_approval_status, _ = http_json(
+                human_run_url + "/gates/meaning_review/approve", method="POST", headers=agent_headers,
+            )
+            if self_approval_status != 403:
+                raise RuntimeError(f"AgentOS agent token should not approve gates: HTTP {self_approval_status}")
+            approval_status, _ = http_json(
+                human_run_url + "/gates/meaning_review/approve", method="POST",
+                headers={"Authorization": f"Bearer {identity['reviewer_token']}"},
+            )
+            if approval_status != 200:
+                raise RuntimeError(f"AgentOS human reviewer approval failed: HTTP {approval_status}")
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
