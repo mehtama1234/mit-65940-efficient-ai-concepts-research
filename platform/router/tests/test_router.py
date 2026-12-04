@@ -13,7 +13,7 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request
 
-from roofline_router.benchmark import MultiHostASGITransport, run_benchmark
+from roofline_router.benchmark import MultiHostASGITransport, run_benchmark, run_policy_comparison
 from roofline_router.cli import parse_args
 from roofline_router.hysteresis import PrefixAffinityRing, SpeculationHysteresis
 from roofline_router.metrics import PROMETHEUS_CONTENT_TYPE
@@ -334,8 +334,24 @@ def test_benchmark_harness_in_process_and_cli() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "roofline-router Diurnal Benchmark Report" in proc.stdout
+    assert "roofline-router Diurnal Benchmark (hysteresis)" in proc.stdout
     assert "roofline_requests_total 72" in proc.stdout
+
+
+def test_policy_comparison_replays_same_workload_for_static_and_adaptive_modes() -> None:
+    reports = asyncio.run(run_policy_comparison(max_requests=100))
+    assert set(reports) == {"always_on", "always_off", "hysteresis"}
+    assert {report.total_requests for report in reports.values()} == {72}
+    assert {report.prefix_hits for report in reports.values()} == {69}
+    assert reports["always_on"].speculation_on_requests == 72
+    assert reports["always_on"].speculation_off_requests == 0
+    assert reports["always_off"].speculation_on_requests == 0
+    assert reports["always_off"].speculation_off_requests == 72
+    assert reports["always_on"].speculation_toggles == 0
+    assert reports["always_off"].speculation_toggles == 0
+    assert reports["hysteresis"].speculation_on_requests > 0
+    assert reports["hysteresis"].speculation_off_requests > 0
+    assert reports["hysteresis"].speculation_toggles >= 2
 
 
 def test_admin_status_and_policy_hot_reload() -> None:

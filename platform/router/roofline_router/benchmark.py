@@ -105,6 +105,7 @@ def create_mock_openai_worker(
 
 @dataclass(frozen=True)
 class BenchmarkReport:
+    policy: str
     total_requests: int
     p50_latency_ms: float
     p95_latency_ms: float
@@ -131,8 +132,12 @@ async def run_benchmark(
     high_threshold: int = 24,
     prefix_chars: int = 512,
     max_requests: int | None = None,
+    policy: str = "hysteresis",
 ) -> BenchmarkReport:
-    """Execute the diurnal benchmark against 2 in-process mock workers + roofline-router."""
+    """Execute one fixed offered workload against a mock router policy."""
+    overrides = {"hysteresis": None, "always_on": True, "always_off": False}
+    if policy not in overrides:
+        raise ValueError(f"Unknown policy {policy!r}; expected one of {tuple(overrides)}")
     worker_a = "http://worker-a"
     worker_b = "http://worker-b"
     mock_a = create_mock_openai_worker("worker-a")
@@ -154,6 +159,7 @@ async def run_benchmark(
         low_threshold=low_thr,
         high_threshold=high_thr,
         prefix_chars=prefix_chars,
+        speculation_override=overrides[policy],
     )
     router_app = create_app(config, transport=backend_transport)
 
@@ -239,6 +245,7 @@ async def run_benchmark(
     sorted_lat = sorted(latencies_ms)
     total = len(sorted_lat)
     return BenchmarkReport(
+        policy=policy,
         total_requests=total,
         p50_latency_ms=_percentile(sorted_lat, 50),
         p95_latency_ms=_percentile(sorted_lat, 95),
@@ -253,9 +260,24 @@ async def run_benchmark(
     )
 
 
+async def run_policy_comparison(
+    *, low_threshold: int = 18, high_threshold: int = 24, max_requests: int | None = None
+) -> dict[str, BenchmarkReport]:
+    """Replay the same synthetic diurnal workload against static and adaptive policies."""
+    reports: dict[str, BenchmarkReport] = {}
+    for policy in ("always_on", "always_off", "hysteresis"):
+        reports[policy] = await run_benchmark(
+            low_threshold=low_threshold,
+            high_threshold=high_threshold,
+            max_requests=max_requests,
+            policy=policy,
+        )
+    return reports
+
+
 def format_report(report: BenchmarkReport) -> str:
     lines = [
-        "=== roofline-router Diurnal Benchmark Report ===",
+        f"=== roofline-router Diurnal Benchmark ({report.policy}) ===",
         f"Total Requests:            {report.total_requests}",
         f"Latency P50 / P95 / P99:   {report.p50_latency_ms:.2f} ms / {report.p95_latency_ms:.2f} ms / {report.p99_latency_ms:.2f} ms",
         f"Prefix-Cache Hits:         {report.prefix_hits}/{report.total_requests} ({report.prefix_hit_rate * 100:.1f}%)",
@@ -269,9 +291,36 @@ def format_report(report: BenchmarkReport) -> str:
     return "\n".join(lines)
 
 
+def format_comparison(reports: dict[str, BenchmarkReport]) -> str:
+    """Render paired simulated policy outcomes without promoting them to measured claims."""
+    lines = [
+        "=== SIMULATED policy comparison (mock workers; not serving acceptance) ===",
+        "policy       requests  p50_ms  p95_ms  p99_ms  spec_on  spec_off  toggles",
+    ]
+    for policy in ("always_on", "always_off", "hysteresis"):
+        report = reports[policy]
+        lines.append(
+            f"{policy:<12} {report.total_requests:>8}  {report.p50_latency_ms:>6.2f}  "
+            f"{report.p95_latency_ms:>6.2f}  {report.p99_latency_ms:>6.2f}  "
+            f"{report.speculation_on_requests:>7}  {report.speculation_off_requests:>8}  "
+            f"{report.speculation_toggles:>7}"
+        )
+    return "\n".join(lines)
+
+
 def main() -> int:
-    report = asyncio.run(run_benchmark())
-    print(format_report(report))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare-policies", action="store_true")
+    parser.add_argument("--max-requests", type=int, default=100)
+    args = parser.parse_args()
+    if args.compare_policies:
+        reports = asyncio.run(run_policy_comparison(max_requests=args.max_requests))
+        print(format_comparison(reports))
+    else:
+        report = asyncio.run(run_benchmark(max_requests=args.max_requests))
+        print(format_report(report))
     return 0
 
 

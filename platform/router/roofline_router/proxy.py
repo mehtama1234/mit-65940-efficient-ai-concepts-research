@@ -31,6 +31,9 @@ class RouterConfig:
     max_worker_inflight: int | None = None
     timeout_seconds: float = 60.0
     initial_speculation: bool = True
+    # Experiment-only fixed setting for paired static baselines. Production defaults
+    # to adaptive hysteresis; fixed overrides should be used only in comparisons.
+    speculation_override: bool | None = None
 
 
 class RouterState:
@@ -56,7 +59,11 @@ class RouterState:
 
         self.metrics.set_live_state(
             active_concurrency=0,
-            speculation_enabled=self.hysteresis.enabled,
+            speculation_enabled=(
+                config.speculation_override
+                if config.speculation_override is not None
+                else self.hysteresis.enabled
+            ),
             toggle_count=self.hysteresis.toggle_count,
         )
 
@@ -67,7 +74,11 @@ class RouterState:
         async with self._lock:
             self.active_concurrency += 1
             concurrency = self.active_concurrency
-            speculation_enabled = self.hysteresis.update(concurrency)
+            speculation_enabled = (
+                self.config.speculation_override
+                if self.config.speculation_override is not None
+                else self.hysteresis.update(concurrency)
+            )
             decision = self.ring.route(messages, self.worker_inflight)
             self.worker_inflight[decision.worker] = (
                 self.worker_inflight.get(decision.worker, 0) + 1
@@ -90,7 +101,11 @@ class RouterState:
         async with self._lock:
             self.active_concurrency = max(0, self.active_concurrency - 1)
             self.worker_inflight[worker] = max(0, self.worker_inflight.get(worker, 0) - 1)
-            speculation_enabled = self.hysteresis.update(self.active_concurrency)
+            speculation_enabled = (
+                self.config.speculation_override
+                if self.config.speculation_override is not None
+                else self.hysteresis.update(self.active_concurrency)
+            )
             self.metrics.set_live_state(
                 active_concurrency=self.active_concurrency,
                 speculation_enabled=speculation_enabled,
@@ -138,7 +153,12 @@ class RouterState:
             "status": "ok",
             "backends": list(self.ring.backends),
             "active_concurrency": self.active_concurrency,
-            "speculation_enabled": self.hysteresis.enabled,
+            "speculation_enabled": (
+                self.config.speculation_override
+                if self.config.speculation_override is not None
+                else self.hysteresis.enabled
+            ),
+            "speculation_override": self.config.speculation_override,
             "toggle_count": self.hysteresis.toggle_count,
             "policy_reloads": self.metrics.policy_reloads_total,
             "prefix_chars": self.ring.prefix_chars,
