@@ -365,6 +365,16 @@ def main(argv: list[str] | None = None) -> int:
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["agent_audience"],
                     "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
+                    "PLATFORM_AUTH_SERVICE_POLICIES_JSON": json.dumps({
+                        "service:rooflineos-e2e": {
+                            "roles": ["agent_service"],
+                            "scopes": ["agent:run", "agent:read"],
+                        },
+                        "service:other-tenant": {
+                            "roles": ["agent_service"],
+                            "scopes": ["agent:run", "agent:read"],
+                        },
+                    }, separators=(",", ":")),
                     "ROOFLINEOS_REPORT_ISSUER": report_signer["issuer"],
                     "ROOFLINEOS_REPORT_AUDIENCE": report_signer["audience"],
                     "ROOFLINEOS_REPORT_PUBLIC_KEYS_JSON": json.dumps(
