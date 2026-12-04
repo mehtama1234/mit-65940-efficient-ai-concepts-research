@@ -51,7 +51,14 @@ The v3 verifier passed the Atlas schema and AgentOS verifier tests, including a 
 
 Atlas now requires each target-key trust entry to list `allowed_tenant_ids`. Verification receives the tenant from the authenticated Atlas `DepartmentRun` record, never from the imported RooflineOS report. The verification result records the trust tenant and basis for audit. A correctly signed target response configured for tenant A is rejected when replayed into a run owned by tenant B; the resulting receipt remains `hold` with claims disabled.
 
-The Atlas integration test covers the cross-tenant rejection. The paired synthetic run provides a positive same-tenant path. Exact fresh-checkout revisions and hosted checks will be appended after this slice is committed.
+The Atlas integration test covers the cross-tenant rejection. The paired synthetic run provides a positive same-tenant path.
+
+- RooflineOS revision: `500452d40cbdaa85ee21910551c4a876319bf4ff`.
+- Atlas revision: `dea02bccf14d9519c7683a76fa7612eac54f820c`.
+- Both were checked from detached fresh worktrees in `/workspace/fresh-pair-tenant-500452d`.
+- Atlas full backend suite: 158 passed; RooflineOS task-evaluator suite: 3 passed.
+- Fresh paired journey: 10 synthetic responses, two allowlisted candidate manifests, seven AgentOS verifiers and replay; `DecisionReceipt=hold`, `claims_allowed=false`, and `execution_authorized=false`.
+- The run demonstrates same-tenant trust and the Atlas tests reject cross-tenant reuse. This does not attest the target organization's identity or allow list correctness, and it does not demonstrate measured quality, production readiness, active weights, or hardware identity. Hosted checks remain open.
 
 ## V2 paired fresh-checkout evidence
 
