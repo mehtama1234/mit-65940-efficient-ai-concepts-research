@@ -176,4 +176,6 @@ The [RooflineOS telemetry calibration isolation acceptance record](acceptance/20
 
 The [current cross-repository plan-review smoke](acceptance/2026-12-04-cross-repo-smoke-current-pair.md) refreshes the paired checkout proof: pinned Atlas evidence, five simulated RooflineOS candidates, ten synthetic task cases, seven Atlas AgentOS verifiers, and replay all produced a hold receipt with claims and execution disabled. The target identity was unverified, so this is integration evidence rather than measured serving quality.
 
+The [paired service-policy E2E acceptance](acceptance/2026-12-04-cross-repo-service-policy-e2e.md) adds receiver-side role/scope mapping to that workflow. From clean sibling checkouts, it proved the read-only service token is denied run launch and a different tenant cannot read the run. The same synthetic journey completed seven verifiers and replay, ending in a held receipt. This is local authorization and workflow evidence; it does not establish deployed workload identity or measured serving support.
+
 At every step, prefer a small, complete, independently verifiable user journey over a broad surface of disconnected features. The north star is the learning loop; the current implementation plan is subordinate to it and should change when new evidence changes the best path.

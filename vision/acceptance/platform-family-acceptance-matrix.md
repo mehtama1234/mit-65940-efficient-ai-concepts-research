@@ -24,6 +24,8 @@ The serving row's latest follow-up is documented in the [signed-manifest Qwen jo
 
 The paired cross-repository smoke proves a read-only, simulated mission handoff, bounded synthetic task evaluation, verifier replay, and a conservative hold receipt. It does not pass any measured family gate above. The signed endpoint-response contract proves possession of an explicitly configured response key for that synthetic endpoint; it does not bind active model weights, evaluator build, hardware, or human identity.
 
+The [fresh-checkout service-policy E2E](2026-12-04-cross-repo-service-policy-e2e.md) also verifies Atlas receiver policy, scope intersection, read-only launch denial, and cross-tenant run denial. Its synthetic task score and held receipt remain integration evidence, not family acceptance.
+
 The initial Docker attempt could not extract its 3.96 GB Ollama image because the daemon ran out of disk space; that image was removed without touching unrelated images. A smaller CPU runtime then supported a local eight-case probe. The full input and result are in [`local-qwen-cpu-probe-2026-12-04`](../../platform/experiments/local-qwen-cpu-probe-2026-12-04/README.md). This probe did not establish representative task quality, a target SLO, model or hardware identity, or a complete mission receipt. Continue the serving gate with a representative workload, preregistered quality/SLO limits, a named supported target, and verifiable runtime evidence; keep production writes disabled.
 
 ## Sequencing and completion
