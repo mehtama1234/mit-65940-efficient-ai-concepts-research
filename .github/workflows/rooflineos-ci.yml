@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mehtama1234/frontier-signal-atlas
-          ref: f08cecfd265ef28b5b992b60ec950e636a21cdfe
+          ref: 20c5e89411fa9f388727027c8412a5cf58d8fe74
           path: frontier-signal-atlas
       - uses: actions/setup-python@v5
         with:
@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mehtama1234/frontier-signal-atlas
-          ref: f08cecfd265ef28b5b992b60ec950e636a21cdfe
+          ref: 20c5e89411fa9f388727027c8412a5cf58d8fe74
           path: frontier-signal-atlas
       - uses: actions/setup-python@v5
         with:
