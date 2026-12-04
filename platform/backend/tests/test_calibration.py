@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 from uuid import uuid4
 
@@ -139,8 +141,9 @@ def test_calibration_ledger_and_metrics_are_tenant_scoped(signed_auth):
     assert rows_a[0]["created_by_subject"] == "user:a"
     csv_a = client.get("/api/v1/ledger/export.csv?module=telemetry_calibration", headers=tenant_a)
     assert csv_a.status_code == 200
-    assert str(run_a.json()["run_id"]) in csv_a.text
-    assert str(run_b.json()["run_id"]) not in csv_a.text
+    csv_ids = {row["id"] for row in csv.DictReader(io.StringIO(csv_a.text))}
+    assert str(run_a.json()["run_id"]) in csv_ids
+    assert str(run_b.json()["run_id"]) not in csv_ids
     cross_tenant = client.get(
         f"/api/v1/ledger/diff?run_a={run_a.json()['run_id']}&run_b={run_b.json()['run_id']}",
         headers=tenant_a,
