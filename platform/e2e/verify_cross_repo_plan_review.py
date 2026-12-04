@@ -85,12 +85,20 @@ def start_service(backend: Path, port: int, python_executable: str, env: dict[st
 
 
 def start_mock_target(port: int, python_executable: str, logfile):
+    target_identity = signed_target_fixture()
+    env = dict(os.environ)
+    env.update({
+        "SYNTHETIC_TARGET_ID": target_identity["target_id"],
+        "SYNTHETIC_TARGET_PRIVATE_KEY_PEM": target_identity["private_key"],
+        "SYNTHETIC_TARGET_KEY_ID": target_identity["key_id"],
+    })
     return subprocess.Popen(
         [python_executable, str(REPO_ROOT / "platform/e2e/mock_openai_target.py"), str(port)],
         cwd=REPO_ROOT,
+        env=env,
         stdout=logfile,
         stderr=subprocess.STDOUT,
-    )
+    ), target_identity
 
 
 def signed_identity_fixture() -> dict[str, str]:
@@ -137,6 +145,18 @@ def signed_report_fixture() -> dict[str, str]:
             "issuer": "https://rooflineos-reports.e2e.invalid", "audience": "atlas-agentos-report-e2e"}
 
 
+def signed_target_fixture() -> dict[str, str]:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    return {"private_key": private_pem, "public_key": public_pem,
+            "key_id": "synthetic-target-e2e-1", "target_id": "synthetic-cross-repo-target"}
+
+
 def stop_service(process: subprocess.Popen | None) -> None:
     if process is None or process.poll() is not None:
         return
@@ -170,7 +190,9 @@ def main() -> int:
         roofline_log = (tmp_path / "roofline.log").open("w+b")
         target_log = (tmp_path / "target.log").open("w+b")
         try:
-            target_process = start_mock_target(target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log)
+            target_process, target_signer = start_mock_target(
+                target_port, os.environ.get("ROOFLINE_PYTHON", sys.executable), target_log,
+            )
             wait_healthy(target_process, target_log, f"http://127.0.0.1:{target_port}/health")
             atlas_process = start_service(
                 ATLAS_BACKEND, atlas_port, os.environ.get("ATLAS_PYTHON", sys.executable),
@@ -186,6 +208,14 @@ def main() -> int:
                     "ROOFLINEOS_REPORT_PUBLIC_KEYS_JSON": json.dumps(
                         {report_signer["key_id"]: report_signer["public_key"]}, separators=(",", ":"),
                     ),
+                    "ATLAS_TARGET_ATTESTATION_TRUST_JSON": json.dumps({
+                        target_signer["key_id"]: {
+                            "public_key_pem": target_signer["public_key"],
+                            "target_id": target_signer["target_id"],
+                            "allowed_origins": [f"http://127.0.0.1:{target_port}"],
+                            "allowed_model_ids": ["synthetic-openai-compatible-model"],
+                        },
+                    }, separators=(",", ":")),
                 },
                 atlas_log,
             )
@@ -318,8 +348,9 @@ def main() -> int:
                     or operator_auth.get("tenant_isolation_enforced") is not False):
                 raise RuntimeError("Task evaluation did not record signed identity and the unimplemented tenant-isolation boundary")
             report = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["operator_report"]
-            if any("output_sha256" not in item for item in report["results"]):
-                raise RuntimeError("Task-evaluation results did not retain output hashes")
+            if (not report.get("target_challenge")
+                    or any("output_sha256" not in item or "request_sha256" not in item or "target_attestation" not in item for item in report["results"])):
+                raise RuntimeError("Task-evaluation results did not retain challenge-bound request, response, and target signatures")
             roofline_latency = task_evaluation_run["experiment_run"]["extensions"]["rooflineos"]["latency_summary"]
             roofline_latency_observation = next(item for item in task_evaluation_run["experiment_run"]["observations"] if item.get("metric") == "evaluator_client_round_trip_p95")
             if roofline_latency["evidence_class"] != "measured" or roofline_latency["sample_count"] != 10 or roofline_latency_observation.get("value") != roofline_latency.get("p95_ms"):
@@ -401,11 +432,14 @@ def main() -> int:
             agentos_evidence = experiment.get("extensions", {}).get("agentos", {})
             if (agentos_evidence.get("declared_task_report_origin") != "rooflineos_task_evaluator"
                     or agentos_evidence.get("task_report_origin_verified") is not True
+                    or agentos_evidence.get("target_endpoint_attested") is not True
                     or agentos_evidence.get("target_identity_verified") is not False):
-                raise RuntimeError("AgentOS did not independently verify RooflineOS report provenance while preserving target uncertainty")
+                raise RuntimeError("AgentOS did not independently verify both report and target endpoint provenance while preserving model/hardware uncertainty")
             task_verifier = summary.get("task_evaluation_verifier", {})
-            if task_verifier.get("report_origin_verified") is not True or task_verifier.get("evidence_class") != "operator_supplied":
-                raise RuntimeError("AgentOS report signature did not verify, or incorrectly promoted task-quality evidence")
+            if (task_verifier.get("report_origin_verified") is not True
+                    or task_verifier.get("target_endpoint_attestation", {}).get("verified") is not True
+                    or task_verifier.get("evidence_class") != "operator_supplied"):
+                raise RuntimeError("AgentOS report or target signature did not verify, or incorrectly promoted task-quality evidence")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
             if receipt.get("gate_status") != "human_review_required":
@@ -446,7 +480,7 @@ def main() -> int:
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
-            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} report_origin_verified=true target_identity_verified=false")
+            print(f"RooflineOS task evaluator: {len(report['results'])} synthetic cases score={task_evaluation_run['execution']['score']} report_origin_verified=true target_endpoint_attested=true model_hardware_identity_verified=false")
             print(f"Atlas AgentOS run: {run['id']} status={run['status']} verifiers={len(run['nodes'])}")
             print(f"Final state: {summary['plan_review_state']}; replay={replay['id']}; ExperimentRun={experiment['status']}; DecisionReceipt={receipt['decision']}; claims_allowed=false; execution_authorized=false")
             return 0

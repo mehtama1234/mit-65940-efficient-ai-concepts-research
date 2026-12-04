@@ -32,6 +32,7 @@ def _arguments(suite, **overrides):
         "target_id": "test-router",
         "model_id": "test-model",
         "evaluator_revision": "a" * 40,
+        "run_ref": "task-eval-run:test",
     }
     result.update(overrides)
     return result
@@ -62,8 +63,19 @@ async def test_evaluator_runs_pinned_cases_and_hashes_outputs(monkeypatch):
     assert client_options[0]["follow_redirects"] is False
     assert client_options[0]["trust_env"] is False
     assert all(request.headers["authorization"] == "Bearer test-secret" for request in requests)
+    assert len(report["target_challenge"]) >= 32
+    assert len({request.headers["X-RooflineOS-Target-Challenge"] for request in requests}) == 1
+    for request, result in zip(requests, report["results"], strict=True):
+        request_payload = json.loads(request.content)
+        request_sha256 = hashlib.sha256(json.dumps(
+            request_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        ).encode()).hexdigest()
+        assert request.headers["X-RooflineOS-Request-SHA256"] == request_sha256 == result["request_sha256"]
+        assert request.headers["X-RooflineOS-Case-ID"] == result["case_id"]
+        assert request.headers["X-RooflineOS-Run-Ref"] == "task-eval-run:test"
     assert report["score"] == 1.0
     assert report["target_identity_verified"] is False
+    assert all("target_attestation" not in result for result in report["results"])
     assert report["telemetry_mode"] == "allowlisted_openai_compatible_task_run"
     assert [result["case_id"] for result in report["results"]] == ["alpha", "beta"]
     assert all(len(result["output_sha256"]) == 64 and result["duration_ms"] >= 0 for result in report["results"])

@@ -76,6 +76,8 @@ class TaskEvaluationCaseResult(BaseModel):
     case_id: str = Field(min_length=1, max_length=160)
     passed: bool
     output_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    request_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    target_attestation: str | None = Field(default=None, max_length=8192)
     duration_ms: float | None = Field(default=None, ge=0, le=60_000)
     error: str | None = Field(default=None, max_length=500)
 
@@ -94,6 +96,7 @@ class TaskEvaluationImportRequest(BaseModel):
     results: list[TaskEvaluationCaseResult] = Field(min_length=1, max_length=10000)
     model_id: str | None = Field(default=None, min_length=1, max_length=200)
     target_origin: str | None = Field(default=None, min_length=1, max_length=500)
+    target_challenge: str | None = Field(default=None, min_length=32, max_length=200)
     transcript_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     telemetry_mode: str | None = Field(default=None, min_length=1, max_length=100)
     evaluation_wall_time_seconds: float | None = Field(default=None, gt=0, le=60)
@@ -545,6 +548,7 @@ async def run_task_evaluation(
             target_id=body.target_id,
             model_id=body.model_id,
             evaluator_revision=producer_revision(),
+            run_ref=prior_run_id,
             api_key=api_key,
         )
     except TaskEvaluationError as exc:
@@ -559,6 +563,7 @@ async def run_task_evaluation(
         results=report["results"],
         model_id=report["model_id"],
         target_origin=report["target_origin"],
+        target_challenge=report["target_challenge"],
         transcript_sha256=report["transcript_sha256"],
         telemetry_mode=report["telemetry_mode"],
         evaluation_wall_time_seconds=report["wall_time_seconds"],

@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import json
 import os
+import secrets
 import time
 from collections.abc import Callable
 from typing import Any
@@ -114,6 +115,7 @@ async def execute_task_suite(
     target_id: str,
     model_id: str,
     evaluator_revision: str,
+    run_ref: str,
     api_key: str | None = None,
     client_factory: Callable[..., httpx.AsyncClient] | None = None,
 ) -> dict[str, Any]:
@@ -133,8 +135,11 @@ async def execute_task_suite(
         raise TaskEvaluationError("model_id must be a non-empty runtime model label up to 200 characters")
     if not isinstance(evaluator_revision, str) or not evaluator_revision.strip() or evaluator_revision == "unknown":
         raise TaskEvaluationError("evaluator revision must be known for a reproducible run")
+    if not isinstance(run_ref, str) or not run_ref.strip() or len(run_ref) > 500:
+        raise TaskEvaluationError("run_ref must be a bounded immutable experiment identifier")
 
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    target_challenge = secrets.token_urlsafe(32)
     client_factory = client_factory or httpx.AsyncClient
     results: list[dict[str, Any]] = []
     started = time.monotonic()
@@ -145,11 +150,23 @@ async def execute_task_suite(
             async with client_factory(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
                 for case in cases:
                     case_started = time.monotonic()
+                    request_payload = {
+                        "model": model_id, "messages": [{"role": "user", "content": case["prompt"]}],
+                        "stream": False, "max_tokens": MAX_OUTPUT_TOKENS,
+                    }
+                    request_sha256 = hashlib.sha256(_canonical_json(request_payload)).hexdigest()
+                    request_headers = {
+                        **headers,
+                        "X-RooflineOS-Target-Challenge": target_challenge,
+                        "X-RooflineOS-Case-ID": case["case_id"],
+                        "X-RooflineOS-Request-SHA256": request_sha256,
+                        "X-RooflineOS-Target-Origin": target,
+                        "X-RooflineOS-Run-Ref": run_ref,
+                    }
                     try:
                         async with client.stream(
-                            "POST", f"{target}/v1/chat/completions", headers=headers,
-                            json={"model": model_id, "messages": [{"role": "user", "content": case["prompt"]}],
-                                  "stream": False, "max_tokens": MAX_OUTPUT_TOKENS},
+                            "POST", f"{target}/v1/chat/completions", headers=request_headers,
+                            json=request_payload,
                         ) as response:
                             response.raise_for_status()
                             body = bytearray()
@@ -161,6 +178,9 @@ async def execute_task_suite(
                         output = payload["choices"][0]["message"]["content"]
                         if not isinstance(output, str):
                             raise TaskEvaluationError("runtime response content must be a string")
+                        target_attestation = payload.get("rooflineos_target_attestation")
+                        if target_attestation is not None and (not isinstance(target_attestation, str) or len(target_attestation) > 8192):
+                            raise TaskEvaluationError("target attestation must be a string up to 8 KB")
                     except (httpx.HTTPError, json.JSONDecodeError, KeyError, IndexError, TypeError, TaskEvaluationError) as exc:
                         results.append({
                             "case_id": case["case_id"], "passed": False,
@@ -173,6 +193,8 @@ async def execute_task_suite(
                     results.append({
                         "case_id": case["case_id"], "passed": passed,
                         "output_sha256": hashlib.sha256(output.encode("utf-8")).hexdigest(),
+                        "request_sha256": request_sha256,
+                        **({"target_attestation": target_attestation} if target_attestation is not None else {}),
                         "duration_ms": round((time.monotonic() - case_started) * 1000, 3),
                     })
     except TimeoutError:
@@ -191,6 +213,7 @@ async def execute_task_suite(
         "evaluator_revision": evaluator_revision,
         "model_id": model_id,
         "target_origin": target,
+        "target_challenge": target_challenge,
         "target_identity_verified": False,
         "transcript_sha256": transcript_sha256,
         "results": results,

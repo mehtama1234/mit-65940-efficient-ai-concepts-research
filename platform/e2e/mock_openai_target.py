@@ -2,8 +2,13 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import jwt
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -30,13 +35,40 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(413, {"error": "request size is outside the test limit"})
             return
         try:
-            request = json.loads(self.rfile.read(length))
+            request_bytes = self.rfile.read(length)
+            request = json.loads(request_bytes)
             prompt = request["messages"][-1]["content"]
         except (json.JSONDecodeError, KeyError, IndexError, TypeError):
             self._reply(400, {"error": "invalid chat request"})
             return
         output = "synthetic-eval-miss" if prompt == "case-9" else "synthetic-eval-ok"
-        self._reply(200, {"choices": [{"message": {"content": output}}]})
+        target_id = os.environ["SYNTHETIC_TARGET_ID"]
+        challenge = self.headers.get("X-RooflineOS-Target-Challenge", "")
+        case_id = self.headers.get("X-RooflineOS-Case-ID", "")
+        request_sha256 = hashlib.sha256(json.dumps(
+            request, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        ).encode()).hexdigest()
+        completion_sha256 = hashlib.sha256(output.encode()).hexdigest()
+        if request_sha256 != self.headers.get("X-RooflineOS-Request-SHA256"):
+            self._reply(400, {"error": "request digest mismatch"})
+            return
+        claims = {
+            "iss": target_id, "sub": target_id, "aud": "signal-desk-target-response-v1",
+            "iat": int(time.time()), "exp": int(time.time()) + 120,
+            "challenge": challenge, "case_id": case_id, "request_sha256": request_sha256,
+            "completion_sha256": completion_sha256,
+            "run_ref": self.headers.get("X-RooflineOS-Run-Ref"),
+            "target_origin": self.headers.get("X-RooflineOS-Target-Origin"),
+            "model_id": request["model"],
+        }
+        token = jwt.encode(
+            claims, os.environ["SYNTHETIC_TARGET_PRIVATE_KEY_PEM"], algorithm="RS256",
+            headers={"kid": os.environ["SYNTHETIC_TARGET_KEY_ID"]},
+        )
+        self._reply(200, {
+            "choices": [{"message": {"content": output}}],
+            "rooflineos_target_attestation": token,
+        })
 
     def log_message(self, fmt: str, *args: object) -> None:
         return
