@@ -400,3 +400,82 @@ def build_mission_bundle_zip(compiled: dict[str, Any]) -> bytes:
         zf.writestr("monitoring/prometheus.yml", prom_yml)
         zf.writestr("monitoring/grafana-dashboard.json", grafana_dash)
     return buf.getvalue()
+
+
+def build_contract_review_bundle_zip(
+    mission: dict[str, Any], evidence_bundles: list[dict[str, Any]], plan: dict[str, Any],
+) -> bytes:
+    """Build a deterministic, non-executable archive of the exact reviewed contracts."""
+    import hashlib
+    import io
+    import zipfile
+
+    def canonical(value: dict[str, Any]) -> bytes:
+        return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+    files: dict[str, bytes] = {
+        "mission-spec.json": canonical(mission),
+        "plan-bundle.json": canonical(plan),
+    }
+    evidence_lineage = []
+    for index, evidence in enumerate(sorted(evidence_bundles, key=lambda item: item["id"])):
+        raw = canonical(evidence)
+        digest = hashlib.sha256(raw).hexdigest()
+        path = f"evidence/{index:02d}-{digest[:16]}.json"
+        files[path] = raw
+        evidence_lineage.append({
+            "id": evidence["id"], "path": path,
+            "contract_sha256": digest,
+            "source_refs": [
+                {"source_ref": source.get("source_ref"), "sha256": source.get("sha256")}
+                for source in evidence.get("sources", [])
+            ],
+        })
+
+    files["README-REVIEW.md"] = (
+        "# RooflineOS contract review bundle\n\n"
+        "This deterministic archive contains the exact source-pinned EvidenceBundle, MissionSpec, "
+        "and simulated PlanBundle recorded for review. `package-manifest.json` binds each content "
+        "file to a SHA-256 digest and records source lineage.\n\n"
+        "This is a review artifact, not an executable deployment package. The plan is simulated; "
+        "claims, execution, deployment, and production writes are not authorized. Missing target, "
+        "identity, or runtime evidence remains unknown.\n"
+    ).encode("utf-8")
+    file_hashes = {path: hashlib.sha256(data).hexdigest() for path, data in sorted(files.items())}
+    roofline = plan.get("extensions", {}).get("rooflineos", {})
+    manifest = {
+        "package_type": "rooflineos.contract-review-bundle",
+        "package_version": "1.0.0",
+        "contents_sha256": file_hashes,
+        "lineage": {
+            "mission_id": mission["id"],
+            "mission_sha256": hashlib.sha256(files["mission-spec.json"]).hexdigest(),
+            "plan_id": plan["id"],
+            "plan_sha256": hashlib.sha256(files["plan-bundle.json"]).hexdigest(),
+            "evidence_bundles": evidence_lineage,
+        },
+        "provenance": {
+            "telemetry_mode": roofline.get("telemetry_mode", "unknown"),
+            "evidence_class": "simulated",
+            "producer_revision": plan.get("producer", {}).get("revision", "unknown"),
+        },
+        "authority": {
+            "claims_allowed": False,
+            "execution_authorized": False,
+            "deployment_authorized": False,
+            "production_writes_authorized": False,
+        },
+    }
+    files["package-manifest.json"] = canonical(manifest)
+
+    # Store uncompressed entries with a fixed timestamp and mode so repeated exports
+    # of the same persisted contracts are byte-for-byte identical.
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_STORED) as archive:
+        for path, data in sorted(files.items()):
+            info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            info.compress_type = zipfile.ZIP_STORED
+            archive.writestr(info, data)
+    return buffer.getvalue()

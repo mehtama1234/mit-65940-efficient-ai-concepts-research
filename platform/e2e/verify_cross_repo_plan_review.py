@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import filecmp
+import io
 import json
 import os
 import socket
@@ -13,6 +14,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -51,6 +53,17 @@ def http_json(url: str, payload: dict | None = None, *, method: str | None = Non
         except json.JSONDecodeError:
             value = {"detail": body}
         return exc.code, value
+
+
+def http_bytes(url: str, *, headers: dict[str, str] | None = None) -> tuple[int, bytes, dict[str, str]]:
+    request = urllib.request.Request(url, method="GET")
+    for name, value in (headers or {}).items():
+        request.add_header(name, value)
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, response.read(), dict(response.headers.items())
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read(), dict(exc.headers.items())
 
 
 def wait_healthy(process: subprocess.Popen, logfile, url: str) -> None:
@@ -496,6 +509,50 @@ def main(argv: list[str] | None = None) -> int:
             )
             if other_tenant_status != 404:
                 raise RuntimeError(f"RooflineOS contract history leaked across tenants: HTTP {other_tenant_status}")
+
+            review_bundle_url = f"http://127.0.0.1:{roofline_port}/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+            unauth_bundle_status, _, _ = http_bytes(review_bundle_url)
+            if unauth_bundle_status != 401:
+                raise RuntimeError(f"Review-bundle export should reject anonymous callers: HTTP {unauth_bundle_status}")
+            other_bundle_status, _, _ = http_bytes(
+                review_bundle_url,
+                headers={"Authorization": f"Bearer {identity['other_roofline_tenant_token']}"},
+            )
+            if other_bundle_status != 404:
+                raise RuntimeError(f"Review-bundle export leaked across tenants: HTTP {other_bundle_status}")
+            operator_headers = {"Authorization": f"Bearer {identity['operator_token']}"}
+            bundle_status, review_bundle, bundle_headers = http_bytes(review_bundle_url, headers=operator_headers)
+            repeat_status, repeated_bundle, repeated_headers = http_bytes(review_bundle_url, headers=operator_headers)
+            bundle_sha256 = hashlib.sha256(review_bundle).hexdigest()
+            bundle_headers = {key.casefold(): value for key, value in bundle_headers.items()}
+            repeated_headers = {key.casefold(): value for key, value in repeated_headers.items()}
+            if (bundle_status != 200 or repeat_status != 200 or review_bundle != repeated_bundle
+                    or bundle_headers.get("x-content-sha256") != bundle_sha256
+                    or repeated_headers.get("x-content-sha256") != bundle_sha256):
+                raise RuntimeError("Contract review bundle was not a byte-for-byte reproducible tenant-scoped export")
+            with zipfile.ZipFile(io.BytesIO(review_bundle)) as archive:
+                names = archive.namelist()
+                if names != sorted(names) or "launch.sh" in names or "package-manifest.json" not in names:
+                    raise RuntimeError("Review bundle contains unexpected ordering or executable deployment material")
+                manifest = json.loads(archive.read("package-manifest.json"))
+                if set(names).difference({"package-manifest.json"}) != set(manifest.get("contents_sha256", {})):
+                    raise RuntimeError("Review bundle manifest does not cover every packaged content file")
+                for path, digest in manifest.get("contents_sha256", {}).items():
+                    if path not in names or hashlib.sha256(archive.read(path)).hexdigest() != digest:
+                        raise RuntimeError(f"Review bundle manifest digest mismatch for {path}")
+                if (archive.read("mission-spec.json") != json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
+                        or archive.read("plan-bundle.json") != json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()):
+                    raise RuntimeError("Review bundle did not preserve the exact MissionSpec and PlanBundle")
+                packed_evidence = [path for path in names if path.startswith("evidence/") and path.endswith(".json")]
+                if (len(packed_evidence) != len(mission["evidence_bundle_refs"])
+                        or manifest.get("lineage", {}).get("mission_id") != mission["id"]
+                        or manifest.get("lineage", {}).get("plan_id") != plan["id"]
+                        or manifest.get("authority") != {
+                            "claims_allowed": False, "execution_authorized": False,
+                            "deployment_authorized": False, "production_writes_authorized": False,
+                        }
+                        or manifest.get("provenance", {}).get("evidence_class") != "simulated"):
+                    raise RuntimeError("Review package lost its evidence lineage or conservative authority boundary")
 
             candidate = next((item for item in plan["candidates"]
                               if item["components"][0]["hardware_id"] == mission["workload"]["profile"]["hardware_id"]

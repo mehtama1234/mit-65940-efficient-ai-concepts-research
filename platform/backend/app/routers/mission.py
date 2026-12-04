@@ -20,6 +20,7 @@ from app.db import append_platform_contracts, log_simulation_run, platform_contr
 from app.services.live_adapter import parse_prometheus_text
 from app.services.mission_compiler import (
     MISSION_PRESETS,
+    build_contract_review_bundle_zip,
     build_mission_bundle_zip,
     compare_hardware_for_mission,
     compile_mission,
@@ -578,6 +579,69 @@ async def run_task_evaluation(
         "claims_allowed": False,
     }
     return result
+
+
+@router.get("/contracts/{plan_id}/export-review-bundle")
+def export_contract_review_bundle(
+    plan_id: str,
+    authorization: str | None = Header(default=None),
+) -> Response:
+    """Export a tenant-owned, hash-checked, deterministic archive of persisted review contracts."""
+    principal = require_principal(authorization, "mission:read", required_role="operator")
+    try:
+        plan_records = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+        plan_record = next((row for row in reversed(plan_records) if row["contract_type"] == "PlanBundle"), None)
+        if plan_record is None:
+            raise HTTPException(404, "Unknown PlanBundle")
+        plan = plan_record["contract"]
+        mission_records = platform_contract_records(plan.get("mission_ref", ""), owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+        mission_record = next((row for row in reversed(mission_records) if row["contract_type"] == "MissionSpec"), None)
+        if mission_record is None:
+            raise HTTPException(409, "Persisted PlanBundle is missing its MissionSpec")
+        mission = mission_record["contract"]
+        evidence_refs = sorted(set(mission.get("evidence_bundle_refs", [])))
+        evidence_bundles = []
+        for evidence_id in evidence_refs:
+            records = platform_contract_records(evidence_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+            evidence_record = next((row for row in reversed(records) if row["contract_type"] == "EvidenceBundle"), None)
+            if evidence_record is None:
+                raise HTTPException(409, f"Persisted MissionSpec is missing EvidenceBundle {evidence_id}")
+            evidence_bundles.append(evidence_record["contract"])
+
+        canonical = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        if (plan.get("id") != plan_id
+                or plan.get("mission_sha256") != hashlib.sha256(canonical(mission)).hexdigest()
+                or mission.get("id") != plan.get("mission_ref")
+                or not {mission.get("id"), *evidence_refs}.issubset(set(plan_record["parent_ids"]))
+                or not set(evidence_refs).issubset(set(mission_record["parent_ids"]))
+                or mission.get("risk_class", "analysis") not in {"analysis", "sandbox_experiment"}):
+            raise HTTPException(409, "Persisted contract lineage does not match the PlanBundle")
+        evidence_hashes = plan.get("extensions", {}).get("rooflineos", {}).get("evidence_bundle_sha256", {})
+        if set(evidence_hashes) != set(evidence_refs):
+            raise HTTPException(409, "Persisted PlanBundle evidence reference set does not match MissionSpec")
+        for evidence in evidence_bundles:
+            if evidence_hashes.get(evidence["id"]) != hashlib.sha256(canonical(evidence)).hexdigest():
+                raise HTTPException(409, f"Persisted EvidenceBundle digest does not match PlanBundle: {evidence['id']}")
+        for contract in [mission, plan, *evidence_bundles]:
+            error = contract_validation_error(contract)
+            if error:
+                raise HTTPException(409, f"Persisted review contract is invalid: {error}")
+        if plan.get("selected_candidate_id") is not None or plan.get("approval_required") is not True:
+            raise HTTPException(409, "Only an unselected approval-required PlanBundle can be exported for review")
+        if plan.get("extensions", {}).get("rooflineos", {}).get("claims_allowed") is not False:
+            raise HTTPException(409, "Review package cannot include claim authorization")
+    except ValueError as exc:
+        raise HTTPException(409, "Persisted contract integrity check failed") from exc
+
+    archive = build_contract_review_bundle_zip(mission, evidence_bundles, plan)
+    return Response(
+        content=archive,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="rooflineos-review-{plan_id.replace(":", "-")}.zip"',
+            "X-Content-SHA256": hashlib.sha256(archive).hexdigest(),
+        },
+    )
 
 
 @router.get("/contracts/{contract_id}")

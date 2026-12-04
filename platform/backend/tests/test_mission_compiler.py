@@ -496,6 +496,8 @@ def test_contract_plan_identity_pins_evidence_content(tmp_path, monkeypatch):
 
 
 def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, monkeypatch):
+    import io
+    import zipfile
     from app.db import init_db, platform_contract_records, platform_contracts_by_parent
     from app.routers import mission as mission_router
     from app.services.platform_contracts import validate_contract
@@ -506,6 +508,7 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     make_token = _configure_signed_identity(monkeypatch)
     token = make_token()
     other_token = make_token(tenant_id="tenant:other", sub="user:other")
+    compile_only_token = make_token(scopes=["mission:compile"])
     payload = _contract_mission_payload()
     with TestClient(app) as anonymous:
         assert anonymous.post("/api/v1/mission/compile-contract", json=payload).status_code == 401
@@ -514,8 +517,13 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
+        with TestClient(app, headers={"Authorization": f"Bearer {compile_only_token}"}) as compile_only:
+            assert compile_only.get(
+                f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+            ).status_code == 403
         with TestClient(app, headers={"Authorization": f"Bearer {other_token}"}) as other:
             assert other.get(f"/api/v1/mission/contracts/{plan['id']}").status_code == 404
+            assert other.get(f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle").status_code == 404
             assert other.post(
                 f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
                 json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "cross-tenant"},
@@ -524,6 +532,26 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
         assert recompiled.status_code == 200
         assert recompiled.json() == plan
         assert len(client.get(f"/api/v1/mission/contracts/{plan['id']}").json()["versions"]) == 1
+        package_path = f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+        first_package = client.get(package_path)
+        second_package = client.get(package_path)
+        assert first_package.status_code == second_package.status_code == 200
+        assert first_package.content == second_package.content
+        assert first_package.headers["x-content-sha256"] == hashlib.sha256(first_package.content).hexdigest()
+        with zipfile.ZipFile(io.BytesIO(first_package.content)) as archive:
+            names = archive.namelist()
+            assert names == sorted(names)
+            assert "launch.sh" not in names
+            manifest = json.loads(archive.read("package-manifest.json"))
+            assert set(names) - {"package-manifest.json"} == set(manifest["contents_sha256"])
+            for name, digest in manifest["contents_sha256"].items():
+                assert hashlib.sha256(archive.read(name)).hexdigest() == digest
+            assert manifest["lineage"]["mission_id"] == payload["mission_spec"]["id"]
+            assert manifest["lineage"]["plan_id"] == plan["id"]
+            assert manifest["authority"] == {
+                "claims_allowed": False, "execution_authorized": False,
+                "deployment_authorized": False, "production_writes_authorized": False,
+            }
         rejected = client.post(
             f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
             json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "invalid-candidate"},
