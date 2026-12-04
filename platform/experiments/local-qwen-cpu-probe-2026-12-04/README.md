@@ -13,10 +13,12 @@ The target sent no RooflineOS endpoint attestation. The evaluator recorded `targ
 - Local runtime parameters: context 2,048; 4 inference threads; batch 128; temperature 0; up to 96 output tokens; sequential localhost requests
 - Environment observed: Linux x86_64; 5 exposed CPUs (reported processor string `AMD EPYC 9V74 80-Core Processor`); no NVIDIA GPU/runtime available
 - Target label: `local-loopback-qwen-cpu`; endpoint `http://127.0.0.1:8080`
-- Immutable run reference: `serving-probe-replay-2026-12-04-02`
+- Evaluator invocation identifier: `serving-probe-replay-2026-12-04-02` (the task-report schema does not persist this field)
 - Transcript digest: `8610aae594c960677af9e9faba91973e9a8a6465bf45d6bf388ea9ede5f6dc5e`
 
 The [`experiment-manifest.json`](experiment-manifest.json) maps the invocation inputs to the evaluator report because the report schema itself does not persist the run reference. The evaluator's [`task-report.json`](task-report.json) preserves the per-case pass state and request durations without storing prompt completions. Five cases passed; `capital-canberra`, `animal-mammal`, and `water-h2o` failed. The result is deliberately not calibrated as a deployment SLO: it has eight cases, sequential local traffic, no sustained or concurrent load, no user task-quality floor, and no measured energy or peak memory.
+
+The checked-in probe was then repeated from a clean detached checkout at RooflineOS revision `ffe5ca76149f04c85591608976e52b20909e6a5f`, using the same pinned model and runtime. The fresh-checkout report is [`fresh-checkout-task-report.json`](fresh-checkout-task-report.json): the same five cases passed, the same three failed, score remained 0.625, target identity remained unverified, and claims remained disabled. Its transcript digest differs because the evaluator creates a fresh challenge per run. `scripts/verify_site.py` also passed in that checkout. The manifest records the detached checkout revision, run identifier, result hash, and transcript hash.
 
 ## Reproduce
 

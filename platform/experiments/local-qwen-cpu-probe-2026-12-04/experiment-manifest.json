@@ -65,6 +65,23 @@
     "claims_allowed": false,
     "target_identity_verified": false
   },
+  "fresh_checkout": {
+    "revision": "ffe5ca76149f04c85591608976e52b20909e6a5f",
+    "checkout_mode": "clean detached git worktree",
+    "evaluator_invocation_run_ref": "fresh-checkout-probe-2026-12-04-ffe5ca7",
+    "report_path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/fresh-checkout-task-report.json",
+    "report_sha256": "89fd9cc33b857710edd3ae897206940060f96e7cf5746ef12b7a18252b9fec57",
+    "transcript_sha256": "22803f371e2c9d43b7278eda1f2822894553e1163c7cbe2f4d176053e5dc3e9e",
+    "score": 0.625,
+    "passed_cases": 5,
+    "case_count": 8,
+    "target_identity_verified": false,
+    "claims_allowed": false,
+    "checks": {
+      "scripts/verify_site.py": "passed",
+      "git_status": "clean"
+    }
+  },
   "limitations": [
     "No production mission, task-quality floor, or target SLO was declared for this exploratory probe.",
     "No plan alternatives, compiled artifact, AgentOS verification, Atlas review, publication, or durable cross-plane receipt were exercised.",
