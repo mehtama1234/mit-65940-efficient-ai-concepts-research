@@ -178,4 +178,6 @@ The [current cross-repository plan-review smoke](acceptance/2026-12-04-cross-rep
 
 The [paired service-policy E2E acceptance](acceptance/2026-12-04-cross-repo-service-policy-e2e.md) adds receiver-side role/scope mapping to that workflow. From clean sibling checkouts, it proved the read-only service token is denied run launch and a different tenant cannot read the run. The same synthetic journey completed seven verifiers and replay, ending in a held receipt. This is local authorization and workflow evidence; it does not establish deployed workload identity or measured serving support.
 
+The [held receipt to Atlas proposal acceptance](acceptance/2026-12-04-atlas-feedback-handoff.md) now proves the missing learning handoff: a completed held receipt can be submitted as a tenant-owned, schema-validated Atlas draft with immutable source hashes and mandatory Meaning Review. The proposal does not change signals or claims. The Studio review queue and a real curator decision are still missing, so this is a draft-submission milestone rather than the completed reviewed-learning loop.
+
 At every step, prefer a small, complete, independently verifiable user journey over a broad surface of disconnected features. The north star is the learning loop; the current implementation plan is subordinate to it and should change when new evidence changes the best path.

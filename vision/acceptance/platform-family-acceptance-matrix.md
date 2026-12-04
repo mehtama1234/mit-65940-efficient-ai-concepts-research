@@ -26,6 +26,8 @@ The paired cross-repository smoke proves a read-only, simulated mission handoff,
 
 The [fresh-checkout service-policy E2E](2026-12-04-cross-repo-service-policy-e2e.md) also verifies Atlas receiver policy, scope intersection, read-only launch denial, and cross-tenant run denial. Its synthetic task score and held receipt remain integration evidence, not family acceptance.
 
+The [receipt-to-Atlas feedback handoff](2026-12-04-atlas-feedback-handoff.md) now stores the held receipt as an immutable draft proposal for curator review. This closes proposal submission for the synthetic journey only; it adds no serving-family measurements, Studio review queue, human decision, claim promotion, or production write.
+
 The initial Docker attempt could not extract its 3.96 GB Ollama image because the daemon ran out of disk space; that image was removed without touching unrelated images. A smaller CPU runtime then supported a local eight-case probe. The full input and result are in [`local-qwen-cpu-probe-2026-12-04`](../../platform/experiments/local-qwen-cpu-probe-2026-12-04/README.md). This probe did not establish representative task quality, a target SLO, model or hardware identity, or a complete mission receipt. Continue the serving gate with a representative workload, preregistered quality/SLO limits, a named supported target, and verifiable runtime evidence; keep production writes disabled.
 
 ## Sequencing and completion
