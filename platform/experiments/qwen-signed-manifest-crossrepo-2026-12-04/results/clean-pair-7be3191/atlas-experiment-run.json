@@ -1,0 +1,200 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": "agentos:verification-summary:96115212-473b-4525-a511-c25bd4373afb",
+      "media_type": "application/json",
+      "sha256": "e39852b0a03a8b3855b9db267e8a23904dcc1245a352a960561cad2bdf5de2b6"
+    },
+    {
+      "artifact_id": "task-eval-report:a7226f3e3d352862dbcfccee6c303f96",
+      "media_type": "application/json",
+      "sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda"
+    }
+  ],
+  "attempt": 1,
+  "budgets": {
+    "cost_usd": 0,
+    "tokens": 0,
+    "tool_calls": 0,
+    "wall_time_seconds": 0.13129588699666783
+  },
+  "contract_type": "ExperimentRun",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-04T11:43:38.679040+00:00",
+  "environment": {
+    "host": null,
+    "mode": "sandbox"
+  },
+  "extensions": {
+    "agentos": {
+      "client_latency_summary": {
+        "availability": "available",
+        "case_count": 10,
+        "evidence_class": "operator_supplied",
+        "metric": "evaluator_client_round_trip_p95",
+        "p50_ms": 363.947,
+        "p95_ms": 765.145,
+        "sample_count": 10,
+        "scope": "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT.",
+        "source_evidence_class": "measured",
+        "unavailable_reason": null,
+        "unit": "ms"
+      },
+      "declared_task_report_origin": "rooflineos_task_evaluator",
+      "execution_plan_ref": "agentos:execution-plan:96115212-473b-4525-a511-c25bd4373afb",
+      "execution_plan_sha256": "b7131dbac4a669a3e48a27e8e2768aad7eb81ad09fb27673b31520047d15c4dd",
+      "execution_scope": "contract_verification_only",
+      "external_writes": 0,
+      "hardware_attested": false,
+      "model_identity_verified": false,
+      "model_manifest_attestation": {
+        "key_ids": [
+          "synthetic-target-e2e-1"
+        ],
+        "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+        "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+        "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+        "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+        "verified": true
+      },
+      "model_manifest_attested": true,
+      "operator_task_evaluation_run_ref": "task-eval-run:plan:fdaf9b7c386b61f2096c32f94fcd2c1e:a7226f3e3d352862dbcfccee6c303f96",
+      "operator_task_report_sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda",
+      "provider_calls": 0,
+      "summary": "AgentOS did not execute the target or task suite, deploy, or measure target performance; imported evaluator-side request timing remains operator supplied.",
+      "target_endpoint_attestation": {
+        "case_count": 10,
+        "challenge_sha256": "24d2b380f63fd02e5ff468fe762230169d691b70fa5fba32d5534cda76d52073",
+        "key_ids": [
+          "synthetic-target-e2e-1"
+        ],
+        "meaning": "trusted target endpoint key answered this run challenge for each pinned request and completion hash; hardware identity and independent task-quality evidence remain unverified",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_attestation": {
+          "key_ids": [
+            "synthetic-target-e2e-1"
+          ],
+          "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests; this is not hardware attestation or independent proof of active device weights",
+          "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+          "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+          "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+          "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+          "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+          "verified": true
+        },
+        "protocol_version": 2,
+        "target_id": "local-qwen-cpu-operator-key",
+        "target_origin": "http://127.0.0.1:55039",
+        "verified": true
+      },
+      "target_endpoint_attested": true,
+      "target_identity_verified": false,
+      "task_report_origin_verified": true
+    }
+  },
+  "id": "agentos:experiment:96115212-473b-4525-a511-c25bd4373afb",
+  "mission_ref": "mission:cross-repo-smoke",
+  "observations": [
+    {
+      "availability": "available",
+      "evidence_class": "operator_supplied",
+      "evidence_refs": [
+        "task-eval-report:a7226f3e3d352862dbcfccee6c303f96"
+      ],
+      "metric": "task_quality",
+      "unavailable_reason": null,
+      "unit": "ratio",
+      "value": 0.8
+    },
+    {
+      "availability": "available",
+      "evidence_class": "operator_supplied",
+      "evidence_refs": [
+        "task-eval-report:a7226f3e3d352862dbcfccee6c303f96"
+      ],
+      "metric": "evaluator_client_round_trip_p95",
+      "unavailable_reason": null,
+      "unit": "ms",
+      "value": 765.145
+    },
+    {
+      "availability": "unavailable",
+      "evidence_class": "unavailable",
+      "metric": "ttft",
+      "unavailable_reason": "AgentOS did not execute or independently measure this task or target metric.",
+      "unit": "ms",
+      "value": null
+    },
+    {
+      "availability": "unavailable",
+      "evidence_class": "unavailable",
+      "metric": "tpot",
+      "unavailable_reason": "AgentOS did not execute or independently measure this task or target metric.",
+      "unit": "ms",
+      "value": null
+    },
+    {
+      "availability": "unavailable",
+      "evidence_class": "unavailable",
+      "metric": "goodput",
+      "unavailable_reason": "AgentOS did not execute or independently measure this task or target metric.",
+      "unit": "requests/s",
+      "value": null
+    },
+    {
+      "availability": "unavailable",
+      "evidence_class": "unavailable",
+      "metric": "target_hardware_telemetry",
+      "unavailable_reason": "AgentOS did not execute or independently measure this task or target metric.",
+      "unit": "record",
+      "value": null
+    }
+  ],
+  "plan_ref": "plan:fdaf9b7c386b61f2096c32f94fcd2c1e",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "dfef75d78e4d231114cde2cb25e3497b820ca70a",
+    "system": "agentos",
+    "version": "1.0.0"
+  },
+  "status": "passed",
+  "verifiers": [
+    {
+      "name": "import_plan",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:import_plan",
+      "status": "passed"
+    },
+    {
+      "name": "verify_plan_provenance",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:verify_plan_provenance",
+      "status": "passed"
+    },
+    {
+      "name": "verify_plan_bounds",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:verify_plan_bounds",
+      "status": "passed"
+    },
+    {
+      "name": "verify_plan_policy",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:verify_plan_policy",
+      "status": "passed"
+    },
+    {
+      "name": "verify_task_report_integrity",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:verify_task_report_integrity",
+      "status": "passed"
+    },
+    {
+      "name": "verify_task_quality",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:verify_task_quality",
+      "status": "passed"
+    },
+    {
+      "name": "record_plan_verification",
+      "result_ref": "96115212-473b-4525-a511-c25bd4373afb:record_plan_verification",
+      "status": "passed"
+    }
+  ]
+}
