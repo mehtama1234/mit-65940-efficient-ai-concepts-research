@@ -32,6 +32,15 @@ The target trust map is operator-provisioned and separate from RooflineOS report
 
 The target response supports explicitly versioned `attestation_type=signal-desk.target-response` claims for v1 and v2. Both repositories carry byte-identical schemas and valid/invalid fixtures under `contracts/target-response-attestation/{v1,v2}/`; the paired verifier rejects missing or differing copies. V1 proves challenge-bound endpoint-key possession. V2 additionally binds signed `model_artifact_sha256`, `runtime_build_sha256`, and `model_manifest_sha256` claims to an operator-managed per-key allowlist. The paired journey exercises v2 and requires a held receipt, `claims_allowed=false`, `model_identity_verified=false`, and `hardware_attested=false`. This is not independent proof of active weights or hardware and does not promote task-quality evidence.
 
+## V2 paired fresh-checkout evidence
+
+- RooflineOS: `ccc5784163b7e02b7962bbde954a13ec05758eb4`.
+- Frontier Signal Atlas: `09ae69032f26384d3e5260c72f0ae54bd712b9e5`.
+- From detached clean checkouts, the RooflineOS task-evaluator tests passed (3); Atlas AgentOS verifier and contract tests passed (59); `scripts/verify_site.py` passed.
+- `platform/e2e/verify_cross_repo_plan_review.py` passed across both checkouts: five simulated plan candidates, ten synthetic target cases, seven AgentOS verifiers, deterministic replay, v2 allowlisted manifest attestation verified, task quality stayed `operator_supplied`, and the receipt remained `hold` with claims and execution disabled.
+- Atlas tests in a detached worktree require `REPOS_ROOT` to point at the checkout parent; the recorded run used `/workspace/fresh-checkouts`.
+- These are synthetic integration checks. They do not establish active model weights, evaluator identity, hardware identity, real target performance, or production readiness.
+
 - Atlas contract and verifier: `241a15bd1b16147b49b83a7bd846cc3ab17027e2`.
 - Shared schema SHA-256: `a0e371efa97d95b355f68e1c1f12caf9fc23d6730d892a0840865ba763d8c8af`.
 - Valid-claims fixture SHA-256: `bf8a05a4337d038633362f48f8b1f4fafe604365ee105536e194e31ebebf22d0`.
