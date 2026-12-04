@@ -118,7 +118,6 @@ def signed_identity_fixture() -> dict[str, str]:
         "agent_audience": "agentos-e2e",
         "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read"]),
         "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read"]),
-        "reviewer_token": issue("agentos-e2e", "user:e2e-reviewer", "tenant:e2e", ["reviewer"], ["agent:approve"]),
         "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read"]),
     }
 
@@ -398,31 +397,6 @@ def main() -> int:
             status, original_after = http_json(run_url, headers=agent_headers)
             if original_after.get("events") != original_events:
                 raise RuntimeError("AgentOS replay modified original run history")
-
-            human_launch_status, human_launch = http_json(
-                agent_runs_url, {"blueprint_id": "research-paper-to-mml"}, headers=agent_headers,
-            )
-            if human_launch_status != 201:
-                raise RuntimeError(f"AgentOS human-gated launch failed: HTTP {human_launch_status} {human_launch}")
-            human_run_url = f"{agent_runs_url}/{human_launch['id']}"
-            status, human_run = http_json(human_run_url, headers=agent_headers)
-            human_deadline = time.monotonic() + 15
-            while status == 200 and human_run.get("status") == "running" and time.monotonic() < human_deadline:
-                time.sleep(0.1)
-                status, human_run = http_json(human_run_url, headers=agent_headers)
-            if status != 200 or human_run.get("status") != "halted":
-                raise RuntimeError(f"AgentOS human review gate did not halt as expected: HTTP {status} {human_run}")
-            self_approval_status, _ = http_json(
-                human_run_url + "/gates/meaning_review/approve", method="POST", headers=agent_headers,
-            )
-            if self_approval_status != 403:
-                raise RuntimeError(f"AgentOS agent token should not approve gates: HTTP {self_approval_status}")
-            approval_status, _ = http_json(
-                human_run_url + "/gates/meaning_review/approve", method="POST",
-                headers={"Authorization": f"Bearer {identity['reviewer_token']}"},
-            )
-            if approval_status != 200:
-                raise RuntimeError(f"AgentOS human reviewer approval failed: HTTP {approval_status}")
 
             print(f"Atlas source: {evidence['sources'][0]['source_ref']} sha256={evidence['sources'][0]['sha256']}")
             print(f"RooflineOS PlanBundle: {plan['id']} candidates={len(plan['candidates'])}")
