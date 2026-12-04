@@ -25,6 +25,7 @@ def signed_auth(monkeypatch):
     monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
     monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", public_pem)
     monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEYS_JSON", raising=False)
+    monkeypatch.delenv("PLATFORM_AUTH_JWKS_URL", raising=False)
 
     def issue(*, subject="user:ledger-test", tenant="tenant:ledger-test", roles=None, scopes=None):
         claims = {

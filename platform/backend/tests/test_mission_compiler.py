@@ -26,6 +26,7 @@ def _configure_signed_identity(monkeypatch, *, scopes=None):
     monkeypatch.setenv("PLATFORM_AUTH_ISSUER", issuer)
     monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
     monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", public_pem)
+    monkeypatch.delenv("PLATFORM_AUTH_JWKS_URL", raising=False)
 
     def token(*, signing_key=None, **overrides):
         claims = {
@@ -64,6 +65,7 @@ def test_signed_identity_accepts_overlapping_key_ids_and_rejects_unknown_kid(mon
     monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
     monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
     monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEYS_JSON", json.dumps({"old-2026-12": old_public, "new-2026-12": new_public}))
+    monkeypatch.delenv("PLATFORM_AUTH_JWKS_URL", raising=False)
 
     def issue(private_key: str, kid: str) -> str:
         claims = {

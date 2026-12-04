@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import jwt
 from fastapi import HTTPException
 
+from .jwks import JWKSConfigurationError, UnknownSigningKeyError, load_signing_key
+
 
 @dataclass(frozen=True)
 class Principal:
@@ -38,6 +40,10 @@ def require_principal(
     audience = os.environ.get("PLATFORM_AUTH_AUDIENCE")
     key_set_raw = os.environ.get("PLATFORM_AUTH_PUBLIC_KEYS_JSON")
     public_key = os.environ.get("PLATFORM_AUTH_PUBLIC_KEY_PEM")
+    jwks_url = os.environ.get("PLATFORM_AUTH_JWKS_URL")
+    configured_key_sources = sum(bool(value) for value in (key_set_raw, public_key, jwks_url))
+    if configured_key_sources > 1:
+        raise HTTPException(503, "Configure exactly one signed identity key source")
     key_set = None
     if key_set_raw:
         try:
@@ -51,14 +57,18 @@ def require_principal(
         ):
             raise HTTPException(503, "Signed identity key set configuration is invalid")
         key_set = parsed
-    if not issuer or not audience or (key_set is None and not public_key):
+    if not issuer or not audience or (key_set is None and not public_key and not jwks_url):
         raise HTTPException(503, "Signed identity verification is not configured; protected writes are disabled")
 
     scheme, separator, token = (authorization or "").partition(" ")
     if not separator or scheme.casefold() != "bearer" or not token.strip():
         raise HTTPException(401, "A valid signed bearer token is required")
     try:
-        if key_set is not None:
+        if jwks_url:
+            token_header = jwt.get_unverified_header(token.strip())
+            kid = token_header.get("kid")
+            verify_key = load_signing_key(jwks_url, kid)
+        elif key_set is not None:
             token_header = jwt.get_unverified_header(token.strip())
             kid = token_header.get("kid")
             if not isinstance(kid, str) or kid not in key_set:
@@ -76,6 +86,10 @@ def require_principal(
             audience=audience,
             options={"require": ["iss", "aud", "sub", "exp", "tenant_id", "scopes"]},
         )
+    except UnknownSigningKeyError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except JWKSConfigurationError as exc:
+        raise HTTPException(503, "JWKS signing key verification is unavailable or misconfigured") from exc
     except (jwt.PyJWTError, TypeError, ValueError) as exc:
         raise HTTPException(401, "Bearer token signature or required claims are invalid") from exc
 
