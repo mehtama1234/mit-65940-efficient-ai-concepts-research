@@ -49,7 +49,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 winner_method TEXT NOT NULL,
                 mse_reduction_x REAL NOT NULL,
                 eval_gate_status TEXT NOT NULL,
-                config_json TEXT NOT NULL
+                config_json TEXT NOT NULL,
+                owner_tenant_id TEXT,
+                created_by_subject TEXT
             );
             CREATE TABLE IF NOT EXISTS edge_builds (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +60,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 peak_sram_kb REAL NOT NULL,
                 patch_grid TEXT NOT NULL,
                 fits_sram INTEGER NOT NULL,
-                schedule_json TEXT NOT NULL
+                schedule_json TEXT NOT NULL,
+                owner_tenant_id TEXT,
+                created_by_subject TEXT
             );
             CREATE TABLE IF NOT EXISTS cluster_plans (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,7 +74,9 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 pp INTEGER NOT NULL,
                 zero_stage INTEGER NOT NULL,
                 bubble_pct REAL NOT NULL,
-                hbm_per_gpu_gb REAL NOT NULL
+                hbm_per_gpu_gb REAL NOT NULL,
+                owner_tenant_id TEXT,
+                created_by_subject TEXT
             );
             CREATE TABLE IF NOT EXISTS platform_contract_records (
                 record_digest TEXT PRIMARY KEY,
@@ -101,6 +107,15 @@ def init_db(db_path: Path = DB_PATH) -> None:
             BEFORE UPDATE ON simulation_runs BEGIN SELECT RAISE(ABORT, 'simulation run records are append-only'); END""")
         con.execute("""CREATE TRIGGER IF NOT EXISTS simulation_runs_no_delete
             BEFORE DELETE ON simulation_runs BEGIN SELECT RAISE(ABORT, 'simulation run records are append-only'); END""")
+        for table in ("quant_recipes", "edge_builds", "cluster_plans"):
+            columns = {row["name"] for row in con.execute(f"PRAGMA table_info({table})")}
+            if "owner_tenant_id" not in columns:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN owner_tenant_id TEXT")
+            if "created_by_subject" not in columns:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN created_by_subject TEXT")
+            con.execute(f"CREATE INDEX IF NOT EXISTS {table}_owner_created ON {table}(owner_tenant_id, created_at)")
+            con.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are append-only'); END")
+            con.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT, '{table} records are append-only'); END")
         columns = {row["name"] for row in con.execute("PRAGMA table_info(platform_contract_records)")}
         if "owner_tenant_id" not in columns:
             con.execute("ALTER TABLE platform_contract_records ADD COLUMN owner_tenant_id TEXT")
@@ -213,27 +228,27 @@ def log_simulation_run(
         return run_id
 
 
-def log_quant_recipe(model_family: str, winner: str, mse_red: float, gate: str, cfg: dict[str, Any], db_path: Path = DB_PATH) -> None:
+def log_quant_recipe(model_family: str, winner: str, mse_red: float, gate: str, cfg: dict[str, Any], *, owner_tenant_id: str, created_by_subject: str, db_path: Path = DB_PATH) -> None:
     with _conn(db_path) as con:
         con.execute(
-            "INSERT INTO quant_recipes (created_at, model_family, winner_method, mse_reduction_x, eval_gate_status, config_json) VALUES (?, ?, ?, ?, ?, ?)",
-            (_now(), model_family, winner, mse_red, gate, json.dumps(cfg)),
+            "INSERT INTO quant_recipes (created_at, model_family, winner_method, mse_reduction_x, eval_gate_status, config_json, owner_tenant_id, created_by_subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), model_family, winner, mse_red, gate, json.dumps(cfg), owner_tenant_id, created_by_subject),
         )
 
 
-def log_edge_build(sram_budget: float, peak_sram: float, patch_grid: str, fits: bool, schedule: dict[str, Any], db_path: Path = DB_PATH) -> None:
+def log_edge_build(sram_budget: float, peak_sram: float, patch_grid: str, fits: bool, schedule: dict[str, Any], *, owner_tenant_id: str, created_by_subject: str, db_path: Path = DB_PATH) -> None:
     with _conn(db_path) as con:
         con.execute(
-            "INSERT INTO edge_builds (created_at, sram_budget_kb, peak_sram_kb, patch_grid, fits_sram, schedule_json) VALUES (?, ?, ?, ?, ?, ?)",
-            (_now(), sram_budget, peak_sram, patch_grid, int(fits), json.dumps(schedule)),
+            "INSERT INTO edge_builds (created_at, sram_budget_kb, peak_sram_kb, patch_grid, fits_sram, schedule_json, owner_tenant_id, created_by_subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), sram_budget, peak_sram, patch_grid, int(fits), json.dumps(schedule), owner_tenant_id, created_by_subject),
         )
 
 
-def log_cluster_plan(params_b: float, num_gpus: int, dp: int, tp: int, pp: int, zero_stage: int, bubble_pct: float, hbm_gb: float, db_path: Path = DB_PATH) -> None:
+def log_cluster_plan(params_b: float, num_gpus: int, dp: int, tp: int, pp: int, zero_stage: int, bubble_pct: float, hbm_gb: float, *, owner_tenant_id: str, created_by_subject: str, db_path: Path = DB_PATH) -> None:
     with _conn(db_path) as con:
         con.execute(
-            "INSERT INTO cluster_plans (created_at, model_params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_per_gpu_gb) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (_now(), params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_gb),
+            "INSERT INTO cluster_plans (created_at, model_params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_per_gpu_gb, owner_tenant_id, created_by_subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (_now(), params_b, num_gpus, dp, tp, pp, zero_stage, bubble_pct, hbm_gb, owner_tenant_id, created_by_subject),
         )
 
 

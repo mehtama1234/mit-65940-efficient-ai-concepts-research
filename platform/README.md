@@ -22,3 +22,5 @@ python3 platform/e2e/verify_app.py
 - **Backend (`platform/backend/`):** FastAPI + Pydantic v2 + SQLite (`app/physics/`, `app/services/regime_controller.py`, `app/routers/*`).
 - **Frontend (`platform/frontend/`):** React 18 + TypeScript + Vite (6 live workspaces: Mission Control, ElasticServe SSE, BitSmith QuantOps, TinyForge Edge, ClusterCoPilot, Knowledge Graph).
 - **Provenance:** Every API response carries `"telemetry_mode": "simulated_physics_kernel"` and `"claims_allowed": false`.
+
+The `dev.sh` quickstart opts into a single-machine local fixture identity so the signed operator-only planner writes work in the demo. The fixture is fixed to one `local-fixture` principal and is valid only with `PLATFORM_ENVIRONMENT=local`; do not use it on a networked or multi-user deployment. Other profiles require configured signed identity keys, issuer, audience, scopes, and roles.

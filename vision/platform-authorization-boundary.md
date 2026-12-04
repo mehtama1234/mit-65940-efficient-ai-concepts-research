@@ -104,4 +104,12 @@ Only after these gates pass may the platform describe user identity, role author
 - Unauthenticated ledger reads may still read shared, unowned simulation records, but tenant-owned calibration rows and legacy unowned calibration rows are excluded. Tenant reads combine shared simulation rows with only that tenant's calibration rows. Prometheus `/metrics` uses the same tenant filter.
 - Startup migration adds owner/subject columns and an owner/module index. Run rows reject SQLite updates/deletes; this is database application-level protection, not protection from direct file/database replacement.
 - The observability Compose profile explicitly enables a local fixture principal for its single-machine demo. This fixture is not a multi-user identity system and must not be enabled in networked deployments. Non-local/test identity profiles remain fail-closed.
-- Tests cover scope/identity rejection, two-tenant list/diff/export/metrics isolation, and a migration from an older ledger schema. This does not tenant-scope other simulation, recipe, edge, cluster, router-fleet, or non-contract records.
+- Tests cover scope/identity rejection, two-tenant list/diff/export/metrics isolation, and a migration from an older ledger schema. Other simulation and router-fleet records remain outside this boundary.
+
+## Implemented increment: RooflineOS quantization, edge, and cluster records
+
+- Quantization recipe compilation requires `quant:compile` plus the `operator` role; edge planning requires `edge:plan` plus `operator`; cluster planning requires `cluster:plan` plus `operator`.
+- `quant_recipes`, `edge_builds`, and `cluster_plans` store the verified principal's tenant and subject. Startup migrations add the ownership fields and tenant/time indexes; these tables reject row updates and deletes.
+- The E2E harness explicitly selects the single-machine local fixture profile for its interactive planner workflows. Deployed profiles continue to fail closed without signed identity configuration.
+- API tests cover anonymous, wrong-scope, and wrong-role denials and verify that tenant/subject metadata is taken from signed claims for two tenants. Migration and append-only tests use an older schema fixture.
+- Records in these tables have no tenant-aware history read endpoints yet. This does not authenticate image/tensor upload handling, scope router-fleet records, establish human identity, or authorize production writes.

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -31,6 +32,7 @@ def main() -> int:
     back = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
         cwd=BACKEND,
+        env={**os.environ, "PLATFORM_ENVIRONMENT": "local", "PLATFORM_AUTH_LOCAL_FIXTURE": "true"},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )

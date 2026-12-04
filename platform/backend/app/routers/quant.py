@@ -1,13 +1,14 @@
 """QuantOps & Sparsity compiler router (/api/v1/quant/*)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app.db import log_quant_recipe, log_simulation_run
 from app.physics.compression import compare_sparsity, evaluate_quant_recipes
 from app.physics.tensor_profiler import profile_real_tensors
 from app.services.uploaded_tensor_profiler import MAX_FILE_BYTES, profile_uploaded_safetensors
+from app.services.identity import require_principal
 
 router = APIRouter(prefix="/api/v1/quant", tags=["quant"])
 
@@ -31,7 +32,8 @@ class TensorProfileRequest(BaseModel):
 
 
 @router.post("/compile")
-def compile_quant(req: QuantCompileRequest) -> dict:
+def compile_quant(req: QuantCompileRequest, authorization: str | None = Header(default=None)) -> dict:
+    principal = require_principal(authorization, "quant:compile", required_role="operator")
     res = evaluate_quant_recipes(
         model_family=req.model_family,
         modality=req.modality,
@@ -42,7 +44,10 @@ def compile_quant(req: QuantCompileRequest) -> dict:
     )
     sparsity = compare_sparsity(matrix_dim=4096, sparsity=0.5)
     w = res["winner"]
-    log_quant_recipe(req.model_family, w["method"], w["mse_reduction_x"], w["eval_gate"], w["kernel_config"])
+    log_quant_recipe(
+        req.model_family, w["method"], w["mse_reduction_x"], w["eval_gate"], w["kernel_config"],
+        owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
+    )
     return {
         "telemetry_mode": "simulated_physics_kernel",
         "claims_allowed": False,
