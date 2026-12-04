@@ -71,7 +71,7 @@ Only after these gates pass may the platform describe user identity, role author
 - Verification is restricted to RS256 and requires issuer, audience, subject, expiration, tenant ID, and scopes. Run/import requires both `task-eval:run` scope and `operator` role. Invalid signatures, wrong issuer/audience, expired tokens, missing tenant, missing scope, or missing role fail closed.
 - Idempotency keys are scoped to signed subject and tenant. The report stores identity claims and never stores the bearer token; it does not establish that the subject is an individual human.
 - The configured PEM is a single static verification key. Automated key discovery/rotation and overlap behavior are not implemented.
-- The RooflineOS signed tenant claim is recorded but no MissionSpec, PlanBundle, or ExperimentRun is owned or filtered by tenant yet; this is not tenant isolation for RooflineOS. Atlas AgentOS run authorization is covered below; an application-to-application service call that issues or delegates its own scoped token is not yet implemented.
+- The initial task-evaluation increment records tenant claims in ExperimentRun evidence but did not isolate durable contracts. Tenant isolation for the shared RooflineOS contract ledger is covered in the following increment. Atlas AgentOS run authorization is covered below; an application-to-application service call that issues or delegates its own scoped token is not yet implemented.
 
 ## Implemented increment: Atlas AgentOS run lifecycle
 
@@ -88,4 +88,12 @@ Only after these gates pass may the platform describe user identity, role author
 - A startup migration adds nullable owner/creator columns and a tenant index. Existing rows without an owner are not exposed through the protected endpoints.
 - Review events record the authorized subject and tenant claims. These signed claims do not prove a human identity or that two principals belong to distinct people.
 - Tests cover anonymous rejection, missing scope/role, cross-tenant read/outcome denial, and repeatable migration. The Atlas extraction review surfaces now require the explicit local/test identity profile and fail closed by default in production.
-- This does not scope Atlas claim/review/watchlist records, imported RooflineOS MissionSpec/PlanBundle/evaluation records, or arbitrary artifacts. It does not provide key rotation, service-token delegation, verified human identities, or production-ready identity operations.
+- This does not scope Atlas claim/review/watchlist records or arbitrary artifacts. It does not provide key rotation, service-token delegation, verified human identities, or production-ready identity operations.
+
+## Implemented increment: RooflineOS platform contracts
+
+- Append-only `EvidenceBundle`, `MissionSpec`, `PlanBundle`, `ExecutionPlan`, `ExperimentRun`, and `DecisionReceipt` rows store tenant owner and creating subject as ledger metadata. Tenant participates in record digest derivation, together with the canonical contract JSON and sorted parent IDs, so identical contract IDs in two tenants produce isolated ledger rows.
+- `/compile-contract` requires `mission:compile` plus `operator`; `/contracts/{id}/verify-in-process` requires `mission:verify` plus `operator`; `/contracts/{id}` requires `mission:read` plus `operator`. Task suite execution and report import retain their `task-eval:run` plus `operator` gate and now read and append only within that principal's tenant.
+- Reads and parent/lineage queries filter in SQLite by tenant. Guessing another tenant's contract ID returns 404. A startup migration adds nullable ownership fields and tenant-aware indexes; legacy unowned ledger rows stay hidden.
+- Tests prove same-ID contracts may be separately created by two tenants, record digests differ, cross-tenant history and verifier access are denied, and anonymous callers cannot compile or read contracts.
+- Scope is limited to the shared versioned contract ledger. Older simulation/recipe/fleet data and non-contract APIs are not covered. The configured RS256 key remains static, service-token delegation and key rotation are not implemented, and signed subjects are not verified human identities.
