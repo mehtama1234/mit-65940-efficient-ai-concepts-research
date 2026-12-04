@@ -16,8 +16,8 @@ The `serving`, `live_router_bench`, `router_fleet_status`, and `router_fleet_pol
 - Desktop/mobile E2E: all seven workspaces passed in light and dark modes; zero console errors, failed API calls, or overflow.
 - Cross-repo Atlas → RooflineOS → AgentOS mission review: five simulated candidates; ten synthetic evaluator cases; seven verifiers; replay and experiment passed; final receipt `hold`, with `claims_allowed=false` and `execution_authorized=false`.
 - Site verifier and `git diff --check`: passed.
-- Fresh paired clones were independently checked at RooflineOS `0c881d71ce09f588418409018d53791448ebfd0c` and Atlas `e2a766fcab4712edc3b289b1002272143e437ee3`, both clean. The complete final verification passed against this exact pair.
-- The initial clean-clone suite caught an API test that expected an anonymous serving simulation to appear in a public ledger. The test now reads with the same authorized tenant; the updated full suite passes.
+- Fresh paired clones were independently checked at RooflineOS `d023c3275bc35485504cd4823c2b2454c0a118fc` and Atlas `e2a766fcab4712edc3b289b1002272143e437ee3`, both clean. The complete final verification passed against this exact pair.
+- The initial clean-clone suite exposed that `/api/v1/runs` is public shared history while tenant-owned rows are read through `/api/v1/ledger/runs`. The test now proves the private serving row is absent from public history and visible through the owner's protected ledger read.
 
 ## Limits
 
