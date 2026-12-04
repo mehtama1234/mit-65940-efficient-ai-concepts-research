@@ -692,6 +692,17 @@ def main(argv: list[str] | None = None) -> int:
                     "atlas-decision-receipt.json": receipt,
                     "atlas-run-summary.json": summary,
                     "target-trust-policy.json": target_trust_policy,
+                    "roofline-report-trust-policy.json": {
+                        "issuer": report_signer["issuer"],
+                        "audience": report_signer["audience"],
+                        "public_keys": {report_signer["key_id"]: report_signer["public_key"]},
+                    },
+                    "identity-trust-policy.json": {
+                        "issuer": identity["issuer"],
+                        "roofline_audience": identity["roofline_audience"],
+                        "agent_audience": identity["agent_audience"],
+                        "public_key_pem": identity["public_key"],
+                    },
                 }
                 for filename, value in evidence_files.items():
                     (evidence_dir / filename).write_text(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
