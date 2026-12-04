@@ -17,7 +17,7 @@ Both revisions were checked out under `/tmp/atlas-publish-acceptance` as indepen
 - Atlas `scripts/validate_all.py`: **passed** from the exact fresh clone; 90/90 trends, 111 signals, 23/23 bet memos, and 103 generated HTML pages validated.
 - Atlas publisher integration test: **passed** against a disposable bare Git remote and a local `gh` shim. It validated the frozen proposal, pushed only the deterministic proposal branch, created one PR URL, reused the same remote commit and PR URL on retry, and left the source branch unchanged.
 - RooflineOS cross-repository plan-review E2E from the same fresh pair: **passed**. It read the Atlas evidence packet at SHA-256 `49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b`, compiled five plan candidates, and passed five AgentOS verifiers. The final `DecisionReceipt=hold`; `claims_allowed=false` and `execution_authorized=false`.
-- Atlas Studio CI run [47241163498](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47241163498), dispatched against exact revision `bbc41ae`, was **in progress** when this snapshot was written. Do not treat that workflow as green until it completes.
+- Atlas Studio CI run [47241163498](https://github.com/mehtama1234/frontier-signal-atlas/actions/runs/47241163498), dispatched against exact revision `bbc41ae`, **failed** in the `studio` job and skipped Playwright. GitHub's Actions jobs endpoint returned HTTP 502 during inspection, so the failing step was not available for diagnosis in this snapshot. Local full-suite verification from the clean clone passed; remote CI must be repaired and rerun before treating the slice as fully accepted.
 
 ## What changed
 
