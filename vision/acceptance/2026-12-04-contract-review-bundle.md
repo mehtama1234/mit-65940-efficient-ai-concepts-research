@@ -24,6 +24,7 @@ The paired journey ran from clean sibling clones of these exact revisions.
 
 - Focused backend test `test_contract_compile_persists_immutable_records_and_parent_links`: **1 passed**. It checks authorization, tenant denial, byte-for-byte repeatability, archive SHA-256, content manifest coverage, and all no-authority flags.
 - Clean paired HTTP journey: **passed**. It exported the package twice before task evaluation, verified every content-file digest and exact MissionSpec/PlanBundle bytes, then completed the existing bounded synthetic evaluation, seven AgentOS verifiers, deterministic replay, and Atlas curator review.
+- Hosted RooflineOS Platform CI passed on the implementation revision: [47375069154](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47375069154). The companion RooflineOS & Signal-Desk workflow passed at [47375068742](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47375068742), and MIT Research & Signal Desk passed at [47375068674](https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research/actions/runs/47375068674).
 - Journey outcome remained `DecisionReceipt=hold`, `claims_allowed=false`, and `execution_authorized=false`. Ten synthetic task cases scored `0.9`; target hardware identity remained unverified.
 
 ## Limits
