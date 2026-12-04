@@ -32,6 +32,8 @@ Both repositories were checked out as clean detached clones at the revisions abo
 - Exact fresh-checkout revisions: RooflineOS `efa3f0685b864cafa0046f8748ceba991264fa9f`; Atlas `4425df6e1c436ca6653305c237d0ae33059e6bf3`.
 - `git diff --check`: **passed** in both repositories.
 
+**GitHub CI on the implementation revisions:** RooflineOS Platform CI run `47253175956` passed, and RooflineOS & Signal-Desk CI run `47253175981` passed (backend/router tests, observability smoke, frontend build, browser E2E, Zero-GPU labs, and site gate). Atlas Validate run `47252872571`, Atlas CI & Pages run `47252872642`, and Signal-Desk Studio run `47252872579` all passed.
+
 ## Limits and next gates
 
 The E2E target is a local deterministic test double, not a model or hardware endpoint. This verifies bounded HTTP execution, suite pin enforcement, report persistence, independent Atlas checks, and replay. It does not authenticate an actual runtime, retain full outputs, evaluate general answer quality beyond the declared substring rubric, execute more than 100 cases, or measure serving SLOs. Next gates are authenticated evaluator/runtime identity, retrievable raw-output artifacts with retention policy, workload-matched target SLO measurements, and staged operation with independent approval and rollback.
