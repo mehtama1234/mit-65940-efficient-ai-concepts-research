@@ -104,7 +104,7 @@ def test_mission_compiler_all_presets():
             assert body["telemetry_mode"] == "simulated_physics_kernel"
             assert body["claims_allowed"] is False
             assert body["deployment_authorized"] is False
-            assert body["verdict"] == "READY_TO_DEPLOY"
+            assert body["verdict"] == "SIMULATED_FEASIBLE"
             assert len(body["stages"]) >= 3
             assert body["artifacts"]["router_yaml"]
             assert body["artifacts"]["launch_sh"]

@@ -2,7 +2,7 @@
 
 ## Result
 
-RooflineOS now labels physics-kernel outputs as simulated feasibility in Mission Control, hardware comparison, CLI output, and exported bundle guidance. Compile, compare, and in-process mock-router verification responses include `deployment_authorized=false`; they continue to keep `claims_allowed=false`. A `READY_TO_DEPLOY` value remains only as the legacy plan-feasibility verdict, and the user-facing surfaces qualify that verdict.
+At this historical revision, RooflineOS labeled physics-kernel outputs as simulated feasibility in Mission Control and bundle guidance, while retaining `READY_TO_DEPLOY` as an internal legacy verdict. That verdict has since been removed from active planner/API paths. Current simulated candidate fits use `SIMULATED_FEASIBLE`; they do not authorize execution or deployment. Compile, compare, and in-process mock-router verification responses continue to include `deployment_authorized=false` and `claims_allowed=false`.
 
 The exported README is titled “Simulated Mission Plan,” states that deployment authorization is not granted, and lists review gates. It no longer presents a Quickstart command that immediately runs the generated launcher.
 

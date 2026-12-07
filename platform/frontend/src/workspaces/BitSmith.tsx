@@ -57,7 +57,7 @@ export function BitSmith() {
       <ProvenanceBar
         equation="Y = (X diag(s)^-1)(diag(s) W),  s_j = max(|X_j|)^α / max(|W_j|)^(1-α)  |  SVDQuant: W = L1 L2 + R"
         paperRef="SmoothQuant (ICML 23) · AWQ & QServe (MLSys 24) · SVDQuant (ICLR 25) · NVFP4 (2025)"
-        killCriterion="Automated recipe must pass Task-Eval Guardrail (drop <= 1.0%)"
+        killCriterion="This synthetic tensor proxy does not evaluate task quality. Acceptance requires a pinned baseline/candidate task suite on a named target."
       />
       <div className="controls">
         <label className="ctrl">
@@ -158,8 +158,8 @@ export function BitSmith() {
               <thead>
                 <tr>
                   <th>Quantization Method</th>
-                  <th>Measured Output MSE</th>
-                  <th>MSE Reduction</th>
+                  <th>Synthetic Output MSE</th>
+                  <th>Synthetic MSE Ratio</th>
                   <th>Rel L2 Error</th>
                   <th>SNR (dB)</th>
                 </tr>
@@ -185,35 +185,31 @@ export function BitSmith() {
           <div className="card">
             <h2>Activation Outlier Channels (Before vs SmoothQuant)</h2>
             <OutlierHistogram before={data.channels_before} after={data.channels_after_smoothquant} />
-            <h3 style={{ marginTop: "1rem" }}>Winning Emitted Kernel Config</h3>
+            <h3 style={{ marginTop: "1rem" }}>Lowest Synthetic MSE Recipe Config</h3>
             <pre className="code-box">{JSON.stringify(data.winner.kernel_config, null, 2)}</pre>
           </div>
           <div className="card">
-            <h2>Ranked Precision Recipes &amp; Task-Eval Guardrail</h2>
+            <h2>Synthetic Recipe Estimates</h2>
+            <p className="muted">Deterministic tensor proxy only. No model was quantized or compiled, and task quality and target performance were not evaluated.</p>
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Method</th><th>MSE Cut</th><th>Mem</th><th>Drop</th><th>Gate</th></tr>
+                  <tr><th>Method</th><th>Synthetic MSE Ratio</th><th>Estimated Weight Memory</th><th>Estimated Decode Ratio*</th></tr>
                 </thead>
                 <tbody>
                   {data.recipes.map((r) => (
                     <tr key={r.method}>
                       <td><strong>{r.method}</strong></td>
-                      <td>{r.mse_reduction_x}×</td>
-                      <td>{r.memory_gb} GB</td>
-                      <td>{r.est_task_accuracy_drop_pct}%</td>
-                      <td>
-                        <span className={`pill ${r.eval_gate === "PASS" ? "pill-ok" : r.eval_gate === "WARN" ? "pill-accent" : "pill-danger"}`}>
-                          {r.eval_gate}
-                        </span>
-                      </td>
+                      <td>{r.synthetic_mse_reduction_x}×</td>
+                      <td>{r.estimated_weight_memory_gb} GB</td>
+                      <td>{r.estimated_decode_speedup_x}×</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="muted" style={{ marginTop: "0.75rem" }}>
-              Sparsity check (4096×4096): Dense {data.sparsity_comparison.dense_mb} MB vs 50% CSR {data.sparsity_comparison.csr_mb} MB ({data.sparsity_comparison.csr_speedup_x}×) vs 2:4 Structured {data.sparsity_comparison.nm24_mb} MB ({data.sparsity_comparison.nm24_speedup_x}×).
+              *Estimated ratios use declared bandwidth assumptions; no target kernel was executed. Sparsity model (4096×4096): dense {data.sparsity_comparison.dense_mb} MB, 50% CSR {data.sparsity_comparison.csr_mb} MB ({data.sparsity_comparison.csr_speedup_x}× estimated), 2:4 structured {data.sparsity_comparison.nm24_mb} MB ({data.sparsity_comparison.nm24_speedup_x}× estimated).
             </p>
           </div>
         </div>

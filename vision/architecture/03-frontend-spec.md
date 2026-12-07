@@ -66,7 +66,7 @@ platform/frontend/
 * **Controls:** Modality (`LLM`, `VLM`, `Diffusion`), Outlier spike multiplier (`1×` to `100×`), Target bits (`INT8`, `INT4`, `NVFP4`, `W4A4 SVDQuant`), SmoothQuant `α` slider (`0.0` to `1.0`).
 * **Visualizations:**
   1. **Outlier Channel Histogram** showing the 1% extreme spikes before and after SmoothQuant migration.
-  2. **Recipe Ranking Table** with deterministic MSE reduction, memory footprint, decode speedup, and **Task-Eval Guardrail (`PASS | WARN | BLOCK`)** + copyable kernel config JSON.
+  2. **Synthetic Recipe Comparison** with synthetic tensor MSE and explicitly labeled memory/bandwidth estimates plus a recipe configuration. This view does not infer task quality. Show a task-quality gate only after the pinned baseline and candidate have both run on a named target; otherwise show `unknown`.
 
 ### Workspace 4: TinyForge (Edge & Robotics Studio)
 * **Controls:** Sliders for `Flash Budget (KB)`, `SRAM Budget (KB)`, `Latency Cap (ms)`, `Input Resolution`, `Target Device Count`, and toggles for `MCUNetV2 Patch Inference` and `TinyEngine In-Place Depthwise`.

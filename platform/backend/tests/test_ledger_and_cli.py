@@ -75,7 +75,7 @@ def test_roofline_cli_end_to_end(tmp_path: Path, capsys):
     # 2. compile
     assert cli_main(["compile", "--preset", "enterprise_coding_agent_70b", "--json"]) == 0
     out_comp = json.loads(capsys.readouterr().out)
-    assert out_comp["verdict"] == "READY_TO_DEPLOY"
+    assert out_comp["verdict"] == "SIMULATED_FEASIBLE"
 
     # 3. compare
     assert cli_main(["compare", "--modality", "llm", "--model-b", "70", "--devices", "8", "--json"]) == 0

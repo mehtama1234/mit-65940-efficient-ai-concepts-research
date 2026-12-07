@@ -39,7 +39,6 @@ def evaluate_quant_recipes(
     outlier_magnitude_x: float = 50.0,
     target_bits: int = 4,
     alpha: float = 0.5,
-    max_task_drop_pct: float = 1.0,
 ) -> dict:
     rng = random.Random(65940)
     n_ch = 256
@@ -76,16 +75,12 @@ def evaluate_quant_recipes(
     params_b = 70.0 if "70" in model_family else (32.0 if "32" in model_family else 8.0)
 
     def make_row(method: str, mse_val: float, bytes_per_p: float, bw_speedup: float, kernel_cfg: dict) -> dict:
-        est_drop = round(min(18.0, mse_val * 2.2), 2)
-        gate = "PASS" if est_drop <= max_task_drop_pct else ("WARN" if est_drop <= max_task_drop_pct * 2.5 else "BLOCK")
         return {
             "method": method,
-            "mse": round(mse_val, 5),
-            "mse_reduction_x": round(mse_tensor / max(mse_val, 1e-12), 2),
-            "memory_gb": round(params_b * bytes_per_p, 1),
-            "decode_speedup_x": bw_speedup,
-            "est_task_accuracy_drop_pct": est_drop,
-            "eval_gate": gate,
+            "synthetic_output_mse": round(mse_val, 5),
+            "synthetic_mse_reduction_x": round(mse_tensor / max(mse_val, 1e-12), 2),
+            "estimated_weight_memory_gb": round(params_b * bytes_per_p, 1),
+            "estimated_decode_speedup_x": bw_speedup,
             "kernel_config": kernel_cfg,
         }
 
@@ -97,10 +92,15 @@ def evaluate_quant_recipes(
         make_row("SVDQuant W4A4 + Rank-16 Branch", mse_svd, 0.62, 3.0, {"bits": 4, "low_rank_r": 16, "branch_dtype": "fp16"}),
         make_row("NVFP4 (16-elem + FP8 scale)", mse_nvfp4, 0.56, 3.6, {"format": "nvfp4_e2m1", "block_size": 16, "scale_dtype": "fp8_e4m3"}),
     ]
-    passing = [r for r in recipes if r["eval_gate"] == "PASS"]
-    winner = min(passing, key=lambda r: r["mse"]) if passing else min(recipes, key=lambda r: r["mse"])
+    # Select by the deterministic synthetic tensor error proxy only. This is
+    # not a task-quality result, model compilation, or a target-hardware test.
+    winner = min(recipes, key=lambda r: r["synthetic_output_mse"])
 
     return {
+        "telemetry_mode": "simulated_physics_kernel",
+        "evidence_class": "simulated",
+        "task_quality_evaluated": False,
+        "claims_allowed": False,
         "model_family": model_family,
         "modality": modality,
         "outlier_magnitude_x": outlier_magnitude_x,
@@ -108,5 +108,5 @@ def evaluate_quant_recipes(
         "channels_before": [round(abs(v), 3) for v in x[:64]],
         "channels_after_smoothquant": [round(abs(v), 3) for v in x_sm[:64]],
         "winner": winner,
-        "recipes": sorted(recipes, key=lambda r: r["mse"]),
+        "recipes": sorted(recipes, key=lambda r: r["synthetic_output_mse"]),
     }

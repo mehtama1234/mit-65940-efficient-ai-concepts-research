@@ -27,10 +27,14 @@ def test_invariant_2_sparsity_csr_vs_2_4():
 def test_invariant_3_outlier_quantization():
     res = evaluate_quant_recipes(outlier_magnitude_x=50.0, target_bits=4, alpha=0.5)
     by_name = {r["method"]: r for r in res["recipes"]}
-    tensor_mse = by_name["Per-Tensor INT4"]["mse"]
-    g16_mse = by_name["Per-Group (G=16) INT4"]["mse"]
+    tensor_mse = by_name["Per-Tensor INT4"]["synthetic_output_mse"]
+    g16_mse = by_name["Per-Group (G=16) INT4"]["synthetic_output_mse"]
     smooth_row = next(r for r in res["recipes"] if r["method"].startswith("SmoothQuant"))
-    assert smooth_row["mse_reduction_x"] >= 10.0
+    assert smooth_row["synthetic_mse_reduction_x"] >= 10.0
+    assert res["evidence_class"] == "simulated"
+    assert res["task_quality_evaluated"] is False
+    assert res["claims_allowed"] is False
+    assert not any("accuracy_drop" in key or key == "eval_gate" for row in res["recipes"] for key in row)
     assert g16_mse < tensor_mse
 
 

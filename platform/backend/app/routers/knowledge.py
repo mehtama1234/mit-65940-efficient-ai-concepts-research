@@ -47,7 +47,7 @@ def cross_domain_missions(req: CrossDomainMissionRequest) -> dict:
     run_id = log_simulation_run(
         module="cross_domain_mission_compile", hardware_id="multi_candidate",
         request_obj={"signal_slugs": req.signal_slugs}, summary_obj=summary,
-        passed_kill=all(candidate["verdict"] == "READY_TO_DEPLOY" for candidate in result["candidates"]),
+        passed_kill=all(candidate["verdict"] == "SIMULATED_FEASIBLE" for candidate in result["candidates"]),
     )
     return {**result, "run_id": run_id}
 

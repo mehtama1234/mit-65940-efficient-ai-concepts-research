@@ -282,7 +282,7 @@ def compile_contract_mission(
                 "kind": "simulated_serving_plan", "hardware_id": row["hardware_id"],
                 "hardware_name": row["hardware_name"],
                 "task_evaluation_ref": mission["workload"]["task_evaluation_ref"],
-                "simulated_feasible": row["verdict"] == "READY_TO_DEPLOY",
+                "simulated_feasible": row["verdict"] == "SIMULATED_FEASIBLE",
                 "simulated_planner_verdict": row["verdict"],
                 "hysteresis": row["hysteresis"], "kill_criterion": row["kill_criterion"],
             }],
@@ -936,7 +936,7 @@ def compile_mission_endpoint(req: MissionCompileRequest) -> dict:
         hardware_id=req.hardware_id,
         request_obj=req.model_dump(),
         summary_obj={"verdict": res["verdict"], "stages": len(res["stages"]), "kill_criterion": res["kill_criterion"]},
-        passed_kill=res["verdict"] == "READY_TO_DEPLOY",
+        passed_kill=res["verdict"] == "SIMULATED_FEASIBLE",
     )
     res["run_id"] = run_id
     return res

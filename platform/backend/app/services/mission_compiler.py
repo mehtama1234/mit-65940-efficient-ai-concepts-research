@@ -92,7 +92,7 @@ def compile_mission(
         alpha=0.5,
     )
     winner_quant = quant["winner"]
-    quant_weight_gb = winner_quant["memory_gb"]
+    quant_weight_gb = winner_quant["estimated_weight_memory_gb"]
 
     # Stage 2: Cross-layer Memory & Capacity Coupling
     total_hbm_gb = hw["hbm_gb"] * num_devices
@@ -103,14 +103,14 @@ def compile_mission(
         {
             "stage": "1. Precision & Outlier Compiler (BitSmith)",
             "decision": winner_quant["method"],
-            "metric": f"{winner_quant['mse_reduction_x']}x lower MSE · {quant_weight_gb} GB weights · Gate: {winner_quant['eval_gate']}",
+            "metric": f"{winner_quant['synthetic_mse_reduction_x']}x synthetic MSE ratio · estimated weight memory {quant_weight_gb} GB · task quality not evaluated",
             "paper": "SmoothQuant / AWQ / SVDQuant / NVFP4",
         }
     ]
 
     router_yaml = ""
     launch_sh = ""
-    verdict = "READY_TO_DEPLOY"
+    verdict = "SIMULATED_FEASIBLE"
     kill_summary = ""
 
     if modality == "edge_mcu":
@@ -137,7 +137,7 @@ def compile_mission(
                 "paper": "Once-for-All (ICLR 2020)",
             },
         ])
-        verdict = "READY_TO_DEPLOY" if (edge["fits_sram"] and edge["fits_latency"]) else "BLOCKED_BY_SRAM_OR_LATENCY"
+        verdict = "SIMULATED_FEASIBLE" if (edge["fits_sram"] and edge["fits_latency"]) else "SIMULATED_INFEASIBLE"
         kill_summary = f"Peak SRAM {edge['optimized_peak_sram_kb']} KB <= 256 KB and latency {edge['estimated_latency_ms']} ms <= {slo_ttft_ms} ms."
         router_yaml = f"# Edge AOT Target Config (No HTTP Proxy)\ntarget: {hw['id']}\npatch_grid: \"{edge['patch_grid']}\"\ncodegen: \"{edge['tinyengine_codegen']}\"\nsram_cap_kb: 256\n"
         launch_sh = f"#!/usr/bin/env bash\n# TinyForge AOT Codegen Build\necho 'Compiling MCUNetV2 {edge['patch_grid']} binary for {hw['id']} (peak {edge['optimized_peak_sram_kb']} KB SRAM)'\n"
@@ -168,7 +168,7 @@ def compile_mission(
                 "paper": "MIT 6.5940 Lec 16-18",
             },
         ])
-        verdict = "READY_TO_DEPLOY" if vis["fits_target_vram"] else "EXCEEDS_GPU_VRAM"
+        verdict = "SIMULATED_FEASIBLE" if vis["fits_target_vram"] else "SIMULATED_INFEASIBLE"
         kill_summary = f"W4A4 VRAM {vis['optimized_vram_gb']} GB <= {hw['hbm_gb']} GB; verify fine-text fidelity vs FP16."
         router_yaml = f"service: fastgen-visual-runtime\nhardware: {hw['id']}\ndcae_factor: 32\nattention: sana_linear\ngenerator: var_hart\nquantization: svdquant_w4a4_r16\n"
         launch_sh = f"#!/usr/bin/env bash\n# FastGen Interactive Visual Runtime\necho 'Launching DC-AE 32x + SANA + SVDQuant W4A4 on {hw['id']} ({vis['optimized_vram_gb']} GB VRAM)'\n"
@@ -219,7 +219,7 @@ def compile_mission(
                 "paper": "QLoRA (NeurIPS 23) · ZeRO/FSDP · Alpa & PowerSGD (Lec 19 & 22)",
             },
         ])
-        verdict = "READY_TO_DEPLOY" if serving["summary"]["goodput_gain_vs_coloc_pct"] > 0 else "REVIEW_SLO"
+        verdict = "SIMULATED_FEASIBLE" if serving["summary"]["goodput_gain_vs_coloc_pct"] > 0 else "SIMULATED_REVIEW_REQUIRED"
         kill_summary = f"Goodput gain +{serving['summary']['goodput_gain_vs_coloc_pct']}% vs co-located; disable speculation >= {b_off} concurrency."
         router_yaml = (
             f"service: roofline-router\n"
@@ -334,7 +334,7 @@ def compare_hardware_for_mission(
             "kill_criterion": res["kill_criterion"],
         })
 
-    rows.sort(key=lambda r: (0 if r["verdict"] == "READY_TO_DEPLOY" else 1, r["hourly_fleet_usd"]))
+    rows.sort(key=lambda r: (0 if r["verdict"] == "SIMULATED_FEASIBLE" else 1, r["hourly_fleet_usd"]))
     recommended = rows[0]["hardware_id"] if rows else "h100_sxm_80gb"
     return {
         "telemetry_mode": "simulated_physics_kernel",

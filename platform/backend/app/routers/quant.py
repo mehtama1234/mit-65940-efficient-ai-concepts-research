@@ -34,7 +34,6 @@ class QuantCompileRequest(BaseModel):
     target_hardware: str = "b200_192gb"
     target_bits: int = Field(default=4, ge=2, le=8)
     alpha: float = Field(default=0.5, ge=0.0, le=1.0)
-    max_task_accuracy_drop_pct: float = Field(default=1.0, ge=0.1, le=10.0)
 
 
 class TensorProfileRequest(BaseModel):
@@ -54,12 +53,11 @@ def compile_quant(req: QuantCompileRequest, authorization: str | None = Header(d
         outlier_magnitude_x=req.outlier_magnitude_x,
         target_bits=req.target_bits,
         alpha=req.alpha,
-        max_task_drop_pct=req.max_task_accuracy_drop_pct,
     )
     sparsity = compare_sparsity(matrix_dim=4096, sparsity=0.5)
     w = res["winner"]
     log_quant_recipe(
-        req.model_family, w["method"], w["mse_reduction_x"], w["eval_gate"], w["kernel_config"],
+        req.model_family, w["method"], w["synthetic_mse_reduction_x"], "simulated_only", w["kernel_config"],
         owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
     )
     return {
