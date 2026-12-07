@@ -95,6 +95,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_load.add_argument("--model", default="default")
     p_load.add_argument("--json", action="store_true", dest="as_json")
 
+    p_pf = sub.add_parser("preflight", help="Run executable Production Acceptance Preflight Gate for a workload family")
+    p_pf.add_argument("--family", default="serving", choices=["serving", "precision", "edge", "visual", "training"])
+    p_pf.add_argument("--target", default="", help="Named external target URL (serving)")
+    p_pf.add_argument("--workload-ref", default="", help="Pinned trace, calibration corpus, clip set, or dataset split ref/hash")
+    p_pf.add_argument("--artifact-ref", default="", help="Pinned full-precision source checkpoint ref/hash")
+    p_pf.add_argument("--device-ref", default="", help="Named accelerator, edge board, or cluster topology")
+    p_pf.add_argument("--rubric-ref", default="", help="Pinned blind perceptual review rubric ref (visual)")
+    p_pf.add_argument("--operator", default="", help="Operator principal ID")
+    p_pf.add_argument("--reviewer", default="", help="Independent human reviewer principal ID")
+    p_pf.add_argument("--rollback-ref", default="", help="Auditable rollback / kill-criterion runbook ref")
+    p_pf.add_argument("--json", action="store_true", dest="as_json")
+
     return parser
 
 
@@ -214,6 +226,41 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps(receipt if args.as_json else {k: v for k, v in receipt.items() if k != "observations"}, indent=2))
         return 0 if receipt["error_count"] == 0 else 1
+
+    if args.command == "preflight":
+        from app.services.production_preflight import evaluate_production_preflight
+
+        receipt = evaluate_production_preflight(
+            family=args.family,
+            target_ref=args.target,
+            workload_ref=args.workload_ref,
+            artifact_ref=args.artifact_ref,
+            device_ref=args.device_ref,
+            rubric_ref=args.rubric_ref,
+            operator_principal=args.operator,
+            reviewer_principal=args.reviewer,
+            rollback_ref=args.rollback_ref,
+        )
+        receipt["run_id"] = log_simulation_run(
+            module="production_preflight",
+            hardware_id=args.device_ref.strip() or f"preflight:{args.family}",
+            request_obj={"family": args.family, "target_ref": args.target, "device_ref": args.device_ref},
+            summary_obj={
+                "family": receipt["family"],
+                "overall_status": receipt["overall_status"],
+                "passed_count": receipt["passed_count"],
+                "failed_count": receipt["failed_count"],
+                "receipt_sha256": receipt["receipt_sha256"],
+            },
+            passed_kill=receipt["overall_status"] == "READY_FOR_EXTERNAL_ACCEPTANCE_RUN",
+        )
+        if args.as_json:
+            print(json.dumps(receipt, indent=2))
+        else:
+            print(f"[{receipt['overall_status']}] family={receipt['family']} ({receipt['passed_count']}/{receipt['total_checks']} passed) sha256={receipt['receipt_sha256'][:16]}...")
+            for chk in receipt["checks"]:
+                print(f"  - [{chk['status']:7s}] {chk['title']}: {chk['detail']}")
+        return 0 if receipt["overall_status"] == "READY_FOR_EXTERNAL_ACCEPTANCE_RUN" else 2
 
     if args.command == "ledger":
         runs = query_runs(limit=args.limit, module=args.module)

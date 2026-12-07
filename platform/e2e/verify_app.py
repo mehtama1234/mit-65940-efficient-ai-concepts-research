@@ -363,6 +363,13 @@ def main() -> int:
                     launched_art = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
                     assert "fastgen-visual-runtime" in launched_art, f"Expected launched visual mission artifact, got {launched_art[:80]}"
 
+                    # Interactive check 9: Production Acceptance Preflight Gate
+                    page.wait_for_selector('[data-testid="preflight-gate-card"]')
+                    page.click('[data-testid="btn-run-preflight"]')
+                    page.wait_for_selector('[data-testid="preflight-receipt"]')
+                    pf_status = (page.text_content('[data-testid="preflight-status-pill"]') or "").strip()
+                    assert "BLOCKED_FOR_PRODUCTION_ACCEPTANCE" in pf_status, f"Expected blocked preflight status in local E2E, got {pf_status}"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

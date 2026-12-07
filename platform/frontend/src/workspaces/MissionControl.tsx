@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { AuditLedgerPanel } from "../components/AuditLedgerPanel";
+import { PreflightGatePanel } from "../components/PreflightGatePanel";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
 import type {
@@ -710,6 +711,7 @@ export function MissionControl({
         </div>
       </div>
 
+      <PreflightGatePanel />
       <AuditLedgerPanel refreshSignal={(compiled?.run_id ?? 0) + (liveReceipt?.run_id ?? 0)} />
     </div>
   );

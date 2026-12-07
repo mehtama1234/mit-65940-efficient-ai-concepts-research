@@ -12,6 +12,7 @@ import type {
   MissionCompileResponse,
   MissionLiveVerifyResponse,
   MissionPreset,
+  PreflightResponse,
   QuantCompileResponse,
   RooflineResponse,
   RouterFleetPolicyResponse,
@@ -118,5 +119,10 @@ export const api = {
   compileCrossDomainMissions: (signalSlugs: string[]) =>
     req<CrossDomainMissionResponse>("/api/v1/knowledge/cross-domain-missions", {
       method: "POST", body: JSON.stringify({ signal_slugs: signalSlugs }),
+    }),
+  evaluatePreflight: (body: Record<string, unknown>) =>
+    req<PreflightResponse>("/api/v1/preflight/evaluate", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
 };

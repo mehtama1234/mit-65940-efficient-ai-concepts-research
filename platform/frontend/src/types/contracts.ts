@@ -537,6 +537,44 @@ export interface CrossDomainMissionResponse {
   unresolved_slugs: string[];
 }
 
+export interface PreflightCheck {
+  id: string;
+  category: string;
+  title: string;
+  status: "PASS" | "BLOCKED";
+  passed: boolean;
+  detail: string;
+  remediation: string;
+}
+
+export interface PreflightResponse {
+  telemetry_mode: string;
+  claims_allowed: false;
+  execution_authorized: false;
+  run_id?: number;
+  evaluated_at: string;
+  family: string;
+  family_label: string;
+  contract_profile: string;
+  overall_status: "READY_FOR_EXTERNAL_ACCEPTANCE_RUN" | "BLOCKED_FOR_PRODUCTION_ACCEPTANCE";
+  passed_count: number;
+  failed_count: number;
+  total_checks: number;
+  checks: PreflightCheck[];
+  remediation_steps: string[];
+  environment_inventory: {
+    platform_environment: string;
+    local_fixture_enabled: boolean;
+    nvidia_gpu_detected: boolean;
+    edge_serial_devices_count: number;
+    video_devices_count: number;
+    disk_free_gb: number;
+    cpu_count: number;
+  };
+  receipt_sha256: string;
+}
+
+
 
 
 
