@@ -32,6 +32,8 @@ The [receipt-to-Atlas feedback handoff](2026-12-04-atlas-feedback-handoff.md) st
 
 The [2026-12-07 fresh paired Qwen run](2026-12-07-qwen-cross-repo-e2e.md) additionally imports a signed 10-case task evaluation into AgentOS and binds its source report, suite, and target-attestation provenance into the held receipt. The clean post-merge run scored 0.80 and measured 784.8 ms evaluator-host sequential client p95. It does not close serving acceptance: quality is operator-supplied on a synthetic suite, endpoint key enrollment is local, hardware is virtual and operator-reported, the measured CPU does not match the H100 plan candidate, and the fixture review is not independent human review. All family gates remain open.
 
+The [current environment blocker record](2026-12-07-family-execution-blockers.md) lists the target-specific evidence needed for each open gate. Its observations apply only to the current Cloud execution environment; they do not establish that external organization infrastructure is unavailable.
+
 The initial Docker attempt could not extract its 3.96 GB Ollama image because the daemon ran out of disk space; that image was removed without touching unrelated images. A smaller CPU runtime then supported a local eight-case probe. The full input and result are in [`local-qwen-cpu-probe-2026-12-04`](../../platform/experiments/local-qwen-cpu-probe-2026-12-04/README.md). This probe did not establish representative task quality, a target SLO, model or hardware identity, or a complete mission receipt. Continue the serving gate with a representative workload, preregistered quality/SLO limits, a named supported target, and verifiable runtime evidence; keep production writes disabled.
 
 ## Sequencing and completion
