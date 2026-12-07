@@ -1,13 +1,13 @@
 {
   "course": "MIT 6.5940 (Fall 2026) Signal Desk",
   "files": {
-    "index.html": "a269c4915bf526263a6c1d89bbfad2bdbc348f28d8ab8632e759a3ea82a152e8",
-    "themes.html": "2abd7c392ef1038b4fdbd01661d2bd22dcfea88dfaf279bb1a3a4eb95250a4af",
-    "lectures.html": "dd7d7f60adc1eff80783e3c58b9e767592196e9cb007e7ea87d9a0e483ee9c54",
-    "concepts.html": "540b28b20614a812eee65fed481db4fd6522077a2fc92936aed4d4dab8103e30",
-    "papers.html": "b576830f1fc9b79289888d6d3a2175421519b8269888463db3d72464ce58b9d4",
-    "vision.html": "1f364631af4654d79a0e17925f0e391a1b67f9539dee1dc47dff96086a14f964",
-    "labs.html": "731dba5b357f85f384079a1252190b82a522bd58bad8e2dc800f9faf0e4361a6",
+    "earlier-index.html": "026eaef8558e66067e824262f3cb244b26fbfdf0c1655bad5fca34d6c738c11d",
+    "themes.html": "fe15c2b26b030a58657cb0c146f1eaee1594d051dd3379637679feeea334d0d3",
+    "lectures.html": "30d812bbd186295cfdebbad56bb1984f9070a99a50da813ae82a84ec54e7a30b",
+    "concepts.html": "f30f1afa3fe46cdacb76bce18e91342a511c52f7b3b70756cf3232794ae0ec9c",
+    "papers.html": "4629fa1977e30231b906e67215f1e41effeaf6de3566260265568e3c9fc45a19",
+    "vision.html": "8a4b4e5e4408b6e59ecd393c88d4b52e2f89f6fbcf41d30641830ca2303206db",
+    "labs.html": "4a37e242240dc88ccf71647e35c459bc5a0ef8a79567c7dcc4e60dfd1591ca0c",
     "reader.css": "2226437ab782563d9209f18372d050a613bba16111d1ddad15fa3b1a346609a5"
   },
   "packet_count": 15,
