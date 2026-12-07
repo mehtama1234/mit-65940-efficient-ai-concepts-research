@@ -1,0 +1,24 @@
+@import url("/signal-desk-ui/site.css");
+
+:root,
+[data-theme="research-light"],
+[data-theme="research-dark"] {
+  --bg: var(--page, #f3ede2);
+  --surface: var(--paper, #fbf7f0);
+  --surface-2: var(--sand, #ece4d5);
+  --border: var(--line, #d9cdba);
+  --fg: var(--ink, #2b2622);
+  --accent: var(--rust, #9a4a22);
+  --accent-soft: var(--peach-soft, #f5e6d3);
+  --ok: #426744;
+  --ok-soft: #e3eddf;
+  --warn: var(--rust-dark, #6e3214);
+  --danger: var(--hold, #8b2e1f);
+  --danger-soft: var(--hold-wash, #f4e1d8);
+  --font-sans: var(--font-label, "IBM Plex Sans Condensed", sans-serif);
+}
+
+[data-theme="research-dark"] {
+  --ok: #a9c79b;
+  --ok-soft: #33452f;
+}

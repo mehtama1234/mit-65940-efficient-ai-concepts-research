@@ -23,9 +23,12 @@ def test_roofline_consumes_canonical_atlas_contracts_and_shared_fixtures() -> No
     examples = sorted((contract_root / "examples").glob("*.json"))
     documents = [json.loads(path.read_text(encoding="utf-8")) for path in examples]
 
-    assert schema["$id"] == "urn:signal-desk:platform-contracts:1.0.0"
-    assert {document["contract_type"] for document in documents} == {
+    # The sibling Atlas contract evolves within major version 1. Pin the
+    # compatibility boundary, not the initial patch version, so current v1.x
+    # additions remain consumable without forcing an Atlas downgrade.
+    assert schema["$id"].startswith("urn:signal-desk:platform-contracts:1.")
+    assert {
         "EvidenceBundle", "MissionSpec", "PlanBundle", "ExperimentRun", "DecisionReceipt", "ExecutionPlan"
-    }
+    } <= {document["contract_type"] for document in documents}
     for document in documents:
         validator.validate(document)

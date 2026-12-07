@@ -250,9 +250,15 @@ export function MissionControl({
 
       <section className="card" style={{ marginBottom: "1rem" }} aria-labelledby="source-bound-compile-heading" data-testid="source-bound-compile">
         <h2 id="source-bound-compile-heading" style={{ margin: "0 0 0.35rem" }}>Compile an Atlas mission contract</h2>
-        <p className="muted" style={{ margin: "0 0 0.65rem", fontSize: "0.85rem" }}>
-          Paste the exact <code>mission_spec</code> and source-pinned <code>evidence_bundles</code> from Atlas AgentOS. A signed RooflineOS session with <code>mission:compile</code> is required. The result is a simulated, unselected plan for read-only AgentOS review; it cannot run or deploy a candidate.
-        </p>
+        <aside className="sd-note sd-note--limit" role="note" style={{ marginBottom: "0.65rem" }}>
+          <span className="sd-note__icon" aria-hidden="true">!</span>
+          <div className="sd-note__body">
+            <p className="sd-note__title">Review-only compilation</p>
+            <div className="sd-note__text">
+              Paste the exact <code>mission_spec</code> and source-pinned <code>evidence_bundles</code> from Atlas AgentOS. A signed RooflineOS session with <code>mission:compile</code> is required. The result is a simulated, unselected plan for read-only AgentOS review; it cannot run or deploy a candidate.
+            </div>
+          </div>
+        </aside>
         <label className="ctrl" style={{ display: "block" }}>
           <span>MissionSpec and EvidenceBundle input (JSON)</span>
           <textarea

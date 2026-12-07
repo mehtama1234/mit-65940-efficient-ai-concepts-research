@@ -29,7 +29,7 @@ export function App() {
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme", theme === "dark" ? "research-dark" : "research-light");
     try {
       localStorage.setItem("rooflineos-theme", theme);
     } catch {
