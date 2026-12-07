@@ -124,8 +124,15 @@ def verify_deeplink_handoff_in_browser() -> None:
                 page.wait_for_selector('[data-testid="source-bound-compile-input"]')
                 hydrated = json.loads(page.locator('[data-testid="source-bound-compile-input"]').input_value())
                 assert hydrated == sample_contract, f"Deep-link hydration mismatch: {hydrated}"
+                page.wait_for_selector('[data-testid="platform-journey-bar"]')
+                page.click('[data-testid="btn-open-command-palette"]')
+                page.wait_for_selector('[data-testid="command-palette"]')
+                page.fill('[data-testid="command-palette-input"]', "BitSmith")
+                page.press('[data-testid="command-palette-input"]', "Enter")
+                page.wait_for_selector('[data-tab="quant"].active')
+                assert "tab=quant" in page.url, f"Expected URL-synced tab=quant, got {page.url}"
                 browser.close()
-            print("PASS: zero-copy-paste ?handoff_b64= deep-link hydration verified in Chromium")
+            print("PASS: zero-copy-paste ?handoff_b64= hydration, journey bar, Cmd+K palette & URL routing verified in Chromium")
         finally:
             front.terminate()
             back.terminate()

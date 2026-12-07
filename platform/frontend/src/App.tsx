@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { CommandPalette } from "./components/CommandPalette";
+import { PlatformJourneyBar } from "./components/PlatformJourneyBar";
+import { WorkspaceErrorBoundary } from "./components/WorkspaceErrorBoundary";
 import { BitSmith } from "./workspaces/BitSmith";
 import { ClusterCoPilot } from "./workspaces/ClusterCoPilot";
 import { ElasticServe } from "./workspaces/ElasticServe";
@@ -17,9 +20,21 @@ const TABS = [
   { id: "knowledge", label: "Knowledge Graph" },
 ] as const;
 
+const VALID_TABS = new Set<string>(TABS.map((t) => t.id));
+
+function readTabFromUrl(): string {
+  try {
+    const param = new URLSearchParams(window.location.search).get("tab") || "";
+    return VALID_TABS.has(param) ? param : "mission";
+  } catch {
+    return "mission";
+  }
+}
+
 export function App() {
-  const [tab, setTab] = useState<string>("mission");
+  const [tab, setTab] = useState<string>(readTabFromUrl);
   const [launchPresetId, setLaunchPresetId] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     try {
       return (localStorage.getItem("rooflineos-theme") as "dark" | "light") || "dark";
@@ -37,13 +52,62 @@ export function App() {
     }
   }, [theme]);
 
+  const navigateTab = useCallback((nextTab: string) => {
+    const resolved = VALID_TABS.has(nextTab) ? nextTab : "mission";
+    setTab(resolved);
+    try {
+      const url = new URL(window.location.href);
+      if (resolved === "mission") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", resolved);
+      }
+      if (url.toString() !== window.location.href) {
+        window.history.pushState({ tab: resolved }, "", url.toString());
+      }
+    } catch {
+      // ignore history errors in sandboxed frames
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setTab(readTabFromUrl());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
   const handleLaunchPreset = (presetId: string) => {
     setLaunchPresetId(presetId);
-    setTab("mission");
+    navigateTab("mission");
   };
+
+  const activeLabel = TABS.find((t) => t.id === tab)?.label ?? "Mission Control";
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-workspace">
+        Skip to workspace content
+      </a>
+      <PlatformJourneyBar
+        activeTab={tab}
+        onSelectTab={navigateTab}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
@@ -56,31 +120,36 @@ export function App() {
                 key={t.id}
                 type="button"
                 data-tab={t.id}
+                aria-current={tab === t.id ? "page" : undefined}
                 className={`nav-btn ${tab === t.id ? "active" : ""}`}
-                onClick={() => setTab(t.id)}
+                onClick={() => navigateTab(t.id)}
               >
                 {t.label}
               </button>
             ))}
           </nav>
-          <button
-            type="button"
-            className="theme-btn"
-            onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-          >
+          <button type="button" className="theme-btn" onClick={toggleTheme}>
             {theme === "dark" ? "Light Mode" : "Dark Mode"}
           </button>
         </div>
       </header>
-      <main className="main-wrap">
-        {tab === "mission" && <MissionControl onNavigate={setTab} initialPresetId={launchPresetId} />}
-        {tab === "serving" && <ElasticServe />}
-        {tab === "quant" && <BitSmith />}
-        {tab === "edge" && <TinyForge />}
-        {tab === "cluster" && <ClusterCoPilot />}
-        {tab === "visual" && <FastGen />}
-        {tab === "knowledge" && <KnowledgeGraph onLaunchPreset={handleLaunchPreset} />}
+      <main id="main-workspace" className="main-wrap" tabIndex={-1}>
+        <WorkspaceErrorBoundary workspaceName={activeLabel}>
+          {tab === "mission" && <MissionControl onNavigate={navigateTab} initialPresetId={launchPresetId} />}
+          {tab === "serving" && <ElasticServe />}
+          {tab === "quant" && <BitSmith />}
+          {tab === "edge" && <TinyForge />}
+          {tab === "cluster" && <ClusterCoPilot />}
+          {tab === "visual" && <FastGen />}
+          {tab === "knowledge" && <KnowledgeGraph onLaunchPreset={handleLaunchPreset} />}
+        </WorkspaceErrorBoundary>
       </main>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onSelectTab={navigateTab}
+        onToggleTheme={toggleTheme}
+      />
     </div>
   );
 }

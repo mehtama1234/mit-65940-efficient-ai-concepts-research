@@ -2,9 +2,11 @@ import type {
   ClusterPlanResponse,
   CalibrationResponse,
   CrossDomainMissionResponse,
+  DriftFeedbackProposalResponse,
   EdgeSynthResponse,
   FrontierSignalsResponse,
   GovernedRolloutResponse,
+  HealthResponse,
   KnowledgeGraphResponse,
   LedgerDiffResponse,
   LedgerRunsResponse,
@@ -24,18 +26,99 @@ import type {
   VisualPlanResponse,
 } from "../types/contracts";
 
-async function req<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!res.ok) {
-    throw new Error(`API ${res.status}: ${await res.text()}`);
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly detail: string;
+
+  constructor(message: string, status: number, detail = "") {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.detail = detail;
   }
-  return res.json() as Promise<T>;
+}
+
+export function explainApiFailure(status: number, rawBody: string): { message: string; detail: string } {
+  let detail = rawBody.trim();
+  try {
+    const parsed = JSON.parse(rawBody) as { detail?: unknown; message?: unknown };
+    if (typeof parsed.detail === "string") {
+      detail = parsed.detail;
+    } else if (Array.isArray(parsed.detail)) {
+      detail = parsed.detail
+        .map((item) => {
+          if (item && typeof item === "object") {
+            const issue = item as { loc?: unknown[]; msg?: unknown };
+            const field = Array.isArray(issue.loc) ? issue.loc.slice(-1)[0] : undefined;
+            return [field, issue.msg].filter((v) => typeof v === "string").join(": ");
+          }
+          return String(item);
+        })
+        .filter(Boolean)
+        .join("; ");
+    } else if (parsed.detail && typeof parsed.detail === "object") {
+      const obj = parsed.detail as { message?: unknown };
+      detail = typeof obj.message === "string" ? obj.message : JSON.stringify(parsed.detail);
+    } else if (typeof parsed.message === "string") {
+      detail = parsed.message;
+    }
+  } catch {
+    // Keep plain-text proxy or gateway errors readable.
+  }
+  const clipped = detail.slice(0, 320);
+  if (status === 401) {
+    return {
+      message: `Authentication required (401). Sign in or provide a valid bearer token before retrying.${clipped ? ` ${clipped}` : ""}`,
+      detail: clipped,
+    };
+  }
+  if (status === 403) {
+    return {
+      message: `Action blocked by governance policy (403). Check required approval or role scope.${clipped ? ` ${clipped}` : ""}`,
+      detail: clipped,
+    };
+  }
+  if (status === 503) {
+    return {
+      message: `Service gate closed (503). Check target availability or required admin token.${clipped ? ` ${clipped}` : ""}`,
+      detail: clipped,
+    };
+  }
+  return {
+    message: clipped ? `Request failed (${status}): ${clipped}` : `Request failed (${status}).`,
+    detail: clipped,
+  };
+}
+
+const DEFAULT_TIMEOUT_MS = 25_000;
+
+async function req<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      signal: init?.signal ?? controller.signal,
+      ...init,
+    });
+    if (!res.ok) {
+      const raw = await res.text();
+      const { message, detail } = explainApiFailure(res.status, raw);
+      throw new ApiClientError(message, res.status, detail);
+    }
+    return (await res.json()) as Promise<T>;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiClientError(`Request timed out after ${Math.round(timeoutMs / 1000)}s. Verify the RooflineOS API is reachable.`, 408);
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export const api = {
+  health: () => req<HealthResponse>("/api/v1/health", undefined, 5_000),
   roofline: (hardwareId: string) =>
     req<RooflineResponse>(`/api/v1/serving/roofline?hardware_id=${encodeURIComponent(hardwareId)}`),
   simulateServing: (body: Record<string, unknown>) =>
@@ -142,6 +225,16 @@ export const api = {
         "Content-Type": "application/json",
         ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
       },
+      body: JSON.stringify(body),
+    }),
+  proposeDriftFeedback: (body: {
+    run_id: number;
+    reason: string;
+    disproof_signal: "weakens" | "triggers_disproof" | "baseline" | "strengthens";
+    target_atlas_slug: string;
+  }) =>
+    req<DriftFeedbackProposalResponse>("/api/v1/ledger/propose-drift-feedback", {
+      method: "POST",
       body: JSON.stringify(body),
     }),
 };

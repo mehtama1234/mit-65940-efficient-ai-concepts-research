@@ -370,6 +370,32 @@ def main() -> int:
                     pf_status = (page.text_content('[data-testid="preflight-status-pill"]') or "").strip()
                     assert "BLOCKED_FOR_PRODUCTION_ACCEPTANCE" in pf_status, f"Expected blocked preflight status in local E2E, got {pf_status}"
 
+                    # Interactive check 10: Platform Journey Bar, Cmd+K Command Palette, URL routing, Replay & Drift Feedback to Atlas
+                    page.wait_for_selector('[data-testid="platform-journey-bar"]')
+                    assert page.locator('a.skip-link[href="#main-workspace"]').count() == 1
+                    assert page.locator('[data-testid="roofline-api-status"][aria-live="polite"]').count() == 1
+                    page.click('[data-testid="btn-open-command-palette"]')
+                    page.wait_for_selector('[data-testid="command-palette"]')
+                    page.fill('[data-testid="command-palette-input"]', "ElasticServe")
+                    page.press('[data-testid="command-palette-input"]', "Enter")
+                    page.wait_for_selector('[data-tab="serving"].active')
+                    assert "tab=serving" in page.url, f"Expected URL-synced tab=serving, got {page.url}"
+                    page.go_back()
+                    page.wait_for_selector('[data-tab="mission"].active')
+                    page.wait_for_load_state("networkidle")
+
+                    # Provenance Replay Drawer + Propose Drift Feedback to Atlas (?drift_b64= return link)
+                    page.wait_for_selector('[data-testid="audit-ledger-table"]')
+                    page.locator('[data-testid^="btn-inspect-run-"]').first.click()
+                    page.wait_for_selector('[data-testid="audit-replay-drawer"]')
+                    page.click('[data-testid="btn-propose-drift-from-replay"]')
+                    page.wait_for_selector('[data-testid="drift-feedback-composer"]')
+                    page.click('[data-testid="btn-submit-drift-feedback"]')
+                    page.wait_for_selector('[data-testid="drift-proposal-result"]')
+                    page.wait_for_load_state("networkidle")
+                    drift_href = page.locator('[data-testid="btn-open-atlas-drift-review"]').get_attribute("href") or ""
+                    assert "/blind?drift_b64=" in drift_href, f"Expected Atlas Blinded Review drift_b64 link, got {drift_href}"
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

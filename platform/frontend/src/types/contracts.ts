@@ -601,8 +601,28 @@ export interface GovernedRolloutResponse {
   targets: GovernedRolloutTargetResult[];
 }
 
+export interface HealthResponse {
+  status: string;
+  service?: string;
+  version?: string;
+  telemetry_mode?: string;
+}
 
-
-
-
-
+export interface DriftFeedbackProposalResponse {
+  proposal_id: string;
+  created_at: string;
+  status: "draft_awaiting_meaning_review";
+  review_required: true;
+  claims_allowed: false;
+  atlas_promotion_authorized: false;
+  telemetry_mode: string;
+  proposal_sha256: string;
+  source_run_id: number;
+  source_module: string;
+  hardware_id: string;
+  passed_kill_criteria: boolean;
+  disproof_signal: "weakens" | "triggers_disproof" | "baseline" | "strengthens";
+  target_atlas_slug: string;
+  reason: string;
+  ledger_run_id: number;
+}
