@@ -1,0 +1,46 @@
+{
+  "suite_id": "serving-probe:qwen2.5-0.5b-cpu-v1",
+  "version": "1",
+  "cases": [
+    {
+      "case_id": "capital-canberra",
+      "prompt": "Answer with only the capital city of Australia.",
+      "expected_substrings": ["Canberra"]
+    },
+    {
+      "case_id": "sum-42",
+      "prompt": "What is 19 + 23? Answer with only the number.",
+      "expected_substrings": ["42"]
+    },
+    {
+      "case_id": "word-winter",
+      "prompt": "Output exactly this word and nothing else: winter",
+      "expected_substrings": ["winter"]
+    },
+    {
+      "case_id": "animal-mammal",
+      "prompt": "A cat is a type of what? Answer with one word.",
+      "expected_substrings": ["mammal"]
+    },
+    {
+      "case_id": "water-h2o",
+      "prompt": "What is H2O commonly called? Answer with one word.",
+      "expected_substrings": ["water"]
+    },
+    {
+      "case_id": "word-blue",
+      "prompt": "Output exactly this word and nothing else: blue",
+      "expected_substrings": ["blue"]
+    },
+    {
+      "case_id": "sum-7",
+      "prompt": "What is 3 + 4? Answer with only the number.",
+      "expected_substrings": ["7"]
+    },
+    {
+      "case_id": "month-june",
+      "prompt": "Which month comes immediately after May? Answer with one word.",
+      "expected_substrings": ["June"]
+    }
+  ]
+}

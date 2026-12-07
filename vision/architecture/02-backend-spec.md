@@ -1,5 +1,7 @@
 # RooflineOS — Backend Architecture, API Contracts & Control-Loop Specification
 
+> **Status:** This file is a target-design reference, not a guarantee that the listed routes, schemas, loops, integrations, or persistence tables exist in the current implementation. The running API and its tests are authoritative. Treat simulated and analytical results as such; current family support is tracked in the [acceptance matrix](../acceptance/platform-family-acceptance-matrix.md). Do not use a planned endpoint or policy to imply execution or production authorization.
+
 ## 1. Backend Tech Stack & Directory Layout
 
 * **Runtime:** Python 3.12 · FastAPI · Pydantic v2 · Uvicorn · SQLite (SQLAlchemy 2 / stdlib `sqlite3`, Postgres-compatible DDL) · `pytest` + `httpx`
@@ -19,7 +21,7 @@ platform/backend/
 │   │   ├── serving.py               # PagedAttention waste, DuoAttention KV, PD & speculation cost model
 │   │   └── cluster.py               # 3D DP/TP/PP bubbles, ZeRO-1/2/3, Ring vs PS All-Reduce, QLoRA
 │   ├── services/
-│   │   ├── regime_controller.py     # 100ms closed-loop hysteresis state machine + diurnal simulator
+│   │   ├── regime_controller.py     # bounded policy logic; runtime effects require target-specific acceptance
 │   │   ├── quant_compiler.py        # Outlier profiler + recipe ranker + task-eval gatekeeper
 │   │   ├── edge_codesigner.py       # (Flash, SRAM, ms, W) constraint solver -> patch schedule
 │   │   ├── cluster_planner.py       # Cluster topology -> zero-bubble 3D + ZeRO + MoE plan
@@ -41,7 +43,7 @@ platform/backend/
 ## 2. Core REST & SSE API Contracts
 
 ### 2.1 Serving Plane & Regime Controller (`/api/v1/serving/`)
-* **`POST /api/v1/serving/simulate`** — Runs a deterministic 24-hour diurnal workload replay comparing `(A) Static Co-Located FP8`, `(B) Static PD + Speculation`, and `(C) RooflineOS Regime-Aware Controller`.
+* **Target contract, if implemented:** a simulation route may compare declared configurations over a pinned synthetic workload. Its output is simulated evidence and cannot establish a runtime controller win. A real comparison requires the same representative offered workload on a named, supported runtime, with matched task-quality and SLO gates.
   * **Request (`ServingSimRequest`):**
     ```json
     {
@@ -57,7 +59,7 @@ platform/backend/
     }
     ```
   * **Response (`ServingSimResponse`):** Returns time-series ticks (concurrency, arithmetic intensity, HBM utilization, P99 TTFT, P99 TPOT, active policy flags) plus summary deltas: `goodput_gain_pct`, `cost_per_million_tokens_usd`, `speculation_active_pct`, `kv_waste_pct`, and `kill_criterion_status`.
-* **`GET /api/v1/serving/stream`** — Server-Sent Events (`text/event-stream`, 5–10 Hz) streaming live simulated or real telemetry ticks + controller policy transitions (`event: tick`, `event: regime_switch`).
+* **Target contract, if implemented:** streaming telemetry must identify its source and evidence class per observation. Do not label simulated ticks as live telemetry or expose writes unless the adapter and authorization gates pass.
 
 ### 2.2 Precision & Outlier Compiler (`/api/v1/quant/compile`)
 * **Request (`QuantCompileRequest`):**
@@ -113,10 +115,10 @@ platform/backend/
 ## 3. Regime Controller Hysteresis & Safety Invariants
 
 To prevent thrashing in production, `services/regime_controller.py` MUST enforce:
-1. **Ridge Deadband:** Speculation toggles ON only when `concurrency <= B_spec_off * 0.75` and OFF when `concurrency >= B_spec_off` (default `B_spec_off = 24` on H100 FP8, guaranteeing shutdown before the `concurrency = 32` 0.5×–0.6× collapse).
-2. **Minimum Dwell Time:** Any Prefill/Decode pool ratio change requires `T_dwell >= 30s` simulated/wall-clock stability before another rebalance.
-3. **KV-Migration Circuit Breaker:** If estimated KV-transfer latency exceeds `15 ms` (or `10%` of TTFT SLO), automatically fall back to co-located continuous batching + prefix routing and emit a `circuit_breaker_tripped` audit event.
-4. **Honesty Labeling:** Every API response carries `"telemetry_mode": "simulated_physics_kernel" | "live_adapter"` and `"claims_allowed": false` for draft synthesis recommendations.
+1. **Evidence-derived thresholds:** No universal concurrency, latency, or utilization threshold is assumed. Establish limits for each named runtime, model, hardware target, and workload; record the measurement and falsification test.
+2. **Bounded and reversible actions:** A control action must have a hard scope, budget, timeout, audit event, and verified rollback path. Simulation alone cannot enable a live action.
+3. **Fail-closed uncertainty:** Unsupported controls, missing identity, stale measurements, and breached limits stop or hold the workflow. Report missing values as `unknown` rather than substituting planning estimates.
+4. **Honesty labeling:** Every result states provenance and evidence class. Keep claims and production writes disabled until independent evidence and human review gates pass.
 
 ---
 

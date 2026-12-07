@@ -124,7 +124,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.as_json:
             print(json.dumps(res, indent=2))
         else:
-            print(f"Mission: {res['mission_name']} [{res['verdict']}]")
+            print(f"Mission: {res['mission_name']} [simulated feasibility: {res['verdict']}]")
+            print("Deployment authorization: not granted")
             print(f"Hardware: {res['hardware_name']} | Decode B=1 Util: {res['roofline_b1_util_pct']}% | Hysteresis: {res['hysteresis']['b_on']}/{res['hysteresis']['b_off']}")
             print(f"Kill Criterion: {res['kill_criterion']}")
             for st in res["stages"]:

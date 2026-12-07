@@ -6,9 +6,15 @@ import subprocess
 import sys
 import time
 import urllib.request
+import os
+import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
 from playwright.sync_api import sync_playwright
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 PLATFORM = Path(__file__).resolve().parents[1]
 BACKEND = PLATFORM / "backend"
@@ -27,27 +33,97 @@ def wait_http(url: str, timeout: float = 20.0) -> None:
     raise RuntimeError(f"Timed out waiting for {url}")
 
 
+def compile_contract_fixture() -> dict:
+    atlas_root = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", PLATFORM.parent.parent / "frontier-signal-atlas"))
+    atlas = atlas_root / "contracts" / "platform" / "v1" / "examples"
+    mission = json.loads((atlas / "mission-spec.json").read_text())
+    evidence = json.loads((atlas / "evidence-bundle.json").read_text())
+    mission["workload"] = {
+        "family": "serving",
+        "profile": {
+            "profile_version": "rooflineos.serving.v1", "modality": "llm",
+            "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8,
+            "target_bits": 4, "context_tokens": 32768,
+            "task_evaluation_sha256": "a" * 64, "task_evaluation_case_count": 10,
+        },
+        "task_evaluation_ref": "eval-suite:browser-contract-v1",
+    }
+    mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio", "hard_limit": True},
+        {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms", "hard_limit": True},
+        {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms", "hard_limit": True},
+    ]
+    mission["title"] = "Synthetic browser compile contract"
+    mission["outcome"] = "Exercise the browser handoff only; no AI workload is executed."
+    return {"mission_spec": mission, "evidence_bundles": [evidence]}
+
+
+def e2e_identity() -> dict[str, str]:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    issuer, audience = "https://rooflineos-e2e.invalid", "rooflineos-e2e"
+    token = jwt.encode({
+        "iss": issuer, "aud": audience, "sub": "user:browser-e2e",
+        "tenant_id": "tenant:browser-e2e", "roles": ["operator"],
+        "scopes": ["mission:compile"],
+        "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=10),
+    }, private_pem, algorithm="RS256")
+    return {"issuer": issuer, "audience": audience, "public_key": public_pem, "token": token}
+
+
 def main() -> int:
+    api_port = int(os.environ.get("ROOFLINEOS_E2E_API_PORT", "8000"))
+    frontend_port = int(os.environ.get("ROOFLINEOS_E2E_FRONTEND_PORT", "4173"))
+    frontend_origin = f"http://127.0.0.1:{frontend_port}"
+    identity = e2e_identity()
+    db_path = PLATFORM / "backend" / "rooflineos-e2e.db"
     back = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"],
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(api_port)],
         cwd=BACKEND,
+        env={
+            **os.environ,
+            "PLATFORM_ENVIRONMENT": "local",
+            "PLATFORM_AUTH_LOCAL_FIXTURE": "true",
+            "PLATFORM_AUTH_ISSUER": identity["issuer"],
+            "PLATFORM_AUTH_AUDIENCE": identity["audience"],
+            "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
+            "ROOFLINE_DB_PATH": str(db_path),
+            "ROOFLINEOS_SESSION_ORIGIN": frontend_origin,
+            "ROOFLINEOS_COMPILE_CSRF_SECRET": os.urandom(48).hex(),
+        },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     front = subprocess.Popen(
-        ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", "4173"],
+        [str(FRONTEND / "node_modules" / ".bin" / "vite"), "preview", "--host", "127.0.0.1", "--port", str(frontend_port)],
         cwd=FRONTEND,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     try:
-        wait_http("http://127.0.0.1:8000/api/v1/health")
-        wait_http("http://127.0.0.1:4173/")
+        wait_http(f"http://127.0.0.1:{api_port}/api/v1/health")
+        wait_http(frontend_origin + "/")
 
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for label, vp in [("desktop", {"width": 1280, "height": 800}), ("mobile", {"width": 390, "height": 844})]:
                 ctx = browser.new_context(viewport=vp)
+                if label == "desktop":
+                    ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=frontend_origin)
+                    ctx.add_cookies([{
+                        "name": "rooflineos_read_session", "value": "browser-session-fixture",
+                        "domain": "127.0.0.1", "path": "/api/v1/mission/contracts",
+                        "httpOnly": True, "secure": False, "sameSite": "Strict",
+                    }, {
+                        "name": "rooflineos_compile_session", "value": identity["token"],
+                        "domain": "127.0.0.1", "path": "/api/v1/mission",
+                        "httpOnly": True, "secure": False, "sameSite": "Strict",
+                    }])
                 page = ctx.new_page()
                 console_errors: list[str] = []
                 failed_reqs: list[str] = []
@@ -59,7 +135,7 @@ def main() -> int:
                     else None,
                 )
 
-                page.goto("http://127.0.0.1:4173/", wait_until="networkidle")
+                page.goto(frontend_origin + "/", wait_until="networkidle")
                 for theme in ("dark", "light"):
                     if theme == "light":
                         page.click(".theme-btn")
@@ -73,7 +149,12 @@ def main() -> int:
                 if label == "desktop":
                     # Interactive check 1: TinyForge MCUNetV2 patch toggle flips peak SRAM >256 -> <=256
                     page.click('button[data-tab="edge"]')
-                    page.wait_for_selector("#edge-peak-sram")
+                    try:
+                        page.wait_for_selector("#edge-peak-sram")
+                    except Exception:
+                        print("DEBUG edge workspace did not render:", page.locator("body").inner_text()[:2000])
+                        print("DEBUG browser console:", console_errors)
+                        raise
                     before_txt = page.text_content("#edge-peak-sram") or ""
                     before_kb = float(before_txt.replace("KB", "").strip())
                     assert before_kb > 256.0, f"Expected full-frame overflow > 256 KB, got {before_kb}"
@@ -149,7 +230,20 @@ def main() -> int:
                     page.click('button[data-tab="mission"]')
                     page.wait_for_selector('[data-testid="mission-verdict-pill"]')
                     verdict_txt = (page.text_content('[data-testid="mission-verdict-pill"]') or "").strip()
-                    assert verdict_txt == "READY_TO_DEPLOY", f"Expected READY_TO_DEPLOY, got {verdict_txt}"
+                    assert verdict_txt == "SIMULATED FEASIBLE · DEPLOYMENT NOT AUTHORIZED", f"Expected explicit simulated feasibility label, got {verdict_txt}"
+                    source_contract = compile_contract_fixture()
+                    page.locator('[data-testid="source-bound-compile-input"]').fill(json.dumps(source_contract))
+                    page.click('[data-testid="source-bound-compile-button"]')
+                    page.wait_for_selector('[data-testid="source-bound-compile-output"]')
+                    handoff = json.loads(page.locator('[data-testid="source-bound-compile-output"]').input_value())
+                    assert handoff["mission_spec"] == source_contract["mission_spec"]
+                    assert handoff["evidence_bundles"] == source_contract["evidence_bundles"]
+                    assert handoff["plan_bundle"]["contract_type"] == "PlanBundle"
+                    assert handoff["plan_bundle"]["selected_candidate_id"] is None
+                    assert handoff["plan_bundle"]["approval_required"] is True
+                    assert handoff["plan_bundle"]["extensions"]["rooflineos"]["claims_allowed"] is False
+                    page.click('[data-testid="copy-source-bound-handoff"]')
+                    page.wait_for_function("document.querySelector('[data-testid=copy-source-bound-handoff]')?.textContent === 'Copied'", timeout=3000)
                     page.click('[data-testid="preset-btn-local_4k_video_studio"]')
                     page.wait_for_timeout(300)
                     art_vis = page.text_content('[data-testid="mission-artifact-viewer"]') or ""
@@ -170,11 +264,42 @@ def main() -> int:
                     page.wait_for_selector('[data-testid="mission-compare-table"]')
                     cmp_rows = page.locator('[data-testid="mission-compare-table"] tbody tr').count()
                     assert cmp_rows >= 4, f"Expected >= 4 hardware comparison rows, got {cmp_rows}"
+                    cmp_txt = page.text_content('[data-testid="mission-compare-table"]') or ""
+                    assert "Simulated Accelerator Feasibility" in cmp_txt
+                    assert "No deployment authorization" in cmp_txt
 
                     page.click('[data-testid="btn-verify-live"]')
                     page.wait_for_selector('[data-testid="mission-live-receipt"]', timeout=15000)
+
+                    # Contract package download uses the same-origin signed-session cookie.
+                    page.locator('[data-testid="review-bundle-plan-id"]').fill("plan:ui-test")
+                    assert page.locator('[data-testid="export-review-bundle-button"]').is_enabled()
+                    observed_bundle_request: dict[str, str] = {}
+
+                    def review_bundle_fixture(route):
+                        request = route.request
+                        observed_bundle_request.update({
+                            "method": request.method,
+                            "url": request.url,
+                            "cookie": request.headers.get("cookie", ""),
+                        })
+                        route.fulfill(status=200, body=b"review-bundle-fixture", headers={
+                            "Content-Type": "application/zip",
+                            "Content-Disposition": "attachment; filename=rooflineos-review-plan-ui-test.zip",
+                            "X-Content-SHA256": "fixture-digest",
+                        })
+
+                    page.route("**/api/v1/mission/contracts/*/export-review-bundle", review_bundle_fixture)
+                    with page.expect_download() as download_event:
+                        page.click('[data-testid="export-review-bundle-button"]')
+                    review_download = download_event.value
+                    assert review_download.suggested_filename == "rooflineos-review-plan-ui-test.zip"
+                    assert observed_bundle_request.get("method") == "GET"
+                    assert "plan%3Aui-test" in observed_bundle_request.get("url", "")
+                    assert "rooflineos_read_session=browser-session-fixture" in observed_bundle_request.get("cookie", "")
                     receipt_txt = page.text_content('[data-testid="mission-live-receipt"]') or ""
                     assert "VERIFIED_PASS" in receipt_txt, f"Expected VERIFIED_PASS in live receipt, got {receipt_txt}"
+                    assert "deployment authorization is not granted" in receipt_txt, f"Expected deployment boundary in receipt, got {receipt_txt!r}"
 
                     # Interactive check 10: Calibration receipt and measured/theoretical roofline overlay
                     page.route("**/api/v1/ledger/calibrate", lambda route: route.fulfill(json={
@@ -250,6 +375,8 @@ def main() -> int:
         front.terminate()
         back.wait(timeout=5)
         front.wait(timeout=5)
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(db_path) + suffix).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

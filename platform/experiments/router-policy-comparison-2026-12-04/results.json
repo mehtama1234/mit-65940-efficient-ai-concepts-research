@@ -1,0 +1,224 @@
+{
+  "acceptance": false,
+  "created_at_utc": "2026-12-04T12:38:58.723834+00:00",
+  "evidence_class": "simulated",
+  "limitations": [
+    "Mock async delays do not model model quality, actual inference kernels, or GPU telemetry.",
+    "The phase workload is synthetic and is not a representative production trace.",
+    "Runs are sequential in a fixed policy order; this is exploratory, without order randomization or confidence intervals.",
+    "A result here cannot establish serving-family support, energy, cost, real goodput, or production readiness."
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "repository_revision": "3d6683e018fc6ddb676b85ef7e502086eb63cb6a",
+  "scenario": {
+    "high_threshold": 24,
+    "low_threshold": 18,
+    "mock_worker_delays_ms": {
+      "base": 12,
+      "burst": 55
+    },
+    "phase_requests": {
+      "burst": 32,
+      "low": 24,
+      "recovery": 16
+    },
+    "policy_order": [
+      "always_on",
+      "always_off",
+      "hysteresis"
+    ],
+    "prefix_hit_delay_factor": 0.65,
+    "repetitions": 5,
+    "requests_per_policy_per_trial": 72,
+    "router": "platform/router/roofline_router/benchmark.py",
+    "speculation_delay_factors": {
+      "load_above_12": 1.35,
+      "load_at_most_12": 0.8
+    },
+    "workers": 2
+  },
+  "source_sha256": {
+    "platform/experiments/router-policy-comparison-2026-12-04/run_comparison.py": "cb0892887408feadcbf7d3f31cd326c8fbc473d0225c186c5818268ff187380e",
+    "platform/router/roofline_router/benchmark.py": "089305aef221112dac68d4ad847f3592312ccfb7d4a4437d96926feb663d7557",
+    "platform/router/roofline_router/hysteresis.py": "140320b4fd007c48d482f4507dc3bf6d7afa8eb13f14930773606cfab2c551a3",
+    "platform/router/roofline_router/proxy.py": "988a19145f7ba25565a72c418d6d58e234728643b132880e6bd27c4616e2bea7"
+  },
+  "trials": [
+    {
+      "policies": {
+        "always_off": {
+          "p50_latency_ms": 9.83146,
+          "p95_latency_ms": 37.344548,
+          "p99_latency_ms": 37.557029,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 72,
+          "speculation_on_requests": 0,
+          "speculation_toggles": 0
+        },
+        "always_on": {
+          "p50_latency_ms": 8.053837,
+          "p95_latency_ms": 49.545174,
+          "p99_latency_ms": 50.043426,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 0,
+          "speculation_on_requests": 72,
+          "speculation_toggles": 0
+        },
+        "hysteresis": {
+          "p50_latency_ms": 7.879794,
+          "p95_latency_ms": 48.980953,
+          "p99_latency_ms": 49.564343,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 9,
+          "speculation_on_requests": 63,
+          "speculation_toggles": 2
+        }
+      },
+      "trial": 1
+    },
+    {
+      "policies": {
+        "always_off": {
+          "p50_latency_ms": 9.655334,
+          "p95_latency_ms": 37.281213,
+          "p99_latency_ms": 37.557019,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 72,
+          "speculation_on_requests": 0,
+          "speculation_toggles": 0
+        },
+        "always_on": {
+          "p50_latency_ms": 7.813524,
+          "p95_latency_ms": 49.697536,
+          "p99_latency_ms": 49.982527,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 0,
+          "speculation_on_requests": 72,
+          "speculation_toggles": 0
+        },
+        "hysteresis": {
+          "p50_latency_ms": 7.99033,
+          "p95_latency_ms": 48.861297,
+          "p99_latency_ms": 49.816599,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 9,
+          "speculation_on_requests": 63,
+          "speculation_toggles": 2
+        }
+      },
+      "trial": 2
+    },
+    {
+      "policies": {
+        "always_off": {
+          "p50_latency_ms": 10.114067,
+          "p95_latency_ms": 37.420283,
+          "p99_latency_ms": 37.596439,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 72,
+          "speculation_on_requests": 0,
+          "speculation_toggles": 0
+        },
+        "always_on": {
+          "p50_latency_ms": 8.262902,
+          "p95_latency_ms": 49.421949,
+          "p99_latency_ms": 50.014553,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 0,
+          "speculation_on_requests": 72,
+          "speculation_toggles": 0
+        },
+        "hysteresis": {
+          "p50_latency_ms": 7.877721,
+          "p95_latency_ms": 48.930689,
+          "p99_latency_ms": 49.904059,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 9,
+          "speculation_on_requests": 63,
+          "speculation_toggles": 2
+        }
+      },
+      "trial": 3
+    },
+    {
+      "policies": {
+        "always_off": {
+          "p50_latency_ms": 10.058523,
+          "p95_latency_ms": 37.319721,
+          "p99_latency_ms": 37.854067,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 72,
+          "speculation_on_requests": 0,
+          "speculation_toggles": 0
+        },
+        "always_on": {
+          "p50_latency_ms": 8.37422,
+          "p95_latency_ms": 49.751766,
+          "p99_latency_ms": 49.937987,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 0,
+          "speculation_on_requests": 72,
+          "speculation_toggles": 0
+        },
+        "hysteresis": {
+          "p50_latency_ms": 8.137393,
+          "p95_latency_ms": 48.829454,
+          "p99_latency_ms": 49.801601,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 9,
+          "speculation_on_requests": 63,
+          "speculation_toggles": 2
+        }
+      },
+      "trial": 4
+    },
+    {
+      "policies": {
+        "always_off": {
+          "p50_latency_ms": 9.544566,
+          "p95_latency_ms": 37.31884,
+          "p99_latency_ms": 37.515737,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 72,
+          "speculation_on_requests": 0,
+          "speculation_toggles": 0
+        },
+        "always_on": {
+          "p50_latency_ms": 8.176832,
+          "p95_latency_ms": 49.663272,
+          "p99_latency_ms": 49.914111,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 0,
+          "speculation_on_requests": 72,
+          "speculation_toggles": 0
+        },
+        "hysteresis": {
+          "p50_latency_ms": 9.323382,
+          "p95_latency_ms": 48.838106,
+          "p99_latency_ms": 49.396429,
+          "prefix_hits": 69,
+          "requests": 72,
+          "speculation_off_requests": 9,
+          "speculation_on_requests": 63,
+          "speculation_toggles": 2
+        }
+      },
+      "trial": 5
+    }
+  ]
+}

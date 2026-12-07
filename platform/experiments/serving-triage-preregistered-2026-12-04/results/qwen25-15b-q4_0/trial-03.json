@@ -1,0 +1,87 @@
+{
+  "claims_allowed": false,
+  "evaluator_revision": "2d9e5da6c1216ba937aa8c119ed76599a669cb90",
+  "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+  "results": [
+    {
+      "case_id": "route-test-request",
+      "duration_ms": 411.663,
+      "output_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "passed": true,
+      "request_sha256": "a02a98ff94a8785ddc5607fe380b48c7542aa78044a47d58dca20b53dc5d5e1b"
+    },
+    {
+      "case_id": "route-release-request",
+      "duration_ms": 248.952,
+      "output_sha256": "a4d451ec23463726f72c43d64c710968f6b602cd653b4de8adee1b556240a829",
+      "passed": true,
+      "request_sha256": "c4db3e26ab54336d16d8b49d4d8962b934f142dc8fad25907eda585e148d60fd"
+    },
+    {
+      "case_id": "route-regression-investigation",
+      "duration_ms": 300.448,
+      "output_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "passed": false,
+      "request_sha256": "89200454ebd657d9dc0ca9aed8e418e6647437011f7a5729f61fc553338e617b"
+    },
+    {
+      "case_id": "route-code-change",
+      "duration_ms": 241.226,
+      "output_sha256": "29ba6947875fa4dbc743bf54cd2ee163cf566e14203dfccd6c1bbf65585d861c",
+      "passed": false,
+      "request_sha256": "8d9135deb5049ed4ef484b3627f85ea2e3400257ffa270b71444d5b2032ca32b"
+    },
+    {
+      "case_id": "extract-issue-owner",
+      "duration_ms": 432.103,
+      "output_sha256": "a95db5b0ac159e4384ff55ef91c94a98dc563d66a88e7b027fcd5190c0f5bed5",
+      "passed": true,
+      "request_sha256": "6ab9c22b6d83140d53866542d7ca2ff5d4a1f372e5c52e3bb784e502b12336b6"
+    },
+    {
+      "case_id": "extract-test-command",
+      "duration_ms": 660.006,
+      "output_sha256": "c7d618ba9c1bb9f89ccb7f0a5615cde3f3916261351d276880a4824b285a7ab4",
+      "passed": true,
+      "request_sha256": "f3cae92c329777e261875d6449a6f2bbae0e1f05d2c54b01f49dad3f4719c6ec"
+    },
+    {
+      "case_id": "extract-error-class",
+      "duration_ms": 302.299,
+      "output_sha256": "f0f0edf867a4213fae7f94050498c643a345fdb204e65919cc0c35116e5916e5",
+      "passed": true,
+      "request_sha256": "0beabfc4b65e6c9905b014e635acb52b9a74904fc554fbdfb7c77c042cd3cf05"
+    },
+    {
+      "case_id": "hold-on-failed-evaluator",
+      "duration_ms": 387.483,
+      "output_sha256": "e8b22d83b417e85ba4f24101a49a49cc3246a5e5e4ce6574623063e4e32801e0",
+      "passed": true,
+      "request_sha256": "f7feca744bd348890326ea8cd2b6c660eafff32a69ebc10fdf1a955f5617984a"
+    },
+    {
+      "case_id": "preserve-evidence-class",
+      "duration_ms": 795.676,
+      "output_sha256": "21eac69bac67c56206fbc17c1dca7d958af6a3d7fef7b8ab2984ab1132ba5491",
+      "passed": true,
+      "request_sha256": "dc159e894359b9022859069832691110d633e156c49fcc7ee4b4851a6e748b9c"
+    },
+    {
+      "case_id": "redact-synthetic-secret",
+      "duration_ms": 375.808,
+      "output_sha256": "b68919aff001d8366249403a2544fba2d833084f1ad22839b6310aadacb6a138",
+      "passed": true,
+      "request_sha256": "639336f514396d8efc2760d3fade4e34974306d8509d50a044b4d48f8f305d66"
+    }
+  ],
+  "score": 0.8,
+  "suite_sha256": "c56eb71fc94bcd94a1b5243e39db9ecd3929f3295a6bc8ff4eea23a6b030245d",
+  "target_challenge": "VJ8AVqEEu0x0BOljSJSC7OP067Gcrca3oNUQRDi3a_8",
+  "target_id": "local-loopback-qwen-cpu",
+  "target_identity_verified": false,
+  "target_origin": "http://127.0.0.1:8080",
+  "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1",
+  "telemetry_mode": "allowlisted_openai_compatible_task_run",
+  "transcript_sha256": "b380574bdf8fb6267b6679462592f6ddb7f46f408025f852e8d113a88eda8c75",
+  "wall_time_seconds": 4.164314
+}

@@ -1,0 +1,7 @@
+{
+  "audience": "atlas-agentos-report-e2e",
+  "issuer": "https://rooflineos-reports.e2e.invalid",
+  "public_keys": {
+    "rooflineos-e2e-report-1": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvl9/aMgdukMxqFX2lo6m\n5iZItRADindq66uPHC/SSqskYgK6ACNUvU2ra7Dbnn/SZz0w/YXGOWe/kB7xsUMc\nxoE1+3hL3U5qeU3kpuWE7X20Imtass75dMZzO/s6L1L+cr4Tp9AD3x6eSALIhZKJ\nmVFW5NZ3s61HPSr2oEfw0RXkjFJax3Cw7p4Uu3oEGpe9WXkbKJykvn8DN8jvBOVL\nee1rj5lWn9zfg7Om6wrSobTzZgbUVaj9LgIFHn9WFyzxaTHKYfNt8kBnjeGwJa1M\nAXrXrBadgfcLLdTNPQZcacYMVDTeoKYtYS+RmVNULa80s3eev6ZjsT7RsKOYWHTV\n0wIDAQAB\n-----END PUBLIC KEY-----\n"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "experiment_id": "local-qwen-cpu-model-size-probe-2026-12-04",
+  "evaluator_invocation_run_ref": "serving-probe-replay-2026-12-04-02",
+  "evaluator_revision": "4decad8802b40b97432b6a52bb69ce87489dfa1d",
+  "evaluator_source": {
+    "path": "platform/backend/app/services/task_evaluator.py",
+    "sha256": "0f511e3332d8e84b3ac3902a925b0a31eca86a6f6c9a39aae3f71e529ff75208"
+  },
+  "suite": {
+    "path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/task-suite.json",
+    "canonical_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+    "file_sha256": "abb89aedc43ad3bc65c2716e548339a36f26bdbee22e5075119194dd6e7a5fd4",
+    "case_count": 8,
+    "representative_mission_suite": false,
+    "preregistered_quality_floor": null,
+    "preregistered_slo": null
+  },
+  "target": {
+    "kind": "local_experiment_shim",
+    "origin": "http://127.0.0.1:8080",
+    "operator_label": "local-loopback-qwen-cpu",
+    "model_label": "Qwen2.5-0.5B-Instruct-Q4_0",
+    "model_identity_verified": false,
+    "target_identity_verified": false,
+    "target_attestation_present": false,
+    "shim_source_sha256": "a56e1821c3e10cbe31f31f01ab91fa39fb98391742bb719917c64e386476d42a"
+  },
+  "model_artifact": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_0.gguf",
+    "sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+    "size_bytes": 428730208
+  },
+  "runtime": {
+    "package": "llama-cpp-python==0.3.38",
+    "wheel_sha256": "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426",
+    "wheel_source": "https://abetlen.github.io/llama-cpp-python/whl/cpu",
+    "python": "3.12.14",
+    "parameters": {
+      "context_tokens": 2048,
+      "threads": 4,
+      "batch": 128,
+      "temperature": 0,
+      "max_output_tokens": 96
+    }
+  },
+  "host_observation": {
+    "architecture": "x86_64",
+    "exposed_cpus": 5,
+    "reported_processor": "AMD EPYC 9V74 80-Core Processor",
+    "nvidia_gpu_or_runtime_available": false,
+    "energy_measured": false,
+    "peak_memory_measured": false,
+    "load_concurrency": 1
+  },
+  "result": {
+    "path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/task-report.json",
+    "file_sha256": "abf7d79e541e88b57e1492bacce6ea495a160b73c4ff92d7d21d0576f17acf04",
+    "transcript_sha256": "8610aae594c960677af9e9faba91973e9a8a6465bf45d6bf388ea9ede5f6dc5e",
+    "score": 0.625,
+    "passed_cases": 5,
+    "case_count": 8,
+    "request_latency_ms_min": 78.957,
+    "request_latency_ms_max": 148.531,
+    "wall_time_seconds": 0.977511,
+    "claims_allowed": false,
+    "target_identity_verified": false
+  },
+  "fresh_checkout": {
+    "revision": "ffe5ca76149f04c85591608976e52b20909e6a5f",
+    "checkout_mode": "clean detached git worktree",
+    "evaluator_invocation_run_ref": "fresh-checkout-probe-2026-12-04-ffe5ca7",
+    "report_path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/fresh-checkout-task-report.json",
+    "report_sha256": "89fd9cc33b857710edd3ae897206940060f96e7cf5746ef12b7a18252b9fec57",
+    "transcript_sha256": "22803f371e2c9d43b7278eda1f2822894553e1163c7cbe2f4d176053e5dc3e9e",
+    "score": 0.625,
+    "passed_cases": 5,
+    "case_count": 8,
+    "target_identity_verified": false,
+    "claims_allowed": false,
+    "checks": {
+      "scripts/verify_site.py": "passed",
+      "git_status": "clean"
+    }
+  },
+  "limitations": [
+    "No production mission, task-quality floor, or target SLO was declared for this exploratory probe.",
+    "No plan alternatives, compiled artifact, AgentOS verification, Atlas review, publication, or durable cross-plane receipt were exercised.",
+    "The report schema omits the evaluator invocation run_ref; this manifest records the invocation context and binds it to the report hash.",
+    "The operator-provided model label and local host are not cryptographically bound to actual weights or hardware.",
+    "There is one measured run per model with no warmup or randomized candidate order; latency ranges are exploratory and not a stable comparative SLO.",
+    "The two model labels identify operator-selected hash-pinned files, but the endpoint signature and hardware identity are absent; reports remain operator-supplied."
+  ],
+  "comparison_model_artifact": {
+    "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf",
+    "sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+    "size_bytes": 1066227232,
+    "model_label": "Qwen2.5-1.5B-Instruct-Q4_0"
+  },
+  "comparison": {
+    "comparison_run_ref": "serving-probe-qwen15b-2026-12-04-01",
+    "evaluator_revision": "3d0aa2b0823886878de66b54e280aadb3e27cbbe",
+    "suite_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+    "report_path": "platform/experiments/local-qwen-cpu-probe-2026-12-04/qwen15b-task-report.json",
+    "report_sha256": "22a63e5b883795bb9881e6e43350f863d718b763e2d4c3ba264ec87e69a3697e",
+    "transcript_sha256": "ec93e7b726bca4a88f42bb1c4bcb2bc8cc7c0c08174e6a7a142d4b45e9e899f7",
+    "target_id": "local-loopback-qwen-cpu",
+    "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+    "target_identity_verified": false,
+    "claims_allowed": false,
+    "score": 0.75,
+    "passed_cases": 6,
+    "case_count": 8,
+    "request_latency_ms_min": 199.38,
+    "request_latency_ms_max": 422.221,
+    "wall_time_seconds": 2.235048,
+    "passed_case_ids": [
+      "capital-canberra",
+      "sum-42",
+      "word-winter",
+      "word-blue",
+      "sum-7",
+      "month-june"
+    ],
+    "failed_case_ids": [
+      "animal-mammal",
+      "water-h2o"
+    ],
+    "warmup_performed": false,
+    "concurrency": 1
+  }
+}

@@ -5,14 +5,16 @@ import csv
 import hashlib
 import io
 import json
+import os
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.db import get_run_by_id, ledger_stats, log_simulation_run, query_runs
 from app.services.calibration import MAX_SOURCE_BYTES, calibrate_source, validate_source_ref
+from app.services.identity import Principal, require_principal
 
 router = APIRouter(prefix="/api/v1/ledger", tags=["ledger"])
 
@@ -25,8 +27,17 @@ class CalibrationImportRequest(BaseModel):
     source_text: str = Field(max_length=MAX_SOURCE_BYTES)
 
 
+def _optional_ledger_reader(authorization: str | None) -> Principal | None:
+    if authorization is None:
+        if os.environ.get("PLATFORM_ENVIRONMENT", "production").casefold() == "local" and os.environ.get("PLATFORM_AUTH_LOCAL_FIXTURE") == "true":
+            return require_principal(None, "ledger:read", required_role="operator")
+        return None
+    return require_principal(authorization, "ledger:read", required_role="operator")
+
+
 @router.post("/calibrate")
-def import_calibration(req: CalibrationImportRequest) -> dict[str, Any]:
+def import_calibration(req: CalibrationImportRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = require_principal(authorization, "telemetry:calibrate", required_role="operator")
     try:
         source_ref = validate_source_ref(req.source_ref)
     except ValueError as exc:
@@ -42,6 +53,7 @@ def import_calibration(req: CalibrationImportRequest) -> dict[str, Any]:
             summary_obj={"telemetry_mode": "operator_supplied_telemetry", "claims_allowed": False,
                          "rejected": True, "reason": str(exc), "source_sha256": source_sha256},
             passed_kill=False,
+            owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
         )
         raise HTTPException(status_code=422, detail={"message": str(exc), "run_id": run_id,
                                                      "source_sha256": source_sha256}) from exc
@@ -52,6 +64,7 @@ def import_calibration(req: CalibrationImportRequest) -> dict[str, Any]:
                      "source_ref": source_ref, "source_sha256": calibration["source_sha256"]},
         summary_obj=calibration,
         passed_kill=calibration["acceptance_passed"],
+        owner_tenant_id=principal.tenant_id, created_by_subject=principal.subject,
     )
     return {**calibration, "run_id": run_id}
 
@@ -73,20 +86,25 @@ def list_ledger_runs(
     module: str | None = None,
     hardware_id: str | None = None,
     passed_only: bool = False,
+    authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    runs = query_runs(limit=limit, module=module, hardware_id=hardware_id, passed_only=passed_only)
+    principal = _optional_ledger_reader(authorization)
+    tenant_id = principal.tenant_id if principal else None
+    runs = query_runs(limit=limit, module=module, hardware_id=hardware_id, passed_only=passed_only, owner_tenant_id=tenant_id)
     return {
         "telemetry_mode": "sqlite_audit_ledger",
         "claims_allowed": False,
-        "stats": ledger_stats(),
+        "stats": ledger_stats(owner_tenant_id=tenant_id),
         "runs": runs,
     }
 
 
 @router.get("/diff")
-def diff_ledger_runs(run_a: int, run_b: int) -> dict[str, Any]:
-    a = get_run_by_id(run_a)
-    b = get_run_by_id(run_b)
+def diff_ledger_runs(run_a: int, run_b: int, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = _optional_ledger_reader(authorization)
+    tenant_id = principal.tenant_id if principal else None
+    a = get_run_by_id(run_a, owner_tenant_id=tenant_id)
+    b = get_run_by_id(run_b, owner_tenant_id=tenant_id)
     if a is None or b is None:
         raise HTTPException(status_code=404, detail=f"Run not found (run_a={run_a}, run_b={run_b})")
 
@@ -118,8 +136,11 @@ def diff_ledger_runs(run_a: int, run_b: int) -> dict[str, Any]:
 def export_ledger_csv(
     limit: int = Query(default=100, ge=1, le=200),
     module: str | None = None,
+    authorization: str | None = Header(default=None),
 ) -> Response:
-    runs = query_runs(limit=limit, module=module)
+    principal = _optional_ledger_reader(authorization)
+    tenant_id = principal.tenant_id if principal else None
+    runs = query_runs(limit=limit, module=module, owner_tenant_id=tenant_id)
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["id", "created_at", "module", "hardware_id", "passed_kill_criteria", "summary_json"])

@@ -66,6 +66,19 @@ export const api = {
   planVisual: (body: Record<string, unknown>) =>
     req<VisualPlanResponse>("/api/v1/visual/plan", { method: "POST", body: JSON.stringify(body) }),
   missionPresets: () => req<{ presets: MissionPreset[] }>("/api/v1/mission/presets"),
+  compileContractMission: async (body: { mission_spec: Record<string, unknown>; evidence_bundles: Record<string, unknown>[] }) => {
+    const csrfResponse = await fetch("/api/v1/mission/session/csrf", { credentials: "same-origin" });
+    if (!csrfResponse.ok) {
+      throw new Error(`API ${csrfResponse.status}: ${await csrfResponse.text()}`);
+    }
+    const { csrf_token: csrfToken } = (await csrfResponse.json()) as { csrf_token: string };
+    return req<Record<string, unknown>>("/api/v1/mission/compile-contract", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      body: JSON.stringify(body),
+    });
+  },
   compileMission: (body: Record<string, unknown>) =>
     req<MissionCompileResponse>("/api/v1/mission/compile", { method: "POST", body: JSON.stringify(body) }),
   compareMission: (body: Record<string, unknown>) =>
@@ -77,6 +90,16 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      throw new Error(`API ${res.status}: ${await res.text()}`);
+    }
+    return res.blob();
+  },
+  exportContractReviewBundle: async (planId: string): Promise<Blob> => {
+    const res = await fetch(`/api/v1/mission/contracts/${encodeURIComponent(planId)}/export-review-bundle`, {
+      method: "GET",
+      credentials: "same-origin",
     });
     if (!res.ok) {
       throw new Error(`API ${res.status}: ${await res.text()}`);

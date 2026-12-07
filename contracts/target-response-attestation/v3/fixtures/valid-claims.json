@@ -1,0 +1,22 @@
+{
+  "attestation_type": "signal-desk.target-response",
+  "attestation_version": 3,
+  "iss": "fixture-target",
+  "sub": "fixture-target",
+  "aud": "signal-desk-target-response-v3",
+  "iat": 1796380000,
+  "exp": 1796380120,
+  "challenge": "0123456789abcdef0123456789abcdef01234567",
+  "case_id": "fixture-case-1",
+  "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "completion_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "run_ref": "fixture-run-1",
+  "target_origin": "https://fixture-target.example",
+  "model_id": "fixture-model",
+  "model_artifact_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "runtime_build_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "model_manifest_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "router_id": "fixture-router",
+  "route_plan_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "selected_candidate_id": "candidate-a"
+}

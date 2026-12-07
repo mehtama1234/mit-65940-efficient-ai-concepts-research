@@ -1,0 +1,22 @@
+{
+  "synthetic-target-e2e-1": {
+    "allowed_model_ids": [
+      "Qwen2.5-1.5B-Instruct-Q4_0"
+    ],
+    "allowed_origins": [
+      "http://127.0.0.1:55039"
+    ],
+    "model_manifest_allowlist": [
+      {
+        "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+        "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+        "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+        "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772"
+      }
+    ],
+    "not_after": 1796388212,
+    "not_before": 1796381012,
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvTaYKJuoXN3OKwLKY/kd\n96z2KrZw7ueqBH2QTbIofasYopjlMK9y3MrjM9WkNktZ+PCSnUzlRfXJuxdk8PRb\ntyG8ZF1pcAbO5cJ7grcDRi3+4Z1wiSrhsKiDIpFSY5s6k3iwpW1gWnljPfPDPuwD\n3TuBAuxWa8ju5PAXYY96zITpaa20wdVX3kKS3v40JVhTab4z5MRzXO4NM0v8p1cQ\nLKP7lIuYVV0EhOkcW9sOINLXTAHI0v/HxCLwS8RcZxyIRQwWt8V1Xxp9E/tLC9Vm\nrVLmPvCY5biOKh1HgoEbR/i6Cs5zsD32eABgml4MBe4I8QsfwaBPT/GO4a/hF7CR\nDwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "target_id": "local-qwen-cpu-operator-key"
+  }
+}

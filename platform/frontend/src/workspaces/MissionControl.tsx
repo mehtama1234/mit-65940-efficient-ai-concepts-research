@@ -75,7 +75,15 @@ export function MissionControl({
   const [liveReceipt, setLiveReceipt] = useState<MissionLiveVerifyResponse | null>(null);
   const [verifyingLive, setVerifyingLive] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [reviewPlanId, setReviewPlanId] = useState("");
+  const [exportingReviewBundle, setExportingReviewBundle] = useState(false);
+  const [reviewBundleError, setReviewBundleError] = useState("");
   const [artifactTab, setArtifactTab] = useState<ArtifactTab>("router_yaml");
+  const [missionContractInput, setMissionContractInput] = useState("");
+  const [missionContractOutput, setMissionContractOutput] = useState("");
+  const [missionContractError, setMissionContractError] = useState("");
+  const [compilingContract, setCompilingContract] = useState(false);
+  const [missionContractCopied, setMissionContractCopied] = useState(false);
 
   useEffect(() => {
     void api.roofline(hw).then(setRoof);
@@ -149,6 +157,70 @@ export function MissionControl({
     }
   };
 
+  const handleExportReviewBundle = async () => {
+    const planId = reviewPlanId.trim();
+    if (!planId) return;
+    setExportingReviewBundle(true);
+    setReviewBundleError("");
+    try {
+      const blob = await api.exportContractReviewBundle(planId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rooflineos-review-${planId.replace(/[^a-zA-Z0-9_-]/g, "-")}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setReviewBundleError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setExportingReviewBundle(false);
+    }
+  };
+
+  const handleCompileContract = async () => {
+    setCompilingContract(true);
+    setMissionContractError("");
+    setMissionContractOutput("");
+    setMissionContractCopied(false);
+    try {
+      const parsed: unknown = JSON.parse(missionContractInput);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Paste a JSON object containing mission_spec and evidence_bundles.");
+      }
+      const candidate = parsed as Record<string, unknown>;
+      const mission = candidate.mission_spec;
+      const evidence = candidate.evidence_bundles;
+      if (!mission || typeof mission !== "object" || Array.isArray(mission) || !Array.isArray(evidence) || evidence.length === 0 ||
+          evidence.some((bundle) => !bundle || typeof bundle !== "object" || Array.isArray(bundle))) {
+        throw new Error("mission_spec must be an object and evidence_bundles must contain at least one EvidenceBundle object.");
+      }
+      const missionSpec = mission as Record<string, unknown>;
+      const evidenceBundles = evidence as Record<string, unknown>[];
+      const planBundle = await api.compileContractMission({ mission_spec: missionSpec, evidence_bundles: evidenceBundles });
+      setMissionContractOutput(JSON.stringify({
+        mission_spec: missionSpec,
+        evidence_bundles: evidenceBundles,
+        plan_bundle: planBundle,
+      }, null, 2));
+    } catch (error) {
+      setMissionContractError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCompilingContract(false);
+    }
+  };
+
+  const copyMissionContract = async () => {
+    try {
+      await navigator.clipboard.writeText(missionContractOutput);
+      setMissionContractCopied(true);
+      setMissionContractError("");
+    } catch (error) {
+      setMissionContractError(error instanceof Error ? error.message : "Could not copy the plan handoff.");
+    }
+  };
+
   useEffect(() => {
     void api.missionPresets().then((res) => {
       setPresets(res.presets);
@@ -160,7 +232,13 @@ export function MissionControl({
   }, [initialPresetId]);
 
   const b1 = roof?.points.find((p) => p.batch_tokens === 1);
-  const verdictOk = compiled?.verdict === "READY_TO_DEPLOY";
+  const verdictIsSimulated = compiled?.telemetry_mode === "simulated_physics_kernel";
+  const verdictIsFeasible = compiled?.verdict === "READY_TO_DEPLOY";
+  const verdictLabel = verdictIsSimulated
+    ? verdictIsFeasible
+      ? "SIMULATED FEASIBLE · DEPLOYMENT NOT AUTHORIZED"
+      : "SIMULATED REVIEW REQUIRED"
+    : compiled?.verdict;
 
   return (
     <div>
@@ -170,12 +248,69 @@ export function MissionControl({
         killCriterion="Goodput/$ gain >= 15% over static baseline; every compiled preset satisfies hardware memory & SLO bounds"
       />
 
+      <section className="card" style={{ marginBottom: "1rem" }} aria-labelledby="source-bound-compile-heading" data-testid="source-bound-compile">
+        <h2 id="source-bound-compile-heading" style={{ margin: "0 0 0.35rem" }}>Compile an Atlas mission contract</h2>
+        <aside className="sd-note sd-note--limit" role="note" style={{ marginBottom: "0.65rem" }}>
+          <span className="sd-note__icon" aria-hidden="true">!</span>
+          <div className="sd-note__body">
+            <p className="sd-note__title">Review-only compilation</p>
+            <div className="sd-note__text">
+              Paste the exact <code>mission_spec</code> and source-pinned <code>evidence_bundles</code> from Atlas AgentOS. A signed RooflineOS session with <code>mission:compile</code> is required. The result is a simulated, unselected plan for read-only AgentOS review; it cannot run or deploy a candidate.
+            </div>
+          </div>
+        </aside>
+        <label className="ctrl" style={{ display: "block" }}>
+          <span>MissionSpec and EvidenceBundle input (JSON)</span>
+          <textarea
+            value={missionContractInput}
+            onChange={(event) => setMissionContractInput(event.target.value)}
+            rows={9}
+            spellCheck={false}
+            placeholder={'Paste { "mission_spec": { ... }, "evidence_bundles": [ ... ] } from Atlas AgentOS.'}
+            aria-label="MissionSpec and EvidenceBundle input (JSON)"
+            data-testid="source-bound-compile-input"
+            style={{ width: "100%", fontFamily: "var(--mono, monospace)", fontSize: "0.78rem" }}
+          />
+        </label>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginTop: "0.55rem" }}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => void handleCompileContract()}
+            disabled={compilingContract || !missionContractInput.trim()}
+            data-testid="source-bound-compile-button"
+          >
+            {compilingContract ? "Compiling held plan…" : "Compile simulated PlanBundle"}
+          </button>
+          <span className="muted" style={{ fontSize: "0.78rem" }}>Production browser sessions require an upstream-set Secure, HttpOnly cookie and CSRF configuration.</span>
+        </div>
+        {missionContractError && <p role="alert" className="error">{missionContractError}</p>}
+        {missionContractOutput && (
+          <div style={{ marginTop: "0.8rem" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.4rem" }}>
+              <strong style={{ fontSize: "0.85rem" }}>PlanBundle plus original inputs for AgentOS review</strong>
+              <button type="button" className="btn-secondary" onClick={() => void copyMissionContract()} data-testid="copy-source-bound-handoff">
+                {missionContractCopied ? "Copied" : "Copy handoff JSON"}
+              </button>
+            </div>
+            <textarea
+              value={missionContractOutput}
+              readOnly
+              rows={12}
+              aria-label="Compiled MissionSpec and PlanBundle handoff (JSON)"
+              data-testid="source-bound-compile-output"
+              style={{ width: "100%", fontFamily: "var(--mono, monospace)", fontSize: "0.78rem" }}
+            />
+          </div>
+        )}
+      </section>
+
       <div className="card" style={{ marginBottom: "1rem" }} data-testid="mission-compiler-card">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
           <div>
             <h2 style={{ margin: 0 }}>Unified End-to-End Mission Compiler</h2>
             <div className="muted" style={{ fontSize: "0.85rem" }}>
-              Couples BitSmith quantization, ElasticServe / roofline-router, TinyForge SRAM, FastGen visual, and ClusterCoPilot into runnable deployment bundles &amp; live proxy verification.
+              Couples BitSmith quantization, ElasticServe / roofline-router, TinyForge SRAM, FastGen visual, and ClusterCoPilot into simulation-derived plans and operator-reviewed artifacts. Compilation does not authorize deployment.
             </div>
           </div>
           {compiled && (
@@ -186,12 +321,12 @@ export function MissionControl({
                 borderRadius: "999px",
                 fontWeight: 700,
                 fontSize: "0.8rem",
-                background: verdictOk ? "rgba(16, 185, 129, 0.16)" : "rgba(245, 158, 11, 0.18)",
-                color: verdictOk ? "var(--ok)" : "var(--warn)",
-                border: `1px solid ${verdictOk ? "var(--ok)" : "var(--warn)"}`,
+                background: verdictIsSimulated ? "rgba(245, 158, 11, 0.18)" : "rgba(16, 185, 129, 0.16)",
+                color: "var(--warn)",
+                border: "1px solid var(--warn)",
               }}
             >
-              {compiled.verdict}
+              {verdictLabel}
             </span>
           )}
         </div>
@@ -392,10 +527,13 @@ export function MissionControl({
             }}
           >
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.35rem" }}>
-              <strong>Live Proxy Verification Receipt (run #{liveReceipt.run_id})</strong>
+              <strong>In-Process Mock Router Verification (run #{liveReceipt.run_id})</strong>
               <span style={{ fontWeight: 700, color: liveReceipt.verified ? "var(--ok)" : "var(--warn)" }}>
                 {liveReceipt.verified ? "VERIFIED_PASS" : "VERIFY_CHECK_FAILED"} · {liveReceipt.telemetry_mode}
               </span>
+            </div>
+            <div className="muted" style={{ fontSize: "0.8rem", marginBottom: "0.35rem" }}>
+              This verifies router behavior only. Task quality and target hardware are not measured; deployment authorization is not granted.
             </div>
             <div className="muted" style={{ fontSize: "0.82rem" }}>
               Compiled Hysteresis: <code>ON ≤ {liveReceipt.compiled_hysteresis.b_on} / OFF ≥ {liveReceipt.compiled_hysteresis.b_off}</code> ·
@@ -410,13 +548,13 @@ export function MissionControl({
         {compareData && (
           <div style={{ marginTop: "0.85rem", overflowX: "auto" }} data-testid="mission-compare-table">
             <h3 style={{ margin: "0 0 0.45rem 0", fontSize: "0.95rem" }}>
-              Accelerator Pareto Comparison — Recommended: <code>{compareData.recommended_hardware_id}</code>
+              Simulated Accelerator Feasibility — No deployment authorization · Recommended: <code>{compareData.recommended_hardware_id}</code>
             </h3>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
               <thead>
                 <tr>
                   <th style={{ textAlign: "left", padding: "0.4rem" }}>Accelerator</th>
-                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Verdict</th>
+                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Simulated Feasibility</th>
                   <th style={{ textAlign: "right", padding: "0.4rem" }}>Fleet $/hr</th>
                   <th style={{ textAlign: "right", padding: "0.4rem" }}>Decode B=1 Util</th>
                   <th style={{ textAlign: "left", padding: "0.4rem" }}>Hysteresis</th>
@@ -429,8 +567,8 @@ export function MissionControl({
                     <td style={{ padding: "0.4rem", fontWeight: c.hardware_id === compareData.recommended_hardware_id ? 700 : 400 }}>
                       {c.hardware_name}
                     </td>
-                    <td style={{ padding: "0.4rem", color: c.verdict === "READY_TO_DEPLOY" ? "var(--ok)" : "var(--warn)", fontWeight: 600 }}>
-                      {c.verdict}
+                    <td style={{ padding: "0.4rem", color: "var(--warn)", fontWeight: 600 }}>
+                      {c.verdict === "READY_TO_DEPLOY" ? "SIMULATED FEASIBLE" : c.verdict}
                     </td>
                     <td style={{ padding: "0.4rem", textAlign: "right" }}>${c.hourly_fleet_usd.toFixed(2)}</td>
                     <td style={{ padding: "0.4rem", textAlign: "right" }}>{c.roofline_b1_util_pct}%</td>
@@ -442,6 +580,42 @@ export function MissionControl({
             </table>
           </div>
         )}
+
+        <section
+          aria-labelledby="contract-review-bundle-heading"
+          data-testid="contract-review-bundle"
+          style={{ marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px solid var(--border)" }}
+        >
+          <h3 id="contract-review-bundle-heading" style={{ margin: "0 0 0.35rem", fontSize: "0.95rem" }}>
+            Export persisted contract review bundle
+          </h3>
+          <p className="muted" style={{ margin: "0 0 0.55rem", fontSize: "0.8rem" }}>
+            Enter a tenant-owned PlanBundle ID. This download requires a signed RooflineOS operator session with <code>mission:read</code>; it contains review evidence only and does not authorize execution or deployment.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "0.5rem" }}>
+            <label className="ctrl" style={{ minWidth: "min(100%, 320px)" }}>
+              <span>Persisted PlanBundle ID</span>
+              <input
+                type="text"
+                value={reviewPlanId}
+                onChange={(event) => setReviewPlanId(event.target.value)}
+                placeholder="plan:…"
+                aria-label="Persisted PlanBundle ID"
+                data-testid="review-bundle-plan-id"
+              />
+            </label>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => void handleExportReviewBundle()}
+              disabled={exportingReviewBundle || !reviewPlanId.trim()}
+              data-testid="export-review-bundle-button"
+            >
+              {exportingReviewBundle ? "Preparing review archive…" : "Download review archive"}
+            </button>
+          </div>
+          {reviewBundleError && <p role="alert" className="error">{reviewBundleError}</p>}
+        </section>
       </div>
 
       <div className="controls">

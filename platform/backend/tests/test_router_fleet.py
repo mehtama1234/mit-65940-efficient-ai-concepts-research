@@ -33,7 +33,7 @@ def test_router_target_and_policy_validation(monkeypatch) -> None:
             raise AssertionError(f"accepted invalid policy {policy}")
 
 
-def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
+def test_fleet_status_policy_partial_failure_and_audit(monkeypatch, signed_auth) -> None:
     import app.routers.serving as serving
 
     monkeypatch.setenv(
@@ -64,31 +64,37 @@ def test_fleet_status_policy_partial_failure_and_audit(monkeypatch) -> None:
     logged = []
     monkeypatch.setattr(serving, "log_simulation_run", lambda **kwargs: logged.append(kwargs) or len(logged))
     client = TestClient(app)
-    status = client.post("/api/v1/serving/fleet/status", json={"targets": ["http://router.local:8080"]})
+    assert client.post("/api/v1/serving/fleet/status", json={"targets": ["http://router.local:8080"]}).status_code == 401
+    assert client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local:8080"], "b_on": 16, "b_off": 22, "prefix_chars": 768}).status_code == 401
+    fleet_read = signed_auth(scopes=["serving:fleet-read"])
+    fleet_policy = signed_auth(scopes=["serving:fleet-policy"])
+    status = client.post("/api/v1/serving/fleet/status", json={"targets": ["http://router.local:8080"]}, headers=fleet_read)
     assert status.status_code == 200
     assert status.json()["claims_allowed"] is False
     assert status.json()["targets"][0]["ok"] is True
     assert "roofline_requests_total" in status.json()["targets"][0]["metrics"]
-    partial = client.post("/api/v1/serving/fleet/status", json={"targets": ["http://router.local:8080", "http://offline.local:8080"]})
+    partial = client.post("/api/v1/serving/fleet/status", json={"targets": ["http://router.local:8080", "http://offline.local:8080"]}, headers=fleet_read)
     assert partial.status_code == 200 and partial.json()["ok"] is False
     assert partial.json()["targets"][1]["status_error"]
-    invalid = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local"], "b_on": 24, "b_off": 18, "prefix_chars": 512})
+    invalid = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local"], "b_on": 24, "b_off": 18, "prefix_chars": 512}, headers=fleet_policy)
     assert invalid.status_code == 422
-    denied = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local:8080", "http://offline.local:8080"], "b_on": 16, "b_off": 22, "prefix_chars": 768})
+    denied = client.post("/api/v1/serving/fleet/policy", json={"targets": ["http://router.local:8080", "http://offline.local:8080"], "b_on": 16, "b_off": 22, "prefix_chars": 768}, headers=fleet_policy)
     assert denied.status_code == 503
     assert "authenticated approval" in denied.json()["detail"]
     assert policy_posts == []
-    assert [entry["module"] for entry in logged] == ["router_fleet_policy_denied"] * 2
-    assert all(entry["passed_kill"] is False for entry in logged)
-    assert all(entry["summary_obj"]["write_attempted"] is False for entry in logged)
+    assert [entry["module"] for entry in logged] == ["router_fleet_status", "router_fleet_status", "router_fleet_policy_denied", "router_fleet_policy_denied"]
+    assert all(entry["owner_tenant_id"] == "tenant:ledger-test" for entry in logged)
+    assert all(entry["created_by_subject"] == "user:ledger-test" for entry in logged)
+    assert all(entry["summary_obj"].get("write_attempted", False) is False for entry in logged[2:])
 
 
-def test_router_fleet_rejects_unconfigured_target_before_network(monkeypatch) -> None:
+def test_router_fleet_rejects_unconfigured_target_before_network(monkeypatch, signed_auth) -> None:
     monkeypatch.setenv("ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS", "http://router.local:8080")
     client = TestClient(app)
     response = client.post(
         "/api/v1/serving/fleet/status",
         json={"targets": ["http://169.254.169.254:80"]},
+        headers=signed_auth(scopes=["serving:fleet-read"]),
     )
     assert response.status_code == 422
     assert "not in ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS" in response.text

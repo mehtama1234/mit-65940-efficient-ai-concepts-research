@@ -1,0 +1,34 @@
+{
+  "acceptance": false,
+  "adapter_sha256": "2b348072cdb58bf8ecbf196d0d6d693acccd0e661cd2363842b7032249546f39",
+  "capability_contract_sha256": "cb672b5c0cbc824420a03a4d692675aed0e95b62f405facdbd1fb4781588c313",
+  "claims_allowed": false,
+  "evaluator_revision": "992b8184caaf80b31935d7f6225018c3430c6a8e",
+  "evidence_class": "operator_supplied",
+  "experiment_id": "local-qwen-adapter-capability-smoke-2026-12-04",
+  "model_artifact_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "model_id": "Qwen2.5-0.5B-Instruct-Q4_0",
+  "notes": [
+    "The Qwen model and CPU host were operator selected and are not cryptographically identified.",
+    "The endpoint does not sign target responses; it ignores attestation headers and claims remain disabled.",
+    "The 0.625 score is on the old eight-case synthetic suite and is not a family acceptance result."
+  ],
+  "policy_check": {
+    "error_code": "extra_body_controls_not_supported",
+    "http_status": 422,
+    "request_control": "extra_body.use_speculative_decoding=true"
+  },
+  "report_file": "report.json",
+  "report_sha256": "b6c75e71fa910047d1b18e411bd7cf56dceafc869de8e87691d9bafd3aea9788",
+  "rooflineos_revision": "dc551cc6c0ee1f40675bbdc8c2a4a526fec395b3",
+  "run_ref": "adapter-capability-smoke-2026-12-04-02",
+  "runtime_wheel_sha256": "9a27213ff2b65614f3a25d87cf1721829588ed475650e84ded16a8dedb033426",
+  "score": 0.625,
+  "suite_sha256": "eb54f50cdd230542b1aeafefc2589938101b3ab7eb0f0d103a7eb4af8f8dea43",
+  "target_id": "local-loopback-qwen-cpu",
+  "target_identity_verified": false,
+  "target_origin": "http://127.0.0.1:18080",
+  "task_evaluation_ref": "serving-probe:qwen2.5-0.5b-cpu-v1",
+  "transcript_sha256": "62194cf652449dbe532f6678adc4fbe5b85a9d8926e582e7c687cf69e49e8430",
+  "wall_time_seconds": 0.881597
+}

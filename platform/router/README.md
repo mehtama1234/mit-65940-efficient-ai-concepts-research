@@ -100,6 +100,15 @@ cd platform/router
 python3 -m roofline_router.benchmark
 ```
 
+Replay the same synthetic request phases against fixed always-on, fixed always-off, and adaptive hysteresis policies:
+
+```bash
+cd platform/router
+python3 -m roofline_router.benchmark --compare-policies
+```
+
+This comparison checks policy wiring and can falsify behavior under the mock worker's declared delay model. It is simulation only: mock latency is not inference telemetry, and this benchmark does not establish task quality, supported hardware, real offered-load goodput, energy, cost, or serving-family acceptance. Production configuration continues to use adaptive hysteresis by default; fixed overrides exist to construct local experimental baselines.
+
 ## Package Layout
 
 ```text

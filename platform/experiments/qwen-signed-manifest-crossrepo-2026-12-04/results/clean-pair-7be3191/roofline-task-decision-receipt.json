@@ -1,0 +1,28 @@
+{
+  "approvals": [],
+  "claims_allowed": false,
+  "contract_type": "DecisionReceipt",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-04T11:43:38.661532+00:00",
+  "decision": "hold",
+  "extensions": {
+    "rooflineos": {
+      "execution_authorized": false,
+      "task_report_sha256": "bd2f75bdd32d81b9e93c98d33e47042af078d617970105ae8ba9c3bb3d07ebda"
+    }
+  },
+  "gate_status": "human_review_required",
+  "id": "task-eval-decision:plan:fdaf9b7c386b61f2096c32f94fcd2c1e:a7226f3e3d352862dbcfccee6c303f96",
+  "mission_ref": "mission:cross-repo-smoke",
+  "plan_ref": "plan:fdaf9b7c386b61f2096c32f94fcd2c1e",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research",
+    "revision": "7be31911ac5e7eaaba9efe53b35549b790126b87",
+    "system": "rooflineos",
+    "version": "0.3.0"
+  },
+  "rationale": "The signed operator identity does not authenticate the evaluator runtime or target model; require human review and supported target telemetry.",
+  "run_refs": [
+    "task-eval-run:plan:fdaf9b7c386b61f2096c32f94fcd2c1e:a7226f3e3d352862dbcfccee6c303f96"
+  ]
+}

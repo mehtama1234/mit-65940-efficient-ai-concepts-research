@@ -1,0 +1,80 @@
+{
+  "approval_required": true,
+  "budgets": [
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "input_size",
+      "scope": "per_run",
+      "unit": "bytes",
+      "value": 1048576
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "advance",
+      "provenance": "workflow_policy",
+      "resource": "verifier_steps",
+      "scope": "per_advance",
+      "unit": "steps",
+      "value": 7
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "advance",
+      "provenance": "workflow_policy",
+      "resource": "wall_time",
+      "scope": "per_advance",
+      "unit": "seconds",
+      "value": 10
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "provider_calls",
+      "scope": "per_run",
+      "unit": "calls",
+      "value": 0
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "external_writes",
+      "scope": "per_run",
+      "unit": "writes",
+      "value": 0
+    }
+  ],
+  "contract_type": "ExecutionPlan",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-04T11:43:38.679040+00:00",
+  "execution_authorized": false,
+  "extensions": {
+    "agentos": {
+      "maximum_retries_per_node": 0,
+      "retry_policy": "fail_fast_on_immutable_input_verifier_failure"
+    }
+  },
+  "id": "agentos:execution-plan:96115212-473b-4525-a511-c25bd4373afb",
+  "mission_ref": "mission:cross-repo-smoke",
+  "mission_sha256": "6fa8931d1bf994128e0ff1b33a56fbb202049653d50a91b8714b05d3436e62b2",
+  "plan_ref": "plan:fdaf9b7c386b61f2096c32f94fcd2c1e",
+  "plan_sha256": "1b8a62d67896262a4c1f4d1ea92bdf8074f6f0b4816f285bebcc8011a2112b69",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "dfef75d78e4d231114cde2cb25e3497b820ca70a",
+    "system": "agentos",
+    "version": "1.0.0"
+  },
+  "provider_policy": "no_provider",
+  "scope": "contract_verification_only",
+  "stop_conditions": [
+    "Any verifier fails or escalates.",
+    "Any configured hard ceiling is exhausted.",
+    "A human decision is required before any execution or Atlas promotion."
+  ],
+  "workflow_id": "roofline-plan-review",
+  "workflow_revision": "1.1.0"
+}

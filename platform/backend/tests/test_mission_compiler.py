@@ -2,11 +2,91 @@
 import json
 import hashlib
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from app.main import app
+
+
+def _configure_signed_identity(monkeypatch, *, scopes=None):
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = private_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    public_pem = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    issuer, audience = "https://identity.test", "rooflineos-test"
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", issuer)
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
+    monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", public_pem)
+    monkeypatch.delenv("PLATFORM_AUTH_JWKS_URL", raising=False)
+
+    def token(*, signing_key=None, **overrides):
+        claims = {
+            "iss": issuer, "aud": audience, "sub": "user:integration-test",
+            "tenant_id": "tenant:integration-test", "roles": ["operator"],
+            "scopes": scopes if scopes is not None else [
+                "task-eval:run", "mission:compile", "mission:read", "mission:verify",
+            ],
+            "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        }
+        claims.update(overrides)
+        return jwt.encode(claims, signing_key or private_pem, algorithm="RS256")
+
+    return token
+
+
+def test_signed_identity_accepts_overlapping_key_ids_and_rejects_unknown_kid(monkeypatch):
+    from fastapi import HTTPException
+    from app.services.identity import require_principal
+
+    def key_pair():
+        private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        private_pem = private.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+        ).decode()
+        public_pem = private.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode()
+        return private_pem, public_pem
+
+    old_private, old_public = key_pair()
+    new_private, new_public = key_pair()
+    issuer, audience = "https://identity.rotation.test", "rooflineos-test"
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", issuer)
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", audience)
+    monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
+    monkeypatch.setenv("PLATFORM_AUTH_PUBLIC_KEYS_JSON", json.dumps({"old-2026-12": old_public, "new-2026-12": new_public}))
+    monkeypatch.delenv("PLATFORM_AUTH_JWKS_URL", raising=False)
+
+    def issue(private_key: str, kid: str) -> str:
+        claims = {
+            "iss": issuer, "aud": audience, "sub": "user:rotation-test",
+            "tenant_id": "tenant:rotation-test", "roles": ["operator"],
+            "scopes": ["mission:read"], "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        }
+        return jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": kid})
+
+    old_principal = require_principal(f"Bearer {issue(old_private, 'old-2026-12')}", "mission:read", required_role="operator")
+    new_principal = require_principal(f"Bearer {issue(new_private, 'new-2026-12')}", "mission:read", required_role="operator")
+    assert old_principal.subject == new_principal.subject == "user:rotation-test"
+    assert old_principal.tenant_id == new_principal.tenant_id == "tenant:rotation-test"
+
+    try:
+        require_principal(f"Bearer {issue(old_private, 'retired-key')}", "mission:read", required_role="operator")
+    except HTTPException as exc:
+        assert exc.status_code == 401
+        assert "unknown" in exc.detail
+    else:
+        raise AssertionError("unknown key ID was accepted")
 
 
 def test_mission_compiler_all_presets():
@@ -23,6 +103,7 @@ def test_mission_compiler_all_presets():
             body = res.json()
             assert body["telemetry_mode"] == "simulated_physics_kernel"
             assert body["claims_allowed"] is False
+            assert body["deployment_authorized"] is False
             assert body["verdict"] == "READY_TO_DEPLOY"
             assert len(body["stages"]) >= 3
             assert body["artifacts"]["router_yaml"]
@@ -54,6 +135,7 @@ def test_mission_compare_export_and_live_verify():
         assert comp.status_code == 200
         cdata = comp.json()
         assert cdata["claims_allowed"] is False
+        assert cdata["deployment_authorized"] is False
         assert len(cdata["candidates"]) >= 4
         assert cdata["recommended_hardware_id"] == cdata["candidates"][0]["hardware_id"]
 
@@ -81,6 +163,7 @@ def test_mission_compare_export_and_live_verify():
         vdata = ver.json()
         assert vdata["telemetry_mode"] == "live_router_in_process_proxy"
         assert vdata["claims_allowed"] is False
+        assert vdata["deployment_authorized"] is False
         assert vdata["compiled_hysteresis"] == {"b_on": 21, "b_off": 28}
         assert vdata["verified"] is True
         assert vdata["summary"]["speculation_toggles"] >= 1
@@ -94,20 +177,27 @@ def _contract_mission_payload():
     evidence = json.loads((contract_root / "examples/evidence-bundle.json").read_text())
     mission["workload"] = {
         "family": "serving",
-        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768},
+        "profile": {"profile_version": "rooflineos.serving.v1", "modality": "llm", "hardware_id": "h100_sxm_80gb", "model_params_b": 70, "num_devices": 8, "target_bits": 4, "context_tokens": 32768, "task_evaluation_sha256": "a" * 64, "task_evaluation_case_count": 10},
         "task_evaluation_ref": "eval-suite:agent-task-v1",
     }
     mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
         {"name": "ttft_ms", "operator": "lte", "value": 500, "unit": "ms"},
         {"name": "tpot_ms", "operator": "lte", "value": 35, "unit": "ms"},
     ]
     return {"mission_spec": mission, "evidence_bundles": [evidence]}
 
 
-def test_contract_mission_compile_returns_valid_simulated_planbundle():
+def test_contract_mission_compile_returns_valid_simulated_planbundle(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
     from app.services.platform_contracts import validate_contract
 
-    with TestClient(app) as client:
+    db_path = tmp_path / "compile-contract.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         response = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
     assert response.status_code == 200, response.text
     plan = response.json()
@@ -123,9 +213,336 @@ def test_contract_mission_compile_returns_valid_simulated_planbundle():
     assert plan["extensions"]["rooflineos"]["evidence_bundle_sha256"]["fixture:evidence:one"]
 
 
-def test_contract_plan_identity_pins_evidence_content():
+def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "compile-session.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    monkeypatch.setenv("ROOFLINEOS_SESSION_ORIGIN", "https://roofline.example")
+    monkeypatch.setenv("ROOFLINEOS_COMPILE_CSRF_SECRET", "c" * 48)
+    wrong_scope_token = make_token(scopes=["mission:read"])
+
+    with TestClient(app) as browser:
+        assert browser.get("/api/v1/mission/session/csrf").status_code == 401
+        browser.cookies.set("rooflineos_compile_session", wrong_scope_token)
+        assert browser.get("/api/v1/mission/session/csrf").status_code == 403
+        browser.cookies.set("rooflineos_compile_session", token)
+        csrf_response = browser.get("/api/v1/mission/session/csrf")
+        assert csrf_response.status_code == 200, csrf_response.text
+        assert csrf_response.headers["cache-control"] == "no-store"
+        csrf_token = csrf_response.json()["csrf_token"]
+        path = "/api/v1/mission/compile-contract"
+        payload = _contract_mission_payload()
+        origin = {"Origin": "https://roofline.example"}
+        assert browser.post(path, json=payload, headers=origin).status_code == 403
+        assert browser.post(path, json=payload, headers={**origin, "X-CSRF-Token": csrf_token + "x"}).status_code == 403
+        cross_origin = {"Origin": "https://attacker.example", "X-CSRF-Token": csrf_token}
+        assert browser.post(path, json=payload, headers=cross_origin).status_code == 403
+        compiled = browser.post(path, json=payload, headers={**origin, "X-CSRF-Token": csrf_token})
+
+    assert compiled.status_code == 200, compiled.text
+    plan = compiled.json()
+    assert plan["selected_candidate_id"] is None
+    assert plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["claims_allowed"] is False
+
+
+def test_compile_session_cookie_fails_closed_without_csrf_configuration(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "compile-session-unconfigured.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    monkeypatch.delenv("ROOFLINEOS_SESSION_ORIGIN", raising=False)
+    monkeypatch.delenv("ROOFLINEOS_COMPILE_CSRF_SECRET", raising=False)
+    with TestClient(app) as browser:
+        browser.cookies.set("rooflineos_compile_session", token)
+        response = browser.get("/api/v1/mission/session/csrf")
+    assert response.status_code == 503
+
+
+def test_operator_task_report_is_pinned_idempotent_and_never_authorizes(tmp_path, monkeypatch):
+    from app.db import init_db, platform_contract_records, platform_contracts_by_parent
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "task-evaluation.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
     payload = _contract_mission_payload()
+    with TestClient(app) as unauthenticated:
+        compiled = unauthenticated.post("/api/v1/mission/compile-contract", json=payload,
+                                        headers={"Authorization": f"Bearer {token}"})
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        path = f"/api/v1/mission/contracts/{plan['id']}/import-task-evaluation"
+        unauthorized_report = {
+            "candidate_id": candidate["candidate_id"], "idempotency_key": "unauthorized",
+            "task_evaluation_ref": "eval-suite:agent-task-v1", "suite_sha256": "a" * 64,
+            "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": f"case-{i}", "passed": True} for i in range(10)],
+        }
+        assert unauthenticated.post(path, json=unauthorized_report).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": "Bearer invalid"}).status_code == 401
+        no_scope = make_token(scopes=["fabric:plan"])
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {no_scope}"}).status_code == 403
+        no_role = make_token(roles=["reviewer"])
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {no_role}"}).status_code == 403
+        wrong_audience = make_token(aud="another-service")
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {wrong_audience}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(iss='https://wrong-issuer.test')}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(exp=datetime.now(timezone.utc) - timedelta(minutes=1))}"}).status_code == 401
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {make_token(tenant_id=None)}"}).status_code == 401
+        other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+        ).decode()
+        forged = make_token(signing_key=other_key)
+        assert unauthenticated.post(path, json=unauthorized_report, headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        report = {
+            "candidate_id": candidate["candidate_id"],
+            "idempotency_key": "task-report-one",
+            "task_evaluation_ref": "eval-suite:agent-task-v1",
+            "suite_sha256": "a" * 64,
+            "target_id": "operator-named-target",
+            "evaluator_revision": "eval-runner@abc123",
+            "results": [{"case_id": f"case-{i}", "passed": i < 9} for i in range(10)],
+        }
+        path = f"/api/v1/mission/contracts/{plan['id']}/import-task-evaluation"
+        imported = client.post(path, json=report)
+        assert imported.status_code == 200, imported.text
+        body = imported.json()
+        run = body["experiment_run"]
+        receipt = body["decision_receipt"]
+        assert run["status"] == "passed"
+        assert run["environment"] == {"mode": "external_observation", "host": {"target_id": "operator-named-target"}}
+        task_extension = run["extensions"]["rooflineos"]
+        assert task_extension["report_origin"] == "operator_import"
+        assert task_extension["report_origin_verified"] is False
+        assert task_extension["operator_supplied_report"] is True
+        observation = run["observations"][0]
+        assert observation["value"] == 0.9 and observation["evidence_class"] == "operator_supplied"
+        assert run["extensions"]["rooflineos"]["target_identity_verified"] is False
+        latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
+        assert latency["availability"] == "unavailable" and latency["evidence_class"] == "unavailable"
+        assert run["extensions"]["rooflineos"]["latency_summary"]["sample_count"] == 0
+        auth = run["extensions"]["rooflineos"]["operator_authentication"]
+        assert auth["mechanism"] == "jwt_rs256" and auth["credential_validated"] is True
+        assert auth["subject"] == "user:integration-test" and auth["tenant_id"] == "tenant:integration-test"
+        assert "task-eval:run" in auth["scopes"] and auth["signed_subject_claim_verified"] is True
+        assert auth["individual_identity_verified"] is False
+        assert auth["tenant_isolation_enforced"] is False
+        assert run["artifacts"][0]["sha256"] == receipt["extensions"]["rooflineos"]["task_report_sha256"]
+        assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
+        assert receipt["gate_status"] == "human_review_required"
+        assert client.post(path, json=report).json() == body
+        changed = {**report, "results": [{"case_id": f"case-x-{i}", "passed": False} for i in range(10)]}
+        assert client.post(path, json=changed).status_code == 409
+        mismatched_suite = {**report, "idempotency_key": "different", "task_evaluation_ref": "eval-suite:other"}
+        assert client.post(path, json=mismatched_suite).status_code == 422
+        mismatched_hash = {**report, "idempotency_key": "wrong-hash", "suite_sha256": "b" * 64}
+        assert client.post(path, json=mismatched_hash).status_code == 422
+        duplicate_cases = {**report, "idempotency_key": "duplicate", "results": [{"case_id": "same", "passed": True}, {"case_id": "same", "passed": False}]}
+        assert client.post(path, json=duplicate_cases).status_code == 422
+        partial = {**report, "idempotency_key": "partial", "results": [{"case_id": "only-one", "passed": True}]}
+        assert client.post(path, json=partial).status_code == 422
+        failing = {**report, "idempotency_key": "below-floor", "results": [{"case_id": f"fail-{i}", "passed": False} for i in range(10)]}
+        failed = client.post(path, json=failing)
+        assert failed.status_code == 200
+        assert failed.json()["experiment_run"]["status"] == "failed"
+        assert failed.json()["decision_receipt"]["decision"] == "hold"
+        oversized = {**report, "idempotency_key": "oversized", "results": [{"case_id": f"{i}-{'x' * (158 - len(str(i))) }", "passed": True} for i in range(6000)]}
+        assert client.post(path, json=oversized).status_code == 413
+
+        missing_quality_floor = _contract_mission_payload()
+        missing_quality_floor["mission_spec"]["constraints"] = [item for item in missing_quality_floor["mission_spec"]["constraints"] if item["name"] != "task_quality"]
+        assert client.post("/api/v1/mission/compile-contract", json=missing_quality_floor).status_code == 422
+
+    assert platform_contract_records(run["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
+    assert platform_contracts_by_parent(plan["id"], "ExperimentRun", owner_tenant_id="tenant:integration-test", db_path=db_path)[0]["contract"] == run
+
+
+def test_task_evaluation_write_paths_fail_closed_without_identity_configuration(monkeypatch):
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "test")
+    monkeypatch.delenv("PLATFORM_AUTH_ISSUER", raising=False)
+    monkeypatch.delenv("PLATFORM_AUTH_AUDIENCE", raising=False)
+    monkeypatch.delenv("PLATFORM_AUTH_PUBLIC_KEY_PEM", raising=False)
     with TestClient(app) as client:
+        response = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "disabled", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+        run_response = client.post("/api/v1/mission/contracts/unknown/run-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "disabled", "suite": {"cases": []},
+            "target_url": "http://127.0.0.1:8080", "target_id": "target", "model_id": "model",
+        })
+    assert response.status_code == 503
+    assert "disabled" in response.json()["detail"]
+    assert run_response.status_code == 503
+    monkeypatch.setenv("PLATFORM_AUTH_ISSUER", "https://identity.test")
+    monkeypatch.setenv("PLATFORM_AUTH_AUDIENCE", "rooflineos-test")
+    with TestClient(app) as client:
+        short_token = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "short", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+    assert short_token.status_code == 503
+
+
+def test_task_evaluation_writes_are_disabled_outside_local_and_test_profiles(monkeypatch):
+    make_token = _configure_signed_identity(monkeypatch)
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    with TestClient(app, headers={"Authorization": f"Bearer {make_token()}"}) as client:
+        response = client.post("/api/v1/mission/contracts/unknown/import-task-evaluation", json={
+            "candidate_id": "candidate", "idempotency_key": "production-disabled", "task_evaluation_ref": "suite",
+            "suite_sha256": "a" * 64, "target_id": "target", "evaluator_revision": "revision",
+            "results": [{"case_id": "case", "passed": True}],
+        })
+    assert response.status_code == 503
+    assert "outside explicit local or test profiles" in response.json()["detail"]
+
+
+def test_task_suite_execution_creates_auditable_hold_receipt_and_reuses_idempotent_run(tmp_path, monkeypatch):
+    import httpx
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services import task_evaluator
+
+    db_path = tmp_path / "executed-task-suite.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    monkeypatch.setattr(mission_router, "producer_revision", lambda: "test-evaluator-revision")
+    report_private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    report_private_pem = report_private.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+    report_public_pem = report_private.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    monkeypatch.setenv("ROOFLINEOS_REPORT_SIGNING_PRIVATE_KEY_PEM", report_private_pem)
+    monkeypatch.setenv("ROOFLINEOS_REPORT_SIGNING_KEY_ID", "test-report-key-1")
+    monkeypatch.setenv("ROOFLINEOS_REPORT_ISSUER", "https://rooflineos-reports.test")
+    monkeypatch.setenv("ROOFLINEOS_REPORT_AUDIENCE", "atlas-agentos-report-test")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_ALLOWED_ORIGINS", "http://127.0.0.1:8080")
+    monkeypatch.setenv("ROOFLINE_TASK_EVALUATION_API_KEY", "test-only-secret")
+    token = _configure_signed_identity(monkeypatch)()
+
+    suite = {
+        "suite_id": "eval-suite:agent-task-v1", "version": "1.0.0",
+        "cases": [
+            {"case_id": "alpha", "prompt": "Return alpha", "expected_substrings": ["alpha"]},
+            {"case_id": "beta", "prompt": "Return beta", "expected_substrings": ["beta"]},
+        ],
+    }
+    suite_bytes = json.dumps(suite, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    payload = _contract_mission_payload()
+    payload["mission_spec"]["workload"]["profile"]["task_evaluation_case_count"] = 2
+    payload["mission_spec"]["workload"]["profile"]["task_evaluation_sha256"] = hashlib.sha256(suite_bytes).hexdigest()
+
+    requests = []
+    async_client = httpx.AsyncClient
+    fail_runtime = False
+
+    def handler(request):
+        if fail_runtime:
+            return httpx.Response(503, json={"error": "test runtime failure"})
+        requests.append(request)
+        body = json.loads(request.read())
+        output = "alpha answer" if "Return alpha" in body["messages"][0]["content"] else "beta answer"
+        return httpx.Response(200, json={"choices": [{"message": {"content": output}}]})
+
+    def client_factory(**kwargs):
+        return async_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(task_evaluator.httpx, "AsyncClient", client_factory)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+        candidate = next(item for item in plan["candidates"] if item["components"][0]["simulated_feasible"])
+        request = {
+            "candidate_id": candidate["candidate_id"], "idempotency_key": "task-suite-run-one",
+            "suite": suite, "target_url": "http://127.0.0.1:8080", "target_id": "test-router", "model_id": "test-model",
+        }
+        path = f"/api/v1/mission/contracts/{plan['id']}/run-task-evaluation"
+        with TestClient(app) as unauthenticated:
+            assert unauthenticated.post(path, json=request).status_code == 401
+            assert unauthenticated.post(path, json=request, headers={"Authorization": "Bearer invalid"}).status_code == 401
+        first = client.post(path, json=request)
+        assert first.status_code == 200, first.text
+        body = first.json()
+        run, receipt = body["experiment_run"], body["decision_receipt"]
+        assert len(requests) == 2
+        assert run["status"] == "passed"
+        assert run["environment"]["mode"] == "external_observation"
+        assert run["budgets"]["tool_calls"] == 2
+        task_extension = run["extensions"]["rooflineos"]
+        attestation = jwt.decode(
+            task_extension["report_attestation"], report_public_pem, algorithms=["RS256"],
+            issuer="https://rooflineos-reports.test", audience="atlas-agentos-report-test",
+        )
+        assert attestation["sub"] == "service:rooflineos-task-evaluator"
+        assert attestation["report_sha256"] == run["artifacts"][0]["sha256"]
+        assert attestation["mission_ref"] == run["mission_ref"] and attestation["plan_ref"] == run["plan_ref"]
+        assert attestation["run_ref"] == run["id"] and attestation["report_origin"] == "rooflineos_task_evaluator"
+        assert task_extension["target_identity_verified"] is False
+        assert task_extension["report_origin"] == "rooflineos_task_evaluator"
+        assert task_extension["report_origin_verified"] is False
+        assert task_extension["operator_supplied_report"] is False
+        assert task_extension["model_id"] == "test-model"
+        assert task_extension["wall_time_scope"] == "bounded_runtime_evaluation_plus_report_validation"
+        assert task_extension["operator_report"]["report_origin"] == "rooflineos_task_evaluator"
+        assert task_extension["operator_report"]["report_origin_verified"] is False
+        assert all(item.get("output_sha256") for item in task_extension["operator_report"]["results"])
+        latency = next(item for item in run["observations"] if item["metric"] == "evaluator_client_round_trip_p95")
+        assert latency["availability"] == "available" and latency["evidence_class"] == "measured"
+        summary = run["extensions"]["rooflineos"]["operator_report"]["latency_summary"]
+        assert summary["sample_count"] == 2 and summary["case_count"] == 2
+        assert summary["evidence_class"] == "measured" and summary["p95_ms"] == latency["value"]
+        assert "target-internal TTFT/TPOT" in summary["scope"]
+        assert run["observations"][0]["value"] == 1.0
+        assert run["observations"][0]["evidence_class"] == "operator_supplied"
+        assert receipt["decision"] == "hold" and receipt["claims_allowed"] is False
+        replay = client.post(path, json=request)
+        assert replay.status_code == 200 and replay.json() == body
+        assert len(requests) == 2, "idempotent retry must not call the runtime again"
+        changed = {**request, "model_id": "other-model"}
+        assert client.post(path, json=changed).status_code == 409
+        fail_runtime = True
+        failed_request = {**request, "idempotency_key": "task-suite-runtime-failure"}
+        failed = client.post(path, json=failed_request)
+        assert failed.status_code == 200, failed.text
+        failed_run = failed.json()["experiment_run"]
+        assert failed_run["status"] == "failed"
+        assert failed_run["observations"][0]["value"] == 0.0
+        assert all(item.get("error") for item in failed_run["extensions"]["rooflineos"]["operator_report"]["results"])
+        assert failed.json()["decision_receipt"]["decision"] == "hold"
+        assert failed.json()["decision_receipt"]["gate_status"] == "human_review_required"
+
+
+def test_contract_plan_identity_pins_evidence_content(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "plan-identity.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    payload = _contract_mission_payload()
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         first = client.post("/api/v1/mission/compile-contract", json=payload).json()
         same = client.post("/api/v1/mission/compile-contract", json=payload).json()
         payload["evidence_bundles"][0]["claims"][0]["disproof_test"] += " Additional falsification detail."
@@ -135,6 +552,8 @@ def test_contract_plan_identity_pins_evidence_content():
 
 
 def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, monkeypatch):
+    import io
+    import zipfile
     from app.db import init_db, platform_contract_records, platform_contracts_by_parent
     from app.routers import mission as mission_router
     from app.services.platform_contracts import validate_contract
@@ -142,21 +561,59 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     db_path = tmp_path / "contract-flow.sqlite"
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    other_token = make_token(tenant_id="tenant:other", sub="user:other")
+    compile_only_token = make_token(scopes=["mission:compile"])
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    with TestClient(app) as anonymous:
+        assert anonymous.post("/api/v1/mission/compile-contract", json=payload).status_code == 401
+        assert anonymous.get("/api/v1/mission/contracts/unknown").status_code == 401
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
+        with TestClient(app, headers={"Authorization": f"Bearer {compile_only_token}"}) as compile_only:
+            assert compile_only.get(
+                f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+            ).status_code == 403
+        with TestClient(app, headers={"Authorization": f"Bearer {other_token}"}) as other:
+            assert other.get(f"/api/v1/mission/contracts/{plan['id']}").status_code == 404
+            assert other.get(f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle").status_code == 404
+            assert other.post(
+                f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
+                json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "cross-tenant"},
+            ).status_code == 404
         recompiled = client.post("/api/v1/mission/compile-contract", json=payload)
         assert recompiled.status_code == 200
         assert recompiled.json() == plan
         assert len(client.get(f"/api/v1/mission/contracts/{plan['id']}").json()["versions"]) == 1
+        package_path = f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+        first_package = client.get(package_path)
+        second_package = client.get(package_path)
+        assert first_package.status_code == second_package.status_code == 200
+        assert first_package.content == second_package.content
+        assert first_package.headers["x-content-sha256"] == hashlib.sha256(first_package.content).hexdigest()
+        with zipfile.ZipFile(io.BytesIO(first_package.content)) as archive:
+            names = archive.namelist()
+            assert names == sorted(names)
+            assert "launch.sh" not in names
+            manifest = json.loads(archive.read("package-manifest.json"))
+            assert set(names) - {"package-manifest.json"} == set(manifest["contents_sha256"])
+            for name, digest in manifest["contents_sha256"].items():
+                assert hashlib.sha256(archive.read(name)).hexdigest() == digest
+            assert manifest["lineage"]["mission_id"] == payload["mission_spec"]["id"]
+            assert manifest["lineage"]["plan_id"] == plan["id"]
+            assert manifest["authority"] == {
+                "claims_allowed": False, "execution_authorized": False,
+                "deployment_authorized": False, "production_writes_authorized": False,
+            }
         rejected = client.post(
             f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
             json={"candidate_id": "candidate-not-in-plan", "idempotency_key": "invalid-candidate"},
         )
         assert rejected.status_code == 422
-        assert platform_contracts_by_parent(plan["id"], "ExperimentRun", db_path=db_path) == []
+        assert platform_contracts_by_parent(plan["id"], "ExperimentRun", owner_tenant_id="tenant:integration-test", db_path=db_path) == []
         selected = next(candidate for candidate in plan["candidates"] if candidate["components"][0]["simulated_feasible"])
         verified = client.post(
             f"/api/v1/mission/contracts/{plan['id']}/verify-in-process",
@@ -212,7 +669,7 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     assert run_ext["actual_resource_use"]["requests"] <= 304
     assert run_ext["actual_resource_use"]["provider_calls"] == run_ext["actual_resource_use"]["external_writes"] == 0
     assert execution_history.json()["latest"]["contract"] == execution
-    assert platform_contract_records(execution["id"], db_path=db_path)
+    assert platform_contract_records(execution["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
     observed = {observation["metric"]: observation for observation in run["observations"]}
     assert {item["evidence_class"] for item in observed.values() if item["availability"] == "available"} == {"in_process"}
     assert {metric for metric, item in observed.items() if item["availability"] == "unavailable"} == {
@@ -223,6 +680,36 @@ def test_contract_compile_persists_immutable_records_and_parent_links(tmp_path, 
     assert receipt["decision"] == "hold"
     assert receipt["gate_status"] == "incomplete"
     assert receipt["claims_allowed"] is False
+
+
+def test_persisted_contract_records_are_tenant_scoped(tmp_path, monkeypatch):
+    from app.db import init_db, platform_contract_records
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "tenant-contract-flow.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    tenant_a = make_token()
+    tenant_b = make_token(tenant_id="tenant:other", sub="user:other-operator")
+    payload = _contract_mission_payload()
+    with TestClient(app, headers={"Authorization": f"Bearer {tenant_a}"}) as client_a:
+        compiled_a = client_a.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled_a.status_code == 200
+        plan_a = compiled_a.json()
+        plan_path = f"/api/v1/mission/contracts/{plan_a['id']}"
+        assert client_a.get(plan_path).status_code == 200
+    with TestClient(app, headers={"Authorization": f"Bearer {tenant_b}"}) as client_b:
+        assert client_b.get(plan_path).status_code == 404
+        compiled_b = client_b.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled_b.status_code == 200
+        assert compiled_b.json()["id"] == plan_a["id"]
+        history_b = client_b.get(plan_path)
+        assert history_b.status_code == 200
+    a_records = platform_contract_records(plan_a["id"], owner_tenant_id="tenant:integration-test", db_path=db_path)
+    b_records = platform_contract_records(plan_a["id"], owner_tenant_id="tenant:other", db_path=db_path)
+    assert len(a_records) == len(b_records) == 1
+    assert a_records[0]["record_digest"] != b_records[0]["record_digest"]
 
 
 def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, monkeypatch):
@@ -236,7 +723,8 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     init_db(db_path)
     monkeypatch.setattr(mission_router, "DB_PATH", db_path)
     monkeypatch.setattr(mission_router, "_run_in_process_benchmark", timeout)
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         compiled = client.post("/api/v1/mission/compile-contract", json=_contract_mission_payload())
         assert compiled.status_code == 200, compiled.text
         plan = compiled.json()
@@ -257,9 +745,10 @@ def test_in_process_timeout_is_saved_as_failed_run_and_hold_receipt(tmp_path, mo
     assert "10-second wall-time budget" in body["decision_receipt"]["rationale"]
 
 
-def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox():
+def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_sandbox(monkeypatch):
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         missing_evidence = json.loads(json.dumps(payload))
         missing_evidence["mission_spec"]["evidence_bundle_refs"] = ["evidence:missing"]
         response = client.post("/api/v1/mission/compile-contract", json=missing_evidence)
@@ -276,9 +765,10 @@ def test_contract_mission_compile_rejects_unresolved_evidence_and_unreviewed_san
         assert response.status_code == 422
 
 
-def test_contract_mission_compile_rejects_unsupported_family_and_hardware():
+def test_contract_mission_compile_rejects_unsupported_family_and_hardware(monkeypatch):
     payload = _contract_mission_payload()
-    with TestClient(app) as client:
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         unsupported_family = json.loads(json.dumps(payload))
         unsupported_family["mission_spec"]["workload"]["family"] = "visual_video"
         response = client.post("/api/v1/mission/compile-contract", json=unsupported_family)
@@ -293,4 +783,44 @@ def test_contract_mission_compile_rejects_unsupported_family_and_hardware():
         unsupported_profile["mission_spec"]["workload"]["profile"]["profile_version"] = "rooflineos.serving.v999"
         response = client.post("/api/v1/mission/compile-contract", json=unsupported_profile)
         assert response.status_code == 422
+
+
+def test_review_bundle_browser_cookie_is_narrow_production_read_exception(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+
+    db_path = tmp_path / "review-cookie.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    make_token = _configure_signed_identity(monkeypatch)
+    token = make_token()
+    wrong_scope_token = make_token(scopes=["task-eval:run"])
+    other_tenant_token = make_token(tenant_id="tenant:other", sub="user:other")
+    payload = _contract_mission_payload()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        compiled = client.post("/api/v1/mission/compile-contract", json=payload)
+        assert compiled.status_code == 200, compiled.text
+        plan = compiled.json()
+
+    monkeypatch.setenv("PLATFORM_ENVIRONMENT", "production")
+    path = f"/api/v1/mission/contracts/{plan['id']}/export-review-bundle"
+    with TestClient(app) as browser:
+        assert browser.get(path).status_code == 401
+        denied_scope = browser.get(path, cookies={"rooflineos_read_session": wrong_scope_token})
+        assert denied_scope.status_code == 403
+        hidden = browser.get(path, cookies={"rooflineos_read_session": other_tenant_token})
+        assert hidden.status_code == 404
+        exported = browser.get(path, cookies={"rooflineos_read_session": token})
+        assert exported.status_code == 200
+        assert exported.headers["cache-control"] == "private, no-store"
+        assert exported.headers["cross-origin-resource-policy"] == "same-origin"
+        # A signed bearer with mission:compile may append a non-executing plan in
+        # production; the separate compile cookie path still requires CSRF.
+        blocked_write = browser.post(
+            "/api/v1/mission/compile-contract", json=payload,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert blocked_write.status_code == 200
+        assert blocked_write.json()["selected_candidate_id"] is None
+        assert blocked_write.json()["approval_required"] is True
 
