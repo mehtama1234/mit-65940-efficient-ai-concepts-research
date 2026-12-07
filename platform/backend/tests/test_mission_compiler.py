@@ -418,6 +418,100 @@ def test_visual_contract_rejects_unpinned_source_assets(monkeypatch):
     assert response.status_code == 422
 
 
+def _training_contract_mission_payload(mode="pretrain"):
+    payload = _contract_mission_payload()
+    mission = payload["mission_spec"]
+    evidence = payload["evidence_bundles"][0]
+    hashes = ["5" * 64, "6" * 64, "7" * 64]
+    evidence["sources"] = [
+        {**evidence["sources"][0], "source_id": f"fixture:training:{i}", "sha256": value}
+        for i, value in enumerate(hashes)
+    ]
+    profile = {
+        "profile_version": "rooflineos.training.v1", "model_id": "operator-declared-training-model",
+        "model_checkpoint_sha256": hashes[0], "dataset_split_sha256": hashes[1],
+        "task_evaluation_sha256": hashes[2], "task_evaluation_case_count": 20,
+        "cluster_id": "operator-declared-cluster", "framework_id": "pytorch", "framework_version": "declared-2.0",
+        "mode": mode, "model_params_b": 70 if mode == "pretrain" else 7, "gpu_hbm_gb": 80,
+    }
+    mission["workload"] = {"family": "training_adaptation", "profile": profile,
+                           "task_evaluation_ref": "eval-suite:heldout-training-v1"}
+    if mode == "pretrain":
+        profile.update({
+            "num_gpus": 64, "gpus_per_node": 8, "intra_node_bw_gbps": 900,
+            "inter_node_bw_gbps": 50, "microbatches": 48,
+        })
+        memory_name = "hbm_per_gpu_gb"
+    else:
+        memory_name = "memory_gb"
+    mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
+        {"name": memory_name, "operator": "lte", "value": 80, "unit": "GB"},
+    ]
+    return payload
+
+
+def test_training_contract_compiles_held_pretrain_precision_alternatives(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "training-pretrain.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_training_contract_mission_payload())
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert len(plan["candidates"]) == 3
+    assert plan["selected_candidate_id"] is None and plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_training_planner"
+    assert plan["extensions"]["rooflineos"]["execution_authorized"] is False
+    assert sum(candidate["components"][0]["simulated_feasible"] for candidate in plan["candidates"]) >= 2
+    for candidate in plan["candidates"]:
+        assert candidate["components"][0]["execution_authorized"] is False
+        metrics = {item["metric"]: item for item in candidate["metrics"]}
+        assert metrics["estimated_hbm_per_gpu"]["evidence_class"] == "simulated"
+        assert metrics["task_quality"]["availability"] == "unavailable"
+        assert metrics["step_time"]["availability"] == "unavailable"
+
+
+def test_training_contract_compiles_held_posttrain_recipes(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "training-posttrain.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_training_contract_mission_payload("posttrain"))
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert len(plan["candidates"]) == 3
+    methods = {candidate["components"][0]["method"] for candidate in plan["candidates"]}
+    assert methods == {"full_finetune", "lora_fp16", "qlora_4bit"}
+    assert plan["selected_candidate_id"] is None and plan["approval_required"] is True
+    for candidate in plan["candidates"]:
+        metrics = {item["metric"]: item for item in candidate["metrics"]}
+        assert metrics["estimated_memory"]["evidence_class"] == "simulated"
+        assert metrics["task_quality"]["availability"] == "unavailable"
+        assert metrics["convergence"]["availability"] == "unavailable"
+
+
+def test_training_contract_rejects_unpinned_dataset_split(monkeypatch):
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        payload = _training_contract_mission_payload()
+        payload["evidence_bundles"][0]["sources"] = payload["evidence_bundles"][0]["sources"][:2]
+        response = client.post("/api/v1/mission/compile-contract", json=payload)
+    assert response.status_code == 422
+
+
 def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
     from app.db import init_db
     from app.routers import mission as mission_router

@@ -29,6 +29,7 @@ from app.services.mission_compiler import (
 )
 from app.physics.compression import evaluate_quant_recipes
 from app.physics.edge import solve_edge_deployment
+from app.physics.cluster import plan_cluster
 from app.physics.visual import plan_visual_generation
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
@@ -628,6 +629,191 @@ def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], p
     return plan
 
 
+def _compile_training_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
+    """Compile cluster or adaptation alternatives as simulation-only contracts."""
+    workload = mission["workload"]
+    profile = workload["profile"]
+    common = {
+        "profile_version", "model_id", "model_checkpoint_sha256", "dataset_split_sha256",
+        "task_evaluation_sha256", "task_evaluation_case_count", "cluster_id", "framework_id",
+        "framework_version", "mode", "model_params_b", "gpu_hbm_gb",
+    }
+    mode = profile.get("mode")
+    if not isinstance(mode, str) or mode not in {"pretrain", "posttrain"}:
+        raise HTTPException(422, "Training profile mode must be pretrain or posttrain")
+    required = common | ({"num_gpus", "gpus_per_node", "intra_node_bw_gbps", "inter_node_bw_gbps", "microbatches"} if mode == "pretrain" else set())
+    extra, missing = set(profile).difference(required), required.difference(profile)
+    if extra:
+        raise HTTPException(422, f"Training workload profile has unsupported fields: {', '.join(sorted(extra))}")
+    if missing:
+        raise HTTPException(422, f"Training workload profile is missing fields: {', '.join(sorted(missing))}")
+    if profile["profile_version"] != "rooflineos.training.v1":
+        raise HTTPException(422, "Training workload profile_version must be rooflineos.training.v1")
+    for key in ("model_id", "cluster_id", "framework_id", "framework_version"):
+        value = profile[key]
+        if not isinstance(value, str) or not value.strip() or len(value) > 200:
+            raise HTTPException(422, f"Training workload profile {key} must be a bounded declared label")
+    for key in ("model_checkpoint_sha256", "dataset_split_sha256", "task_evaluation_sha256"):
+        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
+            raise HTTPException(422, f"Training workload profile must pin {key}")
+    count = profile["task_evaluation_case_count"]
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 10000:
+        raise HTTPException(422, "Training task_evaluation_case_count must be an integer from 1 through 10000")
+    params = profile["model_params_b"]
+    hbm = profile["gpu_hbm_gb"]
+    if isinstance(params, bool) or not isinstance(params, (int, float)) or not 1 <= params <= 1000:
+        raise HTTPException(422, "Training model_params_b must be between 1 and 1000")
+    if isinstance(hbm, bool) or not isinstance(hbm, (int, float)) or not 16 <= hbm <= 256:
+        raise HTTPException(422, "Training gpu_hbm_gb must be between 16 and 256")
+    if not workload.get("task_evaluation_ref"):
+        raise HTTPException(422, "Training MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
+    limit_name = "hbm_per_gpu_gb" if mode == "pretrain" else "memory_gb"
+    limit_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == limit_name]
+    if len(limit_matches) != 1 or limit_matches[0]["operator"] != "lte" or limit_matches[0]["unit"].strip().lower() != "gb":
+        raise HTTPException(422, f"Training MissionSpec must declare one lte {limit_name} constraint in GB units")
+    limit_value = limit_matches[0]["value"]
+    if isinstance(limit_value, bool) or not isinstance(limit_value, (int, float)) or limit_value <= 0:
+        raise HTTPException(422, f"Training MissionSpec {limit_name} limit must be positive")
+    memory_limit = min(float(hbm), float(limit_value))
+    if mode == "pretrain":
+        bounds = {
+            "num_gpus": (1, 2048), "gpus_per_node": (1, 16), "microbatches": (4, 256),
+        }
+        for key, (minimum, maximum) in bounds.items():
+            value = profile[key]
+            if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
+                raise HTTPException(422, f"Training {key} must be an integer from {minimum} through {maximum}")
+        for key, minimum, maximum in (("intra_node_bw_gbps", 50, 3600), ("inter_node_bw_gbps", 10, 800)):
+            value = profile[key]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
+                raise HTTPException(422, f"Training {key} must be between {minimum} and {maximum}")
+
+    refs = set(mission["evidence_bundle_refs"])
+    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
+    if not refs or refs != refs.intersection(bundles):
+        raise HTTPException(422, "Every training MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
+    source_hashes = {
+        source.get("sha256")
+        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
+        if isinstance(source, dict)
+    }
+    required_hashes = {
+        profile["model_checkpoint_sha256"], profile["dataset_split_sha256"], profile["task_evaluation_sha256"],
+    }
+    if not required_hashes.issubset(source_hashes):
+        raise HTTPException(422, "Training checkpoint, dataset split, and task suite hashes must resolve to pinned EvidenceBundle sources")
+
+    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
+    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
+    evidence_digests = {
+        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        for bundle_id in sorted(refs)
+    }
+    plan_seed = json.dumps({
+        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
+        "compiler": producer_revision(), "training_profile": profile,
+    }, sort_keys=True, separators=(",", ":")).encode()
+    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    candidates = []
+    simulated_verdicts = {}
+    if mode == "pretrain":
+        variants = []
+        for precision in ("block_fp8", "nvfp4", "bf16"):
+            result = plan_cluster(
+                mode=mode, model_params_b=float(params), num_gpus=profile["num_gpus"],
+                gpus_per_node=profile["gpus_per_node"], gpu_hbm_gb=memory_limit,
+                intra_node_bw_gbps=float(profile["intra_node_bw_gbps"]),
+                inter_node_bw_gbps=float(profile["inter_node_bw_gbps"]),
+                microbatches=profile["microbatches"], precision=precision,
+            )
+            variants.append((precision, result["estimated_hbm_per_gpu_gb"] <= memory_limit, result))
+    else:
+        result = plan_cluster(mode="posttrain", model_params_b=float(params), gpu_hbm_gb=memory_limit)
+        variants = [
+            ("full_finetune", result["full_finetune_gb"] <= memory_limit, result),
+            ("lora_fp16", result["lora_fp16_gb"] <= memory_limit, result),
+            ("qlora_4bit", result["qlora_4bit_gb"] <= memory_limit, result),
+        ]
+    for method, feasible, result in variants:
+        candidate_id = "candidate-training-" + hashlib.sha256(method.encode()).hexdigest()[:16]
+        verdict = "SIMULATED_MEMORY_FIT" if feasible else "SIMULATED_MEMORY_OVER_LIMIT"
+        simulated_verdicts[candidate_id] = verdict
+        if mode == "pretrain":
+            memory_value = result["estimated_hbm_per_gpu_gb"]
+            candidate_metrics = [
+                {"metric": "estimated_hbm_per_gpu", "unit": "GB", "availability": "available", "value": memory_value, "evidence_class": "simulated", "unavailable_reason": None},
+                {"metric": "estimated_pipeline_bubble", "unit": "%", "availability": "available", "value": result["pipeline_bubble_pct"], "evidence_class": "simulated", "unavailable_reason": None},
+                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No training job or held-out task suite was executed."},
+                {"metric": "step_time", "unit": "ms", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "The topology planner does not measure or estimate step time."},
+            ]
+        else:
+            memory_key = {"full_finetune": "full_finetune_gb", "lora_fp16": "lora_fp16_gb", "qlora_4bit": "qlora_4bit_gb"}[method]
+            candidate_metrics = [
+                {"metric": "estimated_memory", "unit": "GB", "availability": "available", "value": result[memory_key], "evidence_class": "simulated", "unavailable_reason": None},
+                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No adaptation job or held-out task suite was executed."},
+                {"metric": "convergence", "unit": "steps", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "The memory planner does not execute or measure convergence."},
+            ]
+        candidates.append({
+            "candidate_id": candidate_id,
+            "components": [{
+                "kind": "simulated_training_plan", "mode": mode, "method": method,
+                "model_id": profile["model_id"], "cluster_id": profile["cluster_id"],
+                "cluster_identity_verified": False, "framework_id": profile["framework_id"],
+                "framework_version": profile["framework_version"],
+                "model_checkpoint_sha256": profile["model_checkpoint_sha256"],
+                "dataset_split_sha256": profile["dataset_split_sha256"],
+                "task_evaluation_ref": workload["task_evaluation_ref"],
+                "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
+                "execution_authorized": False,
+            }],
+            "assumptions": [
+                "Cluster and framework labels are operator-declared and have not been independently verified.",
+                "Memory, topology, and pipeline outputs are deterministic estimates, not cluster observations.",
+                "No dataset was read, training/adaptation job launched, or held-out evaluation executed.",
+            ],
+            "metrics": candidate_metrics,
+            "verification_plan": [
+                "Verify checkpoint, dataset split, task suite, cluster, and framework identities and hashes.",
+                "Run bounded baseline and candidate jobs against the same data split and preregistered task suite.",
+                "Measure held-out quality, convergence, step time, peak memory, communication, checkpoint recovery, and spend or energy.",
+                "Repeat or use a preregistered variance plan and retain per-case outcomes and job provenance.",
+                "Hold the DecisionReceipt until independent review confirms quality and resource gates.",
+            ],
+            "deployment_ref": None,
+        })
+    minimum_feasible = 2 if mode == "pretrain" else 1
+    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < minimum_feasible:
+        raise HTTPException(422, f"Fewer than {minimum_feasible} training alternatives fit the simulated memory limit")
+    plan = {
+        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
+        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
+        "extensions": {"rooflineos": {
+            "telemetry_mode": "simulated_training_planner", "claims_allowed": False,
+            "execution_authorized": False, "target_identity_verified": False,
+            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
+        }},
+    }
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid training PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
+    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
+    try:
+        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append training platform contracts; no plan was returned") from exc
+    return plan
+
+
 def _compile_session_csrf_token(session_token: str) -> str:
     secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
     if len(secret.encode("utf-8")) < 32:
@@ -714,8 +900,10 @@ def compile_contract_mission(
         return _compile_edge_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] == "visual_video":
         return _compile_visual_contract_plan(mission, body.evidence_bundles, principal)
+    if mission["workload"]["family"] == "training_adaptation":
+        return _compile_training_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] != "serving":
-        raise HTTPException(422, "This contract compiler currently supports serving, precision, edge_robotics, and visual_video mission families only")
+        raise HTTPException(422, "This contract compiler currently supports serving, precision, edge_robotics, visual_video, and training_adaptation mission families only")
     if not mission["workload"].get("task_evaluation_ref"):
         raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
     _required_task_quality_floor(mission)
