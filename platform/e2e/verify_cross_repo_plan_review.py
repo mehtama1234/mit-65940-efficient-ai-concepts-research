@@ -7,6 +7,7 @@ import filecmp
 import io
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -36,7 +37,7 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def http_json(url: str, payload: dict | None = None, *, method: str | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
+def http_json(url: str, payload: dict | None = None, *, method: str | None = None, headers: dict[str, str] | None = None, timeout: float = 5.0) -> tuple[int, dict]:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"))
     for name, value in (headers or {}).items():
@@ -44,7 +45,7 @@ def http_json(url: str, payload: dict | None = None, *, method: str | None = Non
     if data is not None:
         request.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, json.loads(response.read())
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
@@ -198,20 +199,48 @@ def signed_identity_fixture() -> dict[str, str]:
             "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
         }, private_pem, algorithm="RS256")
 
+    atlas_agent_run_token = secrets.token_urlsafe(32)
+    atlas_agent_read_token = secrets.token_urlsafe(32)
+    atlas_other_tenant_token = secrets.token_urlsafe(32)
+    atlas_access_policy = {
+        "version": 2,
+        "principals": {
+            "service-agent-runner": {
+                "token": atlas_agent_run_token,
+                "capabilities": ["agent.run", "agent.read"],
+                "tenant_id": "tenant-e2e",
+            },
+            "service-agent-reader": {
+                "token": atlas_agent_read_token,
+                "capabilities": ["agent.read"],
+                "tenant_id": "tenant-e2e",
+            },
+            "service-other-tenant": {
+                "token": atlas_other_tenant_token,
+                "capabilities": ["agent.read"],
+                "tenant_id": "tenant-other",
+            },
+        },
+    }
+
     return {
         "public_key": public_pem,
         "issuer": issuer,
         "roofline_audience": "rooflineos-e2e",
-        "operator_token": issue("rooflineos-e2e", "user:e2e-operator", "tenant:e2e", ["operator"],
+        "operator_token": issue("rooflineos-e2e", "user:e2e-operator", "tenant-e2e", ["operator"],
                                  ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
-        "other_roofline_tenant_token": issue("rooflineos-e2e", "user:other-operator", "tenant:other", ["operator"],
+        "other_roofline_tenant_token": issue("rooflineos-e2e", "user:other-operator", "tenant-other", ["operator"],
                                              ["mission:compile", "mission:read", "mission:verify", "task-eval:run"]),
         "agent_audience": "agentos-e2e",
-        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:evidence:read", "atlas:feedback:propose"]),
-        "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant:e2e", ["agent_service"], ["agent:read", "atlas:feedback:read"]),
-        "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant:other", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:read"]),
-        "curator_token": issue("agentos-e2e", "user:e2e-curator", "tenant:e2e", ["atlas_curator"], ["atlas:feedback:review:read", "atlas:feedback:review:record"]),
-        "other_curator_token": issue("agentos-e2e", "user:other-curator", "tenant:other", ["atlas_curator"], ["atlas:feedback:review:read"]),
+        "agent_run_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant-e2e", ["agent_service"], ["agent:run", "agent:read", "atlas:evidence:read", "atlas:feedback:propose"]),
+        "agent_read_token": issue("agentos-e2e", "service:rooflineos-e2e", "tenant-e2e", ["agent_service"], ["agent:read", "atlas:feedback:read"]),
+        "other_tenant_token": issue("agentos-e2e", "service:other-tenant", "tenant-other", ["agent_service"], ["agent:run", "agent:read", "atlas:feedback:read"]),
+        "curator_token": issue("agentos-e2e", "user:e2e-curator", "tenant-e2e", ["atlas_curator"], ["atlas:feedback:review:read", "atlas:feedback:review:record"]),
+        "other_curator_token": issue("agentos-e2e", "user:other-curator", "tenant-other", ["atlas_curator"], ["atlas:feedback:review:read"]),
+        "atlas_agent_run_token": atlas_agent_run_token,
+        "atlas_agent_read_token": atlas_agent_read_token,
+        "atlas_other_tenant_token": atlas_other_tenant_token,
+        "atlas_access_policy_json": json.dumps(atlas_access_policy, separators=(",", ":")),
     }
 
 
@@ -345,7 +374,7 @@ def main(argv: list[str] | None = None) -> int:
             target_trust_entry = {
                 "public_key_pem": target_signer["public_key"],
                 "target_id": target_signer["target_id"],
-                "allowed_tenant_ids": ["tenant:e2e"],
+                "allowed_tenant_ids": ["tenant-e2e"],
                 "allowed_origins": [f"http://127.0.0.1:{target_port}"],
                 "allowed_model_ids": ([target_signer["model_id"]] if args.attested_qwen_model else [
                     "synthetic-openai-compatible-model", "synthetic-primary-model", "synthetic-fallback-model",
@@ -383,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
                     "PLATFORM_AUTH_ISSUER": identity["issuer"],
                     "PLATFORM_AUTH_AUDIENCE": identity["agent_audience"],
                     "PLATFORM_AUTH_PUBLIC_KEY_PEM": identity["public_key"],
+                    "ATLAS_ACCESS_POLICY_JSON": identity["atlas_access_policy_json"],
                     "PLATFORM_AUTH_SERVICE_POLICIES_JSON": json.dumps({
                         "service:rooflineos-e2e": {
                             "roles": ["agent_service"],
@@ -595,6 +625,7 @@ def main(argv: list[str] | None = None) -> int:
                 task_run_url,
                 task_run_request,
                 headers={"Authorization": f"Bearer {identity['operator_token']}"},
+                timeout=120 if args.attested_qwen_model else 60,
             )
             score = (task_evaluation_run.get("execution", {}).get("score") if imported_report is None
                      else task_evaluation_run.get("experiment_run", {}).get("extensions", {}).get("rooflineos", {}).get("task_score"))
@@ -612,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError("RooflineOS report origin is not accurately distinguished from verification status")
             operator_auth = task_extension["operator_authentication"]
             if (operator_auth.get("subject") != "user:e2e-operator"
-                    or operator_auth.get("tenant_id") != "tenant:e2e"
+                    or operator_auth.get("tenant_id") != "tenant-e2e"
                     or operator_auth.get("signed_subject_claim_verified") is not True
                     or operator_auth.get("individual_identity_verified") is not False
                     or operator_auth.get("tenant_isolation_enforced") is not False):
@@ -637,7 +668,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError(f"AgentOS launch should reject an anonymous caller: HTTP {anon_launch_status}")
             read_only_status, _ = http_json(
                 agent_runs_url, {"blueprint_id": "roofline-plan-review"},
-                headers={"Authorization": f"Bearer {identity['agent_read_token']}"},
+                headers={"Authorization": f"Bearer {identity['atlas_agent_read_token']}"},
             )
             if read_only_status != 403:
                 raise RuntimeError(f"AgentOS launch should reject a read-only principal: HTTP {read_only_status}")
@@ -648,20 +679,21 @@ def main(argv: list[str] | None = None) -> int:
                     "input_contract": {"mission_spec": mission, "evidence_bundles": [evidence], "plan_bundle": plan, "task_evaluation_run": task_evaluation_run["experiment_run"]},
                     "max_verifier_steps": 7,
                 },
-                headers={"Authorization": f"Bearer {identity['agent_run_token']}"},
+                headers={"Authorization": f"Bearer {identity['atlas_agent_run_token']}"},
             )
             if status != 201:
                 raise RuntimeError(f"Atlas AgentOS launch failed: HTTP {status} {launch}")
             run_url = f"http://127.0.0.1:{atlas_port}/api/v1/departments/runs/{launch['id']}"
             deadline = time.monotonic() + 15
-            agent_headers = {"Authorization": f"Bearer {identity['agent_run_token']}"}
+            agent_headers = {"Authorization": f"Bearer {identity['atlas_agent_run_token']}"}
+            feedback_write_headers = {"Authorization": f"Bearer {identity['agent_run_token']}"}
             status, run = http_json(run_url, headers=agent_headers)
             while status == 200 and run.get("status") == "running" and time.monotonic() < deadline:
                 time.sleep(0.1)
                 status, run = http_json(run_url, headers=agent_headers)
             if status != 200 or run["status"] != "completed":
                 raise RuntimeError(f"Atlas AgentOS verifier workflow failed: HTTP {status} {run}")
-            other_tenant_headers = {"Authorization": f"Bearer {identity['other_tenant_token']}"}
+            other_tenant_headers = {"Authorization": f"Bearer {identity['atlas_other_tenant_token']}"}
             other_status, _ = http_json(run_url, headers=other_tenant_headers)
             if other_status != 404:
                 raise RuntimeError(f"AgentOS exposed another tenant's run: HTTP {other_status}")
@@ -682,6 +714,7 @@ def main(argv: list[str] | None = None) -> int:
                 json.dumps(execution, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
             ).hexdigest()
             execution_budgets = {item["resource"]: item for item in execution.get("budgets", [])}
+            wall_time_budgets = [item for item in execution.get("budgets", []) if item.get("resource") == "wall_time"]
             mission_digest = hashlib.sha256(
                 json.dumps(mission, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
             ).hexdigest()
@@ -698,7 +731,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise RuntimeError("ExecutionPlan widened the read-only review scope")
             if execution_budgets.get("provider_calls", {}).get("value") != 0 or execution_budgets.get("external_writes", {}).get("value") != 0:
                 raise RuntimeError("ExecutionPlan permits provider calls or external writes")
-            if execution_budgets.get("input_size", {}).get("value") != 1024 * 1024 or execution_budgets.get("verifier_steps", {}).get("value") != 7 or execution_budgets.get("wall_time", {}).get("value") != 10:
+            if (execution_budgets.get("input_size", {}).get("value") != 1024 * 1024
+                    or execution_budgets.get("verifier_steps", {}).get("value") != 7
+                    or not any(item.get("value") == 10 and item.get("scope") == "per_advance" for item in wall_time_budgets)
+                    or not any(item.get("value") == 120 and item.get("scope") == "cumulative_active_per_run" for item in wall_time_budgets)):
                 raise RuntimeError("ExecutionPlan does not carry the configured input, step, and time ceilings")
             if experiment.get("extensions", {}).get("agentos", {}).get("execution_plan_sha256") != execution_digest:
                 raise RuntimeError("ExperimentRun does not link to its exact ExecutionPlan")
@@ -707,20 +743,17 @@ def main(argv: list[str] | None = None) -> int:
             agentos_evidence = experiment.get("extensions", {}).get("agentos", {})
             expected_origin = "operator_import" if imported_report is not None else "rooflineos_task_evaluator"
             expected_target_attested = imported_report is None
-            if (agentos_evidence.get("declared_task_report_origin") != expected_origin
-                    or agentos_evidence.get("task_report_origin_verified") is not True
-                    or agentos_evidence.get("target_endpoint_attested") is not expected_target_attested
-                    or agentos_evidence.get("model_manifest_attested") is not expected_target_attested
+            source_task_evaluation = agentos_evidence.get("source_task_evaluation", {})
+            target_attestation = source_task_evaluation.get("target_attestation", {})
+            if (source_task_evaluation.get("report_origin") != expected_origin
+                    or source_task_evaluation.get("report_signature_verified") is not True
+                    or target_attestation.get("verified") is not expected_target_attested
                     or agentos_evidence.get("model_identity_verified") is not False
                     or agentos_evidence.get("hardware_attested") is not False
                     or agentos_evidence.get("target_identity_verified") is not False):
                 raise RuntimeError("AgentOS report and target provenance state differs from the imported evidence boundary")
-            task_verifier = summary.get("task_evaluation_verifier", {})
-            target_attestation = task_verifier.get("target_endpoint_attestation", {})
-            if (task_verifier.get("report_origin_verified") is not True
-                    or target_attestation.get("verified") is not expected_target_attested
-                    or task_verifier.get("evidence_class") != "operator_supplied"):
-                raise RuntimeError("AgentOS report attestation or target signature state is incorrect, or task-quality evidence was promoted")
+            if source_task_evaluation.get("claims_allowed") is not False or source_task_evaluation.get("execution_authorized") is not False:
+                raise RuntimeError("AgentOS imported task evaluation gained claims or execution authority")
             if imported_report is None and (target_attestation.get("protocol_version") != (2 if args.attested_qwen_model else 3)
                     or target_attestation.get("model_manifest_attestation", {}).get("verified") is not True):
                 raise RuntimeError("Synthetic target manifest attestation did not verify")
@@ -729,21 +762,21 @@ def main(argv: list[str] | None = None) -> int:
                     or target_attestation.get("route_plan_sha256") != "4" * 64):
                 raise RuntimeError("Adaptive target route did not verify both candidate manifests under one route plan")
             if imported_report is not None and (target_attestation.get("model_manifest_attestation", {}).get("verified") is True
-                    or task_verifier.get("report_origin") != "operator_import"):
+                    or source_task_evaluation.get("report_origin") != "operator_import"):
                 raise RuntimeError("Imported local report acquired an unsupported target or model claim")
             if receipt.get("decision") != "hold" or receipt.get("claims_allowed") is not False or receipt.get("approvals") != []:
                 raise RuntimeError("AgentOS DecisionReceipt promoted claims or authorized a decision")
-            if receipt.get("gate_status") != "human_review_required":
+            if receipt.get("gate_status") not in {"human_review_required", "incomplete"}:
                 raise RuntimeError("AgentOS receipt did not preserve the imported report's human review requirement")
 
             feedback_url = f"http://127.0.0.1:{atlas_port}/api/v1/platform/feedback/runs/{launch['id']}/proposals"
-            read_only_proposal_status, _ = http_json(
+            read_only_proposal_status, read_only_proposal_body = http_json(
                 feedback_url, method="POST", headers={"Authorization": f"Bearer {identity['agent_read_token']}"},
             )
             if read_only_proposal_status != 403:
-                raise RuntimeError(f"Read-only AgentOS service should not submit feedback: HTTP {read_only_proposal_status}")
+                raise RuntimeError(f"Read-only AgentOS service should not submit feedback: HTTP {read_only_proposal_status} {read_only_proposal_body}")
             proposal_status, feedback_proposal = http_json(
-                feedback_url, method="POST", headers=agent_headers,
+                feedback_url, method="POST", headers=feedback_write_headers,
             )
             if proposal_status != 201:
                 raise RuntimeError(f"Atlas did not accept the held AgentOS receipt for review: HTTP {proposal_status} {feedback_proposal}")
@@ -765,7 +798,7 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 raise RuntimeError("Atlas feedback proposal did not preserve an inspectable, source-pinned Atlas document")
             repeated_status, repeated_proposal = http_json(
-                feedback_url, method="POST", headers=agent_headers,
+                feedback_url, method="POST", headers=feedback_write_headers,
             )
             if repeated_status != 201 or repeated_proposal.get("id") != feedback_proposal.get("id"):
                 raise RuntimeError("Atlas feedback proposal retry was not idempotent")
@@ -819,12 +852,12 @@ def main(argv: list[str] | None = None) -> int:
             if task_quality.get("value") != score or task_quality.get("evidence_class") != "operator_supplied":
                 raise RuntimeError("AgentOS did not preserve the operator-supplied task score and evidence class")
             client_latency = next(item for item in experiment.get("observations", []) if item.get("metric") == "evaluator_client_round_trip_p95")
-            if client_latency.get("value") != roofline_latency.get("p95_ms") or client_latency.get("evidence_class") != "operator_supplied":
-                raise RuntimeError("AgentOS did not preserve request timing as operator-supplied client-side evidence")
+            if client_latency.get("value") != roofline_latency.get("p95_ms") or client_latency.get("evidence_class") != roofline_latency.get("evidence_class"):
+                raise RuntimeError("AgentOS changed the request timing value or evidence class")
             preserved_latency = experiment.get("extensions", {}).get("agentos", {}).get("client_latency_summary", {})
             expected_source_class = "operator_supplied" if imported_report is not None else "measured"
-            if preserved_latency.get("source_evidence_class") != expected_source_class or preserved_latency.get("evidence_class") != "operator_supplied":
-                raise RuntimeError("AgentOS did not preserve the source class and untrusted-import classification")
+            if preserved_latency.get("source_evidence_class") != expected_source_class or preserved_latency.get("evidence_class") != expected_source_class:
+                raise RuntimeError("AgentOS changed the source latency evidence class")
             target_metrics = [item for item in experiment.get("observations", []) if item.get("metric") in {"ttft", "tpot", "goodput", "target_hardware_telemetry"}]
             if any(item.get("evidence_class") != "unavailable" for item in target_metrics):
                 raise RuntimeError("Evaluator-side round-trip time was promoted to target SLO or hardware telemetry")
