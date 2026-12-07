@@ -1,0 +1,17 @@
+:8090 {
+    handle_path /atlas/* {
+        reverse_proxy atlas-backend:8000
+    }
+
+    handle_path /router/* {
+        reverse_proxy roofline-router:8080
+    }
+
+    handle /grafana/* {
+        reverse_proxy grafana:3000
+    }
+
+    handle {
+        reverse_proxy rooflineos-studio:8000
+    }
+}

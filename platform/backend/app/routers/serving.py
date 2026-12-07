@@ -139,6 +139,140 @@ async def apply_router_fleet_policy(req: FleetPolicyRequest, authorization: str 
     raise HTTPException(status_code=503, detail=reason)
 
 
+class GovernedRolloutRequest(BaseModel):
+    targets: list[str] = Field(min_length=1, max_length=16)
+    b_on: int = Field(ge=0, le=10000)
+    b_off: int = Field(ge=1, le=10000)
+    prefix_chars: int = Field(default=512, ge=1, le=16384)
+    approval_ref: str = Field(min_length=8, max_length=200)
+    rollback_ref: str = Field(min_length=8, max_length=200)
+    kill_max_avg_latency_ms: float = Field(default=250.0, gt=0.0, le=60000.0)
+
+
+class FleetRollbackRequest(BaseModel):
+    targets: list[str] = Field(min_length=1, max_length=16)
+    b_on: int = Field(ge=0, le=10000)
+    b_off: int = Field(ge=1, le=10000)
+    prefix_chars: int = Field(default=512, ge=1, le=16384)
+    rollback_ref: str = Field(min_length=8, max_length=200)
+
+
+@router.post("/fleet/governed-rollout")
+async def governed_fleet_rollout(
+    req: GovernedRolloutRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Approval-gated live router policy rollout with automatic pre-change snapshot, canary verification, and auto-rollback."""
+    import httpx
+    from app.services.router_fleet import TIMEOUT, governed_rollout_target
+
+    principal = require_principal(authorization, "serving:fleet:rollout", required_role="operator")
+    try:
+        validate_policy(req.b_on, req.b_off, req.prefix_chars)
+        targets = [normalize_target(t) for t in req.targets]
+        for t in targets:
+            validate_allowed_target(t)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
+        results = [
+            await governed_rollout_target(
+                client,
+                t,
+                low=req.b_on,
+                high=req.b_off,
+                prefix_chars=req.prefix_chars,
+                approval_ref=req.approval_ref,
+                rollback_ref=req.rollback_ref,
+                kill_max_avg_latency_ms=req.kill_max_avg_latency_ms,
+            )
+            for t in targets
+        ]
+
+    for res in results:
+        res["run_id"] = log_simulation_run(
+            module="governed_fleet_rollout",
+            hardware_id=res["target"],
+            request_obj={
+                "target": res["target"],
+                "b_on": req.b_on,
+                "b_off": req.b_off,
+                "prefix_chars": req.prefix_chars,
+                "approval_ref": req.approval_ref,
+                "rollback_ref": req.rollback_ref,
+                "kill_max_avg_latency_ms": req.kill_max_avg_latency_ms,
+            },
+            summary_obj={
+                "outcome": res["outcome"],
+                "rollback_snapshot": res.get("rollback_snapshot"),
+                "canary": res.get("canary"),
+                "receipt_sha256": res.get("receipt_sha256"),
+            },
+            passed_kill=res["outcome"] == "canary_passed",
+            owner_tenant_id=principal.tenant_id,
+            created_by_subject=principal.subject,
+        )
+
+    return {
+        "telemetry_mode": "live_router_http",
+        "claims_allowed": False,
+        "all_passed": all(r["outcome"] == "canary_passed" for r in results),
+        "any_auto_rolled_back": any(r["outcome"] == "auto_rolled_back" for r in results),
+        "targets": results,
+    }
+
+
+@router.post("/fleet/rollback")
+async def rollback_fleet_policy(
+    req: FleetRollbackRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Explicit operator-triggered rollback of live router targets to a pinned policy snapshot."""
+    import httpx
+    from app.services.router_fleet import TIMEOUT, rollback_target
+
+    principal = require_principal(authorization, "serving:fleet:rollout", required_role="operator")
+    try:
+        validate_policy(req.b_on, req.b_off, req.prefix_chars)
+        targets = [normalize_target(t) for t in req.targets]
+        for t in targets:
+            validate_allowed_target(t)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
+        results = [
+            await rollback_target(
+                client,
+                t,
+                low=req.b_on,
+                high=req.b_off,
+                prefix_chars=req.prefix_chars,
+                rollback_ref=req.rollback_ref,
+            )
+            for t in targets
+        ]
+
+    for res in results:
+        res["run_id"] = log_simulation_run(
+            module="governed_fleet_rollback",
+            hardware_id=res["target"],
+            request_obj={"target": res["target"], "b_on": req.b_on, "b_off": req.b_off, "prefix_chars": req.prefix_chars, "rollback_ref": req.rollback_ref},
+            summary_obj={"outcome": res["outcome"], "ok": res["ok"]},
+            passed_kill=res["ok"],
+            owner_tenant_id=principal.tenant_id,
+            created_by_subject=principal.subject,
+        )
+
+    return {
+        "telemetry_mode": "live_router_http",
+        "claims_allowed": False,
+        "all_rolled_back": all(r["ok"] for r in results),
+        "targets": results,
+    }
+
+
 @router.get("/stream")
 async def stream_serving(
     hardware_id: str = "h100_sxm_80gb",
