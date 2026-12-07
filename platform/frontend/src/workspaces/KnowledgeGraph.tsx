@@ -1,7 +1,33 @@
 import { useEffect, useState } from "react";
+import { ArchitectureDiagram, type ArchBlock, type ArchFlow, type TrustZone } from "@mehtama1234/signal-desk-ui/flow/Architecture";
 import { api } from "../api/client";
+import { ATLAS_ORIGIN } from "../components/PlatformJourneyBar";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import type { CrossDomainMissionResponse, FrontierSignalsResponse, KnowledgeGraphResponse } from "../types/contracts";
+
+const ROOFLINE_ARCH_BLOCKS: ArchBlock[] = [
+  { id: "atlas", name: "Signal-Desk Studio", kind: "outside", does: "41 course repos, 277 MML briefs & AgentOS MissionSpec handoff.", x: 40, y: 50 },
+  { id: "compiler", name: "Mission Compiler", kind: "service", does: "Validates constraints against physics & hardware roofline ceilings.", x: 300, y: 50 },
+  { id: "preflight", name: "Preflight Gate", kind: "service", does: "Verifies hardware, OIDC/JWKS & governance blockers before runs.", x: 560, y: 50 },
+  { id: "fleet", name: "ElasticServe Fleet", kind: "service", does: "Applies governed canary policies with automatic latency rollback.", x: 560, y: 220 },
+  { id: "ledger", name: "SQLite Audit Ledger", kind: "store", does: "Logs runs, diffs, and immutable SHA-256 drift feedback proposals.", x: 300, y: 220 },
+  { id: "reviewer", name: "Human Reviewer", kind: "role", does: "Adjudicates Blinded Review & Meaning Review before promotion.", x: 40, y: 220 },
+];
+
+const ROOFLINE_ARCH_FLOWS: ArchFlow[] = [
+  { from: "atlas", to: "compiler", what: "?handoff_b64= MissionSpec" },
+  { from: "compiler", to: "preflight", what: "Compiled hardware plan" },
+  { from: "preflight", to: "fleet", what: "Authorized canary rollout" },
+  { from: "fleet", to: "ledger", what: "Telemetry & rollback receipts" },
+  { from: "ledger", to: "reviewer", what: "?drift_b64= drift proposal" },
+  { from: "reviewer", to: "atlas", what: "Signed Meaning Review verdict" },
+];
+
+const ROOFLINE_ARCH_ZONES: TrustZone[] = [
+  { id: "rz-ext", name: "Research Constellation", trust: "untrusted", blocks: ["atlas"] },
+  { id: "rz-ctrl", name: "RooflineOS Control Plane", trust: "staff", blocks: ["compiler", "preflight", "fleet", "ledger"] },
+  { id: "rz-rev", name: "Independent Review Gate", trust: "published", blocks: ["reviewer"] },
+];
 
 export function KnowledgeGraph({ onLaunchPreset }: { onLaunchPreset?: (presetId: string) => void }) {
   const [kg, setKg] = useState<KnowledgeGraphResponse | null>(null);
@@ -11,6 +37,7 @@ export function KnowledgeGraph({ onLaunchPreset }: { onLaunchPreset?: (presetId:
   const [crossDomain, setCrossDomain] = useState<CrossDomainMissionResponse | null>(null);
   const [crossDomainBusy, setCrossDomainBusy] = useState(false);
   const [crossDomainError, setCrossDomainError] = useState("");
+  const [showArch, setShowArch] = useState(false);
 
   useEffect(() => {
     void api.knowledgeGraph().then(setKg);
@@ -169,6 +196,49 @@ export function KnowledgeGraph({ onLaunchPreset }: { onLaunchPreset?: (presetId:
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="card" style={{ marginTop: "1rem" }} data-testid="roofline-constellation-bridge">
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Cross-Repo Course Constellation &amp; Architecture Canvas</h2>
+            <div className="muted" style={{ fontSize: "0.84rem" }}>
+              Explore all 41 course repositories, 277 Why-Ladder MML briefs, and trust-boundary system flows powered by <code>@mehtama1234/signal-desk-ui</code>.
+            </div>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="btn-toggle-roofline-arch"
+              onClick={() => setShowArch((v) => !v)}
+            >
+              {showArch ? "Hide System Architecture Canvas" : "Open System Architecture Canvas"}
+            </button>
+            <a
+              href={`${ATLAS_ORIGIN}/courses`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary"
+              style={{ textDecoration: "none", display: "inline-block" }}
+            >
+              Open 41-Repo Course Constellation ↗
+            </a>
+          </div>
+        </div>
+        {showArch && (
+          <div style={{ marginTop: "0.85rem", overflowX: "auto" }} data-testid="roofline-architecture-diagram">
+            <ArchitectureDiagram
+              title="RooflineOS & Signal-Desk Trust-Boundary Architecture"
+              system="RooflineOS Platform"
+              blocks={ROOFLINE_ARCH_BLOCKS}
+              flows={ROOFLINE_ARCH_FLOWS}
+              zones={ROOFLINE_ARCH_ZONES}
+              example={false}
+              height={400}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
