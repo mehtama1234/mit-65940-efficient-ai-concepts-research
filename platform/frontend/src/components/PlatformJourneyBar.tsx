@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Badge, StatusTag } from "@mehtama1234/signal-desk-ui";
 import { api } from "../api/client";
 
 export const ATLAS_ORIGIN = (
@@ -102,17 +103,12 @@ export function PlatformJourneyBar({
         </div>
 
         <div className="journey-status-group">
-          <span
-            className={`pill ${apiState === "online" ? "pill-ok" : apiState === "offline" ? "pill-danger" : "pill-muted"}`}
-            role="status"
-            aria-live="polite"
-            data-testid="roofline-api-status"
-          >
-            {apiState === "online" ? "API Online" : apiState === "offline" ? "API Offline" : "Checking API…"}
+          <span role="status" aria-live="polite" data-testid="roofline-api-status">
+            <Badge kind={apiState === "online" ? "current" : apiState === "offline" ? "hold" : "checking"}>
+              {apiState === "online" ? "API Online" : apiState === "offline" ? "API Offline" : "Checking API…"}
+            </Badge>
           </span>
-          <span className="pill pill-muted" title="Draft and rehearsal evidence cannot be promoted until human Meaning Review passes.">
-            claims_allowed: false
-          </span>
+          <StatusTag kind="reading">claims_allowed: false</StatusTag>
           <a
             href={`${ATLAS_ORIGIN}/overview`}
             target="_blank"

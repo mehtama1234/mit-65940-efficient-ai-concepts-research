@@ -396,6 +396,12 @@ def main() -> int:
                     drift_href = page.locator('[data-testid="btn-open-atlas-drift-review"]').get_attribute("href") or ""
                     assert "/blind?drift_b64=" in drift_href, f"Expected Atlas Blinded Review drift_b64 link, got {drift_href}"
 
+                    # Verify real @mehtama1234/signal-desk-ui boards render cleanly inside RooflineOS
+                    page.click('[data-testid="btn-toggle-scledger-board"]')
+                    page.wait_for_selector('[data-testid="signal-desk-scledger-board"]')
+                    page.click('[data-testid="btn-toggle-evsealed-board"]')
+                    page.wait_for_selector('[data-testid="signal-desk-evsealed-board"]')
+
                 assert not console_errors, f"Console errors on {label}: {console_errors}"
                 assert not failed_reqs, f"Failed requests on {label}: {failed_reqs}"
                 print(f"PASS E2E [{label}]: all 7 workspaces, light+dark, 0 console errors, 0 failed API calls, 0 overflows")

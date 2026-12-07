@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { StateBanner } from "@mehtama1234/signal-desk-ui/finance";
+import { ScLedgerBoard } from "@mehtama1234/signal-desk-ui/boards/ScLedger";
+import { EvSealedBoard } from "@mehtama1234/signal-desk-ui/boards/EvSealed";
 import { api } from "../api/client";
 import type {
   DriftFeedbackProposalResponse,
@@ -36,6 +39,7 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
   const [driftBusy, setDriftBusy] = useState(false);
   const [driftError, setDriftError] = useState("");
   const [driftProposal, setDriftProposal] = useState<DriftFeedbackProposalResponse | null>(null);
+  const [showReferenceBoards, setShowReferenceBoards] = useState<"none" | "ledger" | "sealed">("none");
 
   const load = async (mod: string) => {
     setLoadError("");
@@ -464,23 +468,14 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
           </div>
 
           {driftProposal && (
-            <div
-              data-testid="drift-proposal-result"
-              style={{
-                marginTop: "0.75rem",
-                padding: "0.65rem",
-                borderRadius: "8px",
-                border: "1px solid var(--ok)",
-                background: "var(--surface)",
-              }}
-            >
-              <div style={{ fontWeight: 700, fontSize: "0.86rem" }}>
-                Draft Proposal Logged: <code>{driftProposal.proposal_id}</code> (Ledger #{driftProposal.ledger_run_id})
-              </div>
-              <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.2rem", wordBreak: "break-all" }}>
-                SHA-256: <code>{driftProposal.proposal_sha256}</code> · Status: <code>{driftProposal.status}</code> ·{" "}
-                <code>claims_allowed: false</code>
-              </div>
+            <div data-testid="drift-proposal-result" style={{ marginTop: "0.75rem" }}>
+              <StateBanner
+                tone="hold"
+                label={driftProposal.status}
+                meaning="claims_allowed: false"
+                head={`Draft Proposal Logged: ${driftProposal.proposal_id} (Ledger #${driftProposal.ledger_run_id})`}
+                line={`SHA-256: ${driftProposal.proposal_sha256} · Source Run #${driftProposal.source_run_id} (${driftProposal.source_module} on ${driftProposal.hardware_id})`}
+              />
               <div style={{ marginTop: "0.55rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
                 <a
                   href={atlasDriftUrl}
@@ -497,6 +492,42 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
           )}
         </div>
       )}
+
+      <div style={{ marginTop: "0.9rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border)" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+          <span className="muted" style={{ fontSize: "0.82rem" }}>
+            Signal Desk UI Reference Boards (<code>@mehtama1234/signal-desk-ui</code>)
+          </span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="btn-toggle-scledger-board"
+              onClick={() => setShowReferenceBoards((prev) => (prev === "ledger" ? "none" : "ledger"))}
+            >
+              {showReferenceBoards === "ledger" ? "Hide Hash-Chain Board (ScLedger)" : "Inspect Hash-Chain Board (ScLedger)"}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              data-testid="btn-toggle-evsealed-board"
+              onClick={() => setShowReferenceBoards((prev) => (prev === "sealed" ? "none" : "sealed"))}
+            >
+              {showReferenceBoards === "sealed" ? "Hide Sealed Predictions Board (EvSealed)" : "Inspect Sealed Predictions Board (EvSealed)"}
+            </button>
+          </div>
+        </div>
+        {showReferenceBoards === "ledger" && (
+          <div style={{ marginTop: "0.75rem", overflowX: "auto" }} data-testid="signal-desk-scledger-board">
+            <ScLedgerBoard changed={0} root />
+          </div>
+        )}
+        {showReferenceBoards === "sealed" && (
+          <div style={{ marginTop: "0.75rem", overflowX: "auto" }} data-testid="signal-desk-evsealed-board">
+            <EvSealedBoard />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
