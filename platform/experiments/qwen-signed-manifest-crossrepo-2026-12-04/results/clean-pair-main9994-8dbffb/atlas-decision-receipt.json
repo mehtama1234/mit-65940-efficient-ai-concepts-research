@@ -1,0 +1,85 @@
+{
+  "approvals": [],
+  "claims_allowed": false,
+  "contract_type": "DecisionReceipt",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-07T10:16:37.833816+00:00",
+  "decision": "hold",
+  "extensions": {
+    "agentos": {
+      "atlas_promotion_authorized": false,
+      "execution_authorized": false,
+      "execution_plan_ref": "agentos:execution-plan:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+      "execution_plan_sha256": "abc9a04a480d608a959be667dc6249e6b0cd0fb871066064725713a6e58927c4",
+      "source_task_evaluation": {
+        "claims_allowed": false,
+        "evaluator_revision": "9994b47214a538b799e06754043aa8fcfdae3027",
+        "execution_authorized": false,
+        "experiment_run_ref": "task-eval-run:plan:40c598cdbec6d964698782f1d50003d5:3a29e836358ec5d89fb4a08373d8c70d",
+        "experiment_run_sha256": "d90bd92607116fa62e9c570d3154daf85747f640c7eed125c3bebde956b0dae1",
+        "hardware_attested": false,
+        "latency_summary": {
+          "case_count": 10,
+          "evidence_class": "measured",
+          "metric": "evaluator_client_round_trip_p95",
+          "p50_ms": 417.644,
+          "p95_ms": 974.645,
+          "sample_count": 10,
+          "scope": "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT.",
+          "unit": "ms"
+        },
+        "model_identity_verified": false,
+        "model_manifest_attested": true,
+        "report_origin": "rooflineos_task_evaluator",
+        "report_sha256": "950c4764cdfbdd06f03363ecbe30de7a7de4fdb0e0d6bf4b8fc159e6cbca58be",
+        "report_signature_verified": true,
+        "report_signing_key_id": "rooflineos-e2e-report-1",
+        "suite_sha256": "c56eb71fc94bcd94a1b5243e39db9ecd3929f3295a6bc8ff4eea23a6b030245d",
+        "target_attestation": {
+          "case_count": 10,
+          "challenge_sha256": "cf5cb005efbe73846a62c8d88f40dad562016766e2428e69120d9a8c22604a6c",
+          "key_ids": [
+            "synthetic-target-e2e-1"
+          ],
+          "meaning": "trusted target endpoint key answered this run challenge for each pinned request and completion hash; hardware identity and independent task-quality evidence remain unverified",
+          "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+          "model_manifest_attestation": {
+            "key_ids": [
+              "synthetic-target-e2e-1"
+            ],
+            "meaning": "the trusted endpoint key signed the configured model/runtime manifest digests and any route-selection claims; this is not independent proof of active device weights or hardware",
+            "model_artifact_sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+            "model_id": "Qwen2.5-1.5B-Instruct-Q4_0",
+            "model_manifest_sha256": "59146788203966310fad78d8a5fe4977dd1d3b33b29aa6d0d4e92137f0857b00",
+            "runtime_build_sha256": "da540e67dff32025fbd17f606401f9b50015eac4433489353e10cc2255d3b772",
+            "verification_basis": "target endpoint signature plus exact operator-managed model/runtime manifest allowlist",
+            "verified": true
+          },
+          "protocol_version": 2,
+          "target_id": "local-qwen-cpu-operator-key",
+          "target_origin": "http://127.0.0.1:48831",
+          "trust_scope": "operator-managed target key policy for the authenticated Atlas DepartmentRun tenant",
+          "trust_tenant_id": "tenant-e2e",
+          "verified": true
+        },
+        "target_endpoint_attested": true,
+        "target_identity_verified": false,
+        "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+      }
+    }
+  },
+  "gate_status": "incomplete",
+  "id": "agentos:decision:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+  "mission_ref": "mission:cross-repo-smoke",
+  "plan_ref": "plan:40c598cdbec6d964698782f1d50003d5",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a",
+    "system": "agentos",
+    "version": "1.0.0"
+  },
+  "rationale": "Plan contract review is incomplete or passed; hold pending human review and supported target SLO, identity, and hardware evidence.",
+  "run_refs": [
+    "agentos:experiment:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2"
+  ]
+}

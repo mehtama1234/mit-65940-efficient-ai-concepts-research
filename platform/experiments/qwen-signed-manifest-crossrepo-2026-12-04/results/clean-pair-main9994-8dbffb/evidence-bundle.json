@@ -1,0 +1,43 @@
+{
+  "claims": [
+    {
+      "claim_id": "claim:b9ddda95bee744ca00a8ea56",
+      "claims_allowed": false,
+      "counter_source_ids": [],
+      "disproof_test": "If adding authority maps and property checks fails to cut escaped defects by at least 20% or takes more time to maintain than it saves in review, the gate design fails.",
+      "fundamental_limits": [
+        "boundary_constraint"
+      ],
+      "review_ref": null,
+      "review_status": "draft_awaiting_meaning_review",
+      "support_source_ids": [
+        "source:3e072818308f56c93a5ebcb5"
+      ],
+      "text": "Writing a fast draft is cheap, while proving that the draft does not break hidden rules is hard. Without a clear map of what can change and a locked cage that tests every rule, humans become the bottleneck reading endless diffs. Moving checks into automatic gates restores safe speed."
+    }
+  ],
+  "contract_type": "EvidenceBundle",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-07T10:16:31.996118+00:00",
+  "id": "evidence:4fc0b898625ec00a487c3c4ebafe41a1",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "19c8ea7a4d451e00cfe9ae0d3f579a5de63ac8c8",
+    "system": "atlas",
+    "version": "1.0.0"
+  },
+  "sources": [
+    {
+      "access_class": "public",
+      "inspection_scope": "complete_source_read",
+      "location": null,
+      "observed_at": "2026-12-07T10:16:31.996118+00:00",
+      "repository": "https://github.com/mehtama1234/final-jwks-accept-atlas",
+      "revision": "31324fab1856033341473bcffc23a628554fe147",
+      "revision_kind": "git_commit",
+      "sha256": "49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b",
+      "source_id": "source:3e072818308f56c93a5ebcb5",
+      "source_ref": "final-jwks-accept-atlas/mml/ai-native-software-factories-and-vericoding.json"
+    }
+  ]
+}

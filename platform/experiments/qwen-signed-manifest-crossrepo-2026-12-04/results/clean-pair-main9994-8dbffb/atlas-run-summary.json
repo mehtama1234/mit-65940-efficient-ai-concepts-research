@@ -1,0 +1,31 @@
+{
+  "candidate_count": 5,
+  "claims_allowed": false,
+  "evidence_bundle_sha256": {
+    "evidence:4fc0b898625ec00a487c3c4ebafe41a1": "00a9c2ca9570f804b507645e0a1280e78a29db4ebcabd2336c8a7b658c123a38"
+  },
+  "execution_authorized": false,
+  "mission_ref": "mission:cross-repo-smoke",
+  "mission_sha256": "e7ee8781ebc75453754cd025839635b58aeb34ec0275ea71a0f0c606d4b89db4",
+  "plan_ref": "plan:40c598cdbec6d964698782f1d50003d5",
+  "plan_review_state": "verifiers_passed_pending_human_decision",
+  "plan_sha256": "f9158235e482252b3bdeb021a80fadf82570139b743ffdfe5d3cee8c4ae2d880",
+  "simulated_feasible_count": 5,
+  "telemetry_mode": "contract_validation_only",
+  "verifier_results": {
+    "bounds": {
+      "candidate_count": 5,
+      "simulated_feasible_count": 5,
+      "status": "passed"
+    },
+    "policy": {
+      "claims_allowed": false,
+      "execution_authorized": false,
+      "status": "passed"
+    },
+    "provenance": {
+      "method": "independent_canonical_sha256_recomputation",
+      "status": "passed"
+    }
+  }
+}

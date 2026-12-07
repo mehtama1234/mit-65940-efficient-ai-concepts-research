@@ -8,6 +8,14 @@ This was an exploratory end-to-end integration run. It reused the small syntheti
 
 The final Atlas `DecisionReceipt` is `hold`, `claims_allowed=false`, and `execution_authorized=false`. The model/runtime manifest attestation is verified, while `model_identity_verified=false`, `target_identity_verified=false`, and `hardware_attested=false` remain explicit. The H100 PlanBundle candidate does not match the measured virtual CPU runtime.
 
+## Fresh paired checkout on current main — 2026-12-07
+
+A fresh RooflineOS worktree at `9994b47214a538b799e06754043aa8fcfdae3027` and Atlas worktree at `8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a` reran the signed Qwen path. It completed ten pinned synthetic task cases with an operator-supplied score of `0.80`, passed five AgentOS verifiers, replayed the stored run, and produced an Atlas-held `DecisionReceipt`. Evaluator-host HTTP round-trip p50 was `417.644 ms` and p95 was `974.645 ms`; these are sequential client timings, not target TTFT/TPOT or concurrency measurements.
+
+The Atlas feedback route also produced a distinct proposal and fixture curator decision (`accept`), with `claims_allowed=false` and `atlas_promotion_authorized=false`. This exercises the separate review record path; the fixture identity does not establish that a real person reviewed it. Model and target identity remain unverified, and the simulated H100 candidate still does not match the virtual CPU. Thus this rerun refreshes the software/provenance boundary only and does not clear serving acceptance.
+
+The new immutable artifacts are in [`results/clean-pair-main9994-8dbffb/`](results/clean-pair-main9994-8dbffb). The offline verifier defaults to that revision-pinned bundle. To check the earlier December 4 bundle, pass its exact RooflineOS and Atlas revisions to `verify_evidence.py`.
+
 ## Exact revisions and pins
 
 - RooflineOS implementation: `7be31911ac5e7eaaba9efe53b35549b790126b87`.
