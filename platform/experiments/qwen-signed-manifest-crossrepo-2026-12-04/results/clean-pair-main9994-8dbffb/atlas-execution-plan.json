@@ -1,0 +1,83 @@
+{
+  "approval_required": true,
+  "budgets": [
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "input_size",
+      "scope": "per_run",
+      "unit": "bytes",
+      "value": 1048576
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "advance",
+      "provenance": "workflow_policy",
+      "resource": "verifier_steps",
+      "scope": "per_run",
+      "unit": "steps",
+      "value": 7
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "advance",
+      "provenance": "workflow_policy",
+      "resource": "wall_time",
+      "scope": "per_advance",
+      "unit": "seconds",
+      "value": 10
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "before_step_and_provider_attempt",
+      "provenance": "workflow_policy",
+      "resource": "wall_time",
+      "scope": "cumulative_active_per_run",
+      "unit": "seconds",
+      "value": 120
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "provider_calls",
+      "scope": "per_run",
+      "unit": "calls",
+      "value": 0
+    },
+    {
+      "classification": "hard_ceiling",
+      "enforcement_point": "launch",
+      "provenance": "workflow_policy",
+      "resource": "external_writes",
+      "scope": "per_run",
+      "unit": "writes",
+      "value": 0
+    }
+  ],
+  "contract_type": "ExecutionPlan",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-07T10:16:37.833816+00:00",
+  "execution_authorized": false,
+  "id": "agentos:execution-plan:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+  "mission_ref": "mission:cross-repo-smoke",
+  "mission_sha256": "e7ee8781ebc75453754cd025839635b58aeb34ec0275ea71a0f0c606d4b89db4",
+  "plan_ref": "plan:40c598cdbec6d964698782f1d50003d5",
+  "plan_sha256": "f9158235e482252b3bdeb021a80fadf82570139b743ffdfe5d3cee8c4ae2d880",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a",
+    "system": "agentos",
+    "version": "1.0.0"
+  },
+  "provider_policy": "no_provider",
+  "scope": "contract_verification_only",
+  "stop_conditions": [
+    "Any verifier fails or escalates.",
+    "Any configured hard ceiling is exhausted.",
+    "A human decision is required before any execution or Atlas promotion."
+  ],
+  "workflow_id": "roofline-plan-review",
+  "workflow_revision": "1.0.0"
+}

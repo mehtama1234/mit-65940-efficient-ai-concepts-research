@@ -1,0 +1,309 @@
+{
+  "approval_required": true,
+  "candidates": [
+    {
+      "assumptions": [
+        "Estimates come from RooflineOS analytical and simulated physics kernels.",
+        "No target hardware or user task evaluation was run during compilation."
+      ],
+      "candidate_id": "candidate-jetson_thor_128gb",
+      "components": [
+        {
+          "hardware_id": "jetson_thor_128gb",
+          "hardware_name": "NVIDIA Jetson Thor (128 GB)",
+          "hysteresis": {
+            "b_off": 12,
+            "b_on": 9
+          },
+          "kill_criterion": "Goodput gain +13.8% vs co-located; disable speculation >= 12 concurrency.",
+          "kind": "simulated_serving_plan",
+          "simulated_feasible": true,
+          "simulated_planner_verdict": "SIMULATED_FEASIBLE",
+          "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+        }
+      ],
+      "deployment_ref": null,
+      "metrics": [
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "hourly_fleet_cost",
+          "unavailable_reason": null,
+          "unit": "USD/hour",
+          "value": 2.8
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "roofline_b1_utilization",
+          "unavailable_reason": null,
+          "unit": "%",
+          "value": 0.11
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "free_kv_or_activation_memory",
+          "unavailable_reason": null,
+          "unit": "GB",
+          "value": 1018.2
+        }
+      ],
+      "verification_plan": [
+        "Package the selected candidate and pin the generated artifact hashes.",
+        "Run the MissionSpec task evaluation and verify task-quality requirements.",
+        "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
+        "Require human approval before any staged or production operation."
+      ]
+    },
+    {
+      "assumptions": [
+        "Estimates come from RooflineOS analytical and simulated physics kernels.",
+        "No target hardware or user task evaluation was run during compilation."
+      ],
+      "candidate_id": "candidate-apple_m4_max_128gb",
+      "components": [
+        {
+          "hardware_id": "apple_m4_max_128gb",
+          "hardware_name": "Apple M4 Max Unified (128 GB)",
+          "hysteresis": {
+            "b_off": 8,
+            "b_on": 6
+          },
+          "kill_criterion": "Goodput gain +20.3% vs co-located; disable speculation >= 8 concurrency.",
+          "kind": "simulated_serving_plan",
+          "simulated_feasible": true,
+          "simulated_planner_verdict": "SIMULATED_FEASIBLE",
+          "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+        }
+      ],
+      "deployment_ref": null,
+      "metrics": [
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "hourly_fleet_cost",
+          "unavailable_reason": null,
+          "unit": "USD/hour",
+          "value": 3.2
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "roofline_b1_utilization",
+          "unavailable_reason": null,
+          "unit": "%",
+          "value": 1.01
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "free_kv_or_activation_memory",
+          "unavailable_reason": null,
+          "unit": "GB",
+          "value": 1018.2
+        }
+      ],
+      "verification_plan": [
+        "Package the selected candidate and pin the generated artifact hashes.",
+        "Run the MissionSpec task evaluation and verify task-quality requirements.",
+        "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
+        "Require human approval before any staged or production operation."
+      ]
+    },
+    {
+      "assumptions": [
+        "Estimates come from RooflineOS analytical and simulated physics kernels.",
+        "No target hardware or user task evaluation was run during compilation."
+      ],
+      "candidate_id": "candidate-rtx_5090_32gb",
+      "components": [
+        {
+          "hardware_id": "rtx_5090_32gb",
+          "hardware_name": "NVIDIA RTX 5090 (32 GB)",
+          "hysteresis": {
+            "b_off": 16,
+            "b_on": 12
+          },
+          "kill_criterion": "Goodput gain +270.3% vs co-located; disable speculation >= 16 concurrency.",
+          "kind": "simulated_serving_plan",
+          "simulated_feasible": true,
+          "simulated_planner_verdict": "SIMULATED_FEASIBLE",
+          "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+        }
+      ],
+      "deployment_ref": null,
+      "metrics": [
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "hourly_fleet_cost",
+          "unavailable_reason": null,
+          "unit": "USD/hour",
+          "value": 7.2
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "roofline_b1_utilization",
+          "unavailable_reason": null,
+          "unit": "%",
+          "value": 0.43
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "free_kv_or_activation_memory",
+          "unavailable_reason": null,
+          "unit": "GB",
+          "value": 250.2
+        }
+      ],
+      "verification_plan": [
+        "Package the selected candidate and pin the generated artifact hashes.",
+        "Run the MissionSpec task evaluation and verify task-quality requirements.",
+        "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
+        "Require human approval before any staged or production operation."
+      ]
+    },
+    {
+      "assumptions": [
+        "Estimates come from RooflineOS analytical and simulated physics kernels.",
+        "No target hardware or user task evaluation was run during compilation."
+      ],
+      "candidate_id": "candidate-h100_sxm_80gb",
+      "components": [
+        {
+          "hardware_id": "h100_sxm_80gb",
+          "hardware_name": "NVIDIA H100 SXM (80 GB)",
+          "hysteresis": {
+            "b_off": 24,
+            "b_on": 18
+          },
+          "kill_criterion": "Goodput gain +302.8% vs co-located; disable speculation >= 24 concurrency.",
+          "kind": "simulated_serving_plan",
+          "simulated_feasible": true,
+          "simulated_planner_verdict": "SIMULATED_FEASIBLE",
+          "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+        }
+      ],
+      "deployment_ref": null,
+      "metrics": [
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "hourly_fleet_cost",
+          "unavailable_reason": null,
+          "unit": "USD/hour",
+          "value": 25.6
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "roofline_b1_utilization",
+          "unavailable_reason": null,
+          "unit": "%",
+          "value": 0.34
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "free_kv_or_activation_memory",
+          "unavailable_reason": null,
+          "unit": "GB",
+          "value": 634.2
+        }
+      ],
+      "verification_plan": [
+        "Package the selected candidate and pin the generated artifact hashes.",
+        "Run the MissionSpec task evaluation and verify task-quality requirements.",
+        "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
+        "Require human approval before any staged or production operation."
+      ]
+    },
+    {
+      "assumptions": [
+        "Estimates come from RooflineOS analytical and simulated physics kernels.",
+        "No target hardware or user task evaluation was run during compilation."
+      ],
+      "candidate_id": "candidate-b200_192gb",
+      "components": [
+        {
+          "hardware_id": "b200_192gb",
+          "hardware_name": "NVIDIA B200 (192 GB)",
+          "hysteresis": {
+            "b_off": 28,
+            "b_on": 21
+          },
+          "kill_criterion": "Goodput gain +633.1% vs co-located; disable speculation >= 28 concurrency.",
+          "kind": "simulated_serving_plan",
+          "simulated_feasible": true,
+          "simulated_planner_verdict": "SIMULATED_FEASIBLE",
+          "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+        }
+      ],
+      "deployment_ref": null,
+      "metrics": [
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "hourly_fleet_cost",
+          "unavailable_reason": null,
+          "unit": "USD/hour",
+          "value": 44.0
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "roofline_b1_utilization",
+          "unavailable_reason": null,
+          "unit": "%",
+          "value": 0.36
+        },
+        {
+          "availability": "available",
+          "evidence_class": "simulated",
+          "metric": "free_kv_or_activation_memory",
+          "unavailable_reason": null,
+          "unit": "GB",
+          "value": 1530.2
+        }
+      ],
+      "verification_plan": [
+        "Package the selected candidate and pin the generated artifact hashes.",
+        "Run the MissionSpec task evaluation and verify task-quality requirements.",
+        "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
+        "Require human approval before any staged or production operation."
+      ]
+    }
+  ],
+  "contract_type": "PlanBundle",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-07T10:16:32.228901+00:00",
+  "extensions": {
+    "rooflineos": {
+      "claims_allowed": false,
+      "evidence_bundle_sha256": {
+        "evidence:4fc0b898625ec00a487c3c4ebafe41a1": "00a9c2ca9570f804b507645e0a1280e78a29db4ebcabd2336c8a7b658c123a38"
+      },
+      "simulated_verdicts": {
+        "candidate-apple_m4_max_128gb": "SIMULATED_FEASIBLE",
+        "candidate-b200_192gb": "SIMULATED_FEASIBLE",
+        "candidate-h100_sxm_80gb": "SIMULATED_FEASIBLE",
+        "candidate-jetson_thor_128gb": "SIMULATED_FEASIBLE",
+        "candidate-rtx_5090_32gb": "SIMULATED_FEASIBLE"
+      },
+      "telemetry_mode": "simulated_physics_kernel"
+    }
+  },
+  "id": "plan:40c598cdbec6d964698782f1d50003d5",
+  "mission_ref": "mission:cross-repo-smoke",
+  "mission_sha256": "e7ee8781ebc75453754cd025839635b58aeb34ec0275ea71a0f0c606d4b89db4",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research",
+    "revision": "9994b47214a538b799e06754043aa8fcfdae3027",
+    "system": "rooflineos",
+    "version": "0.3.0"
+  },
+  "selected_candidate_id": null
+}

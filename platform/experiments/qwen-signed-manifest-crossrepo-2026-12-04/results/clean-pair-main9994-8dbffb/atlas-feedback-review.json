@@ -1,0 +1,156 @@
+{
+  "proposal": {
+    "created_at": "2026-12-07T10:16:38.221878",
+    "id": "atlas-feedback-121f9142fc9a4e4d8efb2f4cc498dd80",
+    "proposal": {
+      "artifacts": [
+        {
+          "artifact_id": "agentos:verification-summary:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+          "media_type": "application/json",
+          "sha256": "d88503b0a834415ceffee6d8f421a4c4d6957b0a809d8522a123525776cffba8"
+        },
+        {
+          "artifact_id": "task-eval-report:3a29e836358ec5d89fb4a08373d8c70d",
+          "media_type": "application/json",
+          "sha256": "950c4764cdfbdd06f03363ecbe30de7a7de4fdb0e0d6bf4b8fc159e6cbca58be"
+        }
+      ],
+      "atlas_promotion_authorized": false,
+      "claims_allowed": false,
+      "created_at": "2026-12-07T10:16:38.221878+00:00",
+      "decision": {
+        "gate_status": "incomplete",
+        "rationale": "Plan contract review is incomplete or passed; hold pending human review and supported target SLO, identity, and hardware evidence.",
+        "value": "hold"
+      },
+      "id": "atlas-feedback-121f9142fc9a4e4d8efb2f4cc498dd80",
+      "observations": [
+        {
+          "availability": "available",
+          "evidence_class": "operator_supplied",
+          "evidence_refs": [
+            "task-eval-report:3a29e836358ec5d89fb4a08373d8c70d"
+          ],
+          "metric": "task_quality",
+          "unavailable_reason": null,
+          "unit": "ratio",
+          "value": 0.8
+        },
+        {
+          "availability": "available",
+          "evidence_class": "measured",
+          "evidence_refs": [
+            "task-eval-report:3a29e836358ec5d89fb4a08373d8c70d"
+          ],
+          "metric": "evaluator_client_round_trip_p95",
+          "unavailable_reason": null,
+          "unit": "ms",
+          "value": 974.645
+        },
+        {
+          "availability": "unavailable",
+          "evidence_class": "unavailable",
+          "metric": "ttft",
+          "unavailable_reason": "No matching target measurement was supplied to AgentOS.",
+          "unit": "ms",
+          "value": null
+        },
+        {
+          "availability": "unavailable",
+          "evidence_class": "unavailable",
+          "metric": "tpot",
+          "unavailable_reason": "No matching target measurement was supplied to AgentOS.",
+          "unit": "ms",
+          "value": null
+        },
+        {
+          "availability": "unavailable",
+          "evidence_class": "unavailable",
+          "metric": "goodput",
+          "unavailable_reason": "No matching target measurement was supplied to AgentOS.",
+          "unit": "requests/s",
+          "value": null
+        },
+        {
+          "availability": "unavailable",
+          "evidence_class": "unavailable",
+          "metric": "target_hardware_telemetry",
+          "unavailable_reason": "No matching target measurement was supplied to AgentOS.",
+          "unit": "record",
+          "value": null
+        }
+      ],
+      "review_boundary": "Proposal submission does not alter Atlas claims, signals, or publication state.",
+      "review_required": true,
+      "reviewed_by": null,
+      "schema_version": "atlas.feedback-proposal.v1",
+      "source": {
+        "agentos_run_id": "f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+        "contracts": {
+          "DecisionReceipt": {
+            "id": "agentos:decision:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+            "sha256": "1de2ad0a449af058b858974a66f9c3e8ca3467aa156dd007cd970ac3b609a8e6"
+          },
+          "ExecutionPlan": {
+            "id": "agentos:execution-plan:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+            "sha256": "abc9a04a480d608a959be667dc6249e6b0cd0fb871066064725713a6e58927c4"
+          },
+          "ExperimentRun": {
+            "id": "agentos:experiment:f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2",
+            "sha256": "2513106b7a69124bbed08b11cb01236b558207beaa2dc9ab817f2055a5161040"
+          }
+        },
+        "evidence_bundles": [
+          {
+            "id": "evidence:4fc0b898625ec00a487c3c4ebafe41a1",
+            "sha256": "00a9c2ca9570f804b507645e0a1280e78a29db4ebcabd2336c8a7b658c123a38"
+          }
+        ],
+        "mission_ref": "mission:cross-repo-smoke",
+        "mission_sha256": "e7ee8781ebc75453754cd025839635b58aeb34ec0275ea71a0f0c606d4b89db4",
+        "plan_ref": "plan:40c598cdbec6d964698782f1d50003d5",
+        "plan_sha256": "f9158235e482252b3bdeb021a80fadf82570139b743ffdfe5d3cee8c4ae2d880",
+        "source_refs": [
+          {
+            "access_class": "public",
+            "evidence_bundle_id": "evidence:4fc0b898625ec00a487c3c4ebafe41a1",
+            "inspection_scope": "complete_source_read",
+            "repository": "https://github.com/mehtama1234/final-jwks-accept-atlas",
+            "revision": "31324fab1856033341473bcffc23a628554fe147",
+            "revision_kind": "git_commit",
+            "source_id": "source:3e072818308f56c93a5ebcb5",
+            "source_ref": "final-jwks-accept-atlas/mml/ai-native-software-factories-and-vericoding.json",
+            "source_sha256": "49a7113dabd49d93838607e5b0325383707d058c2a973cc616b39091c0e3d05b"
+          }
+        ],
+        "submitted_by_subject": "service:rooflineos-e2e",
+        "tenant_id": "tenant-e2e"
+      },
+      "status": "draft_awaiting_meaning_review",
+      "task_quality": {
+        "availability": "available",
+        "evidence_class": "operator_supplied",
+        "evidence_refs": [
+          "task-eval-report:3a29e836358ec5d89fb4a08373d8c70d"
+        ],
+        "metric": "task_quality",
+        "unavailable_reason": null,
+        "unit": "ratio",
+        "value": 0.8
+      }
+    },
+    "proposal_sha256": "3bfe303ee5b52196efa350f5bc2c071a3ed76cb7c64fda1b9af1b102b19786a7",
+    "source_run_id": "f3e2df0d-916b-46e2-97c1-f4a9b0bf74b2"
+  },
+  "review": {
+    "atlas_promotion_authorized": false,
+    "claims_allowed": false,
+    "created_at": "2026-12-07T10:16:38.250737",
+    "decision": "accept",
+    "id": "atlas-feedback-review-1e60665348df4ad6aa49a428c53af42b",
+    "proposal_id": "atlas-feedback-121f9142fc9a4e4d8efb2f4cc498dd80",
+    "proposal_sha256": "3bfe303ee5b52196efa350f5bc2c071a3ed76cb7c64fda1b9af1b102b19786a7",
+    "rationale": "Reviewed the pinned source hash, contract digests, and held decision. Accept for research follow-up only.",
+    "reviewed_by": "user:e2e-curator"
+  }
+}

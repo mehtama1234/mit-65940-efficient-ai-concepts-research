@@ -10,7 +10,9 @@ import jwt
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-DEFAULT_EVIDENCE = HERE / "results/clean-pair-7be3191"
+DEFAULT_EVIDENCE = HERE / "results/clean-pair-main9994-8dbffb"
+DEFAULT_ROOFLINEOS_REVISION = "9994b47214a538b799e06754043aa8fcfdae3027"
+DEFAULT_ATLAS_REVISION = "8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a"
 
 
 def canonical_digest(value: object) -> str:
@@ -25,7 +27,7 @@ def read_json(directory: Path, filename: str) -> dict:
     return value
 
 
-def verify(evidence_dir: Path) -> int:
+def verify(evidence_dir: Path, expected_rooflineos_revision: str, expected_atlas_revision: str) -> int:
     manifest = read_json(evidence_dir, "manifest.json")
     for filename, expected_sha256 in manifest["evidence_file_sha256"].items():
         actual = hashlib.sha256((evidence_dir / filename).read_bytes()).hexdigest()
@@ -35,9 +37,9 @@ def verify(evidence_dir: Path) -> int:
     suite_path = REPO_ROOT / "platform/experiments/serving-triage-preregistered-2026-12-04/task-suite.json"
     if canonical_digest(json.loads(suite_path.read_text())) != manifest["task_suite_sha256"]:
         raise ValueError("Task suite does not match the pinned mission digest")
-    if manifest["rooflineos_revision"] != "7be31911ac5e7eaaba9efe53b35549b790126b87":
+    if manifest["rooflineos_revision"] != expected_rooflineos_revision:
         raise ValueError("Evidence bundle Root revision differs from its reviewed implementation commit")
-    if manifest["atlas_revision"] != "dfef75d78e4d231114cde2cb25e3497b820ca70a":
+    if manifest["atlas_revision"] != expected_atlas_revision:
         raise ValueError("Evidence bundle Atlas revision differs from its reviewed implementation commit")
 
     report = read_json(evidence_dir, "target-task-report.json")
@@ -103,17 +105,32 @@ def verify(evidence_dir: Path) -> int:
         raise ValueError("RooflineOS report signature does not bind the exact stored report and mission")
 
     atlas_summary = read_json(evidence_dir, "atlas-run-summary.json")
-    task_verification = atlas_summary["task_evaluation_verifier"]
-    target_result = task_verification["target_endpoint_attestation"]
+    atlas_experiment = read_json(evidence_dir, "atlas-experiment-run.json")
+    task_verification = atlas_summary.get("task_evaluation_verifier")
+    if task_verification is not None:
+        target_result = task_verification["target_endpoint_attestation"]
+        report_origin_verified = task_verification["report_origin_verified"]
+        target_verified = target_result["verified"]
+        target_identity_verified = task_verification["target_identity_verified"]
+        model_identity_verified = task_verification["model_identity_verified"]
+        hardware_attested = task_verification["hardware_attested"]
+    else:
+        atlas_extensions = atlas_experiment.get("extensions", {}).get("agentos", {})
+        task_verification = atlas_extensions["source_task_evaluation"]
+        target_result = task_verification["target_attestation"]
+        report_origin_verified = atlas_extensions.get("task_report_origin_verified") is True and task_verification.get("report_signature_verified") is True
+        target_verified = task_verification.get("target_endpoint_attested") is True and target_result.get("verified") is True
+        target_identity_verified = task_verification.get("target_identity_verified")
+        model_identity_verified = task_verification.get("model_identity_verified")
+        hardware_attested = task_verification.get("hardware_attested")
     model_result = target_result["model_manifest_attestation"]
-    if not (task_verification["report_origin_verified"] is True
-            and target_result["verified"] is True and model_result["verified"] is True
-            and task_verification["target_identity_verified"] is False
-            and task_verification["model_identity_verified"] is False
-            and task_verification["hardware_attested"] is False):
+    if not (report_origin_verified is True
+            and target_verified is True and model_result["verified"] is True
+            and target_identity_verified is False
+            and model_identity_verified is False
+            and hardware_attested is False):
         raise ValueError("Atlas did not preserve the intended verified/unverified evidence boundary")
 
-    atlas_experiment = read_json(evidence_dir, "atlas-experiment-run.json")
     atlas_receipt = read_json(evidence_dir, "atlas-decision-receipt.json")
     if (atlas_experiment["status"] != "passed" or atlas_receipt["decision"] != "hold"
             or atlas_receipt["claims_allowed"] is not False
@@ -129,8 +146,10 @@ def verify(evidence_dir: Path) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("evidence_dir", nargs="?", type=Path, default=DEFAULT_EVIDENCE)
+    parser.add_argument("--rooflineos-revision", default=DEFAULT_ROOFLINEOS_REVISION)
+    parser.add_argument("--atlas-revision", default=DEFAULT_ATLAS_REVISION)
     args = parser.parse_args()
-    return verify(args.evidence_dir.resolve())
+    return verify(args.evidence_dir.resolve(), args.rooflineos_revision, args.atlas_revision)
 
 
 if __name__ == "__main__":

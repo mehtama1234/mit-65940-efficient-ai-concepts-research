@@ -1,0 +1,54 @@
+{
+  "constraints": [
+    {
+      "name": "task_quality",
+      "operator": "gte",
+      "unit": "ratio",
+      "value": 0.8
+    },
+    {
+      "name": "ttft_ms",
+      "operator": "lte",
+      "unit": "ms",
+      "value": 500
+    },
+    {
+      "name": "tpot_ms",
+      "operator": "lte",
+      "unit": "ms",
+      "value": 35
+    }
+  ],
+  "contract_type": "MissionSpec",
+  "contract_version": "1.0.0",
+  "created_at": "2026-12-03T00:00:00Z",
+  "decision_owner": "cross-repo-smoke-runner",
+  "evidence_bundle_refs": [
+    "evidence:4fc0b898625ec00a487c3c4ebafe41a1"
+  ],
+  "id": "mission:cross-repo-smoke",
+  "outcome": "Run a local Qwen CPU endpoint that signs each response and its operator-pinned model/runtime manifest. Preserve the fact that key possession and manifest binding do not attest hardware or independently prove active weights, and that the measured CPU target does not match the simulated H100 PlanBundle; require human review.",
+  "producer": {
+    "repository": "https://github.com/mehtama1234/frontier-signal-atlas",
+    "revision": "unknown",
+    "system": "signal_desk",
+    "version": "cross-repo-smoke-1"
+  },
+  "risk_class": "analysis",
+  "title": "Locally attested Qwen runtime and held serving-plan review",
+  "workload": {
+    "family": "serving",
+    "profile": {
+      "context_tokens": 32768,
+      "hardware_id": "h100_sxm_80gb",
+      "modality": "llm",
+      "model_params_b": 1.5,
+      "num_devices": 8,
+      "profile_version": "rooflineos.serving.v1",
+      "target_bits": 4,
+      "task_evaluation_case_count": 10,
+      "task_evaluation_sha256": "c56eb71fc94bcd94a1b5243e39db9ecd3929f3295a6bc8ff4eea23a6b030245d"
+    },
+    "task_evaluation_ref": "serving-agent-ops-triage:2026-12-04-v1"
+  }
+}
