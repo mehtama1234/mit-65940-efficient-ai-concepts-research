@@ -28,6 +28,7 @@ from app.services.mission_compiler import (
     compile_mission,
 )
 from app.physics.compression import evaluate_quant_recipes
+from app.physics.edge import solve_edge_deployment
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
 from app.services.identity import Principal, require_principal
@@ -304,6 +305,169 @@ def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict]
     return plan
 
 
+def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
+    """Compile declared edge constraints into held, estimate-only alternatives."""
+    workload = mission["workload"]
+    profile = workload["profile"]
+    required = {
+        "profile_version", "board_id", "compiler_id", "compiler_version", "model_artifact_sha256",
+        "sensor_workload_sha256", "task_evaluation_sha256", "task_evaluation_case_count",
+        "flash_budget_kb", "sram_budget_kb", "latency_budget_ms", "input_resolution", "num_target_devices",
+    }
+    extra, missing = set(profile).difference(required), required.difference(profile)
+    if extra:
+        raise HTTPException(422, f"Edge workload profile has unsupported fields: {', '.join(sorted(extra))}")
+    if missing:
+        raise HTTPException(422, f"Edge workload profile is missing fields: {', '.join(sorted(missing))}")
+    if profile["profile_version"] != "rooflineos.edge.v1":
+        raise HTTPException(422, "Edge workload profile_version must be rooflineos.edge.v1")
+    for key in ("board_id", "compiler_id", "compiler_version"):
+        value = profile[key]
+        if not isinstance(value, str) or not value.strip() or len(value) > 160:
+            raise HTTPException(422, f"Edge workload profile {key} must be a bounded declared label")
+    for key in ("model_artifact_sha256", "sensor_workload_sha256", "task_evaluation_sha256"):
+        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
+            raise HTTPException(422, f"Edge workload profile must pin {key}")
+    case_count = profile["task_evaluation_case_count"]
+    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
+        raise HTTPException(422, "Edge task_evaluation_case_count must be an integer from 1 through 10000")
+    for key, minimum, maximum in (
+        ("flash_budget_kb", 64.0, 16384.0), ("sram_budget_kb", 32.0, 4096.0),
+        ("latency_budget_ms", 5.0, 1000.0),
+    ):
+        value = profile[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
+            raise HTTPException(422, f"Edge profile {key} must be between {minimum:g} and {maximum:g}")
+    for key, minimum, maximum in (("input_resolution", 64, 512), ("num_target_devices", 1, 200)):
+        value = profile[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
+            raise HTTPException(422, f"Edge profile {key} must be an integer from {minimum} through {maximum}")
+    if not workload.get("task_evaluation_ref"):
+        raise HTTPException(422, "Edge MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
+    bounds = {
+        "flash_budget_kb": ("lte", "kb"), "sram_budget_kb": ("lte", "kb"),
+        "latency_ms": ("lte", "ms"),
+    }
+    limits: dict[str, float] = {}
+    for name, (operator, unit) in bounds.items():
+        matches = [item for item in mission["constraints"] if item["name"].strip().lower() == name]
+        if len(matches) != 1 or matches[0]["operator"] != operator or matches[0]["unit"].strip().lower() != unit:
+            raise HTTPException(422, f"Edge MissionSpec must declare one lte {name} constraint in {unit} units")
+        value = matches[0]["value"]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            raise HTTPException(422, f"Edge MissionSpec {name} limit must be positive")
+        limits[name] = float(value)
+
+    refs = set(mission["evidence_bundle_refs"])
+    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
+    if not refs or refs != refs.intersection(bundles):
+        raise HTTPException(422, "Every edge MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
+    source_hashes = {
+        source.get("sha256")
+        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
+        if isinstance(source, dict)
+    }
+    required_hashes = {
+        profile["model_artifact_sha256"], profile["sensor_workload_sha256"], profile["task_evaluation_sha256"],
+    }
+    if not required_hashes.issubset(source_hashes):
+        raise HTTPException(422, "Edge artifact, sensor workload, and task suite hashes must resolve to pinned EvidenceBundle sources")
+
+    declared_flash_kb = min(float(profile["flash_budget_kb"]), limits["flash_budget_kb"])
+    declared_sram_kb = min(float(profile["sram_budget_kb"]), limits["sram_budget_kb"])
+    declared_latency_ms = min(float(profile["latency_budget_ms"]), limits["latency_ms"])
+    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
+    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
+    evidence_digests = {
+        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        for bundle_id in sorted(refs)
+    }
+    plan_seed = json.dumps({
+        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
+        "compiler": producer_revision(), "edge_profile": profile,
+    }, sort_keys=True, separators=(",", ":")).encode()
+    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    candidates = []
+    simulated_verdicts = {}
+    for patch in (False, True):
+        for in_place in (False, True):
+            result = solve_edge_deployment(
+                flash_budget_kb=declared_flash_kb, sram_budget_kb=declared_sram_kb,
+                latency_budget_ms=declared_latency_ms, input_resolution=profile["input_resolution"],
+                num_target_devices=profile["num_target_devices"], enable_patch_inference=patch,
+                enable_tinyengine_inplace=in_place,
+            )
+            key = f"patch-{int(patch)}-inplace-{int(in_place)}"
+            candidate_id = "candidate-edge-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+            feasible = bool(result["fits_sram"] and result["fits_latency"] and result["weights_flash_kb"] <= declared_flash_kb)
+            verdict = "SIMULATED_BUDGET_FIT" if feasible else "SIMULATED_BUDGET_OVER_LIMIT"
+            simulated_verdicts[candidate_id] = verdict
+            candidates.append({
+                "candidate_id": candidate_id,
+                "components": [{
+                    "kind": "simulated_edge_plan", "board_id": profile["board_id"],
+                    "target_identity_verified": False, "compiler_id": profile["compiler_id"],
+                    "compiler_version": profile["compiler_version"],
+                    "model_artifact_sha256": profile["model_artifact_sha256"],
+                    "sensor_workload_sha256": profile["sensor_workload_sha256"],
+                    "task_evaluation_ref": workload["task_evaluation_ref"],
+                    "patch_inference": patch, "tinyengine_inplace": in_place,
+                    "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
+                    "execution_authorized": False,
+                }],
+                "assumptions": [
+                    "Board and compiler labels are operator-declared and have not been independently identified.",
+                    "SRAM, flash, and latency outputs are deterministic solver estimates, not target measurements.",
+                    "No model was compiled, sensor loop was run, or task suite was evaluated.",
+                ],
+                "metrics": [
+                    {"metric": "estimated_peak_sram", "unit": "KB", "availability": "available", "value": result["optimized_peak_sram_kb"], "evidence_class": "simulated", "unavailable_reason": None},
+                    {"metric": "estimated_flash_weights", "unit": "KB", "availability": "available", "value": result["weights_flash_kb"], "evidence_class": "simulated", "unavailable_reason": None},
+                    {"metric": "estimated_latency", "unit": "ms", "availability": "available", "value": result["estimated_latency_ms"], "evidence_class": "simulated", "unavailable_reason": None},
+                    {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No task suite was run on the named board."},
+                    {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target compiler was invoked."},
+                ],
+                "verification_plan": [
+                    "Verify model, sensor workload, and task suite hashes against pinned EvidenceBundle sources.",
+                    "Compile the exact configuration with the identified compiler and retain the artifact digest and logs.",
+                    "Run baseline and candidate on the identified board against the same sensor trace and task suite.",
+                    "Measure task success, end-to-end latency and jitter, peak SRAM and flash, energy, missed deadlines, and recovery.",
+                    "Hold the DecisionReceipt until independent review confirms the declared quality and resource gates.",
+                ],
+                "deployment_ref": None,
+            })
+    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
+        raise HTTPException(422, "Fewer than two edge configurations fit the simulated limits; no comparative plan can be compiled")
+    plan = {
+        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
+        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
+        "extensions": {"rooflineos": {
+            "telemetry_mode": "simulated_edge_planner", "claims_allowed": False,
+            "execution_authorized": False, "target_identity_verified": False,
+            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
+        }},
+    }
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid edge PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
+    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
+    try:
+        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append edge platform contracts; no plan was returned") from exc
+    return plan
+
+
 def _compile_session_csrf_token(session_token: str) -> str:
     secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
     if len(secret.encode("utf-8")) < 32:
@@ -386,8 +550,10 @@ def compile_contract_mission(
 
     if mission["workload"]["family"] == "precision":
         return _compile_precision_contract_plan(mission, body.evidence_bundles, principal)
+    if mission["workload"]["family"] == "edge_robotics":
+        return _compile_edge_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] != "serving":
-        raise HTTPException(422, "This contract compiler currently supports serving and precision mission families only")
+        raise HTTPException(422, "This contract compiler currently supports serving, precision, and edge_robotics mission families only")
     if not mission["workload"].get("task_evaluation_ref"):
         raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
     _required_task_quality_floor(mission)
