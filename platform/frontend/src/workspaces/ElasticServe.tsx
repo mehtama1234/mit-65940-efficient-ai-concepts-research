@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { KvBlockHeatmap } from "../components/KvBlockHeatmap";
 import { ProvenanceBar } from "../components/ProvenanceBar";
-import type { LiveRouterBenchResponse, RegimeEvent, RouterFleetResponse, ServingSimResponse, ServingTick } from "../types/contracts";
+import type { GovernedRolloutResponse, LiveRouterBenchResponse, RegimeEvent, RouterFleetResponse, ServingSimResponse, ServingTick } from "../types/contracts";
 
 export function ElasticServe() {
   const [hw, setHw] = useState("h100_sxm_80gb");
@@ -20,6 +20,12 @@ export function ElasticServe() {
   const [fleet, setFleet] = useState<RouterFleetResponse | null>(null);
   const [fleetError, setFleetError] = useState("");
   const [fleetBusy, setFleetBusy] = useState(false);
+  const [approvalRef, setApprovalRef] = useState("");
+  const [rollbackRef, setRollbackRef] = useState("runbook:router-rollback-v1");
+  const [killMaxMs, setKillMaxMs] = useState(250);
+  const [rolloutReceipt, setRolloutReceipt] = useState<GovernedRolloutResponse | null>(null);
+  const [rolloutBusy, setRolloutBusy] = useState(false);
+  const [rolloutError, setRolloutError] = useState("");
   const esRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
@@ -46,6 +52,44 @@ export function ElasticServe() {
       setFleet(await api.inspectRouterFleet(targets));
     } catch (error) { setFleetError(error instanceof Error ? error.message : String(error)); }
     finally { setFleetBusy(false); }
+  };
+  const executeGovernedRollout = async () => {
+    setRolloutBusy(true); setRolloutError("");
+    try {
+      const res = await api.governedRollout({
+        targets: selectedTargets(),
+        b_on: bOn,
+        b_off: bOff,
+        prefix_chars: prefixChars,
+        approval_ref: approvalRef,
+        rollback_ref: rollbackRef,
+        kill_max_avg_latency_ms: killMaxMs,
+      });
+      setRolloutReceipt(res);
+    } catch (error) {
+      setRolloutError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRolloutBusy(false);
+    }
+  };
+  const executeManualRollback = async () => {
+    const snap = rolloutReceipt?.targets?.[0]?.rollback_snapshot;
+    if (!snap) return;
+    setRolloutBusy(true); setRolloutError("");
+    try {
+      const res = await api.rollbackFleet({
+        targets: selectedTargets(),
+        b_on: snap.low_threshold,
+        b_off: snap.high_threshold,
+        prefix_chars: snap.prefix_chars,
+        rollback_ref: rollbackRef,
+      });
+      setRolloutReceipt(res);
+    } catch (error) {
+      setRolloutError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRolloutBusy(false);
+    }
   };
   const startStream = () => {
     esRef.current?.close();
@@ -108,7 +152,7 @@ export function ElasticServe() {
 
       <section className="card" data-testid="router-fleet-panel" style={{ margin: "0 0 1rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
-          <div><h2 style={{ margin: 0 }}>Live Router Fleet</h2><p className="muted">Poll router status and Prometheus metrics. Policy writes are held until authenticated approvals, canary verification, and rollback are available.</p></div>
+          <div><h2 style={{ margin: 0 }}>Live Router Fleet</h2><p className="muted">Poll router status and Prometheus metrics. Unapproved policy writes require authenticated approvals; use the Governed Rollout drawer below with an explicit approval ref, rollback snapshot, and canary latency ceiling.</p></div>
           <span className="pill pill-muted">live_router_http</span>
         </div>
         <label className="ctrl" style={{ display: "block", marginBottom: "0.65rem" }}>
@@ -120,8 +164,31 @@ export function ElasticServe() {
           <label className="ctrl"><span>b_off</span><input aria-label="Policy b_off" type="number" min={1} value={bOff} onChange={(e) => setBOff(Number(e.target.value))} /></label>
           <label className="ctrl"><span>prefix_chars</span><input aria-label="Policy prefix_chars" type="number" min={1} max={16384} value={prefixChars} onChange={(e) => setPrefixChars(Number(e.target.value))} /></label>
           <button type="button" className="btn-secondary" onClick={() => void inspectFleet()} disabled={fleetBusy || selectedTargets().length === 0}>{fleetBusy ? "Contacting routers…" : "Poll Fleet Status + Metrics"}</button>
-          <button type="button" className="btn-primary" data-testid="btn-apply-fleet-policy" disabled title="Remote policy writes are held until authenticated approval, canary verification, and rollback are implemented">Apply Policy to Fleet (disabled)</button>
+          <button type="button" className="btn-primary" data-testid="btn-apply-fleet-policy" disabled title="Unapproved remote policy writes remain disabled; authenticated approvals, canary verification, and rollback are required">Apply Policy to Fleet (disabled)</button>
         </div>
+        <details className="drawer" data-testid="governed-rollout-drawer" style={{ marginTop: "0.75rem" }}>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Governed Rollout &amp; Automatic Canary Rollback</summary>
+          <p className="muted" style={{ fontSize: "0.82rem", margin: "0.4rem 0 0.6rem" }}>
+            Captures a pre-change rollback snapshot from each router, pushes the approved policy, verifies canary Prometheus latency against the kill ceiling, and automatically reverts on breach. Requires authenticated operator bearer token &amp; <code>ROOFLINE_ADMIN_TOKEN</code>.
+          </p>
+          <div className="controls">
+            <label className="ctrl"><span>Approval Ref</span><input type="text" placeholder="approval:atlas-receipt-..." value={approvalRef} onChange={(e) => setApprovalRef(e.target.value)} style={{ width: "180px" }} /></label>
+            <label className="ctrl"><span>Rollback Ref</span><input type="text" value={rollbackRef} onChange={(e) => setRollbackRef(e.target.value)} style={{ width: "170px" }} /></label>
+            <label className="ctrl"><span>Canary Kill Max (ms)</span><input type="number" min={1} value={killMaxMs} onChange={(e) => setKillMaxMs(Number(e.target.value) || 250)} style={{ width: "90px" }} /></label>
+            <button type="button" className="btn-primary" data-testid="btn-governed-rollout" disabled={rolloutBusy || approvalRef.trim().length < 8 || selectedTargets().length === 0} onClick={() => void executeGovernedRollout()}>
+              {rolloutBusy ? "Executing Rollout…" : "Execute Governed Rollout"}
+            </button>
+            {rolloutReceipt?.targets?.[0]?.rollback_snapshot && (
+              <button type="button" className="btn-secondary" data-testid="btn-manual-rollback" disabled={rolloutBusy} onClick={() => void executeManualRollback()}>
+                Trigger Manual Rollback
+              </button>
+            )}
+          </div>
+          {rolloutError && <p role="alert" className="pill pill-warn">{rolloutError}</p>}
+          {rolloutReceipt && (
+            <pre className="code-box" data-testid="governed-rollout-receipt">{JSON.stringify(rolloutReceipt, null, 2)}</pre>
+          )}
+        </details>
         {fleetError && <p role="alert" className="pill pill-warn">{fleetError}</p>}
         {fleet && <div style={{ marginTop: "0.75rem" }} data-testid="router-fleet-status">
           {fleet.targets.map((item) => <details key={item.target} className="drawer" open>

@@ -87,6 +87,29 @@ export function MissionControl({
   const [missionContractCopied, setMissionContractCopied] = useState(false);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const b64 = params.get("handoff_b64");
+      if (b64) {
+        const normalized = b64.replace(/-/g, "+").replace(/_/g, "/");
+        const decoded = atob(normalized);
+        const parsed = JSON.parse(decoded);
+        if (parsed && typeof parsed === "object" && "mission_spec" in parsed && "evidence_bundles" in parsed) {
+          setMissionContractInput(JSON.stringify(parsed, null, 2));
+        }
+      } else {
+        const stored = sessionStorage.getItem("roofline-handoff-contract");
+        if (stored) {
+          setMissionContractInput(stored);
+          sessionStorage.removeItem("roofline-handoff-contract");
+        }
+      }
+    } catch {
+      // Ignore malformed external handoff parameters
+    }
+  }, []);
+
+  useEffect(() => {
     void api.roofline(hw).then(setRoof);
     void api.simulateServing({ hardware_id: hw, num_gpus: 8 }).then(setSim);
     setCalibration(null);

@@ -200,3 +200,54 @@ def test_gpu_serving_acceptance_runner_rehearsal_and_fail_closed(tmp_path: Path)
         await backend_transport.aclose()
 
     asyncio.run(_run())
+
+
+def test_drift_feedback_proposal_and_5_family_acceptance_runner(tmp_path: Path, capsys):
+    from app.cli import main as cli_main
+
+    # 1. Goal A: Create a logged preflight/compiler run and emit a Drift Feedback Proposal
+    with TestClient(app) as client:
+        pf = client.post("/api/v1/preflight/evaluate", json={"family": "serving"})
+        assert pf.status_code == 200
+        run_id = pf.json()["run_id"]
+
+        prop = client.post(
+            "/api/v1/ledger/propose-drift-feedback",
+            json={
+                "run_id": run_id,
+                "reason": "Canary average latency exceeded 250 ms ceiling during burst traffic; auto-rolled back.",
+                "disproof_signal": "triggers_disproof",
+                "target_atlas_slug": "speculative-decoding-and-disaggregated-serving",
+            },
+        )
+        assert prop.status_code == 200
+        pdata = prop.json()
+        assert pdata["status"] == "draft_awaiting_meaning_review"
+        assert pdata["claims_allowed"] is False
+        assert pdata["atlas_promotion_authorized"] is False
+        assert pdata["source_run_id"] == run_id
+        assert len(pdata["proposal_sha256"]) == 64
+
+    # 2. Goal C: Symmetric 5-family acceptance runner via roofline-cli accept
+    for fam in ("serving", "precision", "edge", "visual", "training"):
+        # Fail-closed without --dry-run-local-rehearsal
+        blocked_code = cli_main(["accept", "--family", fam, "--out-dir", str(tmp_path / f"blocked-{fam}")])
+        assert blocked_code == 2
+        capsys.readouterr()
+
+        # Rehearsal mode succeeds and produces all 5 SHA-256-hashed files with decision=hold
+        out_dir = tmp_path / f"rehearsal-{fam}"
+        ok_code = cli_main(["accept", "--family", fam, "--out-dir", str(out_dir), "--dry-run-local-rehearsal", "--json"])
+        assert ok_code == 0
+        rec = json.loads(capsys.readouterr().out)
+        assert rec["family"] == fam
+        assert rec["decision"] == "hold"
+        assert rec["claims_allowed"] is False
+        manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+        assert set(manifest["bundle_files"]) == {
+            "preflight-receipt.json",
+            "arm-a-baseline.json",
+            "arm-b-candidate.json",
+            "comparison-receipt.json",
+        }
+

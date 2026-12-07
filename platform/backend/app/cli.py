@@ -107,6 +107,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_pf.add_argument("--rollback-ref", default="", help="Auditable rollback / kill-criterion runbook ref")
     p_pf.add_argument("--json", action="store_true", dest="as_json")
 
+    p_acc = sub.add_parser("accept", help="Run symmetric 5-family acceptance runner (preflight-gated)")
+    p_acc.add_argument("--family", required=True, choices=["serving", "precision", "edge", "visual", "training"])
+    p_acc.add_argument("--out-dir", required=True, help="Output directory for SHA-256 acceptance bundle")
+    p_acc.add_argument("--target", default="")
+    p_acc.add_argument("--workload-ref", default="")
+    p_acc.add_argument("--artifact-ref", default="")
+    p_acc.add_argument("--device-ref", default="")
+    p_acc.add_argument("--rubric-ref", default="")
+    p_acc.add_argument("--operator", default="")
+    p_acc.add_argument("--reviewer", default="")
+    p_acc.add_argument("--rollback-ref", default="")
+    p_acc.add_argument("--dry-run-local-rehearsal", action="store_true")
+    p_acc.add_argument("--json", action="store_true", dest="as_json")
+
     return parser
 
 
@@ -261,6 +275,35 @@ def main(argv: list[str] | None = None) -> int:
             for chk in receipt["checks"]:
                 print(f"  - [{chk['status']:7s}] {chk['title']}: {chk['detail']}")
         return 0 if receipt["overall_status"] == "READY_FOR_EXTERNAL_ACCEPTANCE_RUN" else 2
+
+    if args.command == "accept":
+        exp_dir = BACKEND_ROOT.parent / "experiments"
+        if str(exp_dir) not in sys.path:
+            sys.path.insert(0, str(exp_dir))
+        from family_acceptance_runner import run_family_acceptance
+
+        try:
+            receipt = run_family_acceptance(
+                family=args.family,
+                out_dir=Path(args.out_dir),
+                dry_run_local_rehearsal=args.dry_run_local_rehearsal,
+                target_ref=args.target,
+                workload_ref=args.workload_ref,
+                artifact_ref=args.artifact_ref,
+                device_ref=args.device_ref,
+                rubric_ref=args.rubric_ref,
+                operator_principal=args.operator,
+                reviewer_principal=args.reviewer,
+                rollback_ref=args.rollback_ref,
+            )
+        except RuntimeError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.as_json:
+            print(json.dumps(receipt, indent=2))
+        else:
+            print(f"[{receipt['decision']}] family={receipt['family']} mode={receipt['telemetry_mode']} manifest={receipt['manifest_sha256'][:16]}...")
+        return 0
 
     if args.command == "ledger":
         runs = query_runs(limit=args.limit, module=args.module)

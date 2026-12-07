@@ -574,6 +574,34 @@ export interface PreflightResponse {
   receipt_sha256: string;
 }
 
+export interface GovernedRolloutTargetResult {
+  target: string;
+  ok: boolean;
+  outcome: string;
+  approval_ref?: string;
+  rollback_ref: string;
+  rollback_snapshot?: { low_threshold: number; high_threshold: number; prefix_chars: number } | null;
+  canary?: {
+    healthy: boolean;
+    observed_avg_latency_ms: number | null;
+    kill_max_avg_latency_ms: number;
+    breach_reason: string;
+  };
+  receipt_sha256?: string;
+  run_id?: number;
+  error?: string;
+}
+
+export interface GovernedRolloutResponse {
+  telemetry_mode: string;
+  claims_allowed: false;
+  all_passed?: boolean;
+  any_auto_rolled_back?: boolean;
+  all_rolled_back?: boolean;
+  targets: GovernedRolloutTargetResult[];
+}
+
+
 
 
 

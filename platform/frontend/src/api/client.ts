@@ -4,6 +4,7 @@ import type {
   CrossDomainMissionResponse,
   EdgeSynthResponse,
   FrontierSignalsResponse,
+  GovernedRolloutResponse,
   KnowledgeGraphResponse,
   LedgerDiffResponse,
   LedgerRunsResponse,
@@ -123,6 +124,24 @@ export const api = {
   evaluatePreflight: (body: Record<string, unknown>) =>
     req<PreflightResponse>("/api/v1/preflight/evaluate", {
       method: "POST",
+      body: JSON.stringify(body),
+    }),
+  governedRollout: (body: Record<string, unknown>, bearerToken?: string) =>
+    req<GovernedRolloutResponse>("/api/v1/serving/fleet/governed-rollout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+      },
+      body: JSON.stringify(body),
+    }),
+  rollbackFleet: (body: Record<string, unknown>, bearerToken?: string) =>
+    req<GovernedRolloutResponse>("/api/v1/serving/fleet/rollback", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+      },
       body: JSON.stringify(body),
     }),
 };

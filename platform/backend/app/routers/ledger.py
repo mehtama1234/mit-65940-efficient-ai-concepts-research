@@ -158,3 +158,70 @@ def export_ledger_csv(
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="rooflineos-audit-ledger.csv"'},
     )
+
+
+class DriftFeedbackProposalRequest(BaseModel):
+    run_id: int = Field(ge=1)
+    reason: str = Field(min_length=8, max_length=600)
+    disproof_signal: str = Field(default="triggers_disproof", pattern=r"^(weakens|triggers_disproof|baseline|strengthens)$")
+    target_atlas_slug: str = Field(default="speculative-decoding-and-disaggregated-serving", min_length=3, max_length=160)
+
+
+@router.post("/propose-drift-feedback")
+def propose_drift_feedback(
+    req: DriftFeedbackProposalRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Package a logged rollback or drift run into an immutable draft Atlas review proposal."""
+    import hashlib
+    from datetime import datetime, timezone
+    from app.db import log_simulation_run
+
+    principal = _optional_ledger_reader(authorization)
+    tenant_id = principal.tenant_id if principal else None
+    source_run = get_run_by_id(req.run_id, owner_tenant_id=tenant_id)
+    if source_run is None:
+        raise HTTPException(status_code=404, detail=f"Source run #{req.run_id} not found")
+
+    proposal_core = {
+        "source_run_id": source_run["id"],
+        "source_module": source_run["module"],
+        "hardware_id": source_run["hardware_id"],
+        "passed_kill_criteria": source_run["passed_kill_criteria"],
+        "source_summary": source_run["summary"],
+        "disproof_signal": req.disproof_signal,
+        "target_atlas_slug": req.target_atlas_slug,
+        "reason": req.reason.strip(),
+    }
+    proposal_sha256 = hashlib.sha256(
+        json.dumps(proposal_core, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    proposal = {
+        "proposal_id": f"drift-proposal:{proposal_sha256[:16]}",
+        "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "status": "draft_awaiting_meaning_review",
+        "review_required": True,
+        "claims_allowed": False,
+        "atlas_promotion_authorized": False,
+        "telemetry_mode": "sqlite_audit_ledger",
+        "proposal_sha256": proposal_sha256,
+        **proposal_core,
+    }
+    ledger_run_id = log_simulation_run(
+        module="drift_feedback_proposal",
+        hardware_id=source_run["hardware_id"],
+        request_obj=req.model_dump(),
+        summary_obj={
+            "proposal_id": proposal["proposal_id"],
+            "source_run_id": source_run["id"],
+            "disproof_signal": req.disproof_signal,
+            "target_atlas_slug": req.target_atlas_slug,
+            "proposal_sha256": proposal_sha256,
+        },
+        passed_kill=False,
+        owner_tenant_id=tenant_id,
+        created_by_subject=principal.subject if principal else None,
+    )
+    proposal["ledger_run_id"] = ledger_run_id
+    return proposal
+
