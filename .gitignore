@@ -9,3 +9,5 @@ raw-material/labs/lab1_gpu_basics/assets/
 platform/backend/rooflineos.db
 platform/frontend/node_modules/
 platform/frontend/dist/
+
+*.egg-info/
