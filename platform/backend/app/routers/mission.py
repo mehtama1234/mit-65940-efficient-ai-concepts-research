@@ -29,6 +29,7 @@ from app.services.mission_compiler import (
 )
 from app.physics.compression import evaluate_quant_recipes
 from app.physics.edge import solve_edge_deployment
+from app.physics.visual import plan_visual_generation
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
 from app.services.identity import Principal, require_principal
@@ -468,6 +469,165 @@ def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], pri
     return plan
 
 
+def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
+    """Compile visual/video workload alternatives without rendering or authorizing execution."""
+    workload = mission["workload"]
+    profile = workload["profile"]
+    required = {
+        "profile_version", "model_id", "model_checkpoint_sha256", "input_assets_sha256",
+        "task_evaluation_sha256", "task_evaluation_case_count", "target_device_id",
+        "runtime_id", "runtime_version", "resolution", "dcae_factor", "video_frames",
+        "model_params_b", "generation_paradigm", "denoise_steps", "target_vram_gb",
+    }
+    extra, missing = set(profile).difference(required), required.difference(profile)
+    if extra:
+        raise HTTPException(422, f"Visual workload profile has unsupported fields: {', '.join(sorted(extra))}")
+    if missing:
+        raise HTTPException(422, f"Visual workload profile is missing fields: {', '.join(sorted(missing))}")
+    if profile["profile_version"] != "rooflineos.visual.v1":
+        raise HTTPException(422, "Visual workload profile_version must be rooflineos.visual.v1")
+    for key in ("model_id", "target_device_id", "runtime_id", "runtime_version"):
+        value = profile[key]
+        if not isinstance(value, str) or not value.strip() or len(value) > 200:
+            raise HTTPException(422, f"Visual workload profile {key} must be a bounded declared label")
+    for key in ("model_checkpoint_sha256", "input_assets_sha256", "task_evaluation_sha256"):
+        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
+            raise HTTPException(422, f"Visual workload profile must pin {key}")
+    count = profile["task_evaluation_case_count"]
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 10000:
+        raise HTTPException(422, "Visual task_evaluation_case_count must be an integer from 1 through 10000")
+    for key, minimum, maximum in (("resolution", 256, 4096), ("video_frames", 1, 128), ("denoise_steps", 4, 100)):
+        value = profile[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
+            raise HTTPException(422, f"Visual profile {key} must be an integer from {minimum} through {maximum}")
+    if isinstance(profile["dcae_factor"], bool) or not isinstance(profile["dcae_factor"], int) or profile["dcae_factor"] not in {8, 32, 64}:
+        raise HTTPException(422, "Visual profile dcae_factor must be 8, 32, or 64")
+    if not isinstance(profile["generation_paradigm"], str) or profile["generation_paradigm"] not in {"diffusion_dit", "var_hart"}:
+        raise HTTPException(422, "Visual generation_paradigm must be diffusion_dit or var_hart")
+    params = profile["model_params_b"]
+    target_vram = profile["target_vram_gb"]
+    if isinstance(params, bool) or not isinstance(params, (int, float)) or not 0.3 <= params <= 30:
+        raise HTTPException(422, "Visual model_params_b must be between 0.3 and 30")
+    if isinstance(target_vram, bool) or not isinstance(target_vram, (int, float)) or not 4 <= target_vram <= 192:
+        raise HTTPException(422, "Visual target_vram_gb must be between 4 and 192")
+    if not workload.get("task_evaluation_ref"):
+        raise HTTPException(422, "Visual MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
+    latency_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == "latency_ms"]
+    vram_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == "vram_gb"]
+    for name, matches, unit in (("latency_ms", latency_matches, "ms"), ("vram_gb", vram_matches, "gb")):
+        if len(matches) != 1 or matches[0]["operator"] != "lte" or matches[0]["unit"].strip().lower() != unit:
+            raise HTTPException(422, f"Visual MissionSpec must declare one lte {name} constraint in {unit} units")
+        value = matches[0]["value"]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            raise HTTPException(422, f"Visual MissionSpec {name} limit must be positive")
+    latency_limit = float(latency_matches[0]["value"])
+    vram_limit = min(float(target_vram), float(vram_matches[0]["value"]))
+
+    refs = set(mission["evidence_bundle_refs"])
+    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
+    if not refs or refs != refs.intersection(bundles):
+        raise HTTPException(422, "Every visual MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
+    source_hashes = {
+        source.get("sha256")
+        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
+        if isinstance(source, dict)
+    }
+    required_hashes = {profile["model_checkpoint_sha256"], profile["input_assets_sha256"], profile["task_evaluation_sha256"]}
+    if not required_hashes.issubset(source_hashes):
+        raise HTTPException(422, "Visual checkpoint, input assets, and task suite hashes must resolve to pinned EvidenceBundle sources")
+
+    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
+    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
+    evidence_digests = {
+        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        for bundle_id in sorted(refs)
+    }
+    plan_seed = json.dumps({
+        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
+        "compiler": producer_revision(), "visual_profile": profile,
+    }, sort_keys=True, separators=(",", ":")).encode()
+    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    candidates = []
+    simulated_verdicts = {}
+    for attention_mode in ("softmax", "sana_linear"):
+        for quantized in (False, True):
+            result = plan_visual_generation(
+                resolution=profile["resolution"], dcae_factor=profile["dcae_factor"],
+                attention_mode=attention_mode, video_frames=profile["video_frames"],
+                model_params_b=float(params), enable_svdquant_w4a4=quantized,
+                generation_paradigm=profile["generation_paradigm"],
+                denoise_steps=profile["denoise_steps"], target_vram_gb=vram_limit,
+            )
+            key = f"{attention_mode}-quantized-{int(quantized)}"
+            candidate_id = "candidate-visual-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+            feasible = bool(result["fits_target_vram"] and result["optimized_latency_ms"] <= latency_limit)
+            verdict = "SIMULATED_BUDGET_FIT" if feasible else "SIMULATED_BUDGET_OVER_LIMIT"
+            simulated_verdicts[candidate_id] = verdict
+            candidates.append({
+                "candidate_id": candidate_id,
+                "components": [{
+                    "kind": "simulated_visual_plan", "model_id": profile["model_id"],
+                    "target_device_id": profile["target_device_id"], "target_identity_verified": False,
+                    "runtime_id": profile["runtime_id"], "runtime_version": profile["runtime_version"],
+                    "model_checkpoint_sha256": profile["model_checkpoint_sha256"],
+                    "input_assets_sha256": profile["input_assets_sha256"],
+                    "task_evaluation_ref": workload["task_evaluation_ref"],
+                    "attention_mode": attention_mode, "svdquant_w4a4": quantized,
+                    "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
+                    "execution_authorized": False,
+                }],
+                "assumptions": [
+                    "Model, target, and runtime labels are operator-declared and unverified.",
+                    "VRAM and latency values are deterministic planner estimates, not rendered target measurements.",
+                    "No image or video was generated and no human perceptual review or task suite was performed.",
+                ],
+                "metrics": [
+                    {"metric": "estimated_vram", "unit": "GB", "availability": "available", "value": result["optimized_vram_gb"], "evidence_class": "simulated", "unavailable_reason": None},
+                    {"metric": "estimated_latency", "unit": "ms", "availability": "available", "value": result["optimized_latency_ms"], "evidence_class": "simulated", "unavailable_reason": None},
+                    {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No visual task suite was run and no blind perceptual review was performed."},
+                    {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target runtime or kernel was invoked."},
+                ],
+                "verification_plan": [
+                    "Verify checkpoint, source assets, and task suite hashes against EvidenceBundle sources.",
+                    "Render baseline and candidate from identical pinned prompts or clips on the identified target runtime.",
+                    "Measure frame/request latency, peak memory, artifact failures, and temporal consistency.",
+                    "Collect blind human review for perceptual quality and record agreement and disagreement.",
+                    "Hold the DecisionReceipt until quality and target-resource gates pass independent review.",
+                ],
+                "deployment_ref": None,
+            })
+    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
+        raise HTTPException(422, "Fewer than two visual plans fit the simulated memory and latency limits")
+    plan = {
+        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
+        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
+        "extensions": {"rooflineos": {
+            "telemetry_mode": "simulated_visual_planner", "claims_allowed": False,
+            "execution_authorized": False, "target_identity_verified": False,
+            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
+        }},
+    }
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid visual PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
+    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
+    try:
+        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append visual platform contracts; no plan was returned") from exc
+    return plan
+
+
 def _compile_session_csrf_token(session_token: str) -> str:
     secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
     if len(secret.encode("utf-8")) < 32:
@@ -552,8 +712,10 @@ def compile_contract_mission(
         return _compile_precision_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] == "edge_robotics":
         return _compile_edge_contract_plan(mission, body.evidence_bundles, principal)
+    if mission["workload"]["family"] == "visual_video":
+        return _compile_visual_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] != "serving":
-        raise HTTPException(422, "This contract compiler currently supports serving, precision, and edge_robotics mission families only")
+        raise HTTPException(422, "This contract compiler currently supports serving, precision, edge_robotics, and visual_video mission families only")
     if not mission["workload"].get("task_evaluation_ref"):
         raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
     _required_task_quality_floor(mission)
