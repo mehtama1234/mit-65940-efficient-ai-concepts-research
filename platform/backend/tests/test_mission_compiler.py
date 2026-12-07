@@ -351,6 +351,73 @@ def test_edge_contract_rejects_hashes_without_evidence_sources(monkeypatch):
     assert response.status_code == 422
 
 
+def _visual_contract_mission_payload():
+    payload = _contract_mission_payload()
+    mission = payload["mission_spec"]
+    evidence = payload["evidence_bundles"][0]
+    hashes = ["2" * 64, "3" * 64, "4" * 64]
+    evidence["sources"] = [
+        {**evidence["sources"][0], "source_id": f"fixture:visual:{i}", "sha256": value}
+        for i, value in enumerate(hashes)
+    ]
+    mission["workload"] = {
+        "family": "visual_video",
+        "profile": {
+            "profile_version": "rooflineos.visual.v1", "model_id": "operator-declared-visual-model",
+            "model_checkpoint_sha256": hashes[0], "input_assets_sha256": hashes[1],
+            "task_evaluation_sha256": hashes[2], "task_evaluation_case_count": 8,
+            "target_device_id": "operator-declared-visual-device", "runtime_id": "runtime-label",
+            "runtime_version": "declared-1.0", "resolution": 512, "dcae_factor": 32,
+            "video_frames": 1, "model_params_b": 1.6, "generation_paradigm": "diffusion_dit",
+            "denoise_steps": 4, "target_vram_gb": 16,
+        },
+        "task_evaluation_ref": "eval-suite:visual-clip-v1",
+    }
+    mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
+        {"name": "vram_gb", "operator": "lte", "value": 16, "unit": "GB"},
+        {"name": "latency_ms", "operator": "lte", "value": 1000, "unit": "ms"},
+    ]
+    return payload
+
+
+def test_visual_contract_mission_compiles_held_simulated_alternatives(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "visual-compile.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_visual_contract_mission_payload())
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert len(plan["candidates"]) == 4
+    assert plan["selected_candidate_id"] is None and plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_visual_planner"
+    assert plan["extensions"]["rooflineos"]["execution_authorized"] is False
+    assert plan["extensions"]["rooflineos"]["target_identity_verified"] is False
+    assert sum(candidate["components"][0]["simulated_feasible"] for candidate in plan["candidates"]) >= 2
+    for candidate in plan["candidates"]:
+        assert candidate["components"][0]["execution_authorized"] is False
+        metrics = {item["metric"]: item for item in candidate["metrics"]}
+        assert metrics["estimated_vram"]["evidence_class"] == "simulated"
+        assert metrics["task_quality"]["availability"] == "unavailable"
+        assert metrics["compile_success"]["availability"] == "unavailable"
+
+
+def test_visual_contract_rejects_unpinned_source_assets(monkeypatch):
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        payload = _visual_contract_mission_payload()
+        payload["evidence_bundles"][0]["sources"] = payload["evidence_bundles"][0]["sources"][:2]
+        response = client.post("/api/v1/mission/compile-contract", json=payload)
+    assert response.status_code == 422
+
+
 def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
     from app.db import init_db
     from app.routers import mission as mission_router
