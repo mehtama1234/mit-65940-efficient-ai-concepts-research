@@ -34,7 +34,8 @@ def wait_http(url: str, timeout: float = 20.0) -> None:
 
 
 def compile_contract_fixture() -> dict:
-    atlas = PLATFORM.parent.parent / "frontier-signal-atlas" / "contracts" / "platform" / "v1" / "examples"
+    atlas_root = Path(os.environ.get("FRONTIER_SIGNAL_ATLAS_ROOT", PLATFORM.parent.parent / "frontier-signal-atlas"))
+    atlas = atlas_root / "contracts" / "platform" / "v1" / "examples"
     mission = json.loads((atlas / "mission-spec.json").read_text())
     evidence = json.loads((atlas / "evidence-bundle.json").read_text())
     mission["workload"] = {
