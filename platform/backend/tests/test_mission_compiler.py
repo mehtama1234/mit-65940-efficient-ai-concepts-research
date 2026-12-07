@@ -213,6 +213,77 @@ def test_contract_mission_compile_returns_valid_simulated_planbundle(tmp_path, m
     assert plan["extensions"]["rooflineos"]["evidence_bundle_sha256"]["fixture:evidence:one"]
 
 
+def _precision_contract_mission_payload():
+    payload = _contract_mission_payload()
+    mission = payload["mission_spec"]
+    evidence = payload["evidence_bundles"][0]
+    hashes = ["b" * 64, "c" * 64, "d" * 64]
+    evidence["sources"] = [
+        {**evidence["sources"][0], "source_id": f"fixture:precision:{i}", "sha256": value}
+        for i, value in enumerate(hashes)
+    ]
+    mission["workload"] = {
+        "family": "precision",
+        "profile": {
+            "profile_version": "rooflineos.precision.v1", "model_family": "llm_32b", "modality": "llm",
+            "hardware_id": "h100_sxm_80gb", "model_params_b": 32, "num_devices": 1,
+            "target_bits": 4, "alpha": 0.5, "outlier_magnitude_x": 50,
+            "source_checkpoint_sha256": hashes[0], "calibration_data_sha256": hashes[1],
+            "task_evaluation_sha256": hashes[2], "task_evaluation_case_count": 10,
+            "compiler_id": "declared-tensorrt-llm", "compiler_version": "declared-1.0",
+        },
+        "task_evaluation_ref": "eval-suite:precision-task-v1",
+    }
+    mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.8, "unit": "ratio"},
+        {"name": "weight_memory_gb", "operator": "lte", "value": 40, "unit": "GB"},
+    ]
+    return payload
+
+
+def test_precision_contract_mission_compiles_held_estimate_only_plan(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "precision-compile.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_precision_contract_mission_payload())
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert len(plan["candidates"]) == 6
+    assert plan["selected_candidate_id"] is None and plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_precision_recipe_planner"
+    assert plan["extensions"]["rooflineos"]["claims_allowed"] is False
+    assert plan["extensions"]["rooflineos"]["execution_authorized"] is False
+    assert sum(candidate["components"][0]["simulated_feasible"] for candidate in plan["candidates"]) >= 2
+    for candidate in plan["candidates"]:
+        component = candidate["components"][0]
+        assert component["execution_authorized"] is False
+        metrics = {item["metric"]: item for item in candidate["metrics"]}
+        assert metrics["synthetic_output_mse"]["evidence_class"] == "simulated"
+        assert metrics["task_quality"]["availability"] == "unavailable"
+        assert metrics["compile_success"]["availability"] == "unavailable"
+
+
+def test_precision_contract_rejects_unpinned_inputs_and_unknown_profile_fields(monkeypatch):
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        unpinned = _precision_contract_mission_payload()
+        unpinned["evidence_bundles"][0]["sources"] = unpinned["evidence_bundles"][0]["sources"][:1]
+        response = client.post("/api/v1/mission/compile-contract", json=unpinned)
+        assert response.status_code == 422
+
+        extra = _precision_contract_mission_payload()
+        extra["mission_spec"]["workload"]["profile"]["target_quality"] = 0.9
+        response = client.post("/api/v1/mission/compile-contract", json=extra)
+        assert response.status_code == 422
+
+
 def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
     from app.db import init_db
     from app.routers import mission as mission_router
