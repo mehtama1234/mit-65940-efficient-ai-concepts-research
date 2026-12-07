@@ -12,6 +12,13 @@ This is a snapshot of what the current Codex Cloud execution environment can exe
 - The Cloud environment reports no injected secrets, runtime variables, or outbound identities. Its network is unrestricted, but no customer target, fleet credentials, or governed signing-key enrollment was provided.
 - The filesystem had about 242 MB free during this inventory. Large model, accelerator-runtime, and cluster experiments cannot be added safely without more storage.
 
+## Follow-up implementation and fresh pair — 2026-12-07
+
+- RooflineOS `main` is now `d448a05fdd3be6dcd86a3f81b8cfd6bbcde70356`; Atlas `main` remains `8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a`. PRs #8–#12 added evidence-pinned, held MissionSpec compilers for all five families and refreshed the serving journey. These compile deterministic simulated alternatives only; they do not clear any named-target family gate.
+- A fresh paired checkout of RooflineOS `9994b47214a538b799e06754043aa8fcfdae3027` and Atlas `8dbffb83fb66a8f36d7dfe55c83d2502cb69af7a` completed the ten-case local Qwen journey, five AgentOS verifiers, replay, and separate Atlas proposal/fixture-curator route. The receipt stayed `hold` with claims and execution disabled. Task quality remains operator-supplied on a synthetic suite; target, hardware, and real reviewer identity remain unverified. See the [revision-pinned evidence](../../platform/experiments/qwen-signed-manifest-crossrepo-2026-12-04/README.md).
+- A fresh check found no `/dev/nvidia*`, `/dev/video*`, `/dev/ttyUSB*`, `/dev/ttyACM*`, or `/dev/kvm` devices, and `nvidia-smi` is unavailable. Current Cloud configuration reports no secrets, runtime variables, or outbound identities. Network access is unrestricted, but no governed target credentials or target enrollment were supplied. After temporary checkout cleanup, about 452 MB remained free; this does not support adding large model, accelerator, or cluster artifacts.
+- These observations leave the family blockers below open. Do not treat the current implementation and local proof as measured family support or as authenticated human learning.
+
 ## Gate-specific blockers and exit evidence
 
 | Family | Blocker in this environment | Evidence required to clear it |
