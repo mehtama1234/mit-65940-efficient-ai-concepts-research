@@ -284,6 +284,73 @@ def test_precision_contract_rejects_unpinned_inputs_and_unknown_profile_fields(m
         assert response.status_code == 422
 
 
+def _edge_contract_mission_payload():
+    payload = _contract_mission_payload()
+    mission = payload["mission_spec"]
+    evidence = payload["evidence_bundles"][0]
+    hashes = ["e" * 64, "f" * 64, "1" * 64]
+    evidence["sources"] = [
+        {**evidence["sources"][0], "source_id": f"fixture:edge:{i}", "sha256": value}
+        for i, value in enumerate(hashes)
+    ]
+    mission["workload"] = {
+        "family": "edge_robotics",
+        "profile": {
+            "profile_version": "rooflineos.edge.v1", "board_id": "operator-declared-board-v1",
+            "compiler_id": "operator-declared-tinyengine", "compiler_version": "declared-1.0",
+            "model_artifact_sha256": hashes[0], "sensor_workload_sha256": hashes[1],
+            "task_evaluation_sha256": hashes[2], "task_evaluation_case_count": 12,
+            "flash_budget_kb": 1024, "sram_budget_kb": 256, "latency_budget_ms": 50,
+            "input_resolution": 224, "num_target_devices": 1,
+        },
+        "task_evaluation_ref": "eval-suite:edge-control-v1",
+    }
+    mission["constraints"] = [
+        {"name": "task_quality", "operator": "gte", "value": 0.9, "unit": "ratio"},
+        {"name": "flash_budget_kb", "operator": "lte", "value": 1024, "unit": "KB"},
+        {"name": "sram_budget_kb", "operator": "lte", "value": 256, "unit": "KB"},
+        {"name": "latency_ms", "operator": "lte", "value": 50, "unit": "ms"},
+    ]
+    return payload
+
+
+def test_edge_contract_mission_compiles_held_simulated_alternatives(tmp_path, monkeypatch):
+    from app.db import init_db
+    from app.routers import mission as mission_router
+    from app.services.platform_contracts import validate_contract
+
+    db_path = tmp_path / "edge-compile.sqlite"
+    init_db(db_path)
+    monkeypatch.setattr(mission_router, "DB_PATH", db_path)
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        response = client.post("/api/v1/mission/compile-contract", json=_edge_contract_mission_payload())
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    validate_contract(plan)
+    assert len(plan["candidates"]) == 4
+    assert plan["selected_candidate_id"] is None and plan["approval_required"] is True
+    assert plan["extensions"]["rooflineos"]["telemetry_mode"] == "simulated_edge_planner"
+    assert plan["extensions"]["rooflineos"]["execution_authorized"] is False
+    assert plan["extensions"]["rooflineos"]["target_identity_verified"] is False
+    assert sum(candidate["components"][0]["simulated_feasible"] for candidate in plan["candidates"]) == 2
+    for candidate in plan["candidates"]:
+        assert candidate["components"][0]["execution_authorized"] is False
+        metrics = {item["metric"]: item for item in candidate["metrics"]}
+        assert metrics["estimated_latency"]["evidence_class"] == "simulated"
+        assert metrics["task_quality"]["availability"] == "unavailable"
+        assert metrics["compile_success"]["availability"] == "unavailable"
+
+
+def test_edge_contract_rejects_hashes_without_evidence_sources(monkeypatch):
+    token = _configure_signed_identity(monkeypatch)()
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        payload = _edge_contract_mission_payload()
+        payload["evidence_bundles"][0]["sources"] = payload["evidence_bundles"][0]["sources"][:2]
+        response = client.post("/api/v1/mission/compile-contract", json=payload)
+    assert response.status_code == 422
+
+
 def test_compile_session_cookie_requires_origin_bound_csrf_and_only_emits_held_plan(tmp_path, monkeypatch):
     from app.db import init_db
     from app.routers import mission as mission_router
