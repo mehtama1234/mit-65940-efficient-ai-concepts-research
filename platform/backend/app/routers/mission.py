@@ -27,6 +27,7 @@ from app.services.mission_compiler import (
     compare_hardware_for_mission,
     compile_mission,
 )
+from app.physics.compression import evaluate_quant_recipes
 from app.services.platform_contracts import contract_validation_error, producer_revision
 from app.services.task_evaluator import TaskEvaluationError, execute_task_suite, validate_suite, validate_task_evaluation_target
 from app.services.identity import Principal, require_principal
@@ -141,6 +142,168 @@ def _required_task_quality_floor(mission: dict) -> float:
     return float(value)
 
 
+def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
+    """Compile an evidence-pinned, non-executing precision PlanBundle."""
+    workload = mission["workload"]
+    profile = workload["profile"]
+    required = {
+        "profile_version", "model_family", "modality", "hardware_id", "model_params_b",
+        "num_devices", "target_bits", "alpha", "outlier_magnitude_x", "source_checkpoint_sha256",
+        "calibration_data_sha256", "task_evaluation_sha256", "task_evaluation_case_count",
+        "compiler_id", "compiler_version",
+    }
+    extra, missing = set(profile).difference(required), required.difference(profile)
+    if extra:
+        raise HTTPException(422, f"Precision workload profile has unsupported fields: {', '.join(sorted(extra))}")
+    if missing:
+        raise HTTPException(422, f"Precision workload profile is missing fields: {', '.join(sorted(missing))}")
+    if profile["profile_version"] != "rooflineos.precision.v1":
+        raise HTTPException(422, "Precision workload profile_version must be rooflineos.precision.v1")
+    if not isinstance(profile["model_family"], str) or profile["model_family"] not in {"llm_70b", "llm_32b", "diffusion_8b"}:
+        raise HTTPException(422, "Precision model_family is not supported by the bounded recipe estimator")
+    if not isinstance(profile["modality"], str) or profile["modality"] not in {"llm", "vlm", "diffusion"}:
+        raise HTTPException(422, "Precision modality must be llm, vlm, or diffusion")
+    if profile["hardware_id"] not in HARDWARE_CATALOG or profile["hardware_id"] == "cortex_m7_256kb":
+        raise HTTPException(422, f"Unsupported precision hardware_id: {profile['hardware_id']}")
+    for key in ("source_checkpoint_sha256", "calibration_data_sha256", "task_evaluation_sha256"):
+        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
+            raise HTTPException(422, f"Precision workload profile must pin {key}")
+    case_count = profile["task_evaluation_case_count"]
+    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
+        raise HTTPException(422, "Precision task_evaluation_case_count must be an integer from 1 through 10000")
+    if (not isinstance(profile["compiler_id"], str) or not profile["compiler_id"].strip()
+            or len(profile["compiler_id"]) > 160 or not isinstance(profile["compiler_version"], str)
+            or not profile["compiler_version"].strip() or len(profile["compiler_version"]) > 160):
+        raise HTTPException(422, "Precision compiler_id and compiler_version must be pinned labels")
+    for key, minimum, maximum in (("model_params_b", 0.001, 1000.0), ("alpha", 0.0, 1.0), ("outlier_magnitude_x", 1.0, 200.0)):
+        value = profile[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
+            raise HTTPException(422, f"Precision profile {key} must be between {minimum} and {maximum}")
+    if isinstance(profile["num_devices"], bool) or not isinstance(profile["num_devices"], int) or not 1 <= profile["num_devices"] <= 512:
+        raise HTTPException(422, "Precision profile num_devices must be an integer from 1 through 512")
+    if isinstance(profile["target_bits"], bool) or not isinstance(profile["target_bits"], int) or not 2 <= profile["target_bits"] <= 8:
+        raise HTTPException(422, "Precision profile target_bits must be an integer from 2 through 8")
+    if not workload.get("task_evaluation_ref"):
+        raise HTTPException(422, "Precision MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
+    memory_limits = [item for item in mission["constraints"]
+                     if item["name"].strip().lower() == "weight_memory_gb"]
+    if (len(memory_limits) != 1 or memory_limits[0]["operator"] != "lte"
+            or memory_limits[0]["unit"].strip().lower() != "gb"
+            or isinstance(memory_limits[0]["value"], bool)
+            or not isinstance(memory_limits[0]["value"], (int, float))
+            or memory_limits[0]["value"] <= 0):
+        raise HTTPException(422, "Precision MissionSpec must declare one positive lte weight_memory_gb constraint")
+
+    refs = set(mission["evidence_bundle_refs"])
+    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
+    if not refs or refs != refs.intersection(bundles):
+        raise HTTPException(422, "Every precision MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
+    source_hashes = {
+        source.get("sha256")
+        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
+        if isinstance(source, dict)
+    }
+    required_hashes = {
+        profile["source_checkpoint_sha256"], profile["calibration_data_sha256"],
+        profile["task_evaluation_sha256"],
+    }
+    if not required_hashes.issubset(source_hashes):
+        raise HTTPException(422, "Precision checkpoint, calibration data, and task suite hashes must resolve to pinned EvidenceBundle sources")
+
+    try:
+        recipes = evaluate_quant_recipes(
+            model_family=profile["model_family"], modality=profile["modality"],
+            outlier_magnitude_x=float(profile["outlier_magnitude_x"]),
+            target_bits=profile["target_bits"], alpha=float(profile["alpha"]),
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, f"Precision recipe estimates could not be computed: {exc}") from exc
+
+    memory_budget_gb = min(float(memory_limits[0]["value"]), HARDWARE_CATALOG[profile["hardware_id"]]["hbm_gb"])
+    target = HARDWARE_CATALOG[profile["hardware_id"]]
+    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
+    evidence_digests = {
+        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        for bundle_id in sorted(refs)
+    }
+    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
+    plan_seed = json.dumps({
+        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
+        "compiler": producer_revision(), "precision_profile": profile,
+    }, sort_keys=True, separators=(",", ":")).encode()
+    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    candidates = []
+    simulated_verdicts = {}
+    for recipe in recipes["recipes"]:
+        candidate_id = "candidate-precision-" + hashlib.sha256(recipe["method"].encode()).hexdigest()[:16]
+        weight_fit = recipe["estimated_weight_memory_gb"] <= memory_budget_gb
+        verdict = "SIMULATED_WEIGHT_FIT" if weight_fit else "SIMULATED_WEIGHT_OVER_BUDGET"
+        simulated_verdicts[candidate_id] = verdict
+        candidates.append({
+            "candidate_id": candidate_id,
+            "components": [{
+                "kind": "simulated_precision_recipe", "hardware_id": profile["hardware_id"],
+                "hardware_name": target["name"], "recipe_method": recipe["method"],
+                "kernel_config": recipe["kernel_config"],
+                "source_checkpoint_sha256": profile["source_checkpoint_sha256"],
+                "calibration_data_sha256": profile["calibration_data_sha256"],
+                "task_evaluation_ref": workload["task_evaluation_ref"],
+                "compiler_id": profile["compiler_id"], "compiler_version": profile["compiler_version"],
+                "simulated_feasible": weight_fit, "simulated_planner_verdict": verdict,
+                "task_quality_status": "unknown", "execution_authorized": False,
+            }],
+            "assumptions": [
+                "Weight memory is an estimator from model parameter count and declared bit packing; it excludes activations, optimizer state, runtime workspace, fragmentation, and shared memory.",
+                "The synthetic tensor MSE proxy does not estimate task quality and selects no quality winner.",
+                "Compiler identity and target hardware are operator-declared; no model artifact was compiled or loaded.",
+            ],
+            "metrics": [
+                {"metric": "synthetic_output_mse", "unit": "MSE", "availability": "available", "value": recipe["synthetic_output_mse"], "evidence_class": "simulated", "unavailable_reason": None},
+                {"metric": "estimated_weight_memory", "unit": "GB", "availability": "available", "value": recipe["estimated_weight_memory_gb"], "evidence_class": "simulated", "unavailable_reason": None},
+                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No pinned task suite was executed against this recipe on the named target."},
+                {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target compiler was invoked."},
+            ],
+            "verification_plan": [
+                "Recheck checkpoint, calibration data, and task suite hashes against their source-pinned EvidenceBundle entries.",
+                "Compile the exact recipe with the named compiler and record the artifact digest and compiler output.",
+                "Run original precision, default quantization, and selected recipe on the same named target and task suite.",
+                "Measure task quality, structured-output validity, compile success, latency, peak memory, and calibration time; leave unavailable metrics unknown.",
+                "Hold the DecisionReceipt unless independent review confirms the preregistered quality floor and target resource bounds.",
+            ],
+            "deployment_ref": None,
+        })
+    if sum(1 for candidate in candidates if candidate["components"][0]["simulated_feasible"]) < 2:
+        raise HTTPException(422, "Fewer than two precision recipes fit the simulated weight-memory budget; no comparative plan can be compiled")
+    plan = {
+        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
+        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
+        "extensions": {"rooflineos": {
+            "telemetry_mode": "simulated_precision_recipe_planner", "claims_allowed": False,
+            "execution_authorized": False, "target_identity_verified": False,
+            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
+        }},
+    }
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid precision PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
+    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
+    try:
+        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
+                                  created_by_subject=principal.subject, db_path=DB_PATH)
+    except Exception as exc:
+        raise HTTPException(503, "Could not durably append precision platform contracts; no plan was returned") from exc
+    return plan
+
+
 def _compile_session_csrf_token(session_token: str) -> str:
     secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
     if len(secret.encode("utf-8")) < 32:
@@ -208,13 +371,8 @@ def compile_contract_mission(
         if error:
             raise HTTPException(422, f"Invalid EvidenceBundle: {error}")
 
-    if mission["workload"]["family"] != "serving":
-        raise HTTPException(422, "This contract compiler currently supports the serving mission family only")
     if mission.get("risk_class", "analysis") not in {"analysis", "sandbox_experiment"}:
         raise HTTPException(422, "This compiler only emits non-executing analysis or sandbox plans")
-    if not mission["workload"].get("task_evaluation_ref"):
-        raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
     refs = set(mission["evidence_bundle_refs"])
     bundles = {bundle["id"]: bundle for bundle in body.evidence_bundles}
     if refs != refs.intersection(bundles):
@@ -225,6 +383,14 @@ def compile_contract_mission(
         claim["claims_allowed"] for bundle in body.evidence_bundles if bundle["id"] in refs for claim in bundle["claims"]
     ):
         raise HTTPException(422, "Sandbox plans require at least one human-reviewed evidence claim")
+
+    if mission["workload"]["family"] == "precision":
+        return _compile_precision_contract_plan(mission, body.evidence_bundles, principal)
+    if mission["workload"]["family"] != "serving":
+        raise HTTPException(422, "This contract compiler currently supports serving and precision mission families only")
+    if not mission["workload"].get("task_evaluation_ref"):
+        raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
+    _required_task_quality_floor(mission)
 
     workload = mission["workload"]
     profile = workload["profile"]
