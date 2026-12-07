@@ -233,7 +233,7 @@ export function MissionControl({
 
   const b1 = roof?.points.find((p) => p.batch_tokens === 1);
   const verdictIsSimulated = compiled?.telemetry_mode === "simulated_physics_kernel";
-  const verdictIsFeasible = compiled?.verdict === "READY_TO_DEPLOY";
+  const verdictIsFeasible = compiled?.verdict === "SIMULATED_FEASIBLE";
   const verdictLabel = verdictIsSimulated
     ? verdictIsFeasible
       ? "SIMULATED FEASIBLE · DEPLOYMENT NOT AUTHORIZED"
@@ -245,7 +245,7 @@ export function MissionControl({
       <ProvenanceBar
         equation="P_attained = min(P_peak, I * B_HBM)  |  I_ridge = P_peak / B_HBM"
         paperRef="MIT 6.5940 Lec 2–22 + Labs 1–12 · BitSmith + ElasticServe + TinyForge + FastGen + ClusterCoPilot"
-        killCriterion="Goodput/$ gain >= 15% over static baseline; every compiled preset satisfies hardware memory & SLO bounds"
+        killCriterion="A measured target run must meet the declared quality/SLO floors and beat the strongest static baseline before acceptance."
       />
 
       <section className="card" style={{ marginBottom: "1rem" }} aria-labelledby="source-bound-compile-heading" data-testid="source-bound-compile">
@@ -548,7 +548,7 @@ export function MissionControl({
         {compareData && (
           <div style={{ marginTop: "0.85rem", overflowX: "auto" }} data-testid="mission-compare-table">
             <h3 style={{ margin: "0 0 0.45rem 0", fontSize: "0.95rem" }}>
-              Simulated Accelerator Feasibility — No deployment authorization · Recommended: <code>{compareData.recommended_hardware_id}</code>
+              Simulated Accelerator Feasibility — No deployment authorization · Lowest-cost simulated-feasible candidate: <code>{compareData.recommended_hardware_id}</code>
             </h3>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
               <thead>
@@ -568,7 +568,7 @@ export function MissionControl({
                       {c.hardware_name}
                     </td>
                     <td style={{ padding: "0.4rem", color: "var(--warn)", fontWeight: 600 }}>
-                      {c.verdict === "READY_TO_DEPLOY" ? "SIMULATED FEASIBLE" : c.verdict}
+                      {c.verdict === "SIMULATED_FEASIBLE" ? "SIMULATED FEASIBLE" : c.verdict}
                     </td>
                     <td style={{ padding: "0.4rem", textAlign: "right" }}>${c.hourly_fleet_usd.toFixed(2)}</td>
                     <td style={{ padding: "0.4rem", textAlign: "right" }}>{c.roofline_b1_util_pct}%</td>

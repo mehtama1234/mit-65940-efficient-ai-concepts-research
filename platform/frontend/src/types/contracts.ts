@@ -143,17 +143,18 @@ export interface ServingSimResponse {
 
 export interface QuantRecipe {
   method: string;
-  mse: number;
-  mse_reduction_x: number;
-  memory_gb: number;
-  decode_speedup_x: number;
-  est_task_accuracy_drop_pct: number;
-  eval_gate: "PASS" | "WARN" | "BLOCK";
+  synthetic_output_mse: number;
+  synthetic_mse_reduction_x: number;
+  estimated_weight_memory_gb: number;
+  estimated_decode_speedup_x: number;
   kernel_config: Record<string, unknown>;
 }
 
 export interface QuantCompileResponse {
   telemetry_mode: string;
+  evidence_class: "simulated";
+  task_quality_evaluated: false;
+  claims_allowed: false;
   model_family: string;
   outlier_magnitude_x: number;
   alpha: number;

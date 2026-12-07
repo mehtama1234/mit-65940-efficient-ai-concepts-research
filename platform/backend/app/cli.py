@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             hardware_id=payload["hardware_id"],
             request_obj=payload,
             summary_obj={"verdict": res["verdict"], "stages": len(res["stages"]), "kill_criterion": res["kill_criterion"]},
-            passed_kill=res["verdict"] == "READY_TO_DEPLOY",
+            passed_kill=res["verdict"] == "SIMULATED_FEASIBLE",
         )
         if args.as_json:
             print(json.dumps(res, indent=2))
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Kill Criterion: {res['kill_criterion']}")
             for st in res["stages"]:
                 print(f"  - {st['stage']}: {st['decision']} ({st['metric']})")
-        return 0 if res["verdict"] == "READY_TO_DEPLOY" else 1
+        return 0 if res["verdict"] == "SIMULATED_FEASIBLE" else 1
 
     if args.command == "compare":
         payload = _resolve_payload(args)
