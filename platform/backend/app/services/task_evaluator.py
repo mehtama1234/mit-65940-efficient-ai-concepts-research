@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlsplit
 
+import anyio
 import httpx
 
 from app.services.router_fleet import TIMEOUT, normalize_target
@@ -147,7 +148,7 @@ async def execute_task_suite(
     results: list[dict[str, Any]] = []
     started = time.monotonic()
     try:
-        async with asyncio.timeout(MAX_RUN_SECONDS):
+        with anyio.fail_after(MAX_RUN_SECONDS):
             # Do not let ambient HTTP_PROXY/HTTPS_PROXY variables route an
             # allowlisted request through an unreviewed network intermediary.
             async with client_factory(timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
@@ -222,7 +223,7 @@ async def execute_task_suite(
         "transcript_sha256": transcript_sha256,
         "results": results,
         "score": sum(result["passed"] for result in results) / len(results),
-        "wall_time_seconds": round(time.monotonic() - started, 6),
+        "wall_time_seconds": max(1e-6, round(time.monotonic() - started, 6)),
         "telemetry_mode": "allowlisted_openai_compatible_task_run",
         "claims_allowed": False,
     }

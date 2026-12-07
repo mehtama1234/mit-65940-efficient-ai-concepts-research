@@ -465,14 +465,13 @@ def main(argv: list[str] | None = None) -> int:
                     headers={"Authorization": f"Bearer {identity['agent_run_token']}"},
                 )
                 if status == 200:
-                    evidence = candidate
-                    break
+                    cand_ref = candidate.get("sources", [{}])[0].get("source_ref", "")
+                    if cand_ref.startswith(f"{ATLAS_ROOT.name}/mml/"):
+                        evidence = candidate
+                        break
             if evidence is None:
-                raise RuntimeError("Atlas has no source-pinned MML packet accepted by the EvidenceBundle adapter")
-            source_ref = evidence.get("sources", [{}])[0].get("source_ref", "")
-            if not source_ref.startswith(f"{ATLAS_ROOT.name}/mml/"):
                 raise RuntimeError(
-                    f"Atlas evidence source {source_ref!r} did not come from the selected sibling checkout"
+                    f"Atlas has no source-pinned MML packet from {ATLAS_ROOT.name}/mml/ accepted by the EvidenceBundle adapter"
                 )
 
             task_suite = imported_suite or (

@@ -1,0 +1,2 @@
+[console_scripts]
+roofline-router = roofline_router.cli:main
