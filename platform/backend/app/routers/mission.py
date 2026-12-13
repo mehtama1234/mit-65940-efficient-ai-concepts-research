@@ -17,6 +17,21 @@ from pydantic import BaseModel, Field, ValidationError as PydanticValidationErro
 from app.config import BACKEND_ROOT, DB_PATH, HARDWARE_CATALOG
 from app.db import append_platform_contracts, log_simulation_run, platform_contract_records, platform_contracts_by_parent
 from app.services.live_adapter import parse_prometheus_text
+from app.services.mission_artifacts import (
+    build_edge_candidates,
+    build_in_process_decision_receipt,
+    build_in_process_experiment_run,
+    build_precision_candidates,
+    build_serving_candidates,
+    build_task_evaluation_decision_receipt,
+    build_task_evaluation_execution_summary,
+    build_task_evaluation_experiment_run,
+    build_task_evaluation_report,
+    build_training_candidates,
+    build_visual_candidates,
+    parse_serving_compile_profile,
+    verify_review_bundle_lineage,
+)
 from app.services.mission_compiler import (
     MISSION_PRESETS,
     build_contract_review_bundle_zip,
@@ -132,6 +147,39 @@ def get_presets() -> dict:
     return {"presets": list(MISSION_PRESETS.values())}
 
 
+def _persist_or_return_plan(
+    *,
+    plan: dict,
+    plan_id: str,
+    mission: dict,
+    bundles: dict[str, dict],
+    refs: set[str],
+    principal: Principal,
+    family_label: str = "",
+) -> dict:
+    """Validate a compiled PlanBundle, return any existing durable copy, or append atomically."""
+    prefix = f"{family_label} " if family_label else ""
+    error = contract_validation_error(plan)
+    if error:
+        raise HTTPException(500, f"RooflineOS produced an invalid {prefix}PlanBundle: {error}")
+    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
+    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
+    if prior_plan is not None:
+        return prior_plan["contract"]
+    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
+    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
+    try:
+        append_platform_contracts(
+            records,
+            owner_tenant_id=principal.tenant_id,
+            created_by_subject=principal.subject,
+            db_path=DB_PATH,
+        )
+    except Exception as exc:
+        raise HTTPException(503, f"Could not durably append {prefix}platform contracts; no plan was returned") from exc
+    return plan
+
+
 def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile an evidence-pinned, non-executing precision PlanBundle."""
     workload = mission["workload"]
@@ -151,68 +199,18 @@ def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict]
     mission_sha256 = canonical_sha256(mission)
     evidence_digests = build_evidence_digests(bundles, refs)
     plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="precision_profile", profile=profile)
-    candidates = []
-    simulated_verdicts = {}
-    for recipe in recipes["recipes"]:
-        candidate_id = "candidate-precision-" + hashlib.sha256(recipe["method"].encode()).hexdigest()[:16]
-        weight_fit = recipe["estimated_weight_memory_gb"] <= memory_budget_gb
-        verdict = "SIMULATED_WEIGHT_FIT" if weight_fit else "SIMULATED_WEIGHT_OVER_BUDGET"
-        simulated_verdicts[candidate_id] = verdict
-        candidates.append({
-            "candidate_id": candidate_id,
-            "components": [{
-                "kind": "simulated_precision_recipe", "hardware_id": profile["hardware_id"],
-                "hardware_name": target["name"], "recipe_method": recipe["method"],
-                "kernel_config": recipe["kernel_config"],
-                "source_checkpoint_sha256": profile["source_checkpoint_sha256"],
-                "calibration_data_sha256": profile["calibration_data_sha256"],
-                "task_evaluation_ref": workload["task_evaluation_ref"],
-                "compiler_id": profile["compiler_id"], "compiler_version": profile["compiler_version"],
-                "simulated_feasible": weight_fit, "simulated_planner_verdict": verdict,
-                "task_quality_status": "unknown", "execution_authorized": False,
-            }],
-            "assumptions": [
-                "Weight memory is an estimator from model parameter count and declared bit packing; it excludes activations, optimizer state, runtime workspace, fragmentation, and shared memory.",
-                "The synthetic tensor MSE proxy does not estimate task quality and selects no quality winner.",
-                "Compiler identity and target hardware are operator-declared; no model artifact was compiled or loaded.",
-            ],
-            "metrics": [
-                {"metric": "synthetic_output_mse", "unit": "MSE", "availability": "available", "value": recipe["synthetic_output_mse"], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "estimated_weight_memory", "unit": "GB", "availability": "available", "value": recipe["estimated_weight_memory_gb"], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No pinned task suite was executed against this recipe on the named target."},
-                {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target compiler was invoked."},
-            ],
-            "verification_plan": [
-                "Recheck checkpoint, calibration data, and task suite hashes against their source-pinned EvidenceBundle entries.",
-                "Compile the exact recipe with the named compiler and record the artifact digest and compiler output.",
-                "Run original precision, default quantization, and selected recipe on the same named target and task suite.",
-                "Measure task quality, structured-output validity, compile success, latency, peak memory, and calibration time; leave unavailable metrics unknown.",
-                "Hold the DecisionReceipt unless independent review confirms the preregistered quality floor and target resource bounds.",
-            ],
-            "deployment_ref": None,
-        })
-    if sum(1 for candidate in candidates if candidate["components"][0]["simulated_feasible"]) < 2:
-        raise HTTPException(422, "Fewer than two precision recipes fit the simulated weight-memory budget; no comparative plan can be compiled")
+    candidates, simulated_verdicts = build_precision_candidates(
+        profile, workload, recipes, target["name"], memory_budget_gb
+    )
     plan = build_plan_bundle(
         plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
         candidates=candidates, telemetry_mode="simulated_precision_recipe_planner",
         evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
     )
-    error = contract_validation_error(plan)
-    if error:
-        raise HTTPException(500, f"RooflineOS produced an invalid precision PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
-    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
-    if prior_plan is not None:
-        return prior_plan["contract"]
-    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
-    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
-    try:
-        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
-                                  created_by_subject=principal.subject, db_path=DB_PATH)
-    except Exception as exc:
-        raise HTTPException(503, "Could not durably append precision platform contracts; no plan was returned") from exc
-    return plan
+    return _persist_or_return_plan(
+        plan=plan, plan_id=plan_id, mission=mission, bundles=bundles,
+        refs=refs, principal=principal, family_label="precision",
+    )
 
 
 def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
@@ -225,260 +223,58 @@ def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], pri
     mission_sha256 = canonical_sha256(mission)
     evidence_digests = build_evidence_digests(bundles, refs)
     plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="edge_profile", profile=profile)
-    candidates = []
-    simulated_verdicts = {}
-    for patch in (False, True):
-        for in_place in (False, True):
-            result = solve_edge_deployment(
-                flash_budget_kb=declared_flash_kb, sram_budget_kb=declared_sram_kb,
-                latency_budget_ms=declared_latency_ms, input_resolution=profile["input_resolution"],
-                num_target_devices=profile["num_target_devices"], enable_patch_inference=patch,
-                enable_tinyengine_inplace=in_place,
-            )
-            key = f"patch-{int(patch)}-inplace-{int(in_place)}"
-            candidate_id = "candidate-edge-" + hashlib.sha256(key.encode()).hexdigest()[:16]
-            feasible = bool(result["fits_sram"] and result["fits_latency"] and result["weights_flash_kb"] <= declared_flash_kb)
-            verdict = "SIMULATED_BUDGET_FIT" if feasible else "SIMULATED_BUDGET_OVER_LIMIT"
-            simulated_verdicts[candidate_id] = verdict
-            candidates.append({
-                "candidate_id": candidate_id,
-                "components": [{
-                    "kind": "simulated_edge_plan", "board_id": profile["board_id"],
-                    "target_identity_verified": False, "compiler_id": profile["compiler_id"],
-                    "compiler_version": profile["compiler_version"],
-                    "model_artifact_sha256": profile["model_artifact_sha256"],
-                    "sensor_workload_sha256": profile["sensor_workload_sha256"],
-                    "task_evaluation_ref": workload["task_evaluation_ref"],
-                    "patch_inference": patch, "tinyengine_inplace": in_place,
-                    "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
-                    "execution_authorized": False,
-                }],
-                "assumptions": [
-                    "Board and compiler labels are operator-declared and have not been independently identified.",
-                    "SRAM, flash, and latency outputs are deterministic solver estimates, not target measurements.",
-                    "No model was compiled, sensor loop was run, or task suite was evaluated.",
-                ],
-                "metrics": [
-                    {"metric": "estimated_peak_sram", "unit": "KB", "availability": "available", "value": result["optimized_peak_sram_kb"], "evidence_class": "simulated", "unavailable_reason": None},
-                    {"metric": "estimated_flash_weights", "unit": "KB", "availability": "available", "value": result["weights_flash_kb"], "evidence_class": "simulated", "unavailable_reason": None},
-                    {"metric": "estimated_latency", "unit": "ms", "availability": "available", "value": result["estimated_latency_ms"], "evidence_class": "simulated", "unavailable_reason": None},
-                    {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No task suite was run on the named board."},
-                    {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target compiler was invoked."},
-                ],
-                "verification_plan": [
-                    "Verify model, sensor workload, and task suite hashes against pinned EvidenceBundle sources.",
-                    "Compile the exact configuration with the identified compiler and retain the artifact digest and logs.",
-                    "Run baseline and candidate on the identified board against the same sensor trace and task suite.",
-                    "Measure task success, end-to-end latency and jitter, peak SRAM and flash, energy, missed deadlines, and recovery.",
-                    "Hold the DecisionReceipt until independent review confirms the declared quality and resource gates.",
-                ],
-                "deployment_ref": None,
-            })
-    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
-        raise HTTPException(422, "Fewer than two edge configurations fit the simulated limits; no comparative plan can be compiled")
+    candidates, simulated_verdicts = build_edge_candidates(
+        profile, workload, declared_flash_kb, declared_sram_kb, declared_latency_ms
+    )
     plan = build_plan_bundle(
         plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
         candidates=candidates, telemetry_mode="simulated_edge_planner",
         evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
     )
-    error = contract_validation_error(plan)
-    if error:
-        raise HTTPException(500, f"RooflineOS produced an invalid edge PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
-    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
-    if prior_plan is not None:
-        return prior_plan["contract"]
-    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
-    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
-    try:
-        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
-                                  created_by_subject=principal.subject, db_path=DB_PATH)
-    except Exception as exc:
-        raise HTTPException(503, "Could not durably append edge platform contracts; no plan was returned") from exc
-    return plan
+    return _persist_or_return_plan(
+        plan=plan, plan_id=plan_id, mission=mission, bundles=bundles,
+        refs=refs, principal=principal, family_label="edge",
+    )
 
 
 def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile visual/video workload alternatives without rendering or authorizing execution."""
     workload = mission["workload"]
     profile, latency_limit, vram_limit, refs, bundles = validate_visual_profile_and_constraints(mission, evidence_bundles)
-    params = profile["model_params_b"]
     revision = producer_revision()
     mission_sha256 = canonical_sha256(mission)
     evidence_digests = build_evidence_digests(bundles, refs)
     plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="visual_profile", profile=profile)
-    candidates = []
-    simulated_verdicts = {}
-    for attention_mode in ("softmax", "sana_linear"):
-        for quantized in (False, True):
-            result = plan_visual_generation(
-                resolution=profile["resolution"], dcae_factor=profile["dcae_factor"],
-                attention_mode=attention_mode, video_frames=profile["video_frames"],
-                model_params_b=float(params), enable_svdquant_w4a4=quantized,
-                generation_paradigm=profile["generation_paradigm"],
-                denoise_steps=profile["denoise_steps"], target_vram_gb=vram_limit,
-            )
-            key = f"{attention_mode}-quantized-{int(quantized)}"
-            candidate_id = "candidate-visual-" + hashlib.sha256(key.encode()).hexdigest()[:16]
-            feasible = bool(result["fits_target_vram"] and result["optimized_latency_ms"] <= latency_limit)
-            verdict = "SIMULATED_BUDGET_FIT" if feasible else "SIMULATED_BUDGET_OVER_LIMIT"
-            simulated_verdicts[candidate_id] = verdict
-            candidates.append({
-                "candidate_id": candidate_id,
-                "components": [{
-                    "kind": "simulated_visual_plan", "model_id": profile["model_id"],
-                    "target_device_id": profile["target_device_id"], "target_identity_verified": False,
-                    "runtime_id": profile["runtime_id"], "runtime_version": profile["runtime_version"],
-                    "model_checkpoint_sha256": profile["model_checkpoint_sha256"],
-                    "input_assets_sha256": profile["input_assets_sha256"],
-                    "task_evaluation_ref": workload["task_evaluation_ref"],
-                    "attention_mode": attention_mode, "svdquant_w4a4": quantized,
-                    "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
-                    "execution_authorized": False,
-                }],
-                "assumptions": [
-                    "Model, target, and runtime labels are operator-declared and unverified.",
-                    "VRAM and latency values are deterministic planner estimates, not rendered target measurements.",
-                    "No image or video was generated and no human perceptual review or task suite was performed.",
-                ],
-                "metrics": [
-                    {"metric": "estimated_vram", "unit": "GB", "availability": "available", "value": result["optimized_vram_gb"], "evidence_class": "simulated", "unavailable_reason": None},
-                    {"metric": "estimated_latency", "unit": "ms", "availability": "available", "value": result["optimized_latency_ms"], "evidence_class": "simulated", "unavailable_reason": None},
-                    {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No visual task suite was run and no blind perceptual review was performed."},
-                    {"metric": "compile_success", "unit": "boolean", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No target runtime or kernel was invoked."},
-                ],
-                "verification_plan": [
-                    "Verify checkpoint, source assets, and task suite hashes against EvidenceBundle sources.",
-                    "Render baseline and candidate from identical pinned prompts or clips on the identified target runtime.",
-                    "Measure frame/request latency, peak memory, artifact failures, and temporal consistency.",
-                    "Collect blind human review for perceptual quality and record agreement and disagreement.",
-                    "Hold the DecisionReceipt until quality and target-resource gates pass independent review.",
-                ],
-                "deployment_ref": None,
-            })
-    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
-        raise HTTPException(422, "Fewer than two visual plans fit the simulated memory and latency limits")
+    candidates, simulated_verdicts = build_visual_candidates(profile, workload, latency_limit, vram_limit)
     plan = build_plan_bundle(
         plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
         candidates=candidates, telemetry_mode="simulated_visual_planner",
         evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
     )
-    error = contract_validation_error(plan)
-    if error:
-        raise HTTPException(500, f"RooflineOS produced an invalid visual PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
-    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
-    if prior_plan is not None:
-        return prior_plan["contract"]
-    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
-    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
-    try:
-        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
-                                  created_by_subject=principal.subject, db_path=DB_PATH)
-    except Exception as exc:
-        raise HTTPException(503, "Could not durably append visual platform contracts; no plan was returned") from exc
-    return plan
+    return _persist_or_return_plan(
+        plan=plan, plan_id=plan_id, mission=mission, bundles=bundles,
+        refs=refs, principal=principal, family_label="visual",
+    )
 
 
 def _compile_training_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile cluster or adaptation alternatives as simulation-only contracts."""
     workload = mission["workload"]
     profile, mode, memory_limit, refs, bundles = validate_training_profile_and_constraints(mission, evidence_bundles)
-    params = profile["model_params_b"]
     revision = producer_revision()
     mission_sha256 = canonical_sha256(mission)
     evidence_digests = build_evidence_digests(bundles, refs)
     plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="training_profile", profile=profile)
-    candidates = []
-    simulated_verdicts = {}
-    if mode == "pretrain":
-        variants = []
-        for precision in ("block_fp8", "nvfp4", "bf16"):
-            result = plan_cluster(
-                mode=mode, model_params_b=float(params), num_gpus=profile["num_gpus"],
-                gpus_per_node=profile["gpus_per_node"], gpu_hbm_gb=memory_limit,
-                intra_node_bw_gbps=float(profile["intra_node_bw_gbps"]),
-                inter_node_bw_gbps=float(profile["inter_node_bw_gbps"]),
-                microbatches=profile["microbatches"], precision=precision,
-            )
-            variants.append((precision, result["estimated_hbm_per_gpu_gb"] <= memory_limit, result))
-    else:
-        result = plan_cluster(mode="posttrain", model_params_b=float(params), gpu_hbm_gb=memory_limit)
-        variants = [
-            ("full_finetune", result["full_finetune_gb"] <= memory_limit, result),
-            ("lora_fp16", result["lora_fp16_gb"] <= memory_limit, result),
-            ("qlora_4bit", result["qlora_4bit_gb"] <= memory_limit, result),
-        ]
-    for method, feasible, result in variants:
-        candidate_id = "candidate-training-" + hashlib.sha256(method.encode()).hexdigest()[:16]
-        verdict = "SIMULATED_MEMORY_FIT" if feasible else "SIMULATED_MEMORY_OVER_LIMIT"
-        simulated_verdicts[candidate_id] = verdict
-        if mode == "pretrain":
-            memory_value = result["estimated_hbm_per_gpu_gb"]
-            candidate_metrics = [
-                {"metric": "estimated_hbm_per_gpu", "unit": "GB", "availability": "available", "value": memory_value, "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "estimated_pipeline_bubble", "unit": "%", "availability": "available", "value": result["pipeline_bubble_pct"], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No training job or held-out task suite was executed."},
-                {"metric": "step_time", "unit": "ms", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "The topology planner does not measure or estimate step time."},
-            ]
-        else:
-            memory_key = {"full_finetune": "full_finetune_gb", "lora_fp16": "lora_fp16_gb", "qlora_4bit": "qlora_4bit_gb"}[method]
-            candidate_metrics = [
-                {"metric": "estimated_memory", "unit": "GB", "availability": "available", "value": result[memory_key], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "task_quality", "unit": "ratio", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "No adaptation job or held-out task suite was executed."},
-                {"metric": "convergence", "unit": "steps", "availability": "unavailable", "value": None, "evidence_class": "unavailable", "unavailable_reason": "The memory planner does not execute or measure convergence."},
-            ]
-        candidates.append({
-            "candidate_id": candidate_id,
-            "components": [{
-                "kind": "simulated_training_plan", "mode": mode, "method": method,
-                "model_id": profile["model_id"], "cluster_id": profile["cluster_id"],
-                "cluster_identity_verified": False, "framework_id": profile["framework_id"],
-                "framework_version": profile["framework_version"],
-                "model_checkpoint_sha256": profile["model_checkpoint_sha256"],
-                "dataset_split_sha256": profile["dataset_split_sha256"],
-                "task_evaluation_ref": workload["task_evaluation_ref"],
-                "simulated_feasible": feasible, "simulated_planner_verdict": verdict,
-                "execution_authorized": False,
-            }],
-            "assumptions": [
-                "Cluster and framework labels are operator-declared and have not been independently verified.",
-                "Memory, topology, and pipeline outputs are deterministic estimates, not cluster observations.",
-                "No dataset was read, training/adaptation job launched, or held-out evaluation executed.",
-            ],
-            "metrics": candidate_metrics,
-            "verification_plan": [
-                "Verify checkpoint, dataset split, task suite, cluster, and framework identities and hashes.",
-                "Run bounded baseline and candidate jobs against the same data split and preregistered task suite.",
-                "Measure held-out quality, convergence, step time, peak memory, communication, checkpoint recovery, and spend or energy.",
-                "Repeat or use a preregistered variance plan and retain per-case outcomes and job provenance.",
-                "Hold the DecisionReceipt until independent review confirms quality and resource gates.",
-            ],
-            "deployment_ref": None,
-        })
-    minimum_feasible = 2 if mode == "pretrain" else 1
-    if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < minimum_feasible:
-        raise HTTPException(422, f"Fewer than {minimum_feasible} training alternatives fit the simulated memory limit")
+    candidates, simulated_verdicts = build_training_candidates(profile, workload, mode, memory_limit)
     plan = build_plan_bundle(
         plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
         candidates=candidates, telemetry_mode="simulated_training_planner",
         evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
     )
-    error = contract_validation_error(plan)
-    if error:
-        raise HTTPException(500, f"RooflineOS produced an invalid training PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
-    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
-    if prior_plan is not None:
-        return prior_plan["contract"]
-    records = [(bundles[bundle_id], []) for bundle_id in sorted(refs)]
-    records.extend([(mission, sorted(refs)), (plan, [mission["id"], *sorted(refs)])])
-    try:
-        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
-                                  created_by_subject=principal.subject, db_path=DB_PATH)
-    except Exception as exc:
-        raise HTTPException(503, "Could not durably append training platform contracts; no plan was returned") from exc
-    return plan
+    return _persist_or_return_plan(
+        plan=plan, plan_id=plan_id, mission=mission, bundles=bundles,
+        refs=refs, principal=principal, family_label="training",
+    )
 
 
 @router.get("/session/csrf")
@@ -547,40 +343,9 @@ def compile_contract_mission(
         return _compile_training_contract_plan(mission, body.evidence_bundles, principal)
     if mission["workload"]["family"] != "serving":
         raise HTTPException(422, "This contract compiler currently supports serving, precision, edge_robotics, visual_video, and training_adaptation mission families only")
-    if not mission["workload"].get("task_evaluation_ref"):
-        raise HTTPException(422, "Serving MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
-
-    workload = mission["workload"]
-    profile = workload["profile"]
-    if profile.get("profile_version") != "rooflineos.serving.v1":
-        raise HTTPException(422, "Serving workload profile_version must be rooflineos.serving.v1")
-    if not isinstance(profile.get("task_evaluation_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", profile["task_evaluation_sha256"]):
-        raise HTTPException(422, "Serving workload profile must pin task_evaluation_sha256")
-    required_profile = {"hardware_id", "model_params_b", "num_devices", "task_evaluation_case_count"}
-    missing = sorted(required_profile.difference(profile))
-    if missing:
-        raise HTTPException(422, f"Serving workload profile is missing required fields: {', '.join(missing)}")
-    case_count = profile["task_evaluation_case_count"]
-    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
-        raise HTTPException(422, "Serving workload task_evaluation_case_count must be an integer from 1 through 10000")
-    if profile.get("modality", "llm") != "llm":
-        raise HTTPException(422, "This first serving contract path currently supports llm modality only")
-    if profile["hardware_id"] not in HARDWARE_CATALOG:
-        raise HTTPException(422, f"Unsupported hardware_id: {profile['hardware_id']}")
+    compile_kwargs = parse_serving_compile_profile(mission)
     try:
-        compile_request = MissionCompileRequest(
-            name=mission["title"],
-            modality="llm",
-            model_params_b=profile["model_params_b"],
-            hardware_id=profile["hardware_id"],
-            num_devices=profile["num_devices"],
-            slo_ttft_ms=_required_slo(mission, {"ttft_ms", "time_to_first_token_ms"}),
-            slo_tpot_ms=_required_slo(mission, {"tpot_ms", "time_per_output_token_ms"}),
-            outlier_magnitude_x=profile.get("outlier_magnitude_x", 50.0),
-            target_bits=profile.get("target_bits", 4),
-            context_tokens=profile.get("context_tokens", 131072),
-        )
+        compile_request = MissionCompileRequest(**compile_kwargs)
     except PydanticValidationError as exc:
         raise HTTPException(422, f"Invalid serving workload profile: {exc}") from exc
 
@@ -590,64 +355,17 @@ def compile_contract_mission(
     mission_sha256 = canonical_sha256(mission)
     evidence_digests = build_evidence_digests(bundles, refs)
     plan_id = compute_plan_id(mission_sha256, evidence_digests, revision)
-    candidates = []
-    simulated_verdicts = {}
-    for row in compared["candidates"]:
-        candidate_id = f"candidate-{row['hardware_id']}"
-        simulated_verdicts[candidate_id] = row["verdict"]
-        candidates.append({
-            "candidate_id": candidate_id,
-            "components": [{
-                "kind": "simulated_serving_plan", "hardware_id": row["hardware_id"],
-                "hardware_name": row["hardware_name"],
-                "task_evaluation_ref": mission["workload"]["task_evaluation_ref"],
-                "simulated_feasible": row["verdict"] == "SIMULATED_FEASIBLE",
-                "simulated_planner_verdict": row["verdict"],
-                "hysteresis": row["hysteresis"], "kill_criterion": row["kill_criterion"],
-            }],
-            "assumptions": [
-                "Estimates come from RooflineOS analytical and simulated physics kernels.",
-                "No target hardware or user task evaluation was run during compilation.",
-            ],
-            "metrics": [
-                {"metric": "hourly_fleet_cost", "unit": "USD/hour", "availability": "available", "value": row["hourly_fleet_usd"], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "roofline_b1_utilization", "unit": "%", "availability": "available", "value": row["roofline_b1_util_pct"], "evidence_class": "simulated", "unavailable_reason": None},
-                {"metric": "free_kv_or_activation_memory", "unit": "GB", "availability": "available", "value": row["free_kv_or_act_gb"], "evidence_class": "simulated", "unavailable_reason": None},
-            ],
-            "verification_plan": [
-                "Package the selected candidate and pin the generated artifact hashes.",
-                "Run the MissionSpec task evaluation and verify task-quality requirements.",
-                "Measure TTFT, TPOT, goodput, cost, and failure behavior on an explicitly selected target.",
-                "Require human approval before any staged or production operation.",
-            ],
-            "deployment_ref": None,
-        })
+    candidates, simulated_verdicts = build_serving_candidates(compared, mission["workload"]["task_evaluation_ref"])
     plan = build_plan_bundle(
         plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
         candidates=candidates, telemetry_mode="simulated_physics_kernel",
         evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts,
         revision=revision, include_execution_flags=False,
     )
-    error = contract_validation_error(plan)
-    if error:
-        raise HTTPException(500, f"RooflineOS produced an invalid PlanBundle: {error}")
-    prior_plans = platform_contract_records(plan_id, owner_tenant_id=principal.tenant_id, db_path=DB_PATH)
-    prior_plan = next((item for item in reversed(prior_plans) if item["contract_type"] == "PlanBundle"), None)
-    if prior_plan is not None:
-        return prior_plan["contract"]
-    records = [
-        (bundle, []) for bundle in body.evidence_bundles if bundle["id"] in refs
-    ]
-    records.extend([
-        (mission, sorted(refs)),
-        (plan, [mission["id"], *sorted(refs)]),
-    ])
-    try:
-        append_platform_contracts(records, owner_tenant_id=principal.tenant_id,
-                                  created_by_subject=principal.subject, db_path=DB_PATH)
-    except Exception as exc:
-        raise HTTPException(503, "Could not durably append platform contracts; no plan was returned") from exc
-    return plan
+    return _persist_or_return_plan(
+        plan=plan, plan_id=plan_id, mission=mission, bundles=bundles,
+        refs=refs, principal=principal,
+    )
 
 
 def _append_task_evaluation(
@@ -690,16 +408,13 @@ def _append_task_evaluation(
     if len(body.results) != expected_case_count:
         raise HTTPException(422, "Task evaluation report case count does not match the MissionSpec")
 
-    report_origin = "rooflineos_task_evaluator" if runtime_timing_measured else "operator_import"
-    report = body.model_dump(exclude={"idempotency_key"}, exclude_none=True)
-    report["report_origin"] = report_origin
-    report["report_origin_verified"] = False
     durations = [float(item.duration_ms) for item in body.results if item.duration_ms is not None]
-    latency_summary = build_latency_summary(
-        durations, len(body.results), runtime_timing_measured=runtime_timing_measured
+    report_origin, report, latency_summary, report_sha256 = build_task_evaluation_report(
+        body.model_dump(exclude={"idempotency_key"}, exclude_none=True),
+        durations,
+        len(body.results),
+        runtime_timing_measured=runtime_timing_measured,
     )
-    report["latency_summary"] = latency_summary
-    report_sha256 = canonical_sha256(report, ensure_ascii=False)
     idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
     run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     run_id = f"task-eval-run:{plan_id}:{run_token}"
@@ -734,78 +449,49 @@ def _append_task_evaluation(
     quality_passed = score >= quality_floor and all(item.error is None for item in body.results)
     started = datetime.now(timezone.utc)
     artifact_id = f"task-eval-report:{run_token}"
-    run = {
-        "contract_type": "ExperimentRun", "contract_version": "1.0.0", "id": run_id,
-        "created_at": started.isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
-        "status": "passed" if quality_passed else "failed",
-        "environment": {"mode": "external_observation", "host": {"target_id": body.target_id}},
-        "budgets": {"wall_time_seconds": max((body.evaluation_wall_time_seconds or 0) + time.monotonic() - import_started, 0.000001), "tokens": None, "tool_calls": len(body.results) if body.model_id else 0, "cost_usd": None},
-        "verifiers": [
-            {"name": "task_suite_matches_mission", "status": "passed", "result_ref": body.task_evaluation_ref},
-            {"name": "task_quality_floor", "status": "passed" if quality_passed else "failed", "result_ref": None},
-        ],
-        "artifacts": [{"artifact_id": artifact_id, "sha256": report_sha256, "media_type": "application/json"}],
-        "observations": [{
-            "metric": "task_quality", "unit": "ratio", "availability": "available", "value": score,
-            "evidence_class": "operator_supplied", "evidence_refs": [artifact_id], "unavailable_reason": None,
-        }, ({
-            "metric": "evaluator_client_round_trip_p95", "unit": "ms", "availability": "available",
-            "value": latency_summary["p95_ms"], "evidence_class": latency_summary["evidence_class"],
-            "evidence_refs": [artifact_id], "unavailable_reason": None,
-        } if durations else {
-            "metric": "evaluator_client_round_trip_p95", "unit": "ms", "availability": "unavailable",
-            "value": None, "evidence_class": "unavailable", "evidence_refs": [],
-            "unavailable_reason": "No per-case client wall-clock durations were supplied.",
-        })],
-        "attempt": 1,
-        "extensions": {"rooflineos": {
-            "candidate_id": body.candidate_id, "task_evaluation_ref": body.task_evaluation_ref,
-            "suite_sha256": body.suite_sha256, "evaluator_revision": body.evaluator_revision,
-            "operator_supplied_report": report_origin == "operator_import",
-            "report_origin": report_origin, "report_origin_verified": False,
-            **({"report_attestation": report_attestation} if report_attestation else {}),
-            "target_identity_verified": False,
-            "operator_authentication": {
-                "mechanism": "jwt_rs256", "credential_validated": True,
-                "issuer": principal.issuer, "audience": principal.audience,
-                "subject": principal.subject, "tenant_id": principal.tenant_id,
-                "roles": list(principal.roles), "scopes": list(principal.scopes),
-                "signed_subject_claim_verified": True, "individual_identity_verified": False,
-                "tenant_isolation_enforced": False,
-            },
-            "quality_floor": quality_floor, "case_count": len(body.results),
-            "runtime_timing_measured": runtime_timing_measured,
-            "latency_summary": latency_summary,
-            "idempotency_key_sha256": idempotency_digest,
-            "telemetry_mode": "allowlisted_openai_compatible_task_run" if runtime_timing_measured else "operator_supplied_task_report",
-            "wall_time_scope": "bounded_runtime_evaluation_plus_report_validation" if body.model_id else "report_validation_and_record_construction_only",
-            "operator_report": report,
-        }},
-    }
-    runtime_metadata = {key: value for key, value in {
-        "model_id": body.model_id,
-        "target_origin": body.target_origin,
-        "target_identity_verified": False if body.model_id else None,
-        "transcript_sha256": body.transcript_sha256,
-        "telemetry_mode": body.telemetry_mode,
-        "task_score": score if body.model_id else None,
-    }.items() if value is not None}
-    if runtime_metadata:
-        run["extensions"]["rooflineos"].update(runtime_metadata)
+    wall_time_seconds = max((body.evaluation_wall_time_seconds or 0) + time.monotonic() - import_started, 0.000001)
+    run = build_task_evaluation_experiment_run(
+        run_id=run_id,
+        started=started,
+        revision=producer_revision(),
+        mission_ref=plan["mission_ref"],
+        plan_id=plan_id,
+        artifact_id=artifact_id,
+        report_sha256=report_sha256,
+        report_origin=report_origin,
+        report_attestation=report_attestation,
+        report=report,
+        latency_summary=latency_summary,
+        durations=durations,
+        score=score,
+        quality_floor=quality_floor,
+        quality_passed=quality_passed,
+        case_count=len(body.results),
+        runtime_timing_measured=runtime_timing_measured,
+        idempotency_digest=idempotency_digest,
+        wall_time_seconds=wall_time_seconds,
+        principal=principal,
+        candidate_id=body.candidate_id,
+        task_evaluation_ref=body.task_evaluation_ref,
+        suite_sha256=body.suite_sha256,
+        target_id=body.target_id,
+        evaluator_revision=body.evaluator_revision,
+        model_id=body.model_id,
+        target_origin=body.target_origin,
+        transcript_sha256=body.transcript_sha256,
+        telemetry_mode=body.telemetry_mode,
+    )
     error = contract_validation_error(run)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid task-evaluation ExperimentRun: {error}")
-    receipt = {
-        "contract_type": "DecisionReceipt", "contract_version": "1.0.0", "id": decision_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
-        "decision": "hold", "rationale": "The signed operator identity does not authenticate the evaluator runtime or target model; require human review and supported target telemetry.",
-        "gate_status": "human_review_required", "approvals": [], "claims_allowed": False,
-        "extensions": {"rooflineos": {"execution_authorized": False, "task_report_sha256": report_sha256}},
-    }
+    receipt = build_task_evaluation_decision_receipt(
+        decision_id=decision_id,
+        revision=producer_revision(),
+        mission_ref=plan["mission_ref"],
+        plan_id=plan_id,
+        run_id=run_id,
+        report_sha256=report_sha256,
+    )
     error = contract_validation_error(receipt)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid task-evaluation DecisionReceipt: {error}")
@@ -890,11 +576,17 @@ async def run_task_evaluation(
                 or source_report.get("target_origin") != target
                 or source_report.get("target_id") != body.target_id):
             raise HTTPException(409, "idempotency_key was already used with a different task evaluation request")
-        return {"experiment_run": existing, "decision_receipt": receipt_record["contract"], "claims_allowed": False,
-                "execution": {"telemetry_mode": extension.get("telemetry_mode"), "target_identity_verified": False,
-                              "score": extension.get("task_score"),
-                              "transcript_sha256": extension.get("transcript_sha256"),
-                              "latency_summary": extension.get("latency_summary"), "claims_allowed": False}}
+        return {
+            "experiment_run": existing,
+            "decision_receipt": receipt_record["contract"],
+            "claims_allowed": False,
+            "execution": build_task_evaluation_execution_summary(
+                telemetry_mode=extension.get("telemetry_mode"),
+                score=extension.get("task_score"),
+                transcript_sha256=extension.get("transcript_sha256"),
+                latency_summary=extension.get("latency_summary"),
+            ),
+        }
 
     api_key = os.environ.get("ROOFLINE_TASK_EVALUATION_API_KEY")
     try:
@@ -928,14 +620,12 @@ async def run_task_evaluation(
         evaluation_wall_time_seconds=report["wall_time_seconds"],
     )
     result = _append_task_evaluation(plan_id, imported, principal, runtime_timing_measured=True)
-    result["execution"] = {
-        "telemetry_mode": report["telemetry_mode"],
-        "target_identity_verified": False,
-        "score": report["score"],
-        "transcript_sha256": report["transcript_sha256"],
-        "latency_summary": result["experiment_run"]["extensions"]["rooflineos"]["latency_summary"],
-        "claims_allowed": False,
-    }
+    result["execution"] = build_task_evaluation_execution_summary(
+        telemetry_mode=report["telemetry_mode"],
+        score=report["score"],
+        transcript_sha256=report["transcript_sha256"],
+        latency_summary=result["experiment_run"]["extensions"]["rooflineos"]["latency_summary"],
+    )
     return result
 
 
@@ -970,28 +660,15 @@ def export_contract_review_bundle(
                 raise HTTPException(409, f"Persisted MissionSpec is missing EvidenceBundle {evidence_id}")
             evidence_bundles.append(evidence_record["contract"])
 
-        canonical = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        if (plan.get("id") != plan_id
-                or plan.get("mission_sha256") != hashlib.sha256(canonical(mission)).hexdigest()
-                or mission.get("id") != plan.get("mission_ref")
-                or not {mission.get("id"), *evidence_refs}.issubset(set(plan_record["parent_ids"]))
-                or not set(evidence_refs).issubset(set(mission_record["parent_ids"]))
-                or mission.get("risk_class", "analysis") not in {"analysis", "sandbox_experiment"}):
-            raise HTTPException(409, "Persisted contract lineage does not match the PlanBundle")
-        evidence_hashes = plan.get("extensions", {}).get("rooflineos", {}).get("evidence_bundle_sha256", {})
-        if set(evidence_hashes) != set(evidence_refs):
-            raise HTTPException(409, "Persisted PlanBundle evidence reference set does not match MissionSpec")
-        for evidence in evidence_bundles:
-            if evidence_hashes.get(evidence["id"]) != hashlib.sha256(canonical(evidence)).hexdigest():
-                raise HTTPException(409, f"Persisted EvidenceBundle digest does not match PlanBundle: {evidence['id']}")
-        for contract in [mission, plan, *evidence_bundles]:
-            error = contract_validation_error(contract)
-            if error:
-                raise HTTPException(409, f"Persisted review contract is invalid: {error}")
-        if plan.get("selected_candidate_id") is not None or plan.get("approval_required") is not True:
-            raise HTTPException(409, "Only an unselected approval-required PlanBundle can be exported for review")
-        if plan.get("extensions", {}).get("rooflineos", {}).get("claims_allowed") is not False:
-            raise HTTPException(409, "Review package cannot include claim authorization")
+        verify_review_bundle_lineage(
+            plan_id=plan_id,
+            plan=plan,
+            plan_record=plan_record,
+            mission=mission,
+            mission_record=mission_record,
+            evidence_refs=evidence_refs,
+            evidence_bundles=evidence_bundles,
+        )
     except ValueError as exc:
         raise HTTPException(409, "Persisted contract integrity check failed") from exc
 
@@ -1137,48 +814,37 @@ async def verify_contract_plan_in_process(
     )
     execution_plan_sha256 = canonical_sha256(execution_plan, ensure_ascii=False)
 
-    run = {
-        "contract_type": "ExperimentRun", "contract_version": "1.0.0", "id": run_id,
-        "created_at": started.isoformat(),
-        "producer": build_producer_metadata(producer_revision()),
-        "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
-        "status": "passed" if report is not None and all(item["status"] == "passed" for item in verifiers) else "failed",
-        "environment": {"mode": "in_process_proxy", "host": None},
-        "budgets": {"wall_time_seconds": IN_PROCESS_VERIFY_TIMEOUT_SECONDS, "tokens": None, "tool_calls": 1, "cost_usd": None},
-        "verifiers": verifiers, "artifacts": [], "observations": observations, "attempt": attempt,
-        "extensions": {"rooflineos": {
-            "candidate_id": body.candidate_id,
-            "idempotency_key_sha256": key_digest,
-            "execution_plan_ref": execution_id,
-            "execution_plan_sha256": execution_plan_sha256,
-            "telemetry_mode": "in_process_mock_router",
-            "actual_resource_use": {
-                "wall_time_seconds": round(time.monotonic() - adapter_started, 6),
-                "requests": report.total_requests if report is not None else None,
-                "tool_calls": 1,
-                "provider_calls": 0,
-                "external_writes": 0,
-                "evidence_class": "in_process",
-            },
-        }},
-    }
+    run = build_in_process_experiment_run(
+        run_id=run_id,
+        started=started,
+        revision=producer_revision(),
+        mission_ref=plan["mission_ref"],
+        plan_id=plan_id,
+        execution_id=execution_id,
+        execution_plan_sha256=execution_plan_sha256,
+        candidate_id=body.candidate_id,
+        key_digest=key_digest,
+        attempt=attempt,
+        timeout_seconds=IN_PROCESS_VERIFY_TIMEOUT_SECONDS,
+        observations=observations,
+        verifiers=verifiers,
+        report=report,
+        wall_time_seconds=time.monotonic() - adapter_started,
+    )
     error = contract_validation_error(run)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid ExperimentRun: {error}")
-    run_passed = run["status"] == "passed"
-    receipt_rationale = (
-        "The bounded in-process mock-router checks passed. This run does not evaluate the user task or measure target hardware; hold for task evaluation and supported target telemetry."
-        if run_passed else (failure or "One or more in-process mock-router verifiers failed; preserve this run and hold for review.")
+    receipt = build_in_process_decision_receipt(
+        decision_id=decision_id,
+        revision=producer_revision(),
+        mission_ref=plan["mission_ref"],
+        plan_id=plan_id,
+        run_id=run_id,
+        execution_id=execution_id,
+        execution_plan_sha256=execution_plan_sha256,
+        run_passed=run["status"] == "passed",
+        failure=failure,
     )
-    receipt = {
-        "contract_type": "DecisionReceipt", "contract_version": "1.0.0", "id": decision_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": build_producer_metadata(producer_revision()),
-        "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
-        "decision": "hold", "rationale": receipt_rationale,
-        "gate_status": "incomplete" if run_passed else "failed", "approvals": [], "claims_allowed": False,
-        "extensions": {"rooflineos": {"execution_plan_ref": execution_id, "execution_plan_sha256": execution_plan_sha256, "execution_authorized": False}},
-    }
     error = contract_validation_error(receipt)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid DecisionReceipt: {error}")
