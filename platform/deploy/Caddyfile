@@ -1,17 +1,37 @@
 :8090 {
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
     handle_path /atlas/* {
-        reverse_proxy atlas-backend:8000
+        reverse_proxy atlas-backend:8000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     handle_path /router/* {
-        reverse_proxy roofline-router:8080
+        reverse_proxy roofline-router:8080 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     handle /grafana/* {
-        reverse_proxy grafana:3000
+        reverse_proxy grafana:3000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     handle {
-        reverse_proxy rooflineos-studio:8000
+        header X-Frame-Options "DENY"
+        reverse_proxy rooflineos-studio:8000 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 }

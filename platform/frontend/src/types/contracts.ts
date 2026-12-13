@@ -608,6 +608,15 @@ export interface HealthResponse {
   telemetry_mode?: string;
 }
 
+export interface ReadinessResponse {
+  status: string;
+  database?: string;
+  journal_mode?: string;
+  simulation_runs_count?: number;
+  platform_contract_records_count?: number;
+  error?: string;
+}
+
 export interface DriftFeedbackProposalResponse {
   proposal_id: string;
   created_at: string;

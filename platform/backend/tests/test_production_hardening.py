@@ -56,3 +56,23 @@ def test_sliding_window_rate_limit_enforces_429():
         limited = client.post("/compute")
         assert limited.status_code == 429
         assert "retry-after" in limited.headers
+
+
+def test_unified_compose_healthcheck_and_cors_env_wiring():
+    from pathlib import Path
+    import yaml
+
+    compose_path = Path(__file__).resolve().parents[2] / "deploy" / "docker-compose.unified.yml"
+    compose = yaml.safe_load(compose_path.read_text(encoding="utf-8"))
+    studio = compose["services"]["rooflineos-studio"]
+
+    healthcheck = studio.get("healthcheck")
+    assert isinstance(healthcheck, dict)
+    test_cmd = healthcheck.get("test")
+    test_str = " ".join(test_cmd) if isinstance(test_cmd, list) else str(test_cmd)
+    assert "http://127.0.0.1:8000/api/v1/ready" in test_str
+
+    env_entries = studio.get("environment", [])
+    assert any(str(entry).startswith("ROOFLINE_CORS_ORIGINS=") for entry in env_entries)
+    assert any(str(entry).startswith("ROOFLINE_RATE_LIMIT_RPM=") for entry in env_entries)
+

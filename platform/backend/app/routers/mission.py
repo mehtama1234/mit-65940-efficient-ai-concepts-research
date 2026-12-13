@@ -3,15 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import hmac
 import json
-import math
 import os
 import re
 import sys
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Cookie, Header, HTTPException, Request
 from fastapi.responses import Response
@@ -27,6 +24,27 @@ from app.services.mission_compiler import (
     compare_hardware_for_mission,
     compile_mission,
 )
+from app.services.mission_helpers import (
+    build_evidence_digests,
+    build_in_process_benchmark_observations_and_verifiers,
+    build_in_process_execution_plan,
+    build_latency_summary,
+    build_live_verify_summary,
+    build_plan_bundle,
+    build_producer_metadata,
+    canonical_json_bytes,
+    canonical_sha256,
+    compile_session_csrf_token as _compile_session_csrf_token,
+    compute_plan_id,
+    linear_percentile as _linear_percentile,
+    require_compile_session_csrf as _require_compile_session_csrf,
+    required_slo as _required_slo,
+    required_task_quality_floor as _required_task_quality_floor,
+    validate_edge_profile_and_constraints,
+    validate_precision_profile_and_constraints,
+    validate_training_profile_and_constraints,
+    validate_visual_profile_and_constraints,
+)
 from app.physics.compression import evaluate_quant_recipes
 from app.physics.edge import solve_edge_deployment
 from app.physics.cluster import plan_cluster
@@ -41,17 +59,6 @@ router = APIRouter(prefix="/api/v1/mission", tags=["mission"])
 IN_PROCESS_VERIFY_TIMEOUT_SECONDS = 10
 IN_PROCESS_VERIFY_MAX_REQUESTS = 304
 IN_PROCESS_VERIFY_MAX_BODY_BYTES = 512
-
-
-def _linear_percentile(values: list[float], percentile: float) -> float | None:
-    if not values:
-        return None
-    ordered = sorted(values)
-    position = (len(ordered) - 1) * percentile
-    lower = math.floor(position)
-    upper = math.ceil(position)
-    value = ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
-    return round(value, 3)
 
 
 class MissionCompileRequest(BaseModel):
@@ -125,94 +132,10 @@ def get_presets() -> dict:
     return {"presets": list(MISSION_PRESETS.values())}
 
 
-def _required_slo(mission: dict, names: set[str]) -> float:
-    matches = [c for c in mission["constraints"] if c["name"].strip().lower() in names]
-    if len(matches) != 1 or matches[0]["operator"] != "lte" or matches[0]["unit"].lower() != "ms":
-        raise HTTPException(422, f"MissionSpec must declare one lte millisecond constraint for {sorted(names)[0]}")
-    value = matches[0]["value"]
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
-        raise HTTPException(422, f"MissionSpec constraint {matches[0]['name']} must have a positive numeric value")
-    return float(value)
-
-
-def _required_task_quality_floor(mission: dict) -> float:
-    matches = [c for c in mission["constraints"] if c["name"].strip().lower() == "task_quality"]
-    if len(matches) != 1 or matches[0]["operator"] != "gte" or matches[0]["unit"].lower() != "ratio":
-        raise HTTPException(422, "MissionSpec must declare one gte task_quality constraint in ratio units")
-    value = matches[0]["value"]
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
-        raise HTTPException(422, "MissionSpec task_quality constraint must be a ratio from 0 through 1")
-    return float(value)
-
-
 def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile an evidence-pinned, non-executing precision PlanBundle."""
     workload = mission["workload"]
-    profile = workload["profile"]
-    required = {
-        "profile_version", "model_family", "modality", "hardware_id", "model_params_b",
-        "num_devices", "target_bits", "alpha", "outlier_magnitude_x", "source_checkpoint_sha256",
-        "calibration_data_sha256", "task_evaluation_sha256", "task_evaluation_case_count",
-        "compiler_id", "compiler_version",
-    }
-    extra, missing = set(profile).difference(required), required.difference(profile)
-    if extra:
-        raise HTTPException(422, f"Precision workload profile has unsupported fields: {', '.join(sorted(extra))}")
-    if missing:
-        raise HTTPException(422, f"Precision workload profile is missing fields: {', '.join(sorted(missing))}")
-    if profile["profile_version"] != "rooflineos.precision.v1":
-        raise HTTPException(422, "Precision workload profile_version must be rooflineos.precision.v1")
-    if not isinstance(profile["model_family"], str) or profile["model_family"] not in {"llm_70b", "llm_32b", "diffusion_8b"}:
-        raise HTTPException(422, "Precision model_family is not supported by the bounded recipe estimator")
-    if not isinstance(profile["modality"], str) or profile["modality"] not in {"llm", "vlm", "diffusion"}:
-        raise HTTPException(422, "Precision modality must be llm, vlm, or diffusion")
-    if profile["hardware_id"] not in HARDWARE_CATALOG or profile["hardware_id"] == "cortex_m7_256kb":
-        raise HTTPException(422, f"Unsupported precision hardware_id: {profile['hardware_id']}")
-    for key in ("source_checkpoint_sha256", "calibration_data_sha256", "task_evaluation_sha256"):
-        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
-            raise HTTPException(422, f"Precision workload profile must pin {key}")
-    case_count = profile["task_evaluation_case_count"]
-    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
-        raise HTTPException(422, "Precision task_evaluation_case_count must be an integer from 1 through 10000")
-    if (not isinstance(profile["compiler_id"], str) or not profile["compiler_id"].strip()
-            or len(profile["compiler_id"]) > 160 or not isinstance(profile["compiler_version"], str)
-            or not profile["compiler_version"].strip() or len(profile["compiler_version"]) > 160):
-        raise HTTPException(422, "Precision compiler_id and compiler_version must be pinned labels")
-    for key, minimum, maximum in (("model_params_b", 0.001, 1000.0), ("alpha", 0.0, 1.0), ("outlier_magnitude_x", 1.0, 200.0)):
-        value = profile[key]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
-            raise HTTPException(422, f"Precision profile {key} must be between {minimum} and {maximum}")
-    if isinstance(profile["num_devices"], bool) or not isinstance(profile["num_devices"], int) or not 1 <= profile["num_devices"] <= 512:
-        raise HTTPException(422, "Precision profile num_devices must be an integer from 1 through 512")
-    if isinstance(profile["target_bits"], bool) or not isinstance(profile["target_bits"], int) or not 2 <= profile["target_bits"] <= 8:
-        raise HTTPException(422, "Precision profile target_bits must be an integer from 2 through 8")
-    if not workload.get("task_evaluation_ref"):
-        raise HTTPException(422, "Precision MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
-    memory_limits = [item for item in mission["constraints"]
-                     if item["name"].strip().lower() == "weight_memory_gb"]
-    if (len(memory_limits) != 1 or memory_limits[0]["operator"] != "lte"
-            or memory_limits[0]["unit"].strip().lower() != "gb"
-            or isinstance(memory_limits[0]["value"], bool)
-            or not isinstance(memory_limits[0]["value"], (int, float))
-            or memory_limits[0]["value"] <= 0):
-        raise HTTPException(422, "Precision MissionSpec must declare one positive lte weight_memory_gb constraint")
-
-    refs = set(mission["evidence_bundle_refs"])
-    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
-    if not refs or refs != refs.intersection(bundles):
-        raise HTTPException(422, "Every precision MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
-    source_hashes = {
-        source.get("sha256")
-        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
-        if isinstance(source, dict)
-    }
-    required_hashes = {
-        profile["source_checkpoint_sha256"], profile["calibration_data_sha256"],
-        profile["task_evaluation_sha256"],
-    }
-    if not required_hashes.issubset(source_hashes):
-        raise HTTPException(422, "Precision checkpoint, calibration data, and task suite hashes must resolve to pinned EvidenceBundle sources")
+    profile, memory_budget_gb, refs, bundles = validate_precision_profile_and_constraints(mission, evidence_bundles)
 
     try:
         recipes = evaluate_quant_recipes(
@@ -223,19 +146,11 @@ def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict]
     except (TypeError, ValueError) as exc:
         raise HTTPException(422, f"Precision recipe estimates could not be computed: {exc}") from exc
 
-    memory_budget_gb = min(float(memory_limits[0]["value"]), HARDWARE_CATALOG[profile["hardware_id"]]["hbm_gb"])
     target = HARDWARE_CATALOG[profile["hardware_id"]]
-    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
-    evidence_digests = {
-        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for bundle_id in sorted(refs)
-    }
-    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
-    plan_seed = json.dumps({
-        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
-        "compiler": producer_revision(), "precision_profile": profile,
-    }, sort_keys=True, separators=(",", ":")).encode()
-    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    revision = producer_revision()
+    mission_sha256 = canonical_sha256(mission)
+    evidence_digests = build_evidence_digests(bundles, refs)
+    plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="precision_profile", profile=profile)
     candidates = []
     simulated_verdicts = {}
     for recipe in recipes["recipes"]:
@@ -278,18 +193,11 @@ def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict]
         })
     if sum(1 for candidate in candidates if candidate["components"][0]["simulated_feasible"]) < 2:
         raise HTTPException(422, "Fewer than two precision recipes fit the simulated weight-memory budget; no comparative plan can be compiled")
-    plan = {
-        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
-        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
-        "extensions": {"rooflineos": {
-            "telemetry_mode": "simulated_precision_recipe_planner", "claims_allowed": False,
-            "execution_authorized": False, "target_identity_verified": False,
-            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
-        }},
-    }
+    plan = build_plan_bundle(
+        plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
+        candidates=candidates, telemetry_mode="simulated_precision_recipe_planner",
+        evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
+    )
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid precision PlanBundle: {error}")
@@ -310,86 +218,13 @@ def _compile_precision_contract_plan(mission: dict, evidence_bundles: list[dict]
 def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile declared edge constraints into held, estimate-only alternatives."""
     workload = mission["workload"]
-    profile = workload["profile"]
-    required = {
-        "profile_version", "board_id", "compiler_id", "compiler_version", "model_artifact_sha256",
-        "sensor_workload_sha256", "task_evaluation_sha256", "task_evaluation_case_count",
-        "flash_budget_kb", "sram_budget_kb", "latency_budget_ms", "input_resolution", "num_target_devices",
-    }
-    extra, missing = set(profile).difference(required), required.difference(profile)
-    if extra:
-        raise HTTPException(422, f"Edge workload profile has unsupported fields: {', '.join(sorted(extra))}")
-    if missing:
-        raise HTTPException(422, f"Edge workload profile is missing fields: {', '.join(sorted(missing))}")
-    if profile["profile_version"] != "rooflineos.edge.v1":
-        raise HTTPException(422, "Edge workload profile_version must be rooflineos.edge.v1")
-    for key in ("board_id", "compiler_id", "compiler_version"):
-        value = profile[key]
-        if not isinstance(value, str) or not value.strip() or len(value) > 160:
-            raise HTTPException(422, f"Edge workload profile {key} must be a bounded declared label")
-    for key in ("model_artifact_sha256", "sensor_workload_sha256", "task_evaluation_sha256"):
-        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
-            raise HTTPException(422, f"Edge workload profile must pin {key}")
-    case_count = profile["task_evaluation_case_count"]
-    if isinstance(case_count, bool) or not isinstance(case_count, int) or not 1 <= case_count <= 10000:
-        raise HTTPException(422, "Edge task_evaluation_case_count must be an integer from 1 through 10000")
-    for key, minimum, maximum in (
-        ("flash_budget_kb", 64.0, 16384.0), ("sram_budget_kb", 32.0, 4096.0),
-        ("latency_budget_ms", 5.0, 1000.0),
-    ):
-        value = profile[key]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
-            raise HTTPException(422, f"Edge profile {key} must be between {minimum:g} and {maximum:g}")
-    for key, minimum, maximum in (("input_resolution", 64, 512), ("num_target_devices", 1, 200)):
-        value = profile[key]
-        if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
-            raise HTTPException(422, f"Edge profile {key} must be an integer from {minimum} through {maximum}")
-    if not workload.get("task_evaluation_ref"):
-        raise HTTPException(422, "Edge MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
-    bounds = {
-        "flash_budget_kb": ("lte", "kb"), "sram_budget_kb": ("lte", "kb"),
-        "latency_ms": ("lte", "ms"),
-    }
-    limits: dict[str, float] = {}
-    for name, (operator, unit) in bounds.items():
-        matches = [item for item in mission["constraints"] if item["name"].strip().lower() == name]
-        if len(matches) != 1 or matches[0]["operator"] != operator or matches[0]["unit"].strip().lower() != unit:
-            raise HTTPException(422, f"Edge MissionSpec must declare one lte {name} constraint in {unit} units")
-        value = matches[0]["value"]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
-            raise HTTPException(422, f"Edge MissionSpec {name} limit must be positive")
-        limits[name] = float(value)
-
-    refs = set(mission["evidence_bundle_refs"])
-    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
-    if not refs or refs != refs.intersection(bundles):
-        raise HTTPException(422, "Every edge MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
-    source_hashes = {
-        source.get("sha256")
-        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
-        if isinstance(source, dict)
-    }
-    required_hashes = {
-        profile["model_artifact_sha256"], profile["sensor_workload_sha256"], profile["task_evaluation_sha256"],
-    }
-    if not required_hashes.issubset(source_hashes):
-        raise HTTPException(422, "Edge artifact, sensor workload, and task suite hashes must resolve to pinned EvidenceBundle sources")
-
-    declared_flash_kb = min(float(profile["flash_budget_kb"]), limits["flash_budget_kb"])
-    declared_sram_kb = min(float(profile["sram_budget_kb"]), limits["sram_budget_kb"])
-    declared_latency_ms = min(float(profile["latency_budget_ms"]), limits["latency_ms"])
-    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
-    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
-    evidence_digests = {
-        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for bundle_id in sorted(refs)
-    }
-    plan_seed = json.dumps({
-        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
-        "compiler": producer_revision(), "edge_profile": profile,
-    }, sort_keys=True, separators=(",", ":")).encode()
-    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    profile, declared_flash_kb, declared_sram_kb, declared_latency_ms, refs, bundles = (
+        validate_edge_profile_and_constraints(mission, evidence_bundles)
+    )
+    revision = producer_revision()
+    mission_sha256 = canonical_sha256(mission)
+    evidence_digests = build_evidence_digests(bundles, refs)
+    plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="edge_profile", profile=profile)
     candidates = []
     simulated_verdicts = {}
     for patch in (False, True):
@@ -441,18 +276,11 @@ def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], pri
             })
     if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
         raise HTTPException(422, "Fewer than two edge configurations fit the simulated limits; no comparative plan can be compiled")
-    plan = {
-        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
-        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
-        "extensions": {"rooflineos": {
-            "telemetry_mode": "simulated_edge_planner", "claims_allowed": False,
-            "execution_authorized": False, "target_identity_verified": False,
-            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
-        }},
-    }
+    plan = build_plan_bundle(
+        plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
+        candidates=candidates, telemetry_mode="simulated_edge_planner",
+        evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
+    )
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid edge PlanBundle: {error}")
@@ -473,82 +301,12 @@ def _compile_edge_contract_plan(mission: dict, evidence_bundles: list[dict], pri
 def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile visual/video workload alternatives without rendering or authorizing execution."""
     workload = mission["workload"]
-    profile = workload["profile"]
-    required = {
-        "profile_version", "model_id", "model_checkpoint_sha256", "input_assets_sha256",
-        "task_evaluation_sha256", "task_evaluation_case_count", "target_device_id",
-        "runtime_id", "runtime_version", "resolution", "dcae_factor", "video_frames",
-        "model_params_b", "generation_paradigm", "denoise_steps", "target_vram_gb",
-    }
-    extra, missing = set(profile).difference(required), required.difference(profile)
-    if extra:
-        raise HTTPException(422, f"Visual workload profile has unsupported fields: {', '.join(sorted(extra))}")
-    if missing:
-        raise HTTPException(422, f"Visual workload profile is missing fields: {', '.join(sorted(missing))}")
-    if profile["profile_version"] != "rooflineos.visual.v1":
-        raise HTTPException(422, "Visual workload profile_version must be rooflineos.visual.v1")
-    for key in ("model_id", "target_device_id", "runtime_id", "runtime_version"):
-        value = profile[key]
-        if not isinstance(value, str) or not value.strip() or len(value) > 200:
-            raise HTTPException(422, f"Visual workload profile {key} must be a bounded declared label")
-    for key in ("model_checkpoint_sha256", "input_assets_sha256", "task_evaluation_sha256"):
-        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
-            raise HTTPException(422, f"Visual workload profile must pin {key}")
-    count = profile["task_evaluation_case_count"]
-    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 10000:
-        raise HTTPException(422, "Visual task_evaluation_case_count must be an integer from 1 through 10000")
-    for key, minimum, maximum in (("resolution", 256, 4096), ("video_frames", 1, 128), ("denoise_steps", 4, 100)):
-        value = profile[key]
-        if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
-            raise HTTPException(422, f"Visual profile {key} must be an integer from {minimum} through {maximum}")
-    if isinstance(profile["dcae_factor"], bool) or not isinstance(profile["dcae_factor"], int) or profile["dcae_factor"] not in {8, 32, 64}:
-        raise HTTPException(422, "Visual profile dcae_factor must be 8, 32, or 64")
-    if not isinstance(profile["generation_paradigm"], str) or profile["generation_paradigm"] not in {"diffusion_dit", "var_hart"}:
-        raise HTTPException(422, "Visual generation_paradigm must be diffusion_dit or var_hart")
+    profile, latency_limit, vram_limit, refs, bundles = validate_visual_profile_and_constraints(mission, evidence_bundles)
     params = profile["model_params_b"]
-    target_vram = profile["target_vram_gb"]
-    if isinstance(params, bool) or not isinstance(params, (int, float)) or not 0.3 <= params <= 30:
-        raise HTTPException(422, "Visual model_params_b must be between 0.3 and 30")
-    if isinstance(target_vram, bool) or not isinstance(target_vram, (int, float)) or not 4 <= target_vram <= 192:
-        raise HTTPException(422, "Visual target_vram_gb must be between 4 and 192")
-    if not workload.get("task_evaluation_ref"):
-        raise HTTPException(422, "Visual MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
-    latency_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == "latency_ms"]
-    vram_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == "vram_gb"]
-    for name, matches, unit in (("latency_ms", latency_matches, "ms"), ("vram_gb", vram_matches, "gb")):
-        if len(matches) != 1 or matches[0]["operator"] != "lte" or matches[0]["unit"].strip().lower() != unit:
-            raise HTTPException(422, f"Visual MissionSpec must declare one lte {name} constraint in {unit} units")
-        value = matches[0]["value"]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
-            raise HTTPException(422, f"Visual MissionSpec {name} limit must be positive")
-    latency_limit = float(latency_matches[0]["value"])
-    vram_limit = min(float(target_vram), float(vram_matches[0]["value"]))
-
-    refs = set(mission["evidence_bundle_refs"])
-    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
-    if not refs or refs != refs.intersection(bundles):
-        raise HTTPException(422, "Every visual MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
-    source_hashes = {
-        source.get("sha256")
-        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
-        if isinstance(source, dict)
-    }
-    required_hashes = {profile["model_checkpoint_sha256"], profile["input_assets_sha256"], profile["task_evaluation_sha256"]}
-    if not required_hashes.issubset(source_hashes):
-        raise HTTPException(422, "Visual checkpoint, input assets, and task suite hashes must resolve to pinned EvidenceBundle sources")
-
-    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
-    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
-    evidence_digests = {
-        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for bundle_id in sorted(refs)
-    }
-    plan_seed = json.dumps({
-        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
-        "compiler": producer_revision(), "visual_profile": profile,
-    }, sort_keys=True, separators=(",", ":")).encode()
-    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    revision = producer_revision()
+    mission_sha256 = canonical_sha256(mission)
+    evidence_digests = build_evidence_digests(bundles, refs)
+    plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="visual_profile", profile=profile)
     candidates = []
     simulated_verdicts = {}
     for attention_mode in ("softmax", "sana_linear"):
@@ -600,18 +358,11 @@ def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], p
             })
     if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < 2:
         raise HTTPException(422, "Fewer than two visual plans fit the simulated memory and latency limits")
-    plan = {
-        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
-        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
-        "extensions": {"rooflineos": {
-            "telemetry_mode": "simulated_visual_planner", "claims_allowed": False,
-            "execution_authorized": False, "target_identity_verified": False,
-            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
-        }},
-    }
+    plan = build_plan_bundle(
+        plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
+        candidates=candidates, telemetry_mode="simulated_visual_planner",
+        evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
+    )
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid visual PlanBundle: {error}")
@@ -632,89 +383,12 @@ def _compile_visual_contract_plan(mission: dict, evidence_bundles: list[dict], p
 def _compile_training_contract_plan(mission: dict, evidence_bundles: list[dict], principal: Principal) -> dict:
     """Compile cluster or adaptation alternatives as simulation-only contracts."""
     workload = mission["workload"]
-    profile = workload["profile"]
-    common = {
-        "profile_version", "model_id", "model_checkpoint_sha256", "dataset_split_sha256",
-        "task_evaluation_sha256", "task_evaluation_case_count", "cluster_id", "framework_id",
-        "framework_version", "mode", "model_params_b", "gpu_hbm_gb",
-    }
-    mode = profile.get("mode")
-    if not isinstance(mode, str) or mode not in {"pretrain", "posttrain"}:
-        raise HTTPException(422, "Training profile mode must be pretrain or posttrain")
-    required = common | ({"num_gpus", "gpus_per_node", "intra_node_bw_gbps", "inter_node_bw_gbps", "microbatches"} if mode == "pretrain" else set())
-    extra, missing = set(profile).difference(required), required.difference(profile)
-    if extra:
-        raise HTTPException(422, f"Training workload profile has unsupported fields: {', '.join(sorted(extra))}")
-    if missing:
-        raise HTTPException(422, f"Training workload profile is missing fields: {', '.join(sorted(missing))}")
-    if profile["profile_version"] != "rooflineos.training.v1":
-        raise HTTPException(422, "Training workload profile_version must be rooflineos.training.v1")
-    for key in ("model_id", "cluster_id", "framework_id", "framework_version"):
-        value = profile[key]
-        if not isinstance(value, str) or not value.strip() or len(value) > 200:
-            raise HTTPException(422, f"Training workload profile {key} must be a bounded declared label")
-    for key in ("model_checkpoint_sha256", "dataset_split_sha256", "task_evaluation_sha256"):
-        if not isinstance(profile[key], str) or not re.fullmatch(r"[a-f0-9]{64}", profile[key]):
-            raise HTTPException(422, f"Training workload profile must pin {key}")
-    count = profile["task_evaluation_case_count"]
-    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 10000:
-        raise HTTPException(422, "Training task_evaluation_case_count must be an integer from 1 through 10000")
+    profile, mode, memory_limit, refs, bundles = validate_training_profile_and_constraints(mission, evidence_bundles)
     params = profile["model_params_b"]
-    hbm = profile["gpu_hbm_gb"]
-    if isinstance(params, bool) or not isinstance(params, (int, float)) or not 1 <= params <= 1000:
-        raise HTTPException(422, "Training model_params_b must be between 1 and 1000")
-    if isinstance(hbm, bool) or not isinstance(hbm, (int, float)) or not 16 <= hbm <= 256:
-        raise HTTPException(422, "Training gpu_hbm_gb must be between 16 and 256")
-    if not workload.get("task_evaluation_ref"):
-        raise HTTPException(422, "Training MissionSpec requires a task_evaluation_ref before planning")
-    _required_task_quality_floor(mission)
-    limit_name = "hbm_per_gpu_gb" if mode == "pretrain" else "memory_gb"
-    limit_matches = [item for item in mission["constraints"] if item["name"].strip().lower() == limit_name]
-    if len(limit_matches) != 1 or limit_matches[0]["operator"] != "lte" or limit_matches[0]["unit"].strip().lower() != "gb":
-        raise HTTPException(422, f"Training MissionSpec must declare one lte {limit_name} constraint in GB units")
-    limit_value = limit_matches[0]["value"]
-    if isinstance(limit_value, bool) or not isinstance(limit_value, (int, float)) or limit_value <= 0:
-        raise HTTPException(422, f"Training MissionSpec {limit_name} limit must be positive")
-    memory_limit = min(float(hbm), float(limit_value))
-    if mode == "pretrain":
-        bounds = {
-            "num_gpus": (1, 2048), "gpus_per_node": (1, 16), "microbatches": (4, 256),
-        }
-        for key, (minimum, maximum) in bounds.items():
-            value = profile[key]
-            if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
-                raise HTTPException(422, f"Training {key} must be an integer from {minimum} through {maximum}")
-        for key, minimum, maximum in (("intra_node_bw_gbps", 50, 3600), ("inter_node_bw_gbps", 10, 800)):
-            value = profile[key]
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
-                raise HTTPException(422, f"Training {key} must be between {minimum} and {maximum}")
-
-    refs = set(mission["evidence_bundle_refs"])
-    bundles = {bundle["id"]: bundle for bundle in evidence_bundles}
-    if not refs or refs != refs.intersection(bundles):
-        raise HTTPException(422, "Every training MissionSpec evidence_bundle_ref must resolve to a supplied EvidenceBundle")
-    source_hashes = {
-        source.get("sha256")
-        for bundle_id in refs for source in bundles[bundle_id].get("sources", [])
-        if isinstance(source, dict)
-    }
-    required_hashes = {
-        profile["model_checkpoint_sha256"], profile["dataset_split_sha256"], profile["task_evaluation_sha256"],
-    }
-    if not required_hashes.issubset(source_hashes):
-        raise HTTPException(422, "Training checkpoint, dataset split, and task suite hashes must resolve to pinned EvidenceBundle sources")
-
-    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
-    mission_sha256 = hashlib.sha256(mission_bytes).hexdigest()
-    evidence_digests = {
-        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for bundle_id in sorted(refs)
-    }
-    plan_seed = json.dumps({
-        "mission_sha256": mission_sha256, "evidence_bundle_sha256": evidence_digests,
-        "compiler": producer_revision(), "training_profile": profile,
-    }, sort_keys=True, separators=(",", ":")).encode()
-    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    revision = producer_revision()
+    mission_sha256 = canonical_sha256(mission)
+    evidence_digests = build_evidence_digests(bundles, refs)
+    plan_id = compute_plan_id(mission_sha256, evidence_digests, revision, profile_key="training_profile", profile=profile)
     candidates = []
     simulated_verdicts = {}
     if mode == "pretrain":
@@ -785,18 +459,11 @@ def _compile_training_contract_plan(mission: dict, evidence_bundles: list[dict],
     minimum_feasible = 2 if mode == "pretrain" else 1
     if sum(candidate["components"][0]["simulated_feasible"] for candidate in candidates) < minimum_feasible:
         raise HTTPException(422, f"Fewer than {minimum_feasible} training alternatives fit the simulated memory limit")
-    plan = {
-        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": mission["id"], "mission_sha256": mission_sha256,
-        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
-        "extensions": {"rooflineos": {
-            "telemetry_mode": "simulated_training_planner", "claims_allowed": False,
-            "execution_authorized": False, "target_identity_verified": False,
-            "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts,
-        }},
-    }
+    plan = build_plan_bundle(
+        plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
+        candidates=candidates, telemetry_mode="simulated_training_planner",
+        evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts, revision=revision,
+    )
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid training PlanBundle: {error}")
@@ -812,30 +479,6 @@ def _compile_training_contract_plan(mission: dict, evidence_bundles: list[dict],
     except Exception as exc:
         raise HTTPException(503, "Could not durably append training platform contracts; no plan was returned") from exc
     return plan
-
-
-def _compile_session_csrf_token(session_token: str) -> str:
-    secret = os.environ.get("ROOFLINEOS_COMPILE_CSRF_SECRET", "")
-    if len(secret.encode("utf-8")) < 32:
-        raise HTTPException(503, "RooflineOS compile-session CSRF protection is not configured")
-    return hmac.new(secret.encode("utf-8"), session_token.encode("utf-8"), hashlib.sha256).hexdigest()
-
-
-def _require_compile_session_csrf(request: Request, session_token: str, csrf_token: str | None) -> None:
-    expected_origin = os.environ.get("ROOFLINEOS_SESSION_ORIGIN", "").rstrip("/")
-    parsed_origin = urlsplit(expected_origin)
-    local_profile = os.environ.get("PLATFORM_ENVIRONMENT", "production").casefold() in {"local", "test"}
-    if (
-        not expected_origin or parsed_origin.scheme not in ({"https", "http"} if local_profile else {"https"})
-        or not parsed_origin.netloc or parsed_origin.username or parsed_origin.password
-        or parsed_origin.path or parsed_origin.query or parsed_origin.fragment
-    ):
-        raise HTTPException(503, "RooflineOS browser-session origin is not configured")
-    if request.headers.get("origin") != expected_origin:
-        raise HTTPException(403, "RooflineOS browser-session requests must use the configured same origin")
-    expected_token = _compile_session_csrf_token(session_token)
-    if not csrf_token or not hmac.compare_digest(csrf_token, expected_token):
-        raise HTTPException(403, "A valid RooflineOS compile-session CSRF token is required")
 
 
 @router.get("/session/csrf")
@@ -943,16 +586,10 @@ def compile_contract_mission(
 
     params = compile_request.model_dump()
     compared = compare_hardware_for_mission(**{key: value for key, value in params.items() if key != "hardware_id"})
-    mission_bytes = json.dumps(mission, sort_keys=True, separators=(",", ":")).encode()
-    evidence_digests = {
-        bundle_id: hashlib.sha256(json.dumps(bundles[bundle_id], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for bundle_id in sorted(refs)
-    }
-    plan_seed = json.dumps(
-        {"mission_sha256": hashlib.sha256(mission_bytes).hexdigest(), "evidence_bundle_sha256": evidence_digests, "compiler": producer_revision()},
-        sort_keys=True, separators=(",", ":"),
-    ).encode()
-    plan_id = "plan:" + hashlib.sha256(plan_seed).hexdigest()[:32]
+    revision = producer_revision()
+    mission_sha256 = canonical_sha256(mission)
+    evidence_digests = build_evidence_digests(bundles, refs)
+    plan_id = compute_plan_id(mission_sha256, evidence_digests, revision)
     candidates = []
     simulated_verdicts = {}
     for row in compared["candidates"]:
@@ -985,14 +622,12 @@ def compile_contract_mission(
             ],
             "deployment_ref": None,
         })
-    plan = {
-        "contract_type": "PlanBundle", "contract_version": "1.0.0", "id": plan_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": mission["id"], "mission_sha256": hashlib.sha256(mission_bytes).hexdigest(),
-        "candidates": candidates, "selected_candidate_id": None, "approval_required": True,
-        "extensions": {"rooflineos": {"telemetry_mode": "simulated_physics_kernel", "claims_allowed": False, "evidence_bundle_sha256": evidence_digests, "simulated_verdicts": simulated_verdicts}},
-    }
+    plan = build_plan_bundle(
+        plan_id=plan_id, mission_ref=mission["id"], mission_sha256=mission_sha256,
+        candidates=candidates, telemetry_mode="simulated_physics_kernel",
+        evidence_digests=evidence_digests, simulated_verdicts=simulated_verdicts,
+        revision=revision, include_execution_flags=False,
+    )
     error = contract_validation_error(plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid PlanBundle: {error}")
@@ -1060,23 +695,11 @@ def _append_task_evaluation(
     report["report_origin"] = report_origin
     report["report_origin_verified"] = False
     durations = [float(item.duration_ms) for item in body.results if item.duration_ms is not None]
-    latency_evidence_class = "measured" if runtime_timing_measured else "operator_supplied"
-    latency_scope = (
-        "Evaluator-host wall clock from immediately before each HTTP POST until the complete response body is parsed; includes network transit, server queue/compute time, response transit, and JSON parse; excludes suite scheduling and target-internal TTFT/TPOT."
+    latency_summary = build_latency_summary(
+        durations, len(body.results), runtime_timing_measured=runtime_timing_measured
     )
-    latency_summary = {
-        "metric": "evaluator_client_round_trip_p95",
-        "unit": "ms",
-        "p50_ms": _linear_percentile(durations, 0.50),
-        "p95_ms": _linear_percentile(durations, 0.95),
-        "sample_count": len(durations),
-        "case_count": len(body.results),
-        "evidence_class": latency_evidence_class if durations else "unavailable",
-        "scope": latency_scope,
-    }
     report["latency_summary"] = latency_summary
-    report_bytes = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    report_sha256 = hashlib.sha256(report_bytes).hexdigest()
+    report_sha256 = canonical_sha256(report, ensure_ascii=False)
     idempotency_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
     run_token = hashlib.sha256(f"{principal.tenant_id}:{principal.subject}:{plan_id}:{body.idempotency_key}".encode("utf-8")).hexdigest()[:32]
     run_id = f"task-eval-run:{plan_id}:{run_token}"
@@ -1469,28 +1092,23 @@ async def verify_contract_plan_in_process(
         default=0,
     )
     started = datetime.now(timezone.utc)
-    plan_digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+    plan_digest = canonical_sha256(plan, ensure_ascii=False)
     key_digest = hashlib.sha256(body.idempotency_key.encode("utf-8")).hexdigest()
-    execution_plan = {
-        "contract_type": "ExecutionPlan", "contract_version": "1.0.0", "id": execution_id,
-        "created_at": started.isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
-        "mission_ref": plan["mission_ref"], "mission_sha256": plan["mission_sha256"],
-        "plan_ref": plan_id, "plan_sha256": plan_digest,
-        "workflow_id": "rooflineos.inprocess-router-verification", "workflow_revision": "1.0.0",
-        "scope": "sandbox_experiment",
-        "budgets": [
-            {"resource": "input_size", "unit": "bytes", "value": IN_PROCESS_VERIFY_MAX_BODY_BYTES, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "launch"},
-            {"resource": "wall_time", "unit": "seconds", "value": IN_PROCESS_VERIFY_TIMEOUT_SECONDS, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
-            {"resource": "requests", "unit": "requests", "value": IN_PROCESS_VERIFY_MAX_REQUESTS, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
-            {"resource": "tool_calls", "unit": "calls", "value": 1, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
-            {"resource": "provider_calls", "unit": "calls", "value": 0, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
-            {"resource": "external_writes", "unit": "writes", "value": 0, "scope": "per_run", "classification": "hard_ceiling", "provenance": "workflow_policy", "enforcement_point": "adapter"},
-        ],
-        "stop_conditions": ["Stop before execution if the input exceeds its byte ceiling.", "Stop if the adapter exceeds its request or wall-time ceiling.", "No provider calls, remote targets, or external writes are permitted.", "Hold for task evaluation and human decision after the proxy check."],
-        "provider_policy": "no_provider", "approval_required": True, "execution_authorized": False,
-        "extensions": {"rooflineos": {"candidate_id": body.candidate_id, "idempotency_key_sha256": key_digest}},
-    }
+    revision = producer_revision()
+    execution_plan = build_in_process_execution_plan(
+        execution_id=execution_id,
+        started=started,
+        revision=revision,
+        mission_ref=plan["mission_ref"],
+        mission_sha256=plan["mission_sha256"],
+        plan_id=plan_id,
+        plan_digest=plan_digest,
+        candidate_id=body.candidate_id,
+        key_digest=key_digest,
+        max_body_bytes=IN_PROCESS_VERIFY_MAX_BODY_BYTES,
+        timeout_seconds=IN_PROCESS_VERIFY_TIMEOUT_SECONDS,
+        max_requests=IN_PROCESS_VERIFY_MAX_REQUESTS,
+    )
     error = contract_validation_error(execution_plan)
     if error:
         raise HTTPException(500, f"RooflineOS produced an invalid ExecutionPlan: {error}")
@@ -1502,6 +1120,7 @@ async def verify_contract_plan_in_process(
         raise HTTPException(503, "Could not durably append the ExecutionPlan; no adapter was run") from exc
     report = None
     failure = None
+    failure_type = None
     adapter_started = time.monotonic()
     try:
         report = await _run_in_process_benchmark(
@@ -1513,52 +1132,15 @@ async def verify_contract_plan_in_process(
     except Exception as exc:
         failure = "in-process verification failed or exceeded the 10-second wall-time budget"
         failure_type = type(exc).__name__
-    verifiers = []
-    observations = [
-        {
-            "metric": metric,
-            "unit": unit,
-            "availability": "unavailable",
-            "value": None,
-            "evidence_class": "unavailable",
-            "unavailable_reason": reason,
-        }
-        for metric, unit, reason in (
-            ("task_quality", "score", "The in-process mock-router check does not execute the declared user task or task evaluator."),
-            ("ttft", "ms", "The in-process benchmark reports router request latency, not model time to first token."),
-            ("tpot", "ms", "The in-process benchmark has no per-token model timing."),
-            ("target_hardware_telemetry", "record", "Only in-process mock workers ran; no target hardware was contacted."),
-        )
-    ]
-    if report is not None:
-        checks = {
-            "request_count": report.total_requests >= 50,
-            "request_ceiling": report.total_requests <= IN_PROCESS_VERIFY_MAX_REQUESTS,
-            "hysteresis_toggles": report.speculation_toggles >= 1,
-            "both_policy_states": report.speculation_on_requests > 0 and report.speculation_off_requests > 0,
-            "prefix_affinity": report.prefix_hit_rate > 0.5,
-        }
-        verifiers = [{"name": name, "status": "passed" if result else "failed", "result_ref": None} for name, result in checks.items()]
-        values = [
-            ("request_count", "requests", report.total_requests),
-            ("p50_router_latency", "ms", report.p50_latency_ms),
-            ("p95_router_latency", "ms", report.p95_latency_ms),
-            ("prefix_hit_rate", "ratio", report.prefix_hit_rate),
-            ("speculation_toggles", "toggles", report.speculation_toggles),
-            ("speculation_on_requests", "requests", report.speculation_on_requests),
-            ("speculation_off_requests", "requests", report.speculation_off_requests),
-        ]
-        observations.extend([{
-            "metric": metric, "unit": unit, "availability": "available", "value": float(value),
-            "evidence_class": "in_process", "evidence_refs": [], "unavailable_reason": None,
-        } for metric, unit, value in values])
-    else:
-        verifiers = [{"name": "in_process_benchmark", "status": "failed", "result_ref": failure_type}]
+    observations, verifiers = build_in_process_benchmark_observations_and_verifiers(
+        report, max_requests=IN_PROCESS_VERIFY_MAX_REQUESTS, failure_type=failure_type
+    )
+    execution_plan_sha256 = canonical_sha256(execution_plan, ensure_ascii=False)
 
     run = {
         "contract_type": "ExperimentRun", "contract_version": "1.0.0", "id": run_id,
         "created_at": started.isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "producer": build_producer_metadata(producer_revision()),
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id,
         "status": "passed" if report is not None and all(item["status"] == "passed" for item in verifiers) else "failed",
         "environment": {"mode": "in_process_proxy", "host": None},
@@ -1568,7 +1150,7 @@ async def verify_contract_plan_in_process(
             "candidate_id": body.candidate_id,
             "idempotency_key_sha256": key_digest,
             "execution_plan_ref": execution_id,
-            "execution_plan_sha256": hashlib.sha256(json.dumps(execution_plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest(),
+            "execution_plan_sha256": execution_plan_sha256,
             "telemetry_mode": "in_process_mock_router",
             "actual_resource_use": {
                 "wall_time_seconds": round(time.monotonic() - adapter_started, 6),
@@ -1591,11 +1173,11 @@ async def verify_contract_plan_in_process(
     receipt = {
         "contract_type": "DecisionReceipt", "contract_version": "1.0.0", "id": decision_id,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "producer": {"system": "rooflineos", "version": "0.3.0", "repository": "https://github.com/mehtama1234/mit-65940-efficient-ai-concepts-research", "revision": producer_revision()},
+        "producer": build_producer_metadata(producer_revision()),
         "mission_ref": plan["mission_ref"], "plan_ref": plan_id, "run_refs": [run_id],
         "decision": "hold", "rationale": receipt_rationale,
         "gate_status": "incomplete" if run_passed else "failed", "approvals": [], "claims_allowed": False,
-        "extensions": {"rooflineos": {"execution_plan_ref": execution_id, "execution_plan_sha256": hashlib.sha256(json.dumps(execution_plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest(), "execution_authorized": False}},
+        "extensions": {"rooflineos": {"execution_plan_ref": execution_id, "execution_plan_sha256": execution_plan_sha256, "execution_authorized": False}},
     }
     error = contract_validation_error(receipt)
     if error:
@@ -1661,25 +1243,7 @@ async def verify_mission_live_proxy(req: MissionCompileRequest) -> dict:
         prefix_chars=512,
     )
     parsed_prom = parse_prometheus_text(report.prometheus_metrics)
-    verified = (
-        report.total_requests >= 50
-        and report.speculation_toggles >= 1
-        and report.speculation_on_requests > 0
-        and report.speculation_off_requests > 0
-        and report.prefix_hit_rate > 0.5
-    )
-    summary = {
-        "total_requests": report.total_requests,
-        "p50_ms": round(report.p50_latency_ms, 2),
-        "p95_ms": round(report.p95_latency_ms, 2),
-        "p99_ms": round(report.p99_latency_ms, 2),
-        "prefix_hits": report.prefix_hits,
-        "prefix_hit_rate_pct": round(report.prefix_hit_rate * 100.0, 1),
-        "speculation_on_requests": report.speculation_on_requests,
-        "speculation_off_requests": report.speculation_off_requests,
-        "speculation_toggles": report.speculation_toggles,
-        "worker_distribution": report.worker_counts,
-    }
+    verified, summary = build_live_verify_summary(report)
     run_id = log_simulation_run(
         module="mission_live_verify",
         hardware_id=req.hardware_id,

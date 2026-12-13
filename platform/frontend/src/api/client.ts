@@ -17,6 +17,7 @@ import type {
   MissionPreset,
   PreflightResponse,
   QuantCompileResponse,
+  ReadinessResponse,
   RooflineResponse,
   RouterFleetPolicyResponse,
   RouterFleetResponse,
@@ -117,8 +118,17 @@ async function req<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEO
   }
 }
 
+export async function fetchReadiness(): Promise<ReadinessResponse | null> {
+  try {
+    return await req<ReadinessResponse>("/api/v1/ready", undefined, 5_000);
+  } catch {
+    return null;
+  }
+}
+
 export const api = {
   health: () => req<HealthResponse>("/api/v1/health", undefined, 5_000),
+  ready: () => req<ReadinessResponse>("/api/v1/ready", undefined, 5_000),
   roofline: (hardwareId: string) =>
     req<RooflineResponse>(`/api/v1/serving/roofline?hardware_id=${encodeURIComponent(hardwareId)}`),
   simulateServing: (body: Record<string, unknown>) =>

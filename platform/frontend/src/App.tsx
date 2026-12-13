@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { fetchReadiness } from "./api/client";
 import { CommandPalette } from "./components/CommandPalette";
 import { PlatformJourneyBar } from "./components/PlatformJourneyBar";
 import { WorkspaceErrorBoundary } from "./components/WorkspaceErrorBoundary";
+import type { ReadinessResponse } from "./types/contracts";
 import { BitSmith } from "./workspaces/BitSmith";
 import { ClusterCoPilot } from "./workspaces/ClusterCoPilot";
 import { ElasticServe } from "./workspaces/ElasticServe";
@@ -35,6 +37,7 @@ export function App() {
   const [tab, setTab] = useState<string>(readTabFromUrl);
   const [launchPresetId, setLaunchPresetId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     try {
       return (localStorage.getItem("rooflineos-theme") as "dark" | "light") || "dark";
@@ -42,6 +45,21 @@ export function App() {
       return "dark";
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    const poll = () => {
+      void fetchReadiness().then((data) => {
+        if (active) setReadiness(data);
+      });
+    };
+    poll();
+    const timer = window.setInterval(poll, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme === "dark" ? "research-dark" : "research-light");
@@ -97,6 +115,9 @@ export function App() {
   };
 
   const activeLabel = TABS.find((t) => t.id === tab)?.label ?? "Mission Control";
+  const isReady = readiness?.status === "ready";
+  const journalMode = (readiness?.journal_mode ?? "wal").toUpperCase();
+  const runCount = readiness?.simulation_runs_count ?? 0;
 
   return (
     <div className="app-shell">
@@ -128,9 +149,23 @@ export function App() {
               </button>
             ))}
           </nav>
-          <button type="button" className="theme-btn" onClick={toggleTheme}>
-            {theme === "dark" ? "Light Mode" : "Dark Mode"}
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <span
+              data-testid="roofline-readiness-pill"
+              className={`pill ${isReady ? "pill-ok" : "pill-muted"}`}
+              aria-live="polite"
+              title={
+                isReady
+                  ? `SQLite ${journalMode} · ${runCount} runs · ${readiness?.platform_contract_records_count ?? 0} contract records`
+                  : "RooflineOS readiness probe unreachable"
+              }
+            >
+              {isReady ? `DB: ${journalMode} · ready · ${runCount} runs` : "API offline"}
+            </span>
+            <button type="button" className="theme-btn" onClick={toggleTheme}>
+              {theme === "dark" ? "Light Mode" : "Dark Mode"}
+            </button>
+          </div>
         </div>
       </header>
       <main id="main-workspace" className="main-wrap" tabIndex={-1}>

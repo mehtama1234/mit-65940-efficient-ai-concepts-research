@@ -37,6 +37,14 @@ services:
       - ROOFLINEOS_COMPILE_CSRF_SECRET=${ROOFLINEOS_COMPILE_CSRF_SECRET:?Set >=32-char CSRF secret}
       - ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS=http://roofline-router:8080
       - ROOFLINE_DB_PATH=/var/lib/rooflineos/rooflineos.db
+      - ROOFLINE_CORS_ORIGINS=${ROOFLINE_CORS_ORIGINS:-http://127.0.0.1:8090}
+      - ROOFLINE_RATE_LIMIT_RPM=${ROOFLINE_RATE_LIMIT_RPM:-120}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     volumes:
       - rooflineos_sqlite:/var/lib/rooflineos
     restart: unless-stopped

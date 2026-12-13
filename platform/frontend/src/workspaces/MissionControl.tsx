@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { AuditLedgerPanel } from "../components/AuditLedgerPanel";
+import { MissionHandoffBanner } from "../components/MissionHandoffBanner";
+import { MissionRunSummary } from "../components/MissionRunSummary";
 import { PreflightGatePanel } from "../components/PreflightGatePanel";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
@@ -14,15 +16,6 @@ import type {
   RooflineResponse,
   ServingSimResponse,
 } from "../types/contracts";
-
-type ArtifactTab = "router_yaml" | "launch_sh" | "quant_recipe_json" | "adr_markdown";
-
-const ARTIFACT_LABELS: Record<ArtifactTab, string> = {
-  router_yaml: "roofline-router.yaml",
-  launch_sh: "launch.sh",
-  quant_recipe_json: "quant-recipe.json",
-  adr_markdown: "ADR Report (.md)",
-};
 
 interface MissionFormState {
   name: string;
@@ -80,35 +73,6 @@ export function MissionControl({
   const [reviewPlanId, setReviewPlanId] = useState("");
   const [exportingReviewBundle, setExportingReviewBundle] = useState(false);
   const [reviewBundleError, setReviewBundleError] = useState("");
-  const [artifactTab, setArtifactTab] = useState<ArtifactTab>("router_yaml");
-  const [missionContractInput, setMissionContractInput] = useState("");
-  const [missionContractOutput, setMissionContractOutput] = useState("");
-  const [missionContractError, setMissionContractError] = useState("");
-  const [compilingContract, setCompilingContract] = useState(false);
-  const [missionContractCopied, setMissionContractCopied] = useState(false);
-
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const b64 = params.get("handoff_b64");
-      if (b64) {
-        const normalized = b64.replace(/-/g, "+").replace(/_/g, "/");
-        const decoded = atob(normalized);
-        const parsed = JSON.parse(decoded);
-        if (parsed && typeof parsed === "object" && "mission_spec" in parsed && "evidence_bundles" in parsed) {
-          setMissionContractInput(JSON.stringify(parsed, null, 2));
-        }
-      } else {
-        const stored = sessionStorage.getItem("roofline-handoff-contract");
-        if (stored) {
-          setMissionContractInput(stored);
-          sessionStorage.removeItem("roofline-handoff-contract");
-        }
-      }
-    } catch {
-      // Ignore malformed external handoff parameters
-    }
-  }, []);
 
   useEffect(() => {
     void api.roofline(hw).then(setRoof);
@@ -204,48 +168,6 @@ export function MissionControl({
     }
   };
 
-  const handleCompileContract = async () => {
-    setCompilingContract(true);
-    setMissionContractError("");
-    setMissionContractOutput("");
-    setMissionContractCopied(false);
-    try {
-      const parsed: unknown = JSON.parse(missionContractInput);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("Paste a JSON object containing mission_spec and evidence_bundles.");
-      }
-      const candidate = parsed as Record<string, unknown>;
-      const mission = candidate.mission_spec;
-      const evidence = candidate.evidence_bundles;
-      if (!mission || typeof mission !== "object" || Array.isArray(mission) || !Array.isArray(evidence) || evidence.length === 0 ||
-          evidence.some((bundle) => !bundle || typeof bundle !== "object" || Array.isArray(bundle))) {
-        throw new Error("mission_spec must be an object and evidence_bundles must contain at least one EvidenceBundle object.");
-      }
-      const missionSpec = mission as Record<string, unknown>;
-      const evidenceBundles = evidence as Record<string, unknown>[];
-      const planBundle = await api.compileContractMission({ mission_spec: missionSpec, evidence_bundles: evidenceBundles });
-      setMissionContractOutput(JSON.stringify({
-        mission_spec: missionSpec,
-        evidence_bundles: evidenceBundles,
-        plan_bundle: planBundle,
-      }, null, 2));
-    } catch (error) {
-      setMissionContractError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setCompilingContract(false);
-    }
-  };
-
-  const copyMissionContract = async () => {
-    try {
-      await navigator.clipboard.writeText(missionContractOutput);
-      setMissionContractCopied(true);
-      setMissionContractError("");
-    } catch (error) {
-      setMissionContractError(error instanceof Error ? error.message : "Could not copy the plan handoff.");
-    }
-  };
-
   useEffect(() => {
     void api.missionPresets().then((res) => {
       setPresets(res.presets);
@@ -275,62 +197,7 @@ export function MissionControl({
 
       <RooflineFloorSheet onNavigate={onNavigate} />
 
-      <section className="card" style={{ marginBottom: "1rem" }} aria-labelledby="source-bound-compile-heading" data-testid="source-bound-compile">
-        <h2 id="source-bound-compile-heading" style={{ margin: "0 0 0.35rem" }}>Compile an Atlas mission contract</h2>
-        <aside className="sd-note sd-note--limit" role="note" style={{ marginBottom: "0.65rem" }}>
-          <span className="sd-note__icon" aria-hidden="true">!</span>
-          <div className="sd-note__body">
-            <p className="sd-note__title">Review-only compilation</p>
-            <div className="sd-note__text">
-              Paste the exact <code>mission_spec</code> and source-pinned <code>evidence_bundles</code> from Atlas AgentOS. A signed RooflineOS session with <code>mission:compile</code> is required. The result is a simulated, unselected plan for read-only AgentOS review; it cannot run or deploy a candidate.
-            </div>
-          </div>
-        </aside>
-        <label className="ctrl" style={{ display: "block" }}>
-          <span>MissionSpec and EvidenceBundle input (JSON)</span>
-          <textarea
-            value={missionContractInput}
-            onChange={(event) => setMissionContractInput(event.target.value)}
-            rows={9}
-            spellCheck={false}
-            placeholder={'Paste { "mission_spec": { ... }, "evidence_bundles": [ ... ] } from Atlas AgentOS.'}
-            aria-label="MissionSpec and EvidenceBundle input (JSON)"
-            data-testid="source-bound-compile-input"
-            style={{ width: "100%", fontFamily: "var(--mono, monospace)", fontSize: "0.78rem" }}
-          />
-        </label>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", marginTop: "0.55rem" }}>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => void handleCompileContract()}
-            disabled={compilingContract || !missionContractInput.trim()}
-            data-testid="source-bound-compile-button"
-          >
-            {compilingContract ? "Compiling held plan…" : "Compile simulated PlanBundle"}
-          </button>
-          <span className="muted" style={{ fontSize: "0.78rem" }}>Production browser sessions require an upstream-set Secure, HttpOnly cookie and CSRF configuration.</span>
-        </div>
-        {missionContractError && <p role="alert" className="error">{missionContractError}</p>}
-        {missionContractOutput && (
-          <div style={{ marginTop: "0.8rem" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.4rem" }}>
-              <strong style={{ fontSize: "0.85rem" }}>PlanBundle plus original inputs for AgentOS review</strong>
-              <button type="button" className="btn-secondary" onClick={() => void copyMissionContract()} data-testid="copy-source-bound-handoff">
-                {missionContractCopied ? "Copied" : "Copy handoff JSON"}
-              </button>
-            </div>
-            <textarea
-              value={missionContractOutput}
-              readOnly
-              rows={12}
-              aria-label="Compiled MissionSpec and PlanBundle handoff (JSON)"
-              data-testid="source-bound-compile-output"
-              style={{ width: "100%", fontFamily: "var(--mono, monospace)", fontSize: "0.78rem" }}
-            />
-          </div>
-        )}
-      </section>
+      <MissionHandoffBanner />
 
       <div className="card" style={{ marginBottom: "1rem" }} data-testid="mission-compiler-card">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
@@ -477,136 +344,7 @@ export function MissionControl({
           </button>}
         </div>
 
-        {compiled ? (
-          <div className="grid-2" style={{ alignItems: "start" }}>
-            <div>
-              <div className="muted" style={{ fontSize: "0.82rem", marginBottom: "0.5rem" }}>
-                <strong>Target:</strong> {compiled.hardware_name} · <strong>Modality:</strong> <code>{compiled.modality}</code> · <strong>Decode B=1 Util:</strong> {compiled.roofline_b1_util_pct}% · <strong>Hysteresis:</strong> ON≤{compiled.hysteresis.b_on} / OFF≥{compiled.hysteresis.b_off} · <strong>Kill Criterion:</strong> {compiled.kill_criterion}
-              </div>
-              <div style={{ display: "grid", gap: "0.5rem" }} data-testid="mission-stages-list">
-                {compiled.stages.map((st) => (
-                  <div
-                    key={st.stage}
-                    style={{
-                      padding: "0.6rem 0.75rem",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border)",
-                      background: "var(--bg-subtle, rgba(128,128,128,0.05))",
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>{st.stage}</div>
-                    <div style={{ fontSize: "0.84rem", marginTop: "0.15rem" }}><code>{st.decision}</code></div>
-                    <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.2rem" }}>{st.metric}</div>
-                    <div className="muted" style={{ fontSize: "0.75rem", marginTop: "0.15rem" }}>Ref: {st.paper}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.5rem" }}>
-                {(Object.keys(ARTIFACT_LABELS) as ArtifactTab[]).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    data-testid={`artifact-tab-${tab}`}
-                    className={artifactTab === tab ? "btn-primary" : "btn-secondary"}
-                    style={{ fontSize: "0.78rem", padding: "0.3rem 0.55rem" }}
-                    onClick={() => setArtifactTab(tab)}
-                  >
-                    {ARTIFACT_LABELS[tab]}
-                  </button>
-                ))}
-              </div>
-              <pre
-                data-testid="mission-artifact-viewer"
-                style={{
-                  margin: 0,
-                  padding: "0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--bg-subtle, rgba(128,128,128,0.06))",
-                  fontSize: "0.78rem",
-                  lineHeight: 1.45,
-                  maxHeight: "300px",
-                  overflow: "auto",
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-word",
-                }}
-              >
-                {compiled.artifacts[artifactTab]}
-              </pre>
-            </div>
-          </div>
-        ) : (
-          <p className="muted">Compiling cross-layer deployment plan…</p>
-        )}
-
-        {liveReceipt && (
-          <div
-            data-testid="mission-live-receipt"
-            style={{
-              marginTop: "0.85rem",
-              padding: "0.75rem",
-              borderRadius: "8px",
-              border: `1px solid ${liveReceipt.verified ? "var(--ok)" : "var(--warn)"}`,
-              background: "var(--bg-subtle, rgba(16,185,129,0.06))",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.35rem" }}>
-              <strong>In-Process Mock Router Verification (run #{liveReceipt.run_id})</strong>
-              <span style={{ fontWeight: 700, color: liveReceipt.verified ? "var(--ok)" : "var(--warn)" }}>
-                {liveReceipt.verified ? "VERIFIED_PASS" : "VERIFY_CHECK_FAILED"} · {liveReceipt.telemetry_mode}
-              </span>
-            </div>
-            <div className="muted" style={{ fontSize: "0.8rem", marginBottom: "0.35rem" }}>
-              This verifies router behavior only. Task quality and target hardware are not measured; deployment authorization is not granted.
-            </div>
-            <div className="muted" style={{ fontSize: "0.82rem" }}>
-              Compiled Hysteresis: <code>ON ≤ {liveReceipt.compiled_hysteresis.b_on} / OFF ≥ {liveReceipt.compiled_hysteresis.b_off}</code> ·
-              Requests: <strong>{liveReceipt.summary.total_requests}</strong> ·
-              Latency p50/p95/p99: <strong>{liveReceipt.summary.p50_ms} / {liveReceipt.summary.p95_ms} / {liveReceipt.summary.p99_ms} ms</strong> ·
-              Prefix Hit Rate: <strong>{liveReceipt.summary.prefix_hit_rate_pct}%</strong> ·
-              Speculation ON/OFF: <strong>{liveReceipt.summary.speculation_on_requests} / {liveReceipt.summary.speculation_off_requests}</strong> ({liveReceipt.summary.speculation_toggles} toggles)
-            </div>
-          </div>
-        )}
-
-        {compareData && (
-          <div style={{ marginTop: "0.85rem", overflowX: "auto" }} data-testid="mission-compare-table">
-            <h3 style={{ margin: "0 0 0.45rem 0", fontSize: "0.95rem" }}>
-              Simulated Accelerator Feasibility — No deployment authorization · Lowest-cost simulated-feasible candidate: <code>{compareData.recommended_hardware_id}</code>
-            </h3>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Accelerator</th>
-                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Simulated Feasibility</th>
-                  <th style={{ textAlign: "right", padding: "0.4rem" }}>Fleet $/hr</th>
-                  <th style={{ textAlign: "right", padding: "0.4rem" }}>Decode B=1 Util</th>
-                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Hysteresis</th>
-                  <th style={{ textAlign: "left", padding: "0.4rem" }}>Kill Criterion</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compareData.candidates.map((c) => (
-                  <tr key={c.hardware_id} style={{ borderTop: "1px solid var(--border)" }}>
-                    <td style={{ padding: "0.4rem", fontWeight: c.hardware_id === compareData.recommended_hardware_id ? 700 : 400 }}>
-                      {c.hardware_name}
-                    </td>
-                    <td style={{ padding: "0.4rem", color: "var(--warn)", fontWeight: 600 }}>
-                      {c.verdict === "SIMULATED_FEASIBLE" ? "SIMULATED FEASIBLE" : c.verdict}
-                    </td>
-                    <td style={{ padding: "0.4rem", textAlign: "right" }}>${c.hourly_fleet_usd.toFixed(2)}</td>
-                    <td style={{ padding: "0.4rem", textAlign: "right" }}>{c.roofline_b1_util_pct}%</td>
-                    <td style={{ padding: "0.4rem" }}><code>{c.hysteresis.b_on}/{c.hysteresis.b_off}</code></td>
-                    <td style={{ padding: "0.4rem" }} className="muted">{c.kill_criterion}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <MissionRunSummary compiled={compiled} liveReceipt={liveReceipt} compareData={compareData} />
 
         <section
           aria-labelledby="contract-review-bundle-heading"
