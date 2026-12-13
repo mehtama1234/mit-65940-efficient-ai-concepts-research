@@ -84,3 +84,7 @@ pre.code-box { background: var(--surface-2); border: 1px solid var(--border); bo
 .palette-item-hint { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
 .palette-empty { padding: 1rem; text-align: center; }
 
+.s2s-r-desk { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: var(--surface-2); }
+.s2s-r-svg { width: 100%; min-width: 620px; height: auto; display: block; color: var(--accent); }
+
+

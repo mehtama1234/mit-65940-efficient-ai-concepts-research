@@ -4,6 +4,7 @@ import { AuditLedgerPanel } from "../components/AuditLedgerPanel";
 import { PreflightGatePanel } from "../components/PreflightGatePanel";
 import { ProvenanceBar } from "../components/ProvenanceBar";
 import { RooflineChart } from "../components/RooflineChart";
+import { RooflineFloorSheet } from "../components/RooflineFloorSheet";
 import type {
   CalibrationResponse,
   MissionCompareResponse,
@@ -271,6 +272,8 @@ export function MissionControl({
         paperRef="MIT 6.5940 Lec 2–22 + Labs 1–12 · BitSmith + ElasticServe + TinyForge + FastGen + ClusterCoPilot"
         killCriterion="A measured target run must meet the declared quality/SLO floors and beat the strongest static baseline before acceptance."
       />
+
+      <RooflineFloorSheet onNavigate={onNavigate} />
 
       <section className="card" style={{ marginBottom: "1rem" }} aria-labelledby="source-bound-compile-heading" data-testid="source-bound-compile">
         <h2 id="source-bound-compile-heading" style={{ margin: "0 0 0.35rem" }}>Compile an Atlas mission contract</h2>
