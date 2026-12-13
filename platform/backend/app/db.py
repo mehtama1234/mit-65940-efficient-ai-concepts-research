@@ -20,13 +20,17 @@ PRIVATE_LEDGER_MODULES_SQL = ", ".join(f"'{module}'" for module in PRIVATE_LEDGE
 
 def _conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(db_path))
+    con = sqlite3.connect(str(db_path), timeout=5.0)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout = 5000")
+    con.execute("PRAGMA synchronous = NORMAL")
+    con.execute("PRAGMA foreign_keys = ON")
     return con
 
 
 def init_db(db_path: Path = DB_PATH) -> None:
     with _conn(db_path) as con:
+        con.execute("PRAGMA journal_mode = WAL")
         con.executescript(
             """
             CREATE TABLE IF NOT EXISTS simulation_runs (
@@ -416,4 +420,19 @@ def ledger_stats(db_path: Path = DB_PATH, owner_tenant_id: str | None = None) ->
             "by_module": {r["module"]: int(r["c"]) for r in by_mod_rows},
             "by_hardware": {r["hardware_id"]: int(r["c"]) for r in by_hw_rows},
         }
+
+
+def db_health_check(db_path: Path = DB_PATH) -> dict[str, Any]:
+    """Verify SQLite connectivity, WAL journal mode, and core append-only tables."""
+    with _conn(db_path) as con:
+        journal_mode = str(con.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        run_count = int(con.execute("SELECT COUNT(*) FROM simulation_runs").fetchone()[0])
+        contract_count = int(con.execute("SELECT COUNT(*) FROM platform_contract_records").fetchone()[0])
+        return {
+            "database": "ok",
+            "journal_mode": journal_mode,
+            "simulation_runs_count": run_count,
+            "platform_contract_records_count": contract_count,
+        }
+
 

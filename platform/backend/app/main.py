@@ -5,9 +5,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import BACKEND_ROOT
-from app.db import init_db
+from app.db import db_health_check, init_db
+from app.middleware import (
+    RequestObservabilityAndSecurityMiddleware,
+    SlidingWindowRateLimitMiddleware,
+    parse_cors_origins,
+)
 from app.routers import cluster, edge, knowledge, ledger, metrics, mission, preflight, quant, serving, visual
 
 
@@ -19,18 +25,31 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="RooflineOS API",
-    version="0.3.0",
+    version="0.4.0",
     description="Physics-grounded Efficient AI Control Plane & Compiler Backend",
     lifespan=lifespan,
 )
 
+app.add_middleware(RequestObservabilityAndSecurityMiddleware)
+app.add_middleware(SlidingWindowRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=parse_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/v1/ready", tags=["health"])
+def readiness_probe():
+    """Readiness probe verifying SQLite WAL persistence and core append-only tables."""
+    try:
+        db_status = db_health_check()
+        return {"status": "ready", **db_status}
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(exc)})
+
 
 app.include_router(knowledge.router)
 app.include_router(metrics.router)
