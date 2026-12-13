@@ -5,11 +5,12 @@ import asyncio
 import json
 from typing import AsyncGenerator
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 import httpx
 
+from app.config import HARDWARE_CATALOG
 from app.db import log_simulation_run
 from app.physics.roofline import compute_roofline, flash_attention_traffic
 from app.services.live_adapter import LiveMetricsAdapter
@@ -30,6 +31,13 @@ class ServingSimRequest(BaseModel):
     kv_block_size: int = Field(default=16, ge=4, le=256)
     enable_duo_attention: bool = True
     retrieval_head_ratio: float = Field(default=0.25, ge=0.05, le=1.0)
+
+    @field_validator("hardware_id")
+    @classmethod
+    def _validate_hardware_id(cls, value: str) -> str:
+        if value not in HARDWARE_CATALOG:
+            raise ValueError(f"Unknown hardware_id '{value}'. Supported: {', '.join(sorted(HARDWARE_CATALOG))}")
+        return value
 
 
 class FleetTargetsRequest(BaseModel):
@@ -64,7 +72,16 @@ def simulate_serving(req: ServingSimRequest, authorization: str | None = Header(
 
 
 @router.get("/roofline")
-def get_roofline_curve(hardware_id: str = "h100_sxm_80gb", hidden_dim: int = 4096, seq_len: int = 4096) -> dict:
+def get_roofline_curve(
+    hardware_id: str = "h100_sxm_80gb",
+    hidden_dim: int = Query(default=4096, ge=64, le=65536),
+    seq_len: int = Query(default=4096, ge=1, le=1_048_576),
+) -> dict:
+    if hardware_id not in HARDWARE_CATALOG:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown hardware_id '{hardware_id}'. Supported: {', '.join(sorted(HARDWARE_CATALOG))}",
+        )
     batches = [1, 4, 16, 32, 64, 128, 256, 512, 1024]
     points = [compute_roofline(hardware_id=hardware_id, batch_tokens=b, hidden_dim=hidden_dim) for b in batches]
     flash = flash_attention_traffic(seq_len=seq_len)
@@ -277,8 +294,13 @@ async def rollback_fleet_policy(
 async def stream_serving(
     hardware_id: str = "h100_sxm_80gb",
     workload_profile: str = "mixed_chat_and_coding_agents",
-    max_ticks: int = 12,
+    max_ticks: int = Query(default=12, ge=1, le=48),
 ) -> StreamingResponse:
+    if hardware_id not in HARDWARE_CATALOG:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown hardware_id '{hardware_id}'. Supported: {', '.join(sorted(HARDWARE_CATALOG))}",
+        )
     sim = run_serving_simulation(hardware_id=hardware_id, workload_profile=workload_profile)
     events_by_ts: dict[int, list[dict]] = {}
     for ev in sim["events"]:

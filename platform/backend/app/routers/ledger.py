@@ -132,6 +132,16 @@ def diff_ledger_runs(run_a: int, run_b: int, authorization: str | None = Header(
     }
 
 
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection without altering normal numeric or text cells."""
+    if isinstance(value, str) and value and value[0] in _CSV_FORMULA_PREFIXES:
+        return f"'{value}"
+    return value
+
+
 @router.get("/export.csv")
 def export_ledger_csv(
     limit: int = Query(default=100, ge=1, le=200),
@@ -146,12 +156,12 @@ def export_ledger_csv(
     writer.writerow(["id", "created_at", "module", "hardware_id", "passed_kill_criteria", "summary_json"])
     for r in runs:
         writer.writerow([
-            r["id"],
-            r["created_at"],
-            r["module"],
-            r["hardware_id"],
-            r["passed_kill_criteria"],
-            json.dumps(r["summary"], sort_keys=True),
+            _safe_csv_cell(r["id"]),
+            _safe_csv_cell(r["created_at"]),
+            _safe_csv_cell(r["module"]),
+            _safe_csv_cell(r["hardware_id"]),
+            _safe_csv_cell(r["passed_kill_criteria"]),
+            _safe_csv_cell(json.dumps(r["summary"], sort_keys=True)),
         ])
     return Response(
         content=buf.getvalue(),
