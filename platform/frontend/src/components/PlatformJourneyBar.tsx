@@ -1,34 +1,18 @@
 import { useEffect, useState } from "react";
 import { Badge, StatusTag } from "@mehtama1234/signal-desk-ui";
 import { api } from "../api/client";
+import {
+  CLAIMS_HONESTY_LABEL,
+  activeStageForTab,
+  buildJourneyStages,
+  normalizeAtlasOrigin,
+} from "./floorHelpers";
 
-export const ATLAS_ORIGIN = (
-  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ATLAS_ORIGIN ||
-  "http://127.0.0.1:3000"
-).replace(/\/+$/, "");
+export const ATLAS_ORIGIN = normalizeAtlasOrigin(
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ATLAS_ORIGIN,
+);
 
-interface JourneyStage {
-  step: number;
-  label: string;
-  target: "atlas" | "roofline";
-  href?: string;
-  tab?: string;
-}
-
-const JOURNEY_STAGES: JourneyStage[] = [
-  { step: 1, label: "Question", target: "atlas", href: `${ATLAS_ORIGIN}/overview` },
-  { step: 2, label: "Evidence", target: "atlas", href: `${ATLAS_ORIGIN}/evidence` },
-  { step: 3, label: "Plan & Compile", target: "roofline", tab: "mission" },
-  { step: 4, label: "Execute & Rollout", target: "roofline", tab: "serving" },
-  { step: 5, label: "Blind Review", target: "atlas", href: `${ATLAS_ORIGIN}/blind` },
-  { step: 6, label: "Audit Ledger", target: "roofline", tab: "mission" },
-];
-
-function activeStageForTab(tab: string): number {
-  if (tab === "knowledge") return 2;
-  if (tab === "mission") return 3;
-  return 4;
-}
+const JOURNEY_STAGES = buildJourneyStages(ATLAS_ORIGIN);
 
 export function PlatformJourneyBar({
   activeTab,
@@ -108,7 +92,7 @@ export function PlatformJourneyBar({
               {apiState === "online" ? "API Online" : apiState === "offline" ? "API Offline" : "Checking API…"}
             </Badge>
           </span>
-          <StatusTag kind="reading">claims_allowed: false</StatusTag>
+          <StatusTag kind="reading">{CLAIMS_HONESTY_LABEL}</StatusTag>
           <a
             href={`${ATLAS_ORIGIN}/overview`}
             target="_blank"

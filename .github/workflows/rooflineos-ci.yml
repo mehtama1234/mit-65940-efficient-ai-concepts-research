@@ -55,7 +55,7 @@ jobs:
           python3 -m app.cli verify-live --preset enterprise_coding_agent_70b
 
   rooflineos-frontend:
-    name: RooflineOS Frontend Typecheck & Build
+    name: RooflineOS Frontend Test, Typecheck & Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,9 +86,15 @@ jobs:
       - name: Install dependencies
         working-directory: platform/frontend
         run: npm ci --ignore-scripts || npm install --ignore-scripts
-      - name: Typecheck & production build
+      - name: Typecheck
         working-directory: platform/frontend
-        run: npm run typecheck && npm run build
+        run: npm run typecheck
+      - name: Run frontend unit tests
+        working-directory: platform/frontend
+        run: npm test
+      - name: Production build
+        working-directory: platform/frontend
+        run: npm run build
 
   rooflineos-browser-e2e:
     name: RooflineOS Browser E2E (desktop + mobile)

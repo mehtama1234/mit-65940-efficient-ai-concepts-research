@@ -1,88 +1,18 @@
 import { useState } from "react";
 import { ATLAS_ORIGIN } from "./PlatformJourneyBar";
+import {
+  HARDWARE_FAMILY_CARDS,
+  buildRooflineStations,
+  formatStationDetail,
+  isStationHighlighted,
+  type FloorSimulationMode,
+} from "./floorHelpers";
 
-interface RooflineStation {
-  id: string;
-  num: string;
-  short: string;
-  name: string;
-  metric: string;
-  detail: string;
-  tab?: string;
-  href?: string;
-  isGate?: boolean;
-  isGhost?: boolean;
-  x: number;
-}
-
-const STATIONS: RooflineStation[] = [
-  {
-    id: "handoff",
-    num: "01",
-    short: "Atlas Handoff",
-    name: "Signal-Desk MissionSpec (?handoff_b64=)",
-    metric: "Digest-pinned v1",
-    detail: "Receives source-pinned MissionSpec + EvidenceBundle directly from Signal-Desk Studio.",
-    href: `${ATLAS_ORIGIN}/floor`,
-    x: 24,
-  },
-  {
-    id: "compiler",
-    num: "02",
-    short: "Compiler",
-    name: "Roofline Mission Compiler",
-    metric: "Physics ceilings",
-    detail: "Checks batch, KV cache, quantization, SRAM, and cluster budgets against roofline equations.",
-    tab: "mission",
-    x: 168,
-  },
-  {
-    id: "preflight",
-    num: "03",
-    short: "Preflight Gate",
-    name: "Production Acceptance Preflight Gate",
-    metric: "Fail-closed check",
-    detail: "Blocks external promotion until OIDC/JWKS, signing keys, and target hardware checks exit 0.",
-    tab: "mission",
-    isGate: true,
-    x: 312,
-  },
-  {
-    id: "families",
-    num: "04",
-    short: "5 Families",
-    name: "ElasticServe · BitSmith · TinyForge · Cluster · FastGen",
-    metric: "5 hardware planes",
-    detail: "Dedicated workspaces for Serving, Quantization, Edge MCU, Distributed Cluster, and Visual Diffusion.",
-    tab: "serving",
-    x: 456,
-  },
-  {
-    id: "ledger",
-    num: "05",
-    short: "Audit Ledger",
-    name: "SQLite Audit Ledger & Drift Feedback",
-    metric: "?drift_b64= return",
-    detail: "Records every run, computes metric diffs, and emits SHA-256 drift proposals back to Atlas Blinded Review.",
-    tab: "mission",
-    x: 600,
-  },
-  {
-    id: "gpu-ghost",
-    num: "06",
-    short: "External GPU",
-    name: "External Hardware Acceptance (Ghost)",
-    metric: "HOLD · 0/5 closed",
-    detail: "Dashed ghost station: awaiting live NVIDIA GPU target, OIDC/JWKS issuer, and independent human review.",
-    tab: "mission",
-    isGhost: true,
-    x: 744,
-  },
-];
+const STATIONS = buildRooflineStations(ATLAS_ORIGIN);
 
 export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const [selectedId, setSelectedId] = useState<string>("preflight");
-  const [mode, setMode] = useState<"rehearsal" | "blocked" | "rollback">("rehearsal");
+  const [mode, setMode] = useState<FloorSimulationMode>("rehearsal");
   const active = STATIONS.find((s) => s.id === selectedId) || STATIONS[2];
 
   return (
@@ -98,7 +28,7 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
           <select
             aria-label="Roofline floor simulation state"
             value={mode}
-            onChange={(e) => setMode(e.target.value as typeof mode)}
+            onChange={(e) => setMode(e.target.value as FloorSimulationMode)}
             style={{ padding: "0.35rem 0.5rem", borderRadius: "6px", border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--fg)" }}
           >
             <option value="rehearsal">State: Local Rehearsal</option>
@@ -136,8 +66,7 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
             const y = 78;
             const topPts = `${st.x + 12},${y - 20} ${st.x + 124},${y - 20} ${st.x + 112},${y} ${st.x},${y}`;
             const rightPts = `${st.x + 112},${y} ${st.x + 124},${y - 20} ${st.x + 124},${y + 46} ${st.x + 112},${y + 66}`;
-            const isHighlightedGate =
-              st.isGate || (mode === "rollback" && st.id === "families") || (mode === "blocked" && st.id === "preflight");
+            const isHighlightedGate = isStationHighlighted(st, mode);
             const stroke = st.isGhost ? "var(--muted)" : isHighlightedGate || isSel ? "var(--accent)" : "var(--border)";
             const fillFront = st.isGhost ? "transparent" : isHighlightedGate ? "var(--accent-soft)" : "var(--surface)";
             const fillTop = st.isGhost ? "transparent" : "var(--surface-2)";
@@ -190,19 +119,17 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
         <div>
           <strong>Station {active.num}: {active.name}</strong>
           <div className="muted" style={{ fontSize: "0.82rem", marginTop: "0.2rem" }}>
-            {active.detail}
-            {mode === "blocked" && " (Preflight blocked: external GPU & OIDC/JWKS required.)"}
-            {mode === "rollback" && " (Canary rollback active: reverted router policy on SLA breach.)"}
+            {formatStationDetail(active, mode)}
           </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
           {active.id === "families" ? (
             <>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate("serving")}>ElasticServe</button>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate("quant")}>BitSmith</button>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate("edge")}>TinyForge</button>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate("cluster")}>ClusterCoPilot</button>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate("visual")}>FastGen</button>
+              {HARDWARE_FAMILY_CARDS.map((fam) => (
+                <button key={fam.tab} type="button" className="btn-secondary" onClick={() => onNavigate(fam.tab)}>
+                  {fam.name}
+                </button>
+              ))}
             </>
           ) : active.href ? (
             <a href={active.href} target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ textDecoration: "none" }}>
@@ -225,13 +152,7 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
           gap: "0.55rem",
         }}
       >
-        {[
-          { tab: "serving", name: "ElasticServe", eq: "P = min(P_peak, I · B_HBM)", gate: "TTFT <= 500ms · TPOT <= 35ms", local: "PASS (local)", ext: "HOLD (GPU)" },
-          { tab: "quant", name: "BitSmith", eq: "MSE(W·X, Q(W)·X)", gate: "Rel L2 <= 5% · INT4", local: "PASS (local)", ext: "HOLD (GPU)" },
-          { tab: "edge", name: "TinyForge", eq: "Peak SRAM <= Budget", gate: "Zero OOM · Patch schedule", local: "PASS (local)", ext: "HOLD (MCU)" },
-          { tab: "cluster", name: "ClusterCoPilot", eq: "Mem_GPU = State / (DP·TP·PP)", gate: "Fits HBM · Bubble <= 15%", local: "PASS (local)", ext: "HOLD (Cluster)" },
-          { tab: "visual", name: "FastGen", eq: "FLOPs ∝ Tokens² · Steps", gate: "Token budget <= Ceiling", local: "PASS (local)", ext: "HOLD (GPU)" },
-        ].map((fam) => (
+        {HARDWARE_FAMILY_CARDS.map((fam) => (
           <button
             key={fam.tab}
             type="button"

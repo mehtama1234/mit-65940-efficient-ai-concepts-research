@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchReadiness } from "./api/client";
 import { CommandPalette } from "./components/CommandPalette";
+import {
+  ROOFLINE_TABS,
+  buildTabUrl,
+  readTabFromSearch,
+  resolveRooflineTab,
+} from "./components/floorHelpers";
 import { PlatformJourneyBar } from "./components/PlatformJourneyBar";
 import { WorkspaceErrorBoundary } from "./components/WorkspaceErrorBoundary";
 import type { ReadinessResponse } from "./types/contracts";
@@ -12,22 +18,11 @@ import { KnowledgeGraph } from "./workspaces/KnowledgeGraph";
 import { MissionControl } from "./workspaces/MissionControl";
 import { TinyForge } from "./workspaces/TinyForge";
 
-const TABS = [
-  { id: "mission", label: "Mission Control" },
-  { id: "serving", label: "ElasticServe" },
-  { id: "quant", label: "BitSmith" },
-  { id: "edge", label: "TinyForge" },
-  { id: "cluster", label: "ClusterCoPilot" },
-  { id: "visual", label: "FastGen" },
-  { id: "knowledge", label: "Knowledge Graph" },
-] as const;
-
-const VALID_TABS = new Set<string>(TABS.map((t) => t.id));
+const TABS = ROOFLINE_TABS;
 
 function readTabFromUrl(): string {
   try {
-    const param = new URLSearchParams(window.location.search).get("tab") || "";
-    return VALID_TABS.has(param) ? param : "mission";
+    return readTabFromSearch(window.location.search);
   } catch {
     return "mission";
   }
@@ -71,17 +66,12 @@ export function App() {
   }, [theme]);
 
   const navigateTab = useCallback((nextTab: string) => {
-    const resolved = VALID_TABS.has(nextTab) ? nextTab : "mission";
+    const resolved = resolveRooflineTab(nextTab);
     setTab(resolved);
     try {
-      const url = new URL(window.location.href);
-      if (resolved === "mission") {
-        url.searchParams.delete("tab");
-      } else {
-        url.searchParams.set("tab", resolved);
-      }
-      if (url.toString() !== window.location.href) {
-        window.history.pushState({ tab: resolved }, "", url.toString());
+      const nextUrl = buildTabUrl(window.location.href, resolved);
+      if (nextUrl !== window.location.href) {
+        window.history.pushState({ tab: resolved }, "", nextUrl);
       }
     } catch {
       // ignore history errors in sandboxed frames
