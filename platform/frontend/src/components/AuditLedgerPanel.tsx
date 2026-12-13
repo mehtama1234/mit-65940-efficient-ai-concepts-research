@@ -1,25 +1,23 @@
 import { useEffect, useState } from "react";
-import { StateBanner } from "@mehtama1234/signal-desk-ui/finance";
 import { ScLedgerBoard } from "@mehtama1234/signal-desk-ui/boards/ScLedger";
 import { EvSealedBoard } from "@mehtama1234/signal-desk-ui/boards/EvSealed";
 import { api } from "../api/client";
 import type {
-  DriftFeedbackProposalResponse,
   LedgerDiffResponse,
   LedgerRun,
   LedgerRunsResponse,
 } from "../types/contracts";
-import { ATLAS_ORIGIN } from "./PlatformJourneyBar";
-
-function encodeBase64Url(obj: Record<string, unknown>): string {
-  const json = JSON.stringify(obj);
-  const bytes = new TextEncoder().encode(json);
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+import { AuditReplayDrawer } from "./audit/AuditReplayDrawer";
+import {
+  AUDIT_MODULE_OPTIONS,
+  buildLedgerCsvExportUrl,
+  buildReplayShareUrl,
+  formatDeltaValue,
+  formatDiffDriftReason,
+  formatKillGateStatus,
+  type DriftFeedbackTarget,
+  type ReferenceBoardMode,
+} from "./audit/auditHelpers";
 
 export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
   const [moduleFilter, setModuleFilter] = useState<string>("");
@@ -30,16 +28,8 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
   const [diffing, setDiffing] = useState(false);
 
   const [replayRun, setReplayRun] = useState<LedgerRun | null>(null);
-  const [copiedUrl, setCopiedUrl] = useState(false);
-
-  const [driftRunId, setDriftRunId] = useState<number | null>(null);
-  const [driftSignal, setDriftSignal] = useState<"weakens" | "triggers_disproof" | "baseline" | "strengthens">("triggers_disproof");
-  const [driftSlug, setDriftSlug] = useState("speculative-decoding-and-disaggregated-serving");
-  const [driftReason, setDriftReason] = useState("");
-  const [driftBusy, setDriftBusy] = useState(false);
-  const [driftError, setDriftError] = useState("");
-  const [driftProposal, setDriftProposal] = useState<DriftFeedbackProposalResponse | null>(null);
-  const [showReferenceBoards, setShowReferenceBoards] = useState<"none" | "ledger" | "sealed">("none");
+  const [driftTarget, setDriftTarget] = useState<DriftFeedbackTarget | null>(null);
+  const [showReferenceBoards, setShowReferenceBoards] = useState<ReferenceBoardMode>("none");
 
   const load = async (mod: string) => {
     setLoadError("");
@@ -68,107 +58,44 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
     });
   };
 
-  const runDiff = async () => {
-    if (selected.length !== 2) return;
+  const executeDiff = async (runA: number, runB: number) => {
     setDiffing(true);
-    setDriftError("");
+    setLoadError("");
     try {
-      const res = await api.ledgerDiff(selected[0], selected[1]);
+      const res = await api.ledgerDiff(runA, runB);
       setDiff(res);
     } catch (err) {
-      setDriftError(err instanceof Error ? err.message : String(err));
+      setLoadError(err instanceof Error ? err.message : String(err));
     } finally {
       setDiffing(false);
     }
+  };
+
+  const runDiff = async () => {
+    if (selected.length !== 2) return;
+    await executeDiff(selected[0], selected[1]);
   };
 
   const diffLatestTwo = async () => {
     if (!data || data.runs.length < 2) return;
     const pair = [data.runs[1].id, data.runs[0].id];
     setSelected(pair);
-    setDiffing(true);
-    setDriftError("");
-    try {
-      const res = await api.ledgerDiff(pair[0], pair[1]);
-      setDiff(res);
-    } catch (err) {
-      setDriftError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setDiffing(false);
-    }
+    await executeDiff(pair[0], pair[1]);
   };
 
   const openReplay = (run: LedgerRun) => {
     setReplayRun(run);
-    setCopiedUrl(false);
     try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", "mission");
-      url.searchParams.set("run_id", String(run.id));
-      window.history.replaceState({}, "", url.toString());
+      const shareUrl = buildReplayShareUrl(window.location.href, run.id);
+      window.history.replaceState({}, "", shareUrl);
     } catch {
       // ignore
     }
   };
 
-  const copyShareUrl = async (runId: number) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", "mission");
-    url.searchParams.set("run_id", String(runId));
-    try {
-      await navigator.clipboard.writeText(url.toString());
-      setCopiedUrl(true);
-    } catch {
-      setCopiedUrl(false);
-    }
-  };
-
   const openDriftForm = (runId: number, defaultReason: string) => {
-    setDriftRunId(runId);
-    setDriftReason(defaultReason);
-    setDriftError("");
-    setDriftProposal(null);
+    setDriftTarget({ runId, defaultReason });
   };
-
-  const submitDriftFeedback = async () => {
-    if (!driftRunId) return;
-    const trimmed = driftReason.trim();
-    if (trimmed.length < 8) {
-      setDriftError("Please provide at least 8 characters describing the observed drift or regression.");
-      return;
-    }
-    setDriftBusy(true);
-    setDriftError("");
-    try {
-      const res = await api.proposeDriftFeedback({
-        run_id: driftRunId,
-        reason: trimmed,
-        disproof_signal: driftSignal,
-        target_atlas_slug: driftSlug.trim() || "speculative-decoding-and-disaggregated-serving",
-      });
-      setDriftProposal(res);
-      void load(moduleFilter);
-    } catch (err) {
-      setDriftError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setDriftBusy(false);
-    }
-  };
-
-  const atlasDriftUrl = driftProposal
-    ? `${ATLAS_ORIGIN}/blind?drift_b64=${encodeBase64Url({
-        proposal_id: driftProposal.proposal_id,
-        proposal_sha256: driftProposal.proposal_sha256,
-        source_run_id: driftProposal.source_run_id,
-        source_module: driftProposal.source_module,
-        hardware_id: driftProposal.hardware_id,
-        disproof_signal: driftProposal.disproof_signal,
-        target_atlas_slug: driftProposal.target_atlas_slug,
-        reason: driftProposal.reason,
-        status: driftProposal.status,
-        claims_allowed: false,
-      })}`
-    : "";
 
   return (
     <div className="card" style={{ marginTop: "1rem" }} data-testid="audit-ledger-card">
@@ -188,12 +115,11 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
             onChange={(e) => setModuleFilter(e.target.value)}
             style={{ padding: "0.35rem 0.5rem" }}
           >
-            <option value="">All Modules</option>
-            <option value="mission_compiler">mission_compiler</option>
-            <option value="mission_live_verify">mission_live_verify</option>
-            <option value="serving">serving</option>
-            <option value="live_router_bench">live_router_bench</option>
-            <option value="drift_feedback_proposal">drift_feedback_proposal</option>
+            {AUDIT_MODULE_OPTIONS.map((opt) => (
+              <option key={opt.value || "all"} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
           <button
             type="button"
@@ -210,7 +136,7 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
             </button>
           )}
           <a
-            href="/api/v1/ledger/export.csv?limit=100"
+            href={buildLedgerCsvExportUrl(100)}
             className="btn-secondary"
             style={{ textDecoration: "none", display: "inline-block" }}
           >
@@ -254,7 +180,7 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
                   <td style={{ padding: "0.35rem" }}><code>{r.module}</code></td>
                   <td style={{ padding: "0.35rem" }}>{r.hardware_id}</td>
                   <td style={{ padding: "0.35rem", fontWeight: 700, color: r.passed_kill_criteria ? "var(--ok)" : "var(--warn)" }}>
-                    {r.passed_kill_criteria ? "PASS" : "FAIL"}
+                    {formatKillGateStatus(r.passed_kill_criteria)}
                   </td>
                   <td style={{ padding: "0.35rem" }} className="muted">{r.created_at}</td>
                   <td style={{ padding: "0.35rem", textAlign: "right" }}>
@@ -277,54 +203,6 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
         <p className="muted">No logged runs yet.</p>
       )}
 
-      {replayRun && (
-        <div className="drawer" data-testid="audit-replay-drawer">
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-            <div>
-              <strong>Provenance &amp; Audit Replay — Run #{replayRun.id}</strong>{" "}
-              <span className="pill pill-muted">{replayRun.module}</span>{" "}
-              <span className={`pill ${replayRun.passed_kill_criteria ? "pill-ok" : "pill-danger"}`}>
-                {replayRun.passed_kill_criteria ? "KILL GATE PASS" : "KILL GATE FAIL"}
-              </span>{" "}
-              <span className="pill pill-muted">claims_allowed: false</span>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void copyShareUrl(replayRun.id)}
-              >
-                {copiedUrl ? "Copied Run URL" : "Copy Shareable Run URL"}
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                data-testid="btn-propose-drift-from-replay"
-                onClick={() =>
-                  openDriftForm(
-                    replayRun.id,
-                    `Run #${replayRun.id} (${replayRun.module} on ${replayRun.hardware_id}) requires independent Atlas Meaning Review.`,
-                  )
-                }
-              >
-                Propose Drift Feedback to Atlas
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setReplayRun(null)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-          <div className="muted" style={{ fontSize: "0.8rem", marginTop: "0.35rem" }}>
-            Hardware: <code>{replayRun.hardware_id}</code> · Recorded: <code>{replayRun.created_at}</code>
-          </div>
-          <pre className="code-box">{JSON.stringify(replayRun.summary, null, 2)}</pre>
-        </div>
-      )}
-
       {diff && (
         <div
           data-testid="audit-ledger-diff"
@@ -345,12 +223,7 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
               type="button"
               className="btn-primary"
               data-testid="btn-propose-drift-feedback"
-              onClick={() =>
-                openDriftForm(
-                  diff.run_b.id,
-                  `Diff #${diff.run_a.id} -> #${diff.run_b.id} (${diff.changed_count} changed fields on ${diff.run_b.hardware_id}) flagged for Atlas review.`,
-                )
-              }
+              onClick={() => openDriftForm(diff.run_b.id, formatDiffDriftReason(diff))}
             >
               Propose Drift Feedback to Atlas
             </button>
@@ -374,7 +247,7 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
                     <td style={{ padding: "0.3rem" }}>{String(d.run_a_val ?? "—")}</td>
                     <td style={{ padding: "0.3rem" }}>{String(d.run_b_val ?? "—")}</td>
                     <td style={{ padding: "0.3rem", textAlign: "right" }}>
-                      {d.delta !== null ? (d.delta > 0 ? `+${d.delta}` : String(d.delta)) : "—"}
+                      {formatDeltaValue(d.delta)}
                     </td>
                   </tr>
                 ))}
@@ -384,114 +257,14 @@ export function AuditLedgerPanel({ refreshSignal }: { refreshSignal: number }) {
         </div>
       )}
 
-      {driftRunId !== null && (
-        <div className="drawer" data-testid="drift-feedback-composer" style={{ borderColor: "var(--accent)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-            <strong>Draft Drift Feedback Proposal (Source Run #{driftRunId})</strong>
-            <span className="pill pill-muted">draft_awaiting_meaning_review · claims_allowed: false</span>
-          </div>
-          <div className="controls" style={{ marginTop: "0.6rem", marginBottom: "0.5rem" }}>
-            <label className="ctrl">
-              Disproof Signal
-              <select
-                data-testid="drift-signal-select"
-                value={driftSignal}
-                onChange={(e) => setDriftSignal(e.target.value as typeof driftSignal)}
-              >
-                <option value="triggers_disproof">triggers_disproof</option>
-                <option value="weakens">weakens</option>
-                <option value="baseline">baseline</option>
-                <option value="strengthens">strengthens</option>
-              </select>
-            </label>
-            <label className="ctrl" style={{ flex: "1 1 240px" }}>
-              Target Atlas Slug
-              <input
-                type="text"
-                data-testid="drift-slug-input"
-                value={driftSlug}
-                onChange={(e) => setDriftSlug(e.target.value)}
-                style={{
-                  background: "var(--surface-2)",
-                  color: "var(--fg)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-inner)",
-                  padding: "0.35rem 0.5rem",
-                }}
-              />
-            </label>
-          </div>
-          <label className="ctrl" style={{ width: "100%", marginBottom: "0.6rem" }}>
-            Evidence Summary &amp; Reason
-            <textarea
-              data-testid="drift-reason-input"
-              rows={2}
-              value={driftReason}
-              onChange={(e) => setDriftReason(e.target.value)}
-              style={{
-                width: "100%",
-                background: "var(--surface-2)",
-                color: "var(--fg)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-inner)",
-                padding: "0.45rem 0.55rem",
-                font: "400 0.86rem/1.4 var(--font-body)",
-              }}
-            />
-          </label>
-          {driftError && (
-            <div role="alert" style={{ color: "var(--danger)", fontSize: "0.84rem", marginBottom: "0.5rem" }}>
-              {driftError}
-            </div>
-          )}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
-            <button
-              type="button"
-              className="btn-primary"
-              data-testid="btn-submit-drift-feedback"
-              disabled={driftBusy}
-              onClick={() => void submitDriftFeedback()}
-            >
-              {driftBusy ? "Pinning Proposal…" : "Emit Immutable Draft Proposal"}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setDriftRunId(null);
-                setDriftProposal(null);
-                setDriftError("");
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-
-          {driftProposal && (
-            <div data-testid="drift-proposal-result" style={{ marginTop: "0.75rem" }}>
-              <StateBanner
-                tone="hold"
-                label={driftProposal.status}
-                meaning="claims_allowed: false"
-                head={`Draft Proposal Logged: ${driftProposal.proposal_id} (Ledger #${driftProposal.ledger_run_id})`}
-                line={`SHA-256: ${driftProposal.proposal_sha256} · Source Run #${driftProposal.source_run_id} (${driftProposal.source_module} on ${driftProposal.hardware_id})`}
-              />
-              <div style={{ marginTop: "0.55rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                <a
-                  href={atlasDriftUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary"
-                  data-testid="btn-open-atlas-drift-review"
-                  style={{ textDecoration: "none", display: "inline-block" }}
-                >
-                  Open in Atlas Blinded Review →
-                </a>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <AuditReplayDrawer
+        replayRun={replayRun}
+        onCloseReplay={() => setReplayRun(null)}
+        driftTarget={driftTarget}
+        onOpenDriftForm={openDriftForm}
+        onCloseDriftForm={() => setDriftTarget(null)}
+        onProposalCreated={() => void load(moduleFilter)}
+      />
 
       <div style={{ marginTop: "0.9rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border)" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>

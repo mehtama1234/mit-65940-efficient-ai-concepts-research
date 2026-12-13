@@ -7,6 +7,7 @@ from fastapi import APIRouter, Header
 from fastapi.responses import Response
 
 from app.db import latest_runs_by_hardware
+from app.middleware import render_http_metrics_prometheus
 from app.services.identity import require_principal
 
 router = APIRouter(tags=["metrics"])
@@ -74,4 +75,5 @@ def render_calibration_metrics(owner_tenant_id: str) -> str:
 @router.get("/metrics")
 def metrics(authorization: str | None = Header(default=None)) -> Response:
     principal = require_principal(authorization, "ledger:read", required_role="operator")
-    return Response(render_calibration_metrics(principal.tenant_id), media_type="text/plain; version=0.0.4; charset=utf-8")
+    payload = render_calibration_metrics(principal.tenant_id) + render_http_metrics_prometheus()
+    return Response(payload, media_type="text/plain; version=0.0.4; charset=utf-8")
