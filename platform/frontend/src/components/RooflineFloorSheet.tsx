@@ -216,9 +216,47 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
         </div>
       </div>
 
+      <div
+        data-testid="roofline-five-family-depth"
+        style={{
+          marginTop: "0.75rem",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: "0.55rem",
+        }}
+      >
+        {[
+          { tab: "serving", name: "ElasticServe", eq: "P = min(P_peak, I · B_HBM)", gate: "TTFT <= 500ms · TPOT <= 35ms", local: "PASS (local)", ext: "HOLD (GPU)" },
+          { tab: "quant", name: "BitSmith", eq: "MSE(W·X, Q(W)·X)", gate: "Rel L2 <= 5% · INT4", local: "PASS (local)", ext: "HOLD (GPU)" },
+          { tab: "edge", name: "TinyForge", eq: "Peak SRAM <= Budget", gate: "Zero OOM · Patch schedule", local: "PASS (local)", ext: "HOLD (MCU)" },
+          { tab: "cluster", name: "ClusterCoPilot", eq: "Mem_GPU = State / (DP·TP·PP)", gate: "Fits HBM · Bubble <= 15%", local: "PASS (local)", ext: "HOLD (Cluster)" },
+          { tab: "visual", name: "FastGen", eq: "FLOPs ∝ Tokens² · Steps", gate: "Token budget <= Ceiling", local: "PASS (local)", ext: "HOLD (GPU)" },
+        ].map((fam) => (
+          <button
+            key={fam.tab}
+            type="button"
+            className="drawer"
+            style={{ marginTop: 0, textAlign: "left", cursor: "pointer" }}
+            onClick={() => onNavigate(fam.tab)}
+          >
+            <div style={{ fontWeight: 700, fontSize: "0.86rem" }}>{fam.name} →</div>
+            <div className="muted" style={{ fontSize: "0.74rem", fontFamily: "var(--font-mono)", marginTop: "0.15rem" }}>
+              {fam.eq}
+            </div>
+            <div className="muted" style={{ fontSize: "0.75rem", marginTop: "0.2rem" }}>
+              {fam.gate}
+            </div>
+            <div style={{ marginTop: "0.35rem", display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+              <span className="pill pill-ok">{fam.local}</span>
+              <span className="pill pill-muted">{fam.ext}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+
       <div style={{ marginTop: "0.65rem", paddingTop: "0.5rem", borderTop: "1px solid var(--border)", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.78rem" }} className="muted">
-        <span>FIG. 1 — RooflineOS execution floor. Dashed ghost: external GPU acceptance (hold).</span>
-        <code>ROOFLINE-000 FLOOR · DRAFT · REV A</code>
+        <span>FIG. 1 — RooflineOS execution floor &amp; 5-family depth strip. Dashed ghost: external hardware acceptance (hold).</span>
+        <code>ROOFLINE-000/001 FLOOR · DRAFT · REV B</code>
       </div>
     </section>
   );
