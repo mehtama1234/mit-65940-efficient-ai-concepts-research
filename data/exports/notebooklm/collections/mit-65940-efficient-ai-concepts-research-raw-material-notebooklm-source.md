@@ -1,6 +1,6 @@
 # mit-65940-efficient-ai-concepts-research — Collection: raw-material
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-13`) | Files: 38
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 38
 
 ## Source: `raw-material/slides/text/lec-01.txt`
 
