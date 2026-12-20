@@ -14,6 +14,7 @@ const STATIONS = buildRooflineStations(ATLAS_ORIGIN);
 export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const [selectedId, setSelectedId] = useState<string>("preflight");
   const [mode, setMode] = useState<FloorSimulationMode>("rehearsal");
+  const [showBriefPreview, setShowBriefPreview] = useState<boolean>(false);
   const active = STATIONS.find((s) => s.id === selectedId) || STATIONS[2];
 
   function handleExportConferenceBrief() {
@@ -60,6 +61,15 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
           >
             Export Conference Brief (.md)
           </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-toggle-conference-preview"
+            aria-expanded={showBriefPreview}
+            onClick={() => setShowBriefPreview((prev) => !prev)}
+          >
+            {showBriefPreview ? "Hide Brief" : "Preview Brief"}
+          </button>
           <a
             href={`${ATLAS_ORIGIN}/conference`}
             target="_blank"
@@ -81,6 +91,40 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
           </a>
         </div>
       </div>
+
+      {showBriefPreview && (
+        <div
+          className="drawer"
+          data-testid="roofline-conference-preview"
+          style={{ marginBottom: "0.75rem" }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.45rem" }}>
+            <strong style={{ fontSize: "0.82rem" }}>Hardware Conference Brief Preview ({mode})</strong>
+            <span className="muted" style={{ fontSize: "0.74rem", fontFamily: "var(--font-mono)" }}>
+              rooflineos-hardware-conference-brief.md
+            </span>
+          </div>
+          <pre
+            style={{
+              margin: 0,
+              padding: "0.65rem 0.75rem",
+              maxHeight: "260px",
+              overflow: "auto",
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              borderRadius: "6px",
+              border: "1px solid var(--border)",
+              background: "var(--surface-2)",
+              color: "var(--fg)",
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.76rem",
+              lineHeight: 1.45,
+            }}
+          >
+            {renderRooflineConferenceBriefMarkdown({ atlasOrigin: ATLAS_ORIGIN, mode })}
+          </pre>
+        </div>
+      )}
 
       <div className="s2s-r-desk">
         <svg

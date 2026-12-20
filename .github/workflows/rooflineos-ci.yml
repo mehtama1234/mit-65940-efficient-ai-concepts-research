@@ -53,6 +53,8 @@ jobs:
         run: |
           python3 -m app.cli compile --preset enterprise_coding_agent_70b
           python3 -m app.cli verify-live --preset enterprise_coding_agent_70b
+      - name: Verify RooflineOS conference brief (0 clichés, claims_allowed=false)
+        run: python3 scripts/build_roofline_conference_brief.py --verify
 
   rooflineos-frontend:
     name: RooflineOS Frontend Test, Typecheck & Build
