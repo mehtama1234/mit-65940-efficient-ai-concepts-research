@@ -23,6 +23,27 @@ BANNED_CLICHES = (
     "synergy",
 )
 
+BANNED_ANALOGIES = (
+    "chef",
+    "kitchen",
+    "pantry",
+    "restaurant",
+    "vases",
+    "workbench",
+    "index cards",
+    "imagine a ",
+    "like a ",
+)
+
+BANNED_VAGUE_WORDS = (
+    "works better",
+    "more robust",
+    "more efficient",
+    "better performance",
+    "higher accuracy",
+    "more scalable",
+)
+
 HARDWARE_FAMILIES = (
     "ElasticServe",
     "BitSmith",
@@ -37,12 +58,16 @@ def test_conference_brief_files_exist() -> None:
     assert DECK_PATH.is_file(), f"Missing keynote deck at {DECK_PATH}"
 
 
-def test_zero_banned_cliches_and_claims_allowed_false() -> None:
+def test_zero_banned_cliches_analogies_vague_words_and_claims_allowed_false() -> None:
     for path in (WHITEPAPER_PATH, DECK_PATH):
         text = path.read_text(encoding="utf-8")
         lowered = text.lower()
         for cliche in BANNED_CLICHES:
             assert cliche not in lowered, f"{path.name} contains banned cliche: {cliche}"
+        for analogy in BANNED_ANALOGIES:
+            assert analogy not in lowered, f"{path.name} contains banned analogy: {analogy}"
+        for vague in BANNED_VAGUE_WORDS:
+            assert vague not in lowered, f"{path.name} contains vague circular phrase: {vague}"
         assert "claims_allowed: false" in lowered, f"{path.name} missing claims_allowed: false"
         assert not re.search(r"claims_allowed[\"']?\s*[:=]\s*true", lowered), (
             f"{path.name} must never set claims_allowed to true"
@@ -67,6 +92,10 @@ def test_whitepaper_required_sections_and_contracts() -> None:
     assert "h100_sxm_80gb" in text
     assert "b200_192gb" in text
     assert "cortex_m7_256kb" in text
+    assert text.count("**Why this is a problem:**") == 5
+    assert text.count("**Why it is hard:**") == 5
+    assert text.count("**What physically changes and why it works:**") == 5
+    assert text.count("**What test proves it wrong:**") == 5
 
 
 def test_keynote_deck_has_10_slides_with_speaker_notes() -> None:
@@ -94,4 +123,6 @@ def test_generator_verify_cli_exits_zero() -> None:
     assert payload["ok"] is True
     assert payload["claims_allowed"] is False
     assert payload["banned_cliches_found"] == 0
+    assert payload["banned_analogies_found"] == 0
+    assert payload["vague_words_found"] == 0
     assert payload["errors"] == []

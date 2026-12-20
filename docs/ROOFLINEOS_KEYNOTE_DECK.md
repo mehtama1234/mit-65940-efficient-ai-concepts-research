@@ -7,31 +7,29 @@ description: "First-principles memory wall, 5 hardware families, fail-closed gov
 ---
 
 # RooflineOS: Hardware-Track Keynote
-### First-Principles Physics & Fail-Closed Control for Efficient AI
+### First-Principles Chip Physics & Fail-Closed Control for Efficient AI
 
 - **Status:** `review_status: "draft_awaiting_meaning_review"`
 - **Governance:** `claims_allowed: false` · `execution_authorized: false`
-- **Core Idea:** Stop guessing with hype; measure every AI workload against memory movement, hard capacity walls, and auditable rollback gates.
+- **Core Idea:** Measure every AI workload against real memory wires, hard memory capacity walls, and automatic rollback gates.
 
 <!--
 Speaker Notes:
-Open by setting the honesty boundary immediately: this keynote presents RooflineOS's deterministic physics models, 5 hardware family compilers, and fail-closed governance contracts. No fabricated GPU benchmarks are shown, and `claims_allowed: false` stays enforced until external hardware and human review gates clear.
+Start by stating the honesty boundary clearly. This deck presents deterministic chip physics models, five hardware family planners, and fail-closed governance contracts. No fabricated GPU benchmarks are shown, and `claims_allowed: false` stays locked until external hardware and human review gates clear.
 -->
 
 ---
 
-# The Memory Wall in Everyday Words
+# The Memory Wall: Real Wires vs. Real Math Units
 
-**Five ordinary words:** `kitchen`, `counter`, `pantry`, `cart`, `chef`.
-
-- Fast accelerators are **chefs** with huge chopping speed (`989.0`–`2250.0` TFLOP/s).
-- Model weights sit in the **pantry** (off-chip HBM: `3.35`–`8.0` TB/s).
-- Single-token decode hauls the whole pantry on a narrow **cart** just to do tiny math at the **counter**.
-- **Answer-changing condition:** Batching or multi-token verification raises work per byte until you cross the **ridge point** (`295.22` FLOP/B on H100).
+- A GPU chip multiplies numbers (`989.0`–`2250.0` TFLOP/s) far faster than memory wires carry bytes (`3.35`–`8.0` TB/s).
+- Writing one word at a time reads billions of stored model weights from main memory just to do tiny math on one word.
+- Result on `h100_sxm_80gb`: math units use only **0.34%** of peak speed and sit idle **99.66%** of the time waiting for bytes.
+- **What flips the limit:** Grouping many users or checking several guessed words per memory read raises math per byte past the balance point (**ridge point**: `295.22` FLOP/B on H100).
 
 <!--
 Speaker Notes:
-Walk the audience through the kitchen analogy before showing any math. Emphasize what the analogy does not preserve: real chips have multi-tier caches, warp scheduling, and inter-node fabric limits. Point out that H100 single-token FP16 decode uses only 0.34% of peak compute analytically.
+Explain the physical chip directly with zero metaphors. Model weights sit in off-chip HBM memory, while math happens in on-chip tensor cores. Single-word generation moves huge byte volumes per math operation, leaving the math units waiting on memory wires 99%+ of the time until batching crosses the ridge point.
 -->
 
 ---
@@ -41,23 +39,23 @@ Walk the audience through the kitchen analogy before showing any math. Emphasize
 ```text
   Achieved TFLOP/s (log)
     ^
-    |  B200 Roof (2250.0 TF)         ______________________  <- Compute-Bound
+    |  B200 Roof (2250.0 TF)         ______________________  <- Math-Bound
     |                           /  Ridge = 281.25 FLOP/B
     |  H100 Roof (989.0 TF)      /   ______________________
     |                       /   /  Ridge = 295.22 FLOP/B
-    |  Memory-Bound        /   /
-    |  Slope = HBM BW     /   /   [B=1 Decode sits left of ridge]
-    |  (3.35 - 8.0 TB/s) /   /    [Prefill & High-B sit right of ridge]
+    |  Memory-Wire-Bound   /   /
+    |  Slope = HBM BW     /   /   [B=1 Word Write sits left of ridge]
+    |  (3.35 - 8.0 TB/s) /   /    [Prompt Read & High-B sit right of ridge]
     +--------------------------------------------------------------->
-                          Arithmetic Intensity (FLOPs / Byte, log)
+                          Math Operations per Byte Moved (FLOPs / Byte, log)
 ```
 
 - **Catalog targets:** `h100_sxm_80gb`, `b200_192gb`, `rtx_5090_32gb`, `apple_m4_max_128gb`, `jetson_thor_128gb`, `cortex_m7_256kb`.
-- **2.5D Z-axis layer:** Overlay `HBM Capacity (GB)` and `NVLink / Inter-Node BW` to show when capacity or rack fabric caps performance before FLOPs.
+- **2.5D Z-axis layer:** Tracks hard memory size (`GB` or `KB`) and chip-to-chip cable speed (`GB/s`) to show when capacity or cables cap speed before math units do.
 
 <!--
 Speaker Notes:
-Explain the 2.5D roofline diagram spec: X-axis is arithmetic intensity (FLOPs/byte), Y-axis is achieved TFLOP/s, and the Z-depth plane tracks hard capacity walls (such as 80 GB HBM or 256 KB MCU SRAM) and interconnect ratios. Every number comes directly from `platform/backend/app/config.py`.
+Walk through the 2.5D roofline diagram spec. The horizontal axis is math operations done per byte moved, the vertical axis is achieved math speed, and the depth layer tracks hard memory capacity walls (such as 80 GB HBM or 256 KB MCU SRAM) and cross-chip wire speed. Every number comes straight from `platform/backend/app/config.py`.
 -->
 
 ---
@@ -65,14 +63,14 @@ Explain the 2.5D roofline diagram spec: X-axis is arithmetic intensity (FLOPs/by
 # Family 1 · `ElasticServe` (Serving)
 
 - **Contract:** `rooflineos.serving.v1`
-- **What changed:** Block-paged KV (`block_size=16`), DuoAttention head split, Prefill/Decode disaggregation, hysteresis-gated speculation (`b_spec_off=24` H100 / `28` B200).
-- **Why it helps:** Cuts contiguous KV waste, isolates long prompts from active decode, and turns off draft tokens once batch concurrency hits the compute roof.
-- **Fundamental limit:** `waiting_or_movement` & `feedback_or_delay`.
-- **Disproof test:** Fixed speculation ON vs hysteresis across `B < b_spec_off` and `B >= b_spec_off` on a named GPU trace.
+- **Problem & why it is hard:** Reserved memory blocks waste RAM, long prompts freeze active word writers, and busy traffic flips the chip from wire-bound to math-bound.
+- **Physical change:** Split conversation memory into 16-token blocks (block-paged KV), trim local attention history (DuoAttention), separate prompt reading from word writing (PD disaggregation), and shut off extra word guessing once batch size reaches the cutoff (`b_spec_off=24` H100 / `28` B200, hysteresis-gated speculative decoding).
+- **Limit:** `waiting_or_movement` & `feedback_or_delay`.
+- **Disproof test:** Compare always-on guessing vs cutoff-gated guessing below and above `b_spec_off` on a pinned GPU trace.
 
 <!--
 Speaker Notes:
-Highlight why static speculation breaks under diurnal traffic bursts: below `b_spec_off`, extra draft tokens ride free on unused compute; above `b_spec_off`, verifying rejected drafts slows every user down.
+Explain why static word guessing breaks under daily traffic swings. Below `b_spec_off`, extra guessed words use idle math units while waiting on memory wires. At or above `b_spec_off`, math units are already full, so checking rejected guesses delays every active user.
 -->
 
 ---
@@ -80,14 +78,14 @@ Highlight why static speculation breaks under diurnal traffic bursts: below `b_s
 # Family 2 · `BitSmith` (Quantization)
 
 - **Contract:** `rooflineos.precision.v1`
-- **What changed:** SmoothQuant migration, AWQ W4A16 (salient 1%), SVDQuant W4A4 + rank-16 FP16 branch, NVFP4 (`16`-elem microscaling + FP8 scales), `2:4` structured sparsity vs CSR.
-- **Why it helps:** Isolates 50x activation outlier channels so low-bit quantization cuts weight bytes moved per token without crushing normal weights to zero.
-- **Fundamental limit:** `information` & `waiting_or_movement`.
-- **Honest boundary:** Local profiler ranks synthetic tensor MSE only (`task_quality_evaluated: false`, `claims_allowed: false`).
+- **Problem & why it is hard:** Moving 16-bit weights saturates memory wires, but rare 50x signal spikes ruin naive 4-bit rounding by stretching the scale and crushing normal weights to zero.
+- **Physical change:** Shift spike scales onto weights (SmoothQuant), protect the salient 1% of channels (AWQ W4A16), keep spikes in a tiny rank-16 FP16 branch (SVDQuant W4A4), scale every 16 values separately (NVFP4 microscaling), and compare `2:4` structured zero patterns against CSR.
+- **Limit:** `information` & `waiting_or_movement`.
+- **Disproof test:** Compile a full-precision FP16/BF16 checkpoint (never pre-quantized GGUF) on a named chip; reject if held-out task scores drop outside tolerance or step bytes/latency fail to shrink.
 
 <!--
 Speaker Notes:
-Be explicit about the BitSmith claim boundary documented in the repository: synthetic MSE is a deterministic physics proxy, never a substitute for compiling a full-precision FP16/BF16 checkpoint (never pre-quantized GGUF) and measuring held-out task retention on a named accelerator.
+State the BitSmith evidence boundary clearly. The local profiler measures synthetic tensor MSE only (`task_quality_evaluated: false`, `claims_allowed: false`). Real approval requires compiling a full-precision checkpoint on target silicon and checking held-out task scores.
 -->
 
 ---
@@ -96,13 +94,14 @@ Be explicit about the BitSmith claim boundary documented in the repository: synt
 
 - **Contract:** `rooflineos.edge.v1`
 - **Target envelope:** `ARM Cortex-M7 MCU (256 KB SRAM / 1 MB Flash)` (`256 KB` SRAM / `1 MB` Flash) and `NVIDIA Jetson Thor (128 GB)`.
-- **What changed:** MCUNetV2 `4x4` patch-based early-layer scheduling, TinyEngine AOT in-place depthwise codegen, OFA supernet amortization.
-- **Why it helps:** Early convolutional activation maps overflow `256 KB` SRAM even when weights fit in Flash; patching and in-place reuse keep peak working memory inside SRAM.
-- **Fundamental limit:** `boundary_constraint` (hard OOM crash on bare-metal MCU).
+- **Problem & why it is hard:** Early image layers create pixel maps larger than `256 KB` working RAM, and bare-metal chips have no swap disk so crossing `256 KB` causes an instant crash.
+- **Physical change:** Run early layers on small `4x4` spatial tiles at a time (MCUNetV2 patching), overwrite channel buffers in place with ahead-of-time code (TinyEngine AOT), and extract board-sized sub-networks from one parent network (OFA).
+- **Limit:** `boundary_constraint` (hard SRAM crash wall).
+- **Disproof test:** Run full-frame vs `4x4` patch binaries on a named MCU board or cycle-accurate emulator; fail if peak SRAM exceeds `256 KB` or loop deadlines slip.
 
 <!--
 Speaker Notes:
-Contrast GPU slowdowns with MCU hard walls: on a 256 KB Cortex-M7, exceeding peak SRAM does not slow down inference—it fails to run at all. Patch inference trades a small recompute overlap at patch borders to fit peak activations inside SRAM.
+Contrast GPU slowdowns with microcontroller hard walls. On a 256 KB Cortex-M7, crossing peak working RAM does not slow execution down; the chip crashes immediately. Tile-by-tile scheduling trades tiny border recomputation to keep peak working bytes inside 256 KB SRAM.
 -->
 
 ---
@@ -110,14 +109,14 @@ Contrast GPU slowdowns with MCU hard walls: on a 256 KB Cortex-M7, exceeding pea
 # Family 4 · `ClusterCoPilot` (Cluster)
 
 - **Contract:** `rooflineos.training.v1`
-- **What changed:** Intra-node NVLink Tensor Parallelism (`900.0`–`1800.0` GB/s), inter-node Pipeline Parallelism + ZeRO-3/FSDP (`50` GB/s), Ring All-Reduce, and single-GPU QLoRA (4-bit NF4 + rank-16 BF16).
-- **Why it helps:** Keeps frequent tensor all-reduces inside fast NVLink domains (18x–36x faster than cross-node links) while sharding `16 * params_b` GB optimizer states across GPUs.
-- **Fundamental limit:** `waiting_or_movement` & `boundary_constraint`.
-- **Disproof test:** Bounded baseline vs candidate multi-node job checking step time, convergence, and checkpoint recovery.
+- **Problem & why it is hard:** Unsharded optimizer states (`16 * params_b` GB) overflow single-GPU memory, while cross-server cables (`50` GB/s) are 18x–36x slower than intra-node NVLink (`900.0`–`1800.0` GB/s).
+- **Physical change:** Keep frequent per-layer splits inside one server's NVLink (Tensor Parallelism), push coarser stage handoffs and sharded optimizer states across inter-node links (Pipeline Parallelism + ZeRO-3/FSDP + Ring All-Reduce), and use 4-bit base weights plus rank-16 BF16 adapters (QLoRA) for single-GPU tuning.
+- **Limit:** `waiting_or_movement` & `boundary_constraint`.
+- **Disproof test:** Run bounded baseline vs candidate multi-node training jobs on a pinned dataset split; reject if step time, network wait, convergence, or checkpoint recovery regresses.
 
 <!--
 Speaker Notes:
-Emphasize the interconnect ratio: placing Tensor Parallelism across slow inter-node links stalls every layer. ClusterCoPilot enforces NVLink-local TP and shards optimizer state to fit per-GPU HBM.
+Highlight the physical cable speed ratio directly. Sending per-layer tensor all-reduces over 50 GB/s inter-node cables leaves every GPU waiting on network packets. Keeping tensor splits inside NVLink and sharding optimizer states fits per-GPU HBM without cross-node stalls.
 -->
 
 ---
@@ -125,14 +124,14 @@ Emphasize the interconnect ratio: placing Tensor Parallelism across slow inter-n
 # Family 5 · `FastGen` (Visual)
 
 - **Contract:** `rooflineos.visual.v1`
-- **What changed:** DC-AE `32x`/`64x` spatial compression vs `8x` VAE, SANA ReLU Linear Attention `O(N*d)`, Radial Attention `O(N log N)` for video, VAR/HART 10-scale pyramid, SVDQuant W4A4 VRAM reduction.
-- **Why it helps:** `32x` compression cuts latent tokens `16x` and quadratic attention pairs `256x`, bringing high-resolution generation within consumer `rtx_5090_32gb` (`32 GB`) VRAM envelopes.
-- **Fundamental limit:** `waiting_or_movement`.
-- **Disproof test:** Matched baseline vs candidate latency/VRAM plus blind human perceptual review with disagreement logged.
+- **Problem & why it is hard:** High-resolution images and video create tens of thousands of tokens, so all-to-all `N^2` attention overflows `rtx_5090_32gb` (`32 GB`) memory and memory wire bandwidth.
+- **Physical change:** Compress frames `32x`/`64x` instead of `8x` (DC-AE, cutting tokens `16x` and `N^2` pairs `256x`), swap Softmax for linear `O(N*d)` attention (SANA) or sparse `O(N log N)` video attention (Radial Attention), predict across 10 resolution scales (VAR/HART), and pack weights into 4 bits with a 16-bit spike branch (SVDQuant W4A4).
+- **Limit:** `waiting_or_movement`.
+- **Disproof test:** Run matched baseline vs candidate pipelines on a pinned prompt/clip set on a named GPU with blind human visual scoring; reject if motion stability or blind ratings drop outside tolerance.
 
 <!--
 Speaker Notes:
-Point out that visual speedups without blind perceptual evaluation are meaningless. FastGen's acceptance contract requires a pinned clip set, a blind perceptual rubric, and recorded human disagreement before any quality claim is allowed.
+Stress that visual speedups without blind human visual checks are invalid. FastGen's acceptance contract requires a pinned clip set, a blind perceptual rubric, and logged reviewer disagreement before any quality claim is allowed.
 -->
 
 ---
@@ -147,21 +146,21 @@ Point out that visual speedups without blind perceptual evaluation are meaningle
 
 <!--
 Speaker Notes:
-Explain how the two repositories close the loop safely: Frontier Signal Atlas sends source-pinned MissionSpecs into RooflineOS via `?handoff_b64=`, and RooflineOS sends drift proposals back to Atlas via `?drift_b64=`. Neither plane can auto-promote claims.
+Explain how the two repositories close the loop safely. Frontier Signal Atlas sends source-pinned MissionSpecs into RooflineOS via `?handoff_b64=`, and RooflineOS sends observed drift proposals back to Atlas via `?drift_b64=`. Neither side can auto-promote claims.
 -->
 
 ---
 
 # What This Deck Does Not Show (`claims_allowed: false`)
 
-This deck presents **analytical physics models and governance contracts**—not measured production hardware benchmarks.
+This deck presents **analytical chip physics models and governance contracts**—not measured production hardware benchmarks.
 
 **Three External `HOLD` Gates (0/5 Families Cleared):**
 1. **`HOLD` Gate 1 — Named Target Hardware:** No live GPU, MCU serial board, visual runtime, or multi-node cluster is attached in the local sandbox.
 2. **`HOLD` Gate 2 — Production Auth & Signing:** No production IdP/JWKS issuer, governed asymmetric report signing keys, or HTTPS CSRF secret is provisioned.
-3. **`HOLD` Gate 3 — Independent Human Review:** No independent reviewer has completed Meaning Review, blind perceptual review, or safety sign-off.
+3. **`HOLD` Gate 3 — Independent Human Review:** No independent reviewer has completed Meaning Review, blind visual review, or safety sign-off.
 
 <!--
 Speaker Notes:
-Close by reinforcing scientific discipline: RooflineOS is built to make hardware bottlenecks legible and rollouts fail-closed, while refusing to overclaim before external silicon, production credentials, and independent human reviewers close all three HOLD gates.
+Close by reinforcing engineering discipline. RooflineOS makes memory wire limits, capacity walls, and rollback gates explicit, while refusing to claim live hardware speedups until external silicon, production credentials, and independent human reviewers close all three HOLD gates.
 -->
