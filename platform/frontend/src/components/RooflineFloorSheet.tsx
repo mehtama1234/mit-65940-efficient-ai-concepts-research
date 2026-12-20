@@ -5,6 +5,7 @@ import {
   buildRooflineStations,
   formatStationDetail,
   isStationHighlighted,
+  renderRooflineConferenceBriefMarkdown,
   type FloorSimulationMode,
 } from "./floorHelpers";
 
@@ -14,6 +15,22 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
   const [selectedId, setSelectedId] = useState<string>("preflight");
   const [mode, setMode] = useState<FloorSimulationMode>("rehearsal");
   const active = STATIONS.find((s) => s.id === selectedId) || STATIONS[2];
+
+  function handleExportConferenceBrief() {
+    const markdown = renderRooflineConferenceBriefMarkdown({
+      atlasOrigin: ATLAS_ORIGIN,
+      mode,
+    });
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "rooflineos-hardware-conference-brief.md";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <section className="card s2s-r-sheet" style={{ marginBottom: "1rem" }} data-testid="roofline-floor-sheet">
@@ -35,6 +52,24 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
             <option value="blocked">State: Preflight Blocked</option>
             <option value="rollback">State: Canary Auto-Rollback</option>
           </select>
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="btn-export-roofline-conference-brief"
+            onClick={handleExportConferenceBrief}
+          >
+            Export Conference Brief (.md)
+          </button>
+          <a
+            href={`${ATLAS_ORIGIN}/conference`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-secondary"
+            data-testid="link-atlas-conference"
+            style={{ textDecoration: "none", display: "inline-block" }}
+          >
+            Atlas /conference ↗
+          </a>
           <a
             href={`${ATLAS_ORIGIN}/floor`}
             target="_blank"

@@ -250,3 +250,57 @@ export function formatStationDetail(
   }
   return station.detail;
 }
+
+export interface RooflineConferenceBriefOptions {
+  atlasOrigin?: string;
+  mode?: FloorSimulationMode;
+}
+
+export function renderRooflineConferenceBriefMarkdown(
+  options: RooflineConferenceBriefOptions = {},
+): string {
+  const origin = normalizeAtlasOrigin(options.atlasOrigin);
+  const mode: FloorSimulationMode = options.mode ?? "rehearsal";
+  const stations = buildRooflineStations(origin);
+
+  const lines: string[] = [
+    "# RooflineOS Hardware Conference Brief",
+    "",
+    `- Review Gate: \`${CLAIMS_HONESTY_LABEL}\` (\`draft_awaiting_meaning_review\`)`,
+    `- External Hardware Gate: \`HOLD\` (0/5 external hardware targets closed; local rehearsal only)`,
+    `- Fundamental Limit: \`waiting_or_movement\` (compute cores sit idle waiting for weights, activations, and KV-cache bytes to move across HBM, SRAM, and cluster links)`,
+    `- Active Simulation State: \`${mode}\``,
+    `- Companion Atlas Conference Desk: ${origin}/conference`,
+    "",
+    "## 1. Plain-Language Hardware Bottleneck (`waiting_or_movement`)",
+    "",
+    "Most modern AI workloads stall not because math units run out of arithmetic speed, but because data takes too long to move from memory into the compute core.",
+    "RooflineOS checks every deployment plan against memory bandwidth, on-chip SRAM, quantization error, and interconnect limits before any run leaves local rehearsal.",
+    "",
+    "## 2. Six RooflineOS Floor Stations",
+    "",
+    ...stations.map((st) => {
+      const tag = st.isGhost ? " [GHOST · HOLD]" : st.isGate ? " [FAIL-CLOSED GATE]" : "";
+      const detail = formatStationDetail(st, mode);
+      return `- **Station ${st.num} — ${st.short} (${st.name})**${tag} · \`${st.metric}\`: ${detail} (\`${CLAIMS_HONESTY_LABEL}\`)`;
+    }),
+    "",
+    "## 3. Five Hardware Families & External Gates",
+    "",
+    "| Family | Roofline / Budget Equation | Target Gate | Local Status | External Hardware Gate | Claims |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...HARDWARE_FAMILY_CARDS.map(
+      (fam) =>
+        `| ${fam.name} | \`${fam.eq}\` | ${fam.gate} | ${fam.local} | ${fam.ext} | \`${CLAIMS_HONESTY_LABEL}\` |`,
+    ),
+    "",
+    "## 4. External Acceptance Boundary (`HOLD`)",
+    "",
+    "- Local deterministic verification passes inside the rehearsal floor, but external promotion stays closed (`HOLD`) until live target hardware (NVIDIA GPU, MCU, or multi-node cluster), OIDC/JWKS identity verification, signing keys, and independent human review all pass.",
+    `- All figures and rehearsal checks in this brief remain \`${CLAIMS_HONESTY_LABEL}\` until human meaning review is recorded.`,
+    "",
+  ];
+
+  return lines.join("\n");
+}
+

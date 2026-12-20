@@ -15,6 +15,7 @@ import {
   isStationHighlighted,
   normalizeAtlasOrigin,
   readTabFromSearch,
+  renderRooflineConferenceBriefMarkdown,
   resolveRooflineTab,
 } from "../src/components/floorHelpers";
 
@@ -166,4 +167,40 @@ describe("RooflineFloorSheet 5 hardware families and station contracts", () => {
       assert.equal(corpus.includes(cliche), false, `Found banned cliche: ${cliche}`);
     }
   });
+
+  it("renders a Markdown Hardware Conference Brief with 6 stations, 5 families, waiting_or_movement, claims_allowed: false, and HOLD gates", () => {
+    const brief = renderRooflineConferenceBriefMarkdown();
+
+    assert.match(brief, /^# RooflineOS Hardware Conference Brief/m);
+    assert.equal(brief.includes("waiting_or_movement"), true);
+    assert.equal(brief.includes("claims_allowed: false"), true);
+    assert.equal(brief.includes("HOLD"), true);
+    assert.equal(brief.includes(`${DEFAULT_ATLAS_ORIGIN}/conference`), true);
+
+    for (const family of ["ElasticServe", "BitSmith", "TinyForge", "ClusterCoPilot", "FastGen"]) {
+      assert.equal(brief.includes(family), true, `Missing hardware family: ${family}`);
+    }
+
+    for (const num of ["01", "02", "03", "04", "05", "06"]) {
+      assert.equal(brief.includes(`Station ${num}`), true, `Missing floor station: ${num}`);
+    }
+
+    const customBrief = renderRooflineConferenceBriefMarkdown({
+      atlasOrigin: "https://atlas.example.org///",
+      mode: "blocked",
+    });
+    assert.equal(customBrief.includes("https://atlas.example.org/conference"), true);
+    assert.equal(customBrief.includes("Preflight blocked"), true);
+  });
+
+  it("emits zero banned marketing cliches in renderRooflineConferenceBriefMarkdown output", () => {
+    const modes = ["rehearsal", "blocked", "rollback"] as const;
+    for (const mode of modes) {
+      const lower = renderRooflineConferenceBriefMarkdown({ mode }).toLowerCase();
+      for (const cliche of BANNED_MARKETING_CLICHES) {
+        assert.equal(lower.includes(cliche), false, `Found banned cliche in ${mode} brief: ${cliche}`);
+      }
+    }
+  });
 });
+
