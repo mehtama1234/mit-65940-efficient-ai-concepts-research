@@ -2,32 +2,40 @@
 
 **Document Status:** `review_status: "draft_awaiting_meaning_review"` · `claims_allowed: false` · `execution_authorized: false`
 **Track:** Hardware-Systems & Efficient AI Co-Design (MIT 6.5940 First-Principles Reference)
-**Governance Boundary:** Deterministic physics models and control-plane contracts only. Zero measured live GPU, microcontroller, or cluster acceptance claims.
+**Governance Boundary:** Deterministic chip-physics math models and safety-gate contracts only. Zero measured live AI chip, sensor board, or server cluster speed claims.
 
 ---
 
 ## 1. Plain-Language First Principles: The Memory Wall & Roofline Physics
 
 ### The Core Hardware Problem
-Why does a fast AI chip sit almost completely idle when writing an answer for one user, one word at a time?
+Why does a fast AI chip sit almost completely empty when writing an answer for one person, one word at a time?
 
 ### What Actually Happens Inside the Chip
-A GPU chip can multiply numbers much faster than it can carry those numbers from main memory to its math units.
+An AI program stores billions of fixed numbers (called weights) and multiplies them with your text or image to pick the next word or pixel.
 
-- The model's stored numbers (weights) sit in large off-chip memory (HBM).
-- The math units (tensor cores) sit inside the compute chip, next to tiny fast on-chip memory (SRAM).
-- Wires between main memory and the math units can carry only a fixed number of bytes per second (memory bandwidth).
-- When the model writes one word at a time, the chip must read billions of stored numbers from main memory just to do a tiny amount of math on one word.
-- Because carrying bytes across those wires is slow compared to doing math, the math units on `h100_sxm_80gb` use only **0.34%** of their peak speed and sit idle **99.66%** of the time waiting for bytes to arrive.
+- Inside an AI chip, there is a **large storage area** that holds those billions of numbers (high-bandwidth main memory, or HBM), a **fast calculator** that multiplies them (tensor math units) sitting next to a tiny fast scratchpad (on-chip static memory, or SRAM), and **wires** connecting the storage area to the calculator.
+- Each stored number normally takes 16 binary digits, or 2 bytes of data (16-bit floating-point format, or FP16). The wires between the storage area and the calculator can carry only a fixed number of bytes each second (memory bandwidth).
+- To write just **one** new word, the chip must carry all those billions of numbers over the wires from the storage area to the calculator, multiply them once, and pick one word. For the next word, it carries all those billions of numbers over the wires all over again.
+- On `h100_sxm_80gb`, the calculator can multiply numbers **295.22** times faster than the wires can carry each byte (about 295 math operations for every byte carried). So when writing one word at a time for one person, the calculator uses only **0.34%** of its top speed and sits empty **99.66%** of the time waiting for numbers to arrive.
 
 ### What Changes the Bottleneck
-If the chip processes many users together, or checks several guessed words at once, it reads the stored model numbers from main memory only once and reuses them for many math operations. Once the math done per byte crosses the chip's balance point (**ridge point**), the speed limit flips from wire speed (memory bandwidth) to math speed (compute throughput).
+If the chip writes words for many people at the same time, or checks several guessed words in one pass, it carries the billions of stored numbers over the wires only once and reuses them for many multiplications. Once the math operations done per byte carried cross the chip's balance point (called the **ridge point**), the speed limit flips from wire carrying speed (memory bandwidth) to calculator multiplying speed (compute throughput).
 
 ### What Simple Single-Chip Math Leaves Out
-Real chips have multiple on-chip cache layers, instruction scheduling limits, and different math speeds for different number formats. Single-chip wire speed also does not capture slow cables between separate GPUs or heat limits on small edge boards.
+Real chips also have several small on-chip temporary storage layers (caches), limits on how quickly instructions start, and different multiplying speeds for different number sizes. Single-chip wire speed also does not capture slower cables connecting separate chips or heat limits on small battery-powered boards.
 
 ### Pinned Hardware Catalog (`platform/backend/app/config.py`)
-All numbers below come directly from `HARDWARE_CATALOG` and deterministic calculations from `compute_roofline(batch_tokens=1, hidden_dim=4096, bytes_per_elem=2)`. They are catalog specs and analytical models, not measured silicon benchmarks:
+All numbers below come directly from `HARDWARE_CATALOG` and deterministic calculations from `compute_roofline(batch_tokens=1, hidden_dim=4096, bytes_per_elem=2)`. They are catalog specs and analytical models, not measured silicon benchmarks.
+
+How to read each column:
+- **Peak FP16 (TFLOP/s):** Top calculator speed in trillions of 16-bit math operations per second.
+- **Memory BW (TB/s):** Wire carrying speed in trillions of bytes moved per second from storage to calculator.
+- **Ridge Point (FLOP/B):** Math operations needed per byte carried before the calculator stops waiting on wires.
+- **Memory (GB):** Total chip storage size in billions of bytes (`0.00025` GB equals `256` KB on a tiny sensor chip).
+- **NVLink (GB/s):** Speed of fast cables linking chips inside one server in billions of bytes per second (`0.0` means a standalone chip).
+- **`b_spec_off`:** Active user count where extra word guessing turns off because the calculator is already full.
+- **B=1 Util (%):** Share of top calculator speed used when writing one word for one person (`batch_tokens=1`).
 
 | Hardware ID | Target Name | Peak FP16 (TFLOP/s) | Memory BW (TB/s) | Ridge Point (FLOP/B) | Memory (GB) | NVLink (GB/s) | `b_spec_off` | B=1 Util (%) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -39,90 +47,90 @@ All numbers below come directly from `HARDWARE_CATALOG` and deterministic calcul
 | `cortex_m7_256kb` | ARM Cortex-M7 MCU (256 KB SRAM / 1 MB Flash) | 0.0005 | 0.002 | 0.25 | 0.00025 | 0.0 | 1 | 100.0% |
 
 What these catalog numbers show directly:
-- On `h100_sxm_80gb`, writing one word in 16-bit format (FP16) uses only **0.34%** of peak math speed because the chip needs **295.22 math operations per byte** to keep its math units full.
-- On `b200_192gb`, both peak math speed (`2250.0` TFLOP/s) and main memory wire speed (`8.0` TB/s) increase together, placing its balance point at **281.25 math operations per byte**.
-- On `jetson_thor_128gb`, memory wire speed (`0.273` TB/s) is much smaller relative to peak math speed (`250.0` TFLOP/s), pushing its balance point up to **915.75 math operations per byte**.
-- On `cortex_m7_256kb`, total chip memory capacity (`256 KB` working RAM / `1 MB` flash storage) is the hard wall long before math speed matters.
+- On `h100_sxm_80gb`, writing one word in 16-bit format uses only **0.34%** of top calculator speed because the chip needs **295.22 math operations per byte** carried to keep its calculator busy.
+- On `b200_192gb`, both top calculator speed (`2250.0` TFLOP/s) and wire carrying speed (`8.0` TB/s) increase together, placing its balance point at **281.25 math operations per byte**.
+- On `jetson_thor_128gb`, wire carrying speed (`0.273` TB/s) is much smaller relative to top calculator speed (`250.0` TFLOP/s), pushing its balance point up to **915.75 math operations per byte**.
+- On `cortex_m7_256kb`, total chip storage size (`256 KB` working memory and `1 MB` permanent storage) is the hard wall long before calculator speed matters.
 
 ---
 
 ## 2. Deep 5-Whys Across All 5 Hardware Families
 
-Every RooflineOS hardware family traces its design down to one of six fundamental physical or system limits: `information`, `waiting_or_movement`, `feedback_or_delay`, `sample_support`, `boundary_constraint`, or `incentive_or_proxy_gap`.
+Every RooflineOS hardware family traces its design down to one of six hard physical or system limits: `information` (rounding away real signal), `waiting_or_movement` (time spent carrying bytes over wires or cables), `feedback_or_delay` (extra waiting caused by traffic queues), `sample_support` (too few real examples to verify quality), `boundary_constraint` (a hard physical storage wall that crashes the chip if crossed), or `incentive_or_proxy_gap` (optimizing an easy proxy score instead of real user quality).
 
 ### 2.1 Serving — `ElasticServe` (`rooflineos.serving.v1`)
-1. **Why this is a problem:** Serving live users wastes chip memory and adds long pauses. Reserving one giant continuous block of memory for each user's maximum possible conversation length leaves large chunks of memory unused. Mixing long prompt reads with single-word writes freezes active users while a long prompt finishes.
-2. **Why it is hard:** Traffic changes minute by minute. When only a few users are active, the chip's math units sit idle waiting for bytes from memory. When many users arrive at once, the math units fill up completely. A static serving rule that speeds up low traffic will overload the math units during busy traffic.
+1. **Why this is a problem:** Running live chats for many users wastes chip storage and causes sudden pauses. Each chat saves short-term notes of earlier words so the program does not re-read the whole chat from the beginning. Reserving one giant fixed space for each user's longest possible chat leaves large empty gaps in chip storage. Mixing long incoming documents with one-word-at-a-time replies freezes active chats while the long document finishes reading.
+2. **Why it is hard:** Live traffic changes every minute. When only a few people are chatting, the calculator sits empty waiting for stored numbers to arrive over the wires. When many people chat at once, the calculator fills up completely. Any fixed serving rule that speeds up quiet hours will overload the calculator during busy hours.
 3. **What physically changes and why it works:**
-   - Split each user's stored conversation memory into fixed 16-token blocks (block-paged KV memory, `block_size=16`) so free memory blocks are shared across users instead of sitting empty in reserved slabs.
-   - Keep full conversation history only for the few attention heads that actually look far back, while trimming older tokens for local heads (DuoAttention retrieval/streaming head splitting), cutting the bytes read on every step.
-   - Run heavy prompt reading and single-word writing on separate chip pools (Prefill/Decode disaggregation) so a long prompt never blocks active word generation.
-   - Guess extra words ahead of time only while active batch size is below the chip's cutoff (`b_spec_off=24` on H100 and `28` on B200), and turn guessing off with a deadband (`0 <= b_on < b_off`, hysteresis-gated speculative decoding) once the math units are full so rejected guesses never slow down real users.
-4. **Which fundamental limit it hits (`waiting_or_movement` and `feedback_or_delay`):** Low-user serving stalls waiting for bytes to cross memory wires, while high-user guessing queues behind full math units and raises step delay.
-5. **What test proves it wrong:** On a named GPU with a pinned production traffic trace, compare always-on word guessing against cutoff-gated guessing below `b_spec_off` and at or above `b_spec_off`. If always-on guessing beats cutoff-gated guessing at or above `b_spec_off` without breaking latency targets, the cutoff boundary is wrong.
+   - Break each chat's saved short-term notes of earlier words into small fixed-size pieces of 16 words each, so unused pieces are shared across users instead of sitting empty inside reserved spaces (block-paged KV memory, `block_size=16`).
+   - Keep full saved word history only for the few internal look-back readers that actually search far back in a chat, while trimming older words for readers that only look at recent words, cutting the bytes carried over wires on every new word (DuoAttention retrieval/streaming head splitting).
+   - Run heavy full-document reading and single-word reply writing on separate groups of chips so a long incoming prompt never freezes active users (Prefill/Decode disaggregation).
+   - Have a tiny helper model guess a few upcoming words and let the main chip check them together only while active users stay below the chip's cutoff (`b_spec_off=24` on H100 and `28` on B200). Turn guessing off at that cutoff, and require traffic to drop lower before turning it back on (`0 <= b_on < b_off`), so checking wrong guesses never delays real users when the calculator is full (hysteresis-gated speculative decoding).
+4. **Which fundamental limit it hits (`waiting_or_movement` and `feedback_or_delay`):** Low-user serving stalls waiting for bytes to cross memory wires, while busy-hour guessing queues behind full calculators and raises reply delay.
+5. **What test proves it wrong:** On a named AI chip running a pinned live-traffic trace, compare always-on word guessing against cutoff-gated guessing below `b_spec_off` and at or above `b_spec_off`. If always-on guessing beats cutoff-gated guessing at or above `b_spec_off` without breaking reply-time limits, the cutoff boundary is wrong.
 
 ### 2.2 Quantization — `BitSmith` (`rooflineos.precision.v1`)
-1. **Why this is a problem:** Reading 16-bit model weights from main memory for every generated word saturates memory wires. Cutting weights from 16 bits down to 4 bits cuts the bytes moved per word by 4x, which directly cuts wire wait time.
-2. **Why it is hard:** A tiny fraction of signal channels (activations) carry spikes 50x larger than normal values. If you force all numbers in a layer onto one shared 4-bit scale, those rare spikes stretch the scale so wide that normal model weights round to zero and destroy output quality.
+1. **Why this is a problem:** Carrying billions of 16-binary-digit (16-bit) stored numbers over the wires for every written word clogs the wires. Storing each number with 4 binary digits instead of 16 cuts the data carried over the wires by 4x, which cuts wire waiting time directly.
+2. **Why it is hard:** A tiny share of live numbers flowing through the program jump 50x larger than normal numbers. If you stretch one shared 4-bit number range across both normal numbers and those rare huge spikes, the normal numbers round down to zero and ruin the AI's answers.
 3. **What physically changes and why it works:**
-   - Shift part of the large signal scale from activations onto weights before rounding (`s_j = |x_j|^alpha / |w_j|^(1-alpha)`, SmoothQuant), shrinking the worst spikes before 4-bit or 8-bit conversion.
-   - Protect the most important 1% of weight channels by scaling them up before 4-bit rounding (AWQ W4A16) so key channels keep fine step sizes while 99% of weights shrink to 4 bits.
-   - Pull the largest spikes into a tiny side branch kept in 16-bit math (rank-16 FP16 branch, SVDQuant W4A4) so the main 4-bit weights and 4-bit signals stay narrow and accurate.
-   - Give every tiny group of 16 numbers its own 8-bit scale factor (NVFP4 microscaling) so one spike only affects 16 neighbors instead of thousands, and compare hardware-friendly 2-out-of-4 zero patterns (`2:4` structured sparsity) against general sparse tables (CSR) that add index lookup overhead.
-4. **Which fundamental limit it hits (`information` and `waiting_or_movement`):** Using fewer bits per weight moves fewer bytes across memory wires, but rounding throws away real signal whenever rare spikes dominate the number grid.
-5. **What test proves it wrong:** Compile a full-precision (FP16/BF16, never pre-quantized GGUF) checkpoint with a pinned calibration dataset on a named chip. If outlier-protected 4-bit weights drop held-out task scores outside the preset tolerance, or fail to cut bytes moved and step latency compared to FP16, reject the format.
+   - Divide the largest live flowing numbers down before rounding and multiply the matching stored numbers up by the same factor (`s_j = |x_j|^alpha / |w_j|^(1-alpha)`), shrinking the worst spikes before converting to 4-bit or 8-bit storage (SmoothQuant).
+   - Find the most important 1% of stored number columns and scale them up before 4-bit rounding so key values keep fine spacing while 99% of stored numbers shrink to 4 bits (AWQ W4A16).
+   - Pull the rare huge numbers into a tiny separate 16-bit list of 16 paired columns so they do not ruin the rounding of the normal 4-bit stored numbers and 4-bit flowing numbers (rank-16 FP16 branch, SVDQuant W4A4).
+   - Give every tiny group of 16 numbers its own 8-bit scale factor so one huge number only affects 15 neighbors instead of thousands (NVFP4 microscaling), and compare chip-friendly patterns that zero out exactly 2 out of every 4 numbers (`2:4` structured sparsity) against general zero-skipping tables that add extra address-lookup overhead (CSR).
+4. **Which fundamental limit it hits (`information` and `waiting_or_movement`):** Using fewer binary digits per number carries fewer bytes over memory wires, but rounding throws away real signal whenever rare huge spikes dominate the number grid.
+5. **What test proves it wrong:** Start from a full-precision 16-bit model file (FP16/BF16, never a pre-shrunk GGUF file) and shrink it with a pinned sample dataset on a named chip. If outlier-protected 4-bit numbers drop held-out test scores outside the allowed limit, or fail to cut bytes moved and per-word delay compared to 16-bit numbers, reject the format.
 
 ### 2.3 Edge/MCU — `TinyForge` (`rooflineos.edge.v1`)
-1. **Why this is a problem:** Small microcontrollers in sensors and robots have almost no working memory. For example, `cortex_m7_256kb` has only `256 KB` of working RAM (SRAM) and `1 MB` of flash storage. Even when a small neural network's weights fit inside `1 MB` of flash, its first few image layers create intermediate pixel maps that exceed `256 KB` of working RAM.
-2. **Why it is hard:** A bare-metal microcontroller has no virtual memory and no swap disk. If peak working memory crosses `256 KB` by even one byte, the program crashes immediately instead of slowing down.
+1. **Why this is a problem:** Tiny sensor chips inside cameras, wearables, and small robots have almost no working memory. For example, `cortex_m7_256kb` has only `256 KB` of working memory (SRAM) and `1 MB` of permanent storage (flash). Even when a small AI model's stored numbers fit inside `1 MB` of permanent storage, its first few photo-processing steps create temporary pixel grids larger than `256 KB` of working memory.
+2. **Why it is hard:** A bare sensor chip has no backup disk to spill extra data onto. If peak working memory crosses `256 KB` by even one byte, the program crashes immediately instead of slowing down.
 3. **What physically changes and why it works:**
-   - Process the first few heavy image layers on small `4x4` spatial tiles at a time instead of the whole image at once (MCUNetV2 patch-based scheduling), shrinking the largest temporary pixel buffer to fit inside `256 KB` RAM.
-   - Generate fixed machine code ahead of time that overwrites old channel buffers in place during depthwise convolutions (TinyEngine AOT in-place codegen), removing extra temporary copies.
-   - Search one shared parent network to extract sub-networks sized to each board's exact RAM, flash, and latency budget (Once-for-All supernet search) across devices from `cortex_m7_256kb` up to `jetson_thor_128gb`.
-4. **Which fundamental limit it hits (`boundary_constraint`):** Hard physical SRAM capacity is a strict wall; crossing `256 KB` causes an immediate out-of-memory failure on bare-metal silicon.
-5. **What test proves it wrong:** Run full-frame versus `4x4` patch-scheduled compiled binaries on a named microcontroller board (or explicit cycle-accurate emulator) with a pinned sensor workload. If peak working RAM exceeds `256 KB` or frame time jitter breaks the control-loop deadline, the build fails.
+   - Process the first few heavy photo steps in small `4x4` pixel squares at a time instead of the whole photo at once, keeping temporary numbers small enough to fit inside `256 KB` of working memory (MCUNetV2 patch-based scheduling).
+   - Generate fixed machine instructions ahead of time that overwrite each finished color channel in place during single-channel image filters, removing extra temporary copies (TinyEngine AOT in-place codegen).
+   - Train one shared parent network and extract smaller sub-networks sized to each board's exact working memory, permanent storage, and timing budget, from tiny `cortex_m7_256kb` sensors up to `jetson_thor_128gb` robotics boards (Once-for-All supernet search).
+4. **Which fundamental limit it hits (`boundary_constraint`):** Hard physical working memory capacity is a strict wall; crossing `256 KB` causes an immediate out-of-memory crash on bare sensor silicon.
+5. **What test proves it wrong:** Run full-photo binaries against `4x4` square-scheduled binaries on a named sensor board (or explicit cycle-accurate simulator) with a pinned camera workload. If peak working memory exceeds `256 KB` or frame-to-frame timing misses the control-loop deadline, the build fails.
 
 ### 2.4 Cluster — `ClusterCoPilot` (`rooflineos.training.v1`)
-1. **Why this is a problem:** Large models do not fit on one GPU during training. Storing unsharded weights, gradients, and optimizer states takes roughly `16 * params_b` GB of memory, overflowing `80 GB` or `192 GB` of chip memory. Splitting training across multiple servers adds heavy network transfers between GPUs.
-2. **Why it is hard:** Wires inside one server node (NVLink: `900.0` GB/s on H100, `1800.0` GB/s on B200) carry 18x to 36x more bytes per second than cables between separate server nodes (`50` GB/s). If a training split sends frequent per-layer synchronization over `50` GB/s inter-node cables, every GPU stalls waiting for network packets.
+1. **Why this is a problem:** Teaching (training) a large AI model does not fit on one chip. During training, the chip must hold the billions of stored model numbers, the error signals showing how to nudge each number (gradients), and the running update history used to steer learning (optimizer states). Holding all three in full takes roughly `16 * params_b` GB of storage, overflowing `80 GB` or `192 GB` on one chip. Splitting training across multiple server machines adds heavy data traffic over cables between chips.
+2. **Why it is hard:** Short wires linking chips inside one server box (NVLink: `900.0` GB/s on H100 and `1800.0` GB/s on B200) carry 18x to 36x more bytes per second than network cables linking separate server boxes (`50` GB/s). If a training split forces chips to sum up and share results after every single layer over `50` GB/s cross-server cables, every calculator sits empty waiting for network packets.
 3. **What physically changes and why it works:**
-   - Keep layer-splitting communication strictly inside one server's fast NVLink wires (intra-node Tensor Parallelism) so frequent all-reduce sums never touch slow cross-server cables.
-   - Place coarser stage-to-stage handoffs and split optimizer storage across the slower `50` GB/s cross-server links (Pipeline Parallelism and ZeRO-3/FSDP), and pass gradient chunks in a ring (Ring All-Reduce) so every link stays busy without one central bottleneck.
-   - For single-GPU fine-tuning, freeze base weights in 4-bit storage and train only small 16-bit adapter matrices (QLoRA: 4-bit NF4 base + rank-16 BF16 adapters), keeping total memory inside one chip's HBM.
-4. **Which fundamental limit it hits (`waiting_or_movement` and `boundary_constraint`):** Unsharded optimizer states exceed per-GPU HBM capacity, and sending frequent sync traffic over slow inter-node cables leaves math units idle waiting for network bytes.
-5. **What test proves it wrong:** Run bounded baseline and candidate training jobs on a named multi-node cluster with a pinned dataset split. If step time, communication wait fraction, loss convergence, or checkpoint-restart recovery regresses, reject the placement plan.
+   - Keep frequent per-layer splitting strictly inside one server box's fast chip-to-chip wires so heavy sum-and-share steps (all-reduce) never touch slow cables between servers (intra-node Tensor Parallelism, or TP).
+   - Send only coarser stage-to-stage handoffs and split-up training history across the slower `50` GB/s cables between servers (Pipeline Parallelism, or PP, and ZeRO-3/FSDP), and pass error-signal chunks around a closed loop of chips so every cable stays busy without waiting at one central chip (Ring All-Reduce).
+   - When adapting a model on a single chip, freeze the original billions of numbers in compact 4-bit storage and train only small 16-bit add-on adjustment tables (rank-16 BF16 adapters), keeping total storage inside one chip's memory (QLoRA).
+4. **Which fundamental limit it hits (`waiting_or_movement` and `boundary_constraint`):** Full training history overflows one chip's storage capacity, and sending frequent per-layer sync traffic over slow cross-server cables leaves calculators empty waiting for network bytes.
+5. **What test proves it wrong:** Run bounded baseline and candidate training jobs on a named multi-server cluster with a pinned dataset split. If step time, time waiting on cables, learning error drop, or recovery after a saved checkpoint restart gets worse, reject the placement plan.
 
 ### 2.5 Visual — `FastGen` (`rooflineos.visual.v1`)
-1. **Why this is a problem:** Generating high-resolution images and multi-second video creates tens of thousands of visual tokens. Standard attention compares every token against every other token, so memory and math grow with the square of token count (`N^2`), overflowing consumer GPU memory such as `rtx_5090_32gb` (`32 GB`).
-2. **Why it is hard:** Simply shrinking the image or dropping frames blurs fine edges and causes objects to flicker across video frames. Cutting attention work must preserve spatial detail and frame-to-frame motion.
+1. **Why this is a problem:** Creating sharp images and multi-second video breaks the picture into tens of thousands of tiny visual pieces (tokens). Standard comparison checks every piece against every other piece, so storage and math grow with the square of the piece count (`N^2`), overflowing desktop chip storage such as `rtx_5090_32gb` (`32 GB`).
+2. **Why it is hard:** Simply shrinking the picture or dropping video frames blurs sharp edges and makes objects flicker across frames. Cutting comparison work must keep crisp detail and smooth frame-to-frame motion.
 3. **What physically changes and why it works:**
-   - Compress image grids by `32x` or `64x` instead of `8x` before running the generator (DC-AE deep-compression autoencoder). Moving from `8x` to `32x` cuts token count per frame by `16x` and cuts quadratic token pairs by `256x`.
-   - Replace all-to-all Softmax attention with linear-time ReLU attention `O(N*d)` (SANA) for images, or sparse distance-decaying attention `O(N log N)` (Radial Attention) for long video, removing `N^2` memory blowup.
-   - Generate images from coarse grids to fine grids across 10 resolution steps (VAR/HART next-scale prediction) and pack generator weights into 4 bits with a tiny 16-bit spike branch (SVDQuant W4A4) so the whole pipeline fits inside `32 GB` of GPU memory.
-4. **Which fundamental limit it hits (`waiting_or_movement`):** Quadratic attention matrices force the chip to write and read gigabytes of temporary scores across memory wires on every denoising step.
-5. **What test proves it wrong:** Run matched baseline and candidate visual pipelines on a pinned prompt and video-clip set on a named GPU, followed by blind human visual scoring. If motion stability or blind human ratings drop outside tolerance, the speedup is rejected.
+   - Pack each image grid `32x` or `64x` smaller in width and height instead of `8x` before running the image generator (DC-AE deep-compression autoencoder). Moving from `8x` to `32x` cuts visual pieces per frame by `16x` and cuts all-pairs comparisons by `256x`.
+   - Replace expensive all-pairs probability weighting (Softmax attention) with a linear-time pass `O(N*d)` (SANA) for still images, or a sparse distance-fading pass `O(N log N)` that checks nearby pieces densely and faraway pieces lightly (Radial Attention) for long video, removing the `N^2` storage blowup.
+   - Build each image from a rough grid to a sharp grid across 10 size steps (VAR/HART next-scale prediction) and pack generator weights into 4 bits with a tiny 16-bit side list for rare spikes (SVDQuant W4A4) so the whole pipeline fits inside `32 GB` of chip storage.
+4. **Which fundamental limit it hits (`waiting_or_movement`):** All-pairs comparison tables force the chip to write and read gigabytes of temporary scores across memory wires on every image-refining step.
+5. **What test proves it wrong:** Run matched baseline and candidate visual pipelines on a pinned prompt and video-clip set on a named chip, followed by blind human visual grading where reviewers do not know which system made which output. If motion stability or blind human grades drop outside tolerance, reject the speedup.
 
 ---
 
 ## 3. Fail-Closed Preflight Gate & Governed Canary Rollback
 
-RooflineOS separates **analytical planning** from **live production changes** using two fail-closed backend engines:
+RooflineOS separates **math planning** from **live production changes** using two fail-closed backend engines (fail-closed means any missing safety check blocks the change automatically):
 
 1. **Production Acceptance Preflight (`platform/backend/app/services/production_preflight.py`):**
-   - Checks **5 shared governance controls** (production identity provider/JWKS with local test fixtures off, asymmetric report signing keys, HTTPS origin-bound session plus a `>=32`-char CSRF secret, an independent human reviewer separate from the operator, and an auditable rollback/kill rule) plus **2 family-specific controls** (7 checks per family).
-   - Any missing control returns `overall_status: "BLOCKED_FOR_PRODUCTION_ACCEPTANCE"` with a deterministic SHA-256 `receipt_sha256`.
+   - Checks **5 shared safety controls** (a real login identity server with local test logins turned off [IdP/JWKS], tamper-proof cryptographic report signing keys, encrypted browser sessions [HTTPS] with a `>=32`-character anti-forgery secret [CSRF], an independent human reviewer separate from the operator, and an auditable stop/undo rule) plus **2 family-specific controls** (7 checks per family).
+   - Any missing control blocks release and returns `overall_status: "BLOCKED_FOR_PRODUCTION_ACCEPTANCE"` with a deterministic digital fingerprint (`receipt_sha256`).
    - Hardcoded honesty rule: `claims_allowed: false` and `execution_authorized: false`.
 2. **Governed Canary Rollout & Auto-Rollback (`platform/backend/app/services/router_fleet.py`):**
-   - Step 1 (**Snapshot**): Reads `/admin/status` and Prometheus `/metrics` from an allowlisted origin (`ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS`). Aborts before making any change (`aborted_before_apply`) if the router is unreachable.
-   - Step 2 (**Apply**): Posts the candidate serving policy (`0 <= b_on < b_off`, `prefix_chars`).
-   - Step 3 (**Canary Probe**): Re-reads `/admin/status` and `/metrics` to verify exact threshold match and check `roofline_request_latency_ms_sum / count <= kill_max_avg_latency_ms`.
-   - Step 4 (**Auto-Rollback**): On any probe error, threshold mismatch, or latency breach, immediately reapplies `rollback_snapshot` and logs `outcome: "auto_rolled_back"` with a SHA-256 receipt and `claims_allowed: false`.
+   - Step 1 (**Snapshot**): Reads current settings (`/admin/status`) and live timing counters (`/metrics`) from an approved server address (`ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS`). Stops before making any change (`aborted_before_apply`) if the router cannot be reached.
+   - Step 2 (**Apply**): Sends the candidate serving cutoffs (`0 <= b_on < b_off`, `prefix_chars`).
+   - Step 3 (**Canary Probe**): Re-reads `/admin/status` and `/metrics` to confirm the exact cutoffs took effect and check that average reply time stays below the ceiling (`roofline_request_latency_ms_sum / count <= kill_max_avg_latency_ms`).
+   - Step 4 (**Auto-Rollback**): On any read error, cutoff mismatch, or reply-time breach, immediately restores `rollback_snapshot` and logs `outcome: "auto_rolled_back"` with a SHA-256 digital fingerprint and `claims_allowed: false`.
 
 ---
 
 ## 4. Cross-Plane Wire Architecture (`?handoff_b64=` & `?drift_b64=`)
 
-RooflineOS operates as the **Hardware Execution & Physics Plane** paired with **Frontier Signal Atlas** (the Research & Triangulation Plane) over two stateless, auditable URL contracts:
+RooflineOS operates as the **Hardware Execution & Physics Plane** paired with **Frontier Signal Atlas** (the Research & Triangulation Plane) over two stateless, auditable web-address contracts:
 
 ```text
   [Frontier Signal Atlas]  ──  /?handoff_b64=<base64url(MissionSpec)>  ──>  [RooflineOS Floor]
@@ -135,26 +143,26 @@ RooflineOS operates as the **Hardware Execution & Physics Plane** paired with **
                                • Never auto-promotes claims                  • claims_allowed: false
 ```
 
-- **Inbound (`?handoff_b64=`):** Carries a UTF-8 Base64URL JSON `MissionSpec` pinned to a validated trend's `source_sha256`. RooflineOS maps the trend via `frontier_bridge.py` to one of the 5 hardware families without authorizing live execution.
-- **Outbound (`?drift_b64=`):** Sent by `auditHelpers.ts` when a receipt or canary probe exposes a gap between a published trend claim and hardware physics. `claims_allowed` stays fixed at `false` in both directions.
+- **Inbound (`?handoff_b64=`):** Carries a web-safe encoded text packet (`Base64URL JSON` `MissionSpec`) pinned to a validated trend's digital fingerprint (`source_sha256`). RooflineOS maps the trend via `frontier_bridge.py` to one of the 5 hardware families without authorizing live execution.
+- **Outbound (`?drift_b64=`):** Sent by `auditHelpers.ts` when a receipt or live canary check exposes a gap between a published trend claim and chip physics. `claims_allowed` stays fixed at `false` in both directions.
 
 ---
 
 ## 5. What This Whitepaper Does Not Show (`claims_allowed: false`)
 
-This document is an **implementation and physics-contract brief**, not a production benchmark report. It **does not show**:
+This document is an **implementation and physics-contract brief**, not a production speed report. It **does not show**:
 
-- Measured throughput, latency, energy, or perplexity on live NVIDIA H100, B200, RTX 5090, Jetson Thor, Apple M4 Max, or ARM Cortex-M7 hardware.
-- Quantized model compilation, real held-out task scores on full-precision checkpoints, or blind human visual ratings.
-- Authenticated production deployment, customer fleet telemetry, or human Meaning Review sign-off.
+- Measured word speed, reply delay, energy use, or word-prediction error on live NVIDIA H100, B200, RTX 5090, Jetson Thor, Apple M4 Max, or ARM Cortex-M7 chips.
+- Shrunk 4-bit model compilation, real held-out task scores on full-precision model files, or blind human visual grades.
+- Authenticated production deployment, customer fleet logs, or human Meaning Review sign-off.
 
 ### Three External `HOLD` Gates (0/5 Families Cleared)
 
 | External Gate | Status | What Remains Blocked |
 |---|---|---|
-| **Gate 1 — Named Target Hardware & Real Workloads** | `HOLD` | No live GPU (`/dev/nvidia0`), edge serial board (`/dev/ttyUSB*`/`/dev/ttyACM*`), visual runtime, or multi-node cluster is attached in this sandbox. All physics solvers run deterministic analytical or synthetic-tensor models only. |
-| **Gate 2 — Production Identity, Signing & Governance** | `HOLD` | No external production IdP/JWKS issuer, governed asymmetric report signing keys, or HTTPS origin-bound CSRF secret is provisioned. Local fixture identities cannot clear production preflight. |
-| **Gate 3 — Independent Human Meaning Review & Blind Evaluation** | `HOLD` | No independent human reviewer (distinct from operator) has completed Meaning Review, blind visual review, or robotics safety sign-off. Until all three gates clear, `claims_allowed: false` and `execution_authorized: false` remain enforced. |
+| **Gate 1 — Named Target Hardware & Real Workloads** | `HOLD` | No live AI chip (`/dev/nvidia0`), sensor serial board (`/dev/ttyUSB*`/`/dev/ttyACM*`), visual runtime, or multi-server cluster is attached in this sandbox. All physics solvers run deterministic math or synthetic-number models only. |
+| **Gate 2 — Production Identity, Signing & Governance** | `HOLD` | No external production login server (IdP/JWKS), governed cryptographic report signing keys, or encrypted anti-forgery secret (HTTPS CSRF) is provisioned. Local test logins cannot clear production preflight. |
+| **Gate 3 — Independent Human Meaning Review & Blind Evaluation** | `HOLD` | No independent human reviewer (separate from the operator) has completed Meaning Review, blind visual review, or robotics safety sign-off. Until all three gates clear, `claims_allowed: false` and `execution_authorized: false` remain enforced. |
 
 ---
 

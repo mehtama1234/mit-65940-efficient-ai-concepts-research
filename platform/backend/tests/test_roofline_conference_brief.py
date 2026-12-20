@@ -126,3 +126,17 @@ def test_generator_verify_cli_exits_zero() -> None:
     assert payload["banned_analogies_found"] == 0
     assert payload["vague_words_found"] == 0
     assert payload["errors"] == []
+
+
+def test_zero_background_plain_language_explanations() -> None:
+    wp = WHITEPAPER_PATH.read_text(encoding="utf-8")
+    deck = DECK_PATH.read_text(encoding="utf-8")
+    for text in (wp, deck):
+        assert "billions of fixed numbers (called weights)" in text or "billions of fixed numbers (weights)" in text
+        assert "large storage area" in text
+        assert "fast calculator" in text
+        assert "99.66%" in text
+        assert "short-term notes of earlier words" in text
+        assert "4 binary digits" in text
+        assert "4x4" in text
+
