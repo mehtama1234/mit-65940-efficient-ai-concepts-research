@@ -1,6 +1,6 @@
 # mit-65940-efficient-ai-concepts-research — Collection: analysis
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 37
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 37
 
 ## Source: `analysis/lectures/lec-01.md`
 
