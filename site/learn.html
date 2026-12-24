@@ -81,6 +81,12 @@
   .prov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
   code { font-family: var(--font-mono); font-size: 0.86em; background: var(--sand); padding: 1px 5px; border-radius: 4px; }
 </style>
+  <style id="mobile-overflow-fix">
+    html, body { max-width: 100%; overflow-x: clip; }
+    select, input, textarea { max-width: 100%; box-sizing: border-box; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
+    .table-scroll-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  </style>
 </head>
 <body>
 <header class="topbar">

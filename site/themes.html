@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
+  <style id="mobile-overflow-fix">
+    html, body { max-width: 100%; overflow-x: clip; }
+    select, input, textarea { max-width: 100%; box-sizing: border-box; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
+    .table-scroll-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  </style>
 </head>
 <body>
   <header class="sd-nav">
@@ -22,7 +28,7 @@
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Hardware Roofline &amp; IO-Aware Execution</h2>
           <p><em>Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?</em></p>
-          <table class="sd-table">
+          <div class="table-scroll-wrap"><table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -40,12 +46,12 @@
               <td><span class="sd-pill">boundary_constraint</span></td>
               <td>Lec 11</td>
             </tr></tbody>
-          </table>
+          </table></div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Model Compression &amp; Representation Precision</h2>
           <p><em>How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?</em></p>
-          <table class="sd-table">
+          <div class="table-scroll-wrap"><table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -63,12 +69,12 @@
               <td><span class="sd-pill">sample_support</span></td>
               <td>Lec 9</td>
             </tr></tbody>
-          </table>
+          </table></div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Hardware-Aware Search &amp; Extreme-Edge TinyML</h2>
           <p><em>How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?</em></p>
-          <table class="sd-table">
+          <div class="table-scroll-wrap"><table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -86,12 +92,12 @@
               <td><span class="sd-pill">boundary_constraint</span></td>
               <td>Lec 7, 8, 10</td>
             </tr></tbody>
-          </table>
+          </table></div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Efficient Generative AI: LLMs, Long Context, ViTs &amp; Diffusion</h2>
           <p><em>What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?</em></p>
-          <table class="sd-table">
+          <div class="table-scroll-wrap"><table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -119,12 +125,12 @@
               <td><span class="sd-pill">information</span></td>
               <td>Lec 16, 17, 18</td>
             </tr></tbody>
-          </table>
+          </table></div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Distributed Training &amp; Production Serving Systems</h2>
           <p><em>When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?</em></p>
-          <table class="sd-table">
+          <div class="table-scroll-wrap"><table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -132,7 +138,7 @@
               <td><span class="sd-pill">feedback_or_delay</span></td>
               <td>Lec 19</td>
             </tr></tbody>
-          </table>
+          </table></div>
         </section>
   </main>
   <footer class="sd-footer">

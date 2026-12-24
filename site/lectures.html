@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
+  <style id="mobile-overflow-fix">
+    html, body { max-width: 100%; overflow-x: clip; }
+    select, input, textarea { max-width: 100%; box-sizing: border-box; }
+    code { overflow-wrap: anywhere; word-break: break-word; }
+    .table-scroll-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  </style>
 </head>
 <body>
   <header class="sd-nav">
@@ -21,7 +27,7 @@
     
     <h1>19 Fall 2026 Lectures (Source-Pinned)</h1>
     <p>Every lecture below is pinned to its extracted official MIT 6.5940 Fall 2026 slide text SHA-256 hash and mapped to its Why-Ladder packets.</p>
-    <table class="sd-table">
+    <div class="table-scroll-wrap"><table class="sd-table">
       <thead><tr><th>#</th><th>Lecture &amp; First-Principles Summary</th><th>Slide Evidence</th><th>Why-Ladder Packets</th></tr></thead>
       <tbody>
         <tr>
@@ -138,7 +144,7 @@
           <td>103 slides<br/><small><code>9354f73187…</code></small></td>
           <td><a class="sd-pill" href="concepts.html#distributed-parallelism-dp-tp-pp-zero">distributed-parallelism-dp-tp-pp-zero</a></td>
         </tr></tbody>
-    </table>
+    </table></div>
     
   </main>
   <footer class="sd-footer">
