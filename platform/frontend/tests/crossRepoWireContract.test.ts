@@ -94,8 +94,8 @@ describe("Cross-repo wire contract: Atlas -> RooflineOS (?handoff_b64=)", () => 
       mission_spec: {
         contract_type: "MissionSpec",
         contract_version: "1.0.0",
-        id: "mission:s2s-floor:70b-int4-h100_sxm_80gb",
-        title: "S2S Floor Budget: 70B INT4 on 1x NVIDIA H100 SXM (80 GB HBM3)",
+        id: "mission:guide-floor:70b-int4-h100_sxm_80gb",
+        title: "Guide Floor Budget: 70B INT4 on 1x NVIDIA H100 SXM (80 GB HBM3)",
         outcome: "Simulated 37.6 GB footprint — Memory-Bandwidth Bound (Decode); verify against hardware SLOs.",
         workload: {
           family: "serving",
@@ -117,7 +117,7 @@ describe("Cross-repo wire contract: Atlas -> RooflineOS (?handoff_b64=)", () => 
         {
           contract_type: "EvidenceBundle",
           contract_version: "1.0.0",
-          id: "evidence:s2s-floor:h100_sxm_80gb",
+          id: "evidence:guide-floor:h100_sxm_80gb",
           source: "frontier-signal-atlas/platform/frontend/src/components/floor/HardwareBudgetSimulator.tsx",
           claims_allowed: false,
         },
