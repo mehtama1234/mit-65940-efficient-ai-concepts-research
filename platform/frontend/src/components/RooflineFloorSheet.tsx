@@ -34,11 +34,11 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
   }
 
   return (
-    <section className="card s2s-r-sheet" style={{ marginBottom: "1rem" }} data-testid="roofline-floor-sheet">
+    <section className="card guide-r-sheet" style={{ marginBottom: "1rem" }} data-testid="roofline-floor-sheet">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem", marginBottom: "0.75rem" }}>
         <div>
           <div className="muted" style={{ fontSize: "0.76rem", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            Sheet 00 · RooflineOS Hardware Execution Floor (Sense-to-Silicon Parity)
+            Sheet 00 · RooflineOS Hardware Execution Floor (Drawing Set Parity)
           </div>
           <h2 style={{ margin: "0.2rem 0 0.25rem" }}>5 hardware families held at one fail-closed Preflight Gate.</h2>
         </div>
@@ -126,16 +126,16 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
         </div>
       )}
 
-      <div className="s2s-r-desk">
+      <div className="guide-r-desk">
         <svg
           viewBox="0 0 886 205"
           role="img"
           aria-label="2.5D hardware execution floor of RooflineOS"
-          className="s2s-r-svg"
+          className="guide-r-svg"
         >
           <title>ROOFLINE-000 Floor — 5 Active Stations and 1 Ghost External GPU Acceptance Station</title>
           <defs>
-            <marker id="s2s-r-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <marker id="guide-r-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
             </marker>
           </defs>
@@ -185,7 +185,7 @@ export function RooflineFloorSheet({ onNavigate }: { onNavigate: (tab: string) =
                     y2={y + 24}
                     stroke="var(--accent)"
                     strokeWidth="1.6"
-                    markerEnd="url(#s2s-r-arr)"
+                    markerEnd="url(#guide-r-arr)"
                   />
                 )}
               </g>
