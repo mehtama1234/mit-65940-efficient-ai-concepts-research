@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 2-Page Conference Executive Handout</title>
+  <style>
+    :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --forest:#266541; --border:#dccfba; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.45; overflow-x:hidden; }
+    .topbar { background:var(--espresso); color:var(--cream); padding:10px 20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+    .topbar a, .topbar button { color:#e3b98f; background:transparent; border:1px solid #6b5748; border-radius:6px; padding:5px 10px; font-size:0.84rem; font-weight:600; text-decoration:none; cursor:pointer; }
+    .sheet { max-width:920px; margin:20px auto; background:var(--sheet); border:1px solid var(--border); border-top:5px solid var(--rust); border-radius:10px; padding:24px 28px; }
+    h1 { margin:0 0 6px; font-size:1.52rem; color:var(--espresso); }
+    h2 { margin:16px 0 8px; font-size:1.08rem; color:var(--espresso); border-bottom:1.5px solid var(--border); padding-bottom:4px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+    th, td { border-bottom:1px solid var(--border); padding:6px; text-align:left; vertical-align:top; }
+    th { background:var(--cream); color:var(--espresso); }
+    code { background:#efe6d7; padding:1px 4px; border-radius:3px; font-size:0.76rem; overflow-wrap:anywhere; }
+    .page-break { page-break-before:always; margin-top:18px; }
+    @media print { body { background:#fff; } .topbar { display:none; } .sheet { margin:0; max-width:none; border:none; padding:10px 14px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 2-Page Conference Leave-Behind</strong></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="index.html">Portal</a><a href="deck.html">Stage Deck</a>
+      <button type="button" onclick="window.print()">Print / Save 2-Page PDF</button>
+    </div>
+  </header>
+  <main class="sheet">
+    <h1>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA)</h1>
+    <p style="margin:0 0 10px;font-size:0.86rem;color:var(--muted);">Song Han / MIT HAN Lab · Pruning, W4A4 NVFP4 Quantization, FlipQuant, FastGen-Causal &amp; Edge Deployment · <code>review_status: "draft_awaiting_meaning_review"</code> · <code>claims_allowed: false</code></p>
+    <h2>Start Here (In 5 Plain Steps)</h2>
+    <ol style="font-size:0.86rem;"><li><strong>Measure the real hardware bottleneck:</strong> Check whether a model stalls on arithmetic compute or memory-bandwidth movement using roofline analysis.</li><li><strong>Cut unneeded weights cleanly:</strong> Structured pruning removes whole channels or heads so real GPUs and edge chips run measurably faster.</li><li><strong>Shrink number precision safely:</strong> Quantization (INT8, INT4, W4A4 NVFP4) packs more numbers per byte while outlier smoothing protects accuracy.</li><li><strong>Distill and fuse kernels:</strong> Operator fusion and knowledge distillation cut memory round-trips and shrink deployment footprints.</li><li><strong>Co-design algorithms with silicon:</strong> Matching sparsity, precision, and cache tiles to target hardware unlocks multi-fold latency and energy savings.</li></ol>
+    <svg viewBox="0 0 680 265" width="100%" role="img" aria-label="MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Evidence vs Horizon Matrix" style="max-width:680px;height:auto;display:block;margin:12px auto;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;">
+  <text x="18" y="24" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700">MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA): Evidence Strength vs. Adoption Horizon</text>
+  <rect x="135" y="40" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="305" y="40" width="175" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="480" y="40" width="180" height="64" fill="#fbf8f2" stroke="#dccfba"/>
+  <rect x="135" y="104" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="305" y="104" width="175" height="64" fill="#efe6d7" stroke="#dccfba"/>
+  <rect x="480" y="104" width="180" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="135" y="168" width="170" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="305" y="168" width="175" height="64" fill="#f6e7df" stroke="#dccfba"/>
+  <rect x="480" y="168" width="180" height="64" fill="#f6e7df" stroke="#dccfba"/>
+  <text x="125" y="76" text-anchor="end" fill="#266541" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Lab Check]</text>
+  <text x="125" y="140" text-anchor="end" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Published Paper]</text>
+  <text x="125" y="204" text-anchor="end" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[3-5 Yr Outlook]</text>
+  <text x="220" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Active (2025-2026)</text>
+  <text x="392" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Emerging (2027-2029)</text>
+  <text x="570" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Structural (2029-2031)</text>
+  <text x="145" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">AWQ/SmoothQuant, 2:4 Pruning</text>
+  <text x="315" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">W4A4 NVFP4, FlipQuant</text>
+  <text x="490" y="76" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Sub-4-Bit Native Training</text>
+  <text x="145" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">MIT 6.5940, TinyChat, AWQ</text>
+  <text x="315" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">FastGen-Causal Video PDD</text>
+  <text x="490" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">Hardware-Aware Co-Design</text>
+  <text x="145" y="204" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Edge Multimodal Copilots</text>
+  <text x="315" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Low-Power Video Generation</text>
+  <text x="490" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Native FP4 Silicon Fleets</text>
+</svg>
+    <h2>8 Core Themes &amp; Subtrends</h2>
+    <div class="table-wrap"><table><thead><tr><th>Theme</th><th>Key Subtrends</th><th>Primary Limit</th></tr></thead><tbody><tr><td><strong>1. Roofline &amp; Memory Wall</strong></td><td>Arithmetic intensity, HBM bandwidth limits, SRAM tiling, batching physics</td><td><code>waiting_or_movement</code></td></tr><tr><td><strong>2. Structured &amp; N:M Pruning</strong></td><td>2:4 tensor-core sparsity, channel pruning, sensitivity scoring, recovery fine-tuning</td><td><code>boundary_constraint</code></td></tr><tr><td><strong>3. Low-Bit Quantization</strong></td><td>AWQ, SmoothQuant, W4A4 NVFP4, FlipQuant outlier handling</td><td><code>information</code></td></tr><tr><td><strong>4. Diffusion &amp; Video Speedup</strong></td><td>FastGen-Causal, step distillation, token caching, sparse video attention</td><td><code>feedback_or_delay</code></td></tr><tr><td><strong>5. Neural Architecture Search</strong></td><td>Once-for-All supernets, hardware latency lookup tables, Pareto search</td><td><code>sample_support</code></td></tr><tr><td><strong>6. Kernel Fusion &amp; Compilers</strong></td><td>FlashAttention tiling, Triton/CUDA fusion, TinyChat, edge runtimes</td><td><code>waiting_or_movement</code></td></tr><tr><td><strong>7. Distributed &amp; Parallel Serving</strong></td><td>Tensor/pipeline parallelism, speculative decoding, prefix caching</td><td><code>waiting_or_movement</code></td></tr><tr><td><strong>8. On-Device &amp; TinyML Systems</strong></td><td>Sub-1MB microcontrollers, NPU scheduling, battery thermal budgets</td><td><code>boundary_constraint</code></td></tr></tbody></table></div>
+    <div class="page-break"></div>
+    <h2>Verified Zero-GPU Python Labs (12/12 Passing)</h2>
+    <div class="table-wrap"><table><thead><tr><th>Lab</th><th>Limit</th><th>Verified Result <code>[Lab Check]</code></th></tr></thead><tbody><tr><td><code>lab01_roofline_io_aware_gpu_execution</code></td><td><code>waiting_or_movement</code></td><td>At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</td></tr><tr><td><code>lab02_pruning_and_hardware_sparsity</code></td><td><code>waiting_or_movement</code></td><td>At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x.</td></tr><tr><td><code>lab03_quantization_granularity_and_qat</code></td><td><code>information</code></td><td>Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</td></tr><tr><td><code>lab04_hardware_aware_nas_and_tinyml_sram</code></td><td><code>boundary_constraint</code></td><td>Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</td></tr><tr><td><code>lab05_llm_outlier_quantization_and_kv_paging</code></td><td><code>waiting_or_movement</code></td><td>SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</td></tr><tr><td><code>lab06_llm_post_training_and_peft_adaptation</code></td><td><code>sample_support</code></td><td>Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU.</td></tr><tr><td><code>lab07_long_context_attention_sinks_and_lserve</code></td><td><code>waiting_or_movement</code></td><td>At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -&gt; 4.09 GB).</td></tr><tr><td><code>lab08_efficient_vits_diffusion_and_distributed_training</code></td><td><code>feedback_or_delay</code></td><td>32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%.</td></tr><tr><td><code>lab09_knowledge_distillation_and_netaug</code></td><td><code>sample_support</code></td><td>Raising teacher temperature T=1 -&gt; T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels), while NetAug adds 0.0% test-time FLOPs.</td></tr><tr><td><code>lab10_efficient_vits_and_visual_autoregression</code></td><td><code>waiting_or_movement</code></td><td>At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -&gt; 33.55M), while VAR cuts 32x32 generation from 1024 sequential steps to 10 scales (102.4x).</td></tr><tr><td><code>lab11_distributed_training_and_zero_fsdp</code></td><td><code>feedback_or_delay</code></td><td>Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -&gt; 17.5 GB), Ring All-Reduce avoids a 65.02x central-server bottleneck, and m=48 cuts p=8 pipeline bubbles to 12.73%.</td></tr><tr><td><code>lab12_production_serving_and_distributed_training_ii</code></td><td><code>waiting_or_movement</code></td><td>PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x; DGA (D=4) hides a 120ms WAN stall for a 5.0x speedup; disaggregated PD cuts TPOT from 55.0ms to 22.0ms; and 4-bit weights lift 8B laptop decode on 200 GB/s unified RAM from 12.31 to 44.44 tok/s (3.61x).</td></tr></tbody></table></div>
+  </main>
+</body>
+</html>

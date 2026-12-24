@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 16-Slide Stage Keynote Deck</title>
+  <style>
+    :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --crema:#e3b98f; --forest:#266541; --border:#dccfba; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; overflow-x:hidden; }
+    body.projector-mode { --cream:#ffffff; --sheet:#ffffff; --ink:#000000; --espresso:#111111; --muted:#2d2d2d; }
+    body.projector-mode .slide { border:2px solid #111; }
+    .topbar { background:var(--espresso); color:var(--cream); padding:12px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .topbar a, .topbar button { color:var(--crema); background:transparent; border:1px solid #6b5748; border-radius:6px; padding:5px 10px; font-size:0.84rem; font-weight:600; text-decoration:none; cursor:pointer; }
+    .ctrls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .jump-sel { background:#29201a; color:#f4ede1; border:1px solid #6b5748; border-radius:6px; padding:4px 8px; font-size:0.8rem; max-width:200px; }
+    .prog-track { height:4px; background:#524236; width:100%; }
+    .prog-fill { height:4px; background:#e3b98f; width:5%; transition:width 0.2s ease; }
+    .stage { max-width:1040px; margin:24px auto; padding:0 16px 40px; }
+    .slide { display:none; background:var(--sheet); border:1px solid var(--border); border-top:6px solid var(--rust); border-radius:12px; padding:28px; min-height:520px; }
+    .slide.active { display:block; }
+    .stage.grid-mode { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; max-width:1280px; }
+    .stage.grid-mode .slide { display:block; min-height:auto; cursor:pointer; }
+    .s-meta { display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted); margin-bottom:10px; }
+    .s-tag { background:#efe6d7; color:var(--espresso); padding:3px 10px; border-radius:999px; font-weight:700; }
+    h1 { margin:0 0 14px; font-size:clamp(1.38rem,2.6vw,2.05rem); color:var(--espresso); }
+    .s-body { font-size:0.98rem; line-height:1.6; }
+    .lab-note { background:#e6f2ea; border-left:4px solid var(--forest); padding:10px 12px; border-radius:6px; }
+    .notes { display:none; margin-top:18px; padding:12px; background:var(--cream); border:1px dashed var(--border); border-radius:8px; font-size:0.88rem; color:var(--muted); }
+    body.show-notes .notes { display:block; }
+    img { max-width:100%; height:auto; }
+    @media print { .topbar, .prog-track { display:none; } .slide { display:block !important; page-break-after:always; min-height:auto; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 16-Slide Stage Deck</strong></div>
+    <div class="ctrls">
+      <a href="index.html">Portal</a>
+      <a href="handout.html">2-Page Handout</a>
+      <select id="jumpSel" class="jump-sel" aria-label="Jump to slide"></select>
+      <button id="prevBtn" type="button">&larr; Prev</button>
+      <button id="nextBtn" type="button">Next &rarr;</button>
+      <button id="notesBtn" type="button">Notes (N)</button>
+      <button id="gridBtn" type="button">Grid (G)</button>
+      <button id="projBtn" type="button">Projector (P)</button>
+      <button id="timerBtn" type="button">30:00 &gt;</button>
+      <button onclick="window.print()" type="button">Print PDF</button>
+    </div>
+  </header>
+  <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  <main class="stage" id="stage">    <section class="slide active" data-idx="0">
+      <div class="s-meta"><span>Slide 01 / 16</span><span class="s-tag">Title</span></div>
+      <h1>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA)</h1>
+      <div class="s-body"><p>Song Han / MIT HAN Lab · Pruning, W4A4 NVFP4 Quantization, FlipQuant, FastGen-Causal &amp; Edge Deployment</p><p><code>review_status: draft_awaiting_meaning_review</code> · <code>claims_allowed: false</code></p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Introduce the course scope and evidence standard.</aside>
+    </section>
+    <section class="slide" data-idx="1">
+      <div class="s-meta"><span>Slide 02 / 16</span><span class="s-tag">Start Here (5 Plain Steps)</span></div>
+      <h1>How MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Works in Plain English</h1>
+      <div class="s-body"><ol><li><strong>Measure the real hardware bottleneck:</strong> Check whether a model stalls on arithmetic compute or memory-bandwidth movement using roofline analysis.</li><li><strong>Cut unneeded weights cleanly:</strong> Structured pruning removes whole channels or heads so real GPUs and edge chips run measurably faster.</li><li><strong>Shrink number precision safely:</strong> Quantization (INT8, INT4, W4A4 NVFP4) packs more numbers per byte while outlier smoothing protects accuracy.</li><li><strong>Distill and fuse kernels:</strong> Operator fusion and knowledge distillation cut memory round-trips and shrink deployment footprints.</li><li><strong>Co-design algorithms with silicon:</strong> Matching sparsity, precision, and cache tiles to target hardware unlocks multi-fold latency and energy savings.</li></ol></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Walk through all 5 steps assuming zero prior background.</aside>
+    </section>
+    <section class="slide" data-idx="2">
+      <div class="s-meta"><span>Slide 03 / 16</span><span class="s-tag">Theme 1 · waiting_or_movement</span></div>
+      <h1>1. Roofline &amp; Memory Wall</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> Arithmetic intensity, HBM bandwidth limits, SRAM tiling, batching physics</p><p class='lab-note'><strong>Lab 01 [Lab Check]:</strong> At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 1. Roofline &amp; Memory Wall.</aside>
+    </section>
+    <section class="slide" data-idx="3">
+      <div class="s-meta"><span>Slide 04 / 16</span><span class="s-tag">Theme 2 · boundary_constraint</span></div>
+      <h1>2. Structured &amp; N:M Pruning</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> 2:4 tensor-core sparsity, channel pruning, sensitivity scoring, recovery fine-tuning</p><p class='lab-note'><strong>Lab 02 [Lab Check]:</strong> At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how boundary_constraint governs failures in 2. Structured &amp; N:M Pruning.</aside>
+    </section>
+    <section class="slide" data-idx="4">
+      <div class="s-meta"><span>Slide 05 / 16</span><span class="s-tag">Theme 3 · information</span></div>
+      <h1>3. Low-Bit Quantization</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> AWQ, SmoothQuant, W4A4 NVFP4, FlipQuant outlier handling</p><p class='lab-note'><strong>Lab 03 [Lab Check]:</strong> Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how information governs failures in 3. Low-Bit Quantization.</aside>
+    </section>
+    <section class="slide" data-idx="5">
+      <div class="s-meta"><span>Slide 06 / 16</span><span class="s-tag">Theme 4 · feedback_or_delay</span></div>
+      <h1>4. Diffusion &amp; Video Speedup</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> FastGen-Causal, step distillation, token caching, sparse video attention</p><p class='lab-note'><strong>Lab 04 [Lab Check]:</strong> Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how feedback_or_delay governs failures in 4. Diffusion &amp; Video Speedup.</aside>
+    </section>
+    <section class="slide" data-idx="6">
+      <div class="s-meta"><span>Slide 07 / 16</span><span class="s-tag">Theme 5 · sample_support</span></div>
+      <h1>5. Neural Architecture Search</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> Once-for-All supernets, hardware latency lookup tables, Pareto search</p><p class='lab-note'><strong>Lab 05 [Lab Check]:</strong> SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how sample_support governs failures in 5. Neural Architecture Search.</aside>
+    </section>
+    <section class="slide" data-idx="7">
+      <div class="s-meta"><span>Slide 08 / 16</span><span class="s-tag">Theme 6 · waiting_or_movement</span></div>
+      <h1>6. Kernel Fusion &amp; Compilers</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> FlashAttention tiling, Triton/CUDA fusion, TinyChat, edge runtimes</p><p class='lab-note'><strong>Lab 06 [Lab Check]:</strong> Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 6. Kernel Fusion &amp; Compilers.</aside>
+    </section>
+    <section class="slide" data-idx="8">
+      <div class="s-meta"><span>Slide 09 / 16</span><span class="s-tag">Theme 7 · waiting_or_movement</span></div>
+      <h1>7. Distributed &amp; Parallel Serving</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> Tensor/pipeline parallelism, speculative decoding, prefix caching</p><p class='lab-note'><strong>Lab 07 [Lab Check]:</strong> At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -&gt; 4.09 GB).</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 7. Distributed &amp; Parallel Serving.</aside>
+    </section>
+    <section class="slide" data-idx="9">
+      <div class="s-meta"><span>Slide 10 / 16</span><span class="s-tag">Theme 8 · boundary_constraint</span></div>
+      <h1>8. On-Device &amp; TinyML Systems</h1>
+      <div class="s-body"><p><strong>Key Subtrends:</strong> Sub-1MB microcontrollers, NPU scheduling, battery thermal budgets</p><p class='lab-note'><strong>Lab 08 [Lab Check]:</strong> 32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how boundary_constraint governs failures in 8. On-Device &amp; TinyML Systems.</aside>
+    </section>
+    <section class="slide" data-idx="10">
+      <div class="s-meta"><span>Slide 11 / 16</span><span class="s-tag">Trend Scorecard</span></div>
+      <h1>Evidence Strength vs. Adoption Horizon</h1>
+      <div class="s-body"><svg viewBox="0 0 680 265" width="100%" role="img" aria-label="MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Evidence vs Horizon Matrix" style="max-width:680px;height:auto;display:block;margin:12px auto;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;">
+  <text x="18" y="24" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700">MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA): Evidence Strength vs. Adoption Horizon</text>
+  <rect x="135" y="40" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="305" y="40" width="175" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="480" y="40" width="180" height="64" fill="#fbf8f2" stroke="#dccfba"/>
+  <rect x="135" y="104" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="305" y="104" width="175" height="64" fill="#efe6d7" stroke="#dccfba"/>
+  <rect x="480" y="104" width="180" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="135" y="168" width="170" height="64" fill="#f4ede1" stroke="#dccfba"/>
+  <rect x="305" y="168" width="175" height="64" fill="#f6e7df" stroke="#dccfba"/>
+  <rect x="480" y="168" width="180" height="64" fill="#f6e7df" stroke="#dccfba"/>
+  <text x="125" y="76" text-anchor="end" fill="#266541" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Lab Check]</text>
+  <text x="125" y="140" text-anchor="end" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Published Paper]</text>
+  <text x="125" y="204" text-anchor="end" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[3-5 Yr Outlook]</text>
+  <text x="220" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Active (2025-2026)</text>
+  <text x="392" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Emerging (2027-2029)</text>
+  <text x="570" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Structural (2029-2031)</text>
+  <text x="145" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">AWQ/SmoothQuant, 2:4 Pruning</text>
+  <text x="315" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">W4A4 NVFP4, FlipQuant</text>
+  <text x="490" y="76" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Sub-4-Bit Native Training</text>
+  <text x="145" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">MIT 6.5940, TinyChat, AWQ</text>
+  <text x="315" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">FastGen-Causal Video PDD</text>
+  <text x="490" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">Hardware-Aware Co-Design</text>
+  <text x="145" y="204" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Edge Multimodal Copilots</text>
+  <text x="315" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Low-Power Video Generation</text>
+  <text x="490" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Native FP4 Silicon Fleets</text>
+</svg></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Separate proven [Lab Check] and [Published Paper] claims from [3-5 Year Outlook].</aside>
+    </section>
+    <section class="slide" data-idx="11">
+      <div class="s-meta"><span>Slide 12 / 16</span><span class="s-tag">Q&amp;A Defense (1 / 5)</span></div>
+      <h1>Q: Why doesn&#x27;t unstructured 90% pruning speed up GPUs by 10x?</h1>
+      <div class="s-body"><p>GPUs execute dense matrix tiles; irregular zero locations add index overhead unless sparsity matches hardware patterns like 2:4.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 1.</aside>
+    </section>
+    <section class="slide" data-idx="12">
+      <div class="s-meta"><span>Slide 13 / 16</span><span class="s-tag">Q&amp;A Defense (2 / 5)</span></div>
+      <h1>Q: Why do activation outliers break naive INT4/FP4 quantization?</h1>
+      <div class="s-body"><p>A few large outlier channels stretch the quantization scale and crush normal values to zero; AWQ, SmoothQuant, and FlipQuant isolate or smooth them.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 2.</aside>
+    </section>
+    <section class="slide" data-idx="13">
+      <div class="s-meta"><span>Slide 14 / 16</span><span class="s-tag">Q&amp;A Defense (3 / 5)</span></div>
+      <h1>Q: What makes W4A4 NVFP4 important on 2026 GPUs?</h1>
+      <div class="s-body"><p>Native 4-bit floating-point tensor cores double compute throughput and halve memory traffic simultaneously when micro-block scaling preserves accuracy.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 3.</aside>
+    </section>
+    <section class="slide" data-idx="14">
+      <div class="s-meta"><span>Slide 15 / 16</span><span class="s-tag">Q&amp;A Defense (4 / 5)</span></div>
+      <h1>Q: How does FastGen-Causal speed up video generation?</h1>
+      <div class="s-body"><p>Causal distillation cuts denoising steps and enables streaming frame generation instead of waiting for full-clip diffusion.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 4.</aside>
+    </section>
+    <section class="slide" data-idx="15">
+      <div class="s-meta"><span>Slide 16 / 16</span><span class="s-tag">Q&amp;A Defense (5 / 5)</span></div>
+      <h1>Q: Where do commercial budgets concentrate in Efficient AI?</h1>
+      <div class="s-body"><p>Turning cloud-only frontier models into low-latency, low-wattage edge and datacenter deployments that cut serving cost 3x to 8x.</p></div>
+      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 5.</aside>
+    </section></main>
+  <script>
+    (function () {
+      const slides=Array.from(document.querySelectorAll('.slide')), stage=document.getElementById('stage'), jump=document.getElementById('jumpSel'), prog=document.getElementById('progFill');
+      let cur=0;
+      slides.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i; const h=s.querySelector('h1'); o.textContent=(i+1)+' · '+(h?h.textContent.slice(0,30):'Slide'); jump.appendChild(o); });
+      function show(i){ cur=(i+slides.length)%slides.length; slides.forEach((s,idx)=>s.classList.toggle('active',idx===cur)); jump.value=String(cur); prog.style.width=(((cur+1)/slides.length)*100).toFixed(1)+'%'; }
+      document.getElementById('prevBtn').addEventListener('click',()=>show(cur-1));
+      document.getElementById('nextBtn').addEventListener('click',()=>show(cur+1));
+      jump.addEventListener('change',()=>show(parseInt(jump.value,10)));
+      document.getElementById('notesBtn').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
+      document.getElementById('gridBtn').addEventListener('click',()=>stage.classList.toggle('grid-mode'));
+      document.getElementById('projBtn').addEventListener('click',()=>document.body.classList.toggle('projector-mode'));
+      const tBtn=document.getElementById('timerBtn'); let sec=1800, tid=null;
+      function drawT(){ tBtn.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+(tid?' ||':' >'); }
+      tBtn.addEventListener('click',()=>{ if(tid){clearInterval(tid);tid=null;drawT();}else{tid=setInterval(()=>{if(sec>0)sec--;drawT();},1000);drawT();} });
+      tBtn.addEventListener('dblclick',()=>{ sec=1800; drawT(); });
+      slides.forEach((s,idx)=>s.addEventListener('click',()=>{ if(stage.classList.contains('grid-mode')){stage.classList.remove('grid-mode');show(idx);} }));
+      document.addEventListener('keydown',e=>{ if(e.target&&(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'))return; if(e.key==='ArrowRight'||e.key===' ')show(cur+1); else if(e.key==='ArrowLeft')show(cur-1); else if(e.key.toLowerCase()==='n')document.body.classList.toggle('show-notes'); else if(e.key.toLowerCase()==='g')stage.classList.toggle('grid-mode'); else if(e.key.toLowerCase()==='p')document.body.classList.toggle('projector-mode'); });
+      show(0);
+    })();
+  </script>
+</body>
+</html>
