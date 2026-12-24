@@ -1,0 +1,607 @@
+{
+  "generated_utc": "2026-12-24T01:29:22Z",
+  "total_urls": 85,
+  "primary_anchor_urls": 44,
+  "urls": [
+    {
+      "url": "https://dl.acm.org/doi/10.1145/3772318.3791861",
+      "category": "academic_paper",
+      "cited_in": [
+        "2026-11-24-tanmoy-chakraborty-968628060160.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2505.20067",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-11-24-tanmoy-chakraborty-968628060160.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2506.04985",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-05-01-markus-nagel-029379805184.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2601.08828",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-01-20-jonathan-lorraine-453365387264.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2601.09881",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-01-16-arash-vahdat-317755838465.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2602.01338",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-07-21-mit-laboratory-for-informati-912645238784.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2602.05993",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-04-22-peter-holderrieth-377640062977.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2603.04359",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-05-01-markus-nagel-029379805184.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.02665",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-10-06-morteza-mardani-036204630016.md",
+        "2026-11-16-morteza-mardani-106201198592.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.24400",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-09-05-song-han-485265145856.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2611.18769",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-11-17-brian-chan-869168365568.md",
+        "2026-11-17-cheng-shian-yeh-130825678848.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/abs/2612.27215",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-12-17-julius-berner-767943528448.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/html/2505.19115v1",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-02-05-eric-chung-404233625600.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/pdf/2603.29005",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-06-23-vivienne-sze-469635977217.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/pdf/2605.21699",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-05-28-pavlo-molchanov-568155217920.md"
+      ]
+    },
+    {
+      "url": "https://arxiv.org/pdf/2611.13457",
+      "category": "arxiv",
+      "cited_in": [
+        "2026-11-16-song-bian-385899552768.md"
+      ]
+    },
+    {
+      "url": "http://github.com/NVlabs/FastGen",
+      "category": "github",
+      "cited_in": [
+        "2026-01-27-arash-vahdat-144927817729.md"
+      ]
+    },
+    {
+      "url": "https://github.com/MehmetGoekce/nemotron-nvfp4",
+      "category": "github",
+      "cited_in": [
+        "2026-12-19-mehmet-g-k-e-044211961857.md"
+      ]
+    },
+    {
+      "url": "https://github.com/NVlabs/AnyFlow",
+      "category": "github",
+      "cited_in": [
+        "2026-05-14-han-cai-848616185856.md"
+      ]
+    },
+    {
+      "url": "https://github.com/NVlabs/deep-personalization",
+      "category": "github",
+      "cited_in": [
+        "2026-11-16-song-bian-385899552768.md"
+      ]
+    },
+    {
+      "url": "https://github.com/NVlabs/fastgen",
+      "category": "github",
+      "cited_in": [
+        "2026-09-04-julius-berner-016266366976.md",
+        "2026-12-17-julius-berner-767943528448.md"
+      ]
+    },
+    {
+      "url": "https://github.com/brian030128/flipquant",
+      "category": "github",
+      "cited_in": [
+        "2026-11-17-cheng-shian-yeh-130825678848.md"
+      ]
+    },
+    {
+      "url": "https://github.com/deepseek-ai/DeepInfer",
+      "category": "github",
+      "cited_in": [
+        "2026-10-22-pallavi-a-255007285248.md"
+      ]
+    },
+    {
+      "url": "https://github.com/nunchaku-ai/nunchaku",
+      "category": "github",
+      "cited_in": [
+        "2026-02-10-habib-haddad-456243400704.md"
+      ]
+    },
+    {
+      "url": "https://github.com/patchy631/time-to-first-token",
+      "category": "github",
+      "cited_in": [
+        "2026-08-14-akshay-pachaar-156337319936.md"
+      ]
+    },
+    {
+      "url": "https://github.com/tfrere/research-article-template",
+      "category": "github",
+      "cited_in": [
+        "2026-11-08-cristian-c-spagnuolo-775963512832.md"
+      ]
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/accelerating-diffusion-models-with-an-open-plug-and-play-offering",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-01-27-arash-vahdat-144927817729.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/abacusai/Smaug-Nemotron-3.5-NVFP4",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-10-23-dr-sandeep-singh-sandha-960402427907.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/collections/nvidia/anyflow",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-05-14-han-cai-848616185856.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/collections/nvidia/nemotron-labs-sigma",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-11-16-morteza-mardani-106201198592.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/papers/2605.13724",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-05-14-han-cai-848616185856.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/papers/2607.26004",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-07-29-julius-berner-212608966656.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/spaces/CrisSpa/llm-quantization",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-11-08-cristian-c-spagnuolo-775963512832.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-11-08-cristian-c-spagnuolo-775963512832.md"
+      ]
+    },
+    {
+      "url": "https://huggingface.co/spaces/nanotron/ultrascale-playbook",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-11-08-cristian-c-spagnuolo-775963512832.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/genair/causal-pdd/",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-12-17-julius-berner-767943528448.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/genair/pdd",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-07-29-julius-berner-212608966656.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/genair/tmd/",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-01-16-arash-vahdat-317755838465.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/nemotron/nemotron-qad",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-01-28-eric-chung-212461191168.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/sil/",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-01-20-jonathan-lorraine-453365387264.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/sil/projects/MOTIVE/",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-01-20-jonathan-lorraine-453365387264.md"
+      ]
+    },
+    {
+      "url": "https://weiguo.gitlab-master-pages.nvidia.com/sigma/",
+      "category": "industrial_lab",
+      "cited_in": [
+        "2026-11-16-morteza-mardani-106201198592.md"
+      ]
+    },
+    {
+      "url": "https://www.linkedin.com/in/mj-maheronnaghsh/",
+      "category": "linkedin_or_shortlink",
+      "cited_in": [
+        "2026-09-05-song-han-485265145856.md"
+      ]
+    },
+    {
+      "url": "https://www.linkedin.com/posts/altairallc_nvda-stock-report-8-29-25-activity-7367251373433786370-6pmt?utm_source=share&utm_medium=member_desktop&rcm=ACoAAAM5BBEBvTKKlxsNm-8fq6bMBpjrZunvNgc",
+      "category": "linkedin_or_shortlink",
+      "cited_in": [
+        "2025-08-29-nvidia-ai-411618496512.md"
+      ]
+    },
+    {
+      "url": "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_how-nvidia-plays-the-monopoly-game-with-activity-7425539550795694080-YUFL",
+      "category": "linkedin_or_shortlink",
+      "cited_in": [
+        "2026-02-05-eric-chung-404233625600.md"
+      ]
+    },
+    {
+      "url": "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_will-training-of-foundational-models-finally-activity-7423010047896584192-9Hnl",
+      "category": "linkedin_or_shortlink",
+      "cited_in": [
+        "2026-01-28-eric-chung-212461191168.md"
+      ]
+    },
+    {
+      "url": "https://aclanthology.org/2026.acl-industry.82.pdf",
+      "category": "pdf",
+      "cited_in": [
+        "2026-07-02-jie-hao-000325414913.md"
+      ]
+    },
+    {
+      "url": "https://research.nvidia.com/labs/nemotron/files/NVFP4-QAD-Report.pdf",
+      "category": "pdf",
+      "cited_in": [
+        "2026-01-28-eric-chung-212461191168.md"
+      ]
+    },
+    {
+      "url": "https://bit.ly/3QYPxYI",
+      "category": "web",
+      "cited_in": [
+        "2026-04-24-mit-laboratory-for-informati-407661715456.md"
+      ]
+    },
+    {
+      "url": "https://blog.abacus.ai/blog/2026/10/22/smaug-nemotron-3-5-nvfp4-an-agentic-fine-tune-that-lives-in-4-bits/",
+      "category": "web",
+      "cited_in": [
+        "2026-10-23-dr-sandeep-singh-sandha-960402427907.md"
+      ]
+    },
+    {
+      "url": "https://cee.mit.edu/mit-startup-nzeroc-ai-turns-industrial-cameras-into-a-24-7-autonomous-worker/",
+      "category": "web",
+      "cited_in": [
+        "2026-10-04-mit-school-of-engineering-520815218688.md"
+      ]
+    },
+    {
+      "url": "https://colesutyak.com/blog/modern-model-compression",
+      "category": "web",
+      "cited_in": [
+        "2026-04-19-cole-sutyak-557665357824.md"
+      ]
+    },
+    {
+      "url": "https://cvpr26-tutorial-fastgen.github.io",
+      "category": "web",
+      "cited_in": [
+        "2026-06-09-julius-berner-491481157632.md"
+      ]
+    },
+    {
+      "url": "https://cvpr26-tutorial-fastgen.github.io/",
+      "category": "web",
+      "cited_in": [
+        "2026-05-28-arash-vahdat-372266246145.md",
+        "2026-11-27-julius-berner-709115682817.md"
+      ]
+    },
+    {
+      "url": "https://itsalltruffles.com/",
+      "category": "web",
+      "cited_in": [
+        "2025-04-24-sudarshan-kamath-766376980480.md"
+      ]
+    },
+    {
+      "url": "https://lean.mit.edu/extended-papers/gleanmer",
+      "category": "web",
+      "cited_in": [
+        "2026-06-23-vivienne-sze-469635977217.md"
+      ]
+    },
+    {
+      "url": "https://luma.com/eigenfireside",
+      "category": "web",
+      "cited_in": [
+        "2026-09-23-habib-haddad-390280298497.md"
+      ]
+    },
+    {
+      "url": "https://luma.com/neuripsmixer26",
+      "category": "web",
+      "cited_in": [
+        "2026-12-07-lucas-liebenwein-543260426240.md"
+      ]
+    },
+    {
+      "url": "https://mehmetgoekce.substack.com/p/fp4-activations-make-the-difference",
+      "category": "web",
+      "cited_in": [
+        "2026-12-19-mehmet-g-k-e-044211961857.md"
+      ]
+    },
+    {
+      "url": "https://mehmetgoekce.substack.com/p/nvfp4-in-the-name-16-bit-maths-inside",
+      "category": "web",
+      "cited_in": [
+        "2026-12-19-mehmet-g-k-e-044211961857.md"
+      ]
+    },
+    {
+      "url": "https://news.mit.edu/2026/new-chip-could-help-tiny-robots-traverse-complex-environments-0623",
+      "category": "web",
+      "cited_in": [
+        "2026-06-23-vivienne-sze-469635977217.md"
+      ]
+    },
+    {
+      "url": "https://news.mit.edu/2026/new-method-could-increase-llm-training-efficiency-0226",
+      "category": "web",
+      "cited_in": [
+        "2026-03-02-microsystems-technology-labo-033108094979.md"
+      ]
+    },
+    {
+      "url": "https://nvda.ws/3LZHDfI",
+      "category": "web",
+      "cited_in": [
+        "2026-01-28-nvidia-ai-572803100673.md"
+      ]
+    },
+    {
+      "url": "https://nvda.ws/4mE6fHN",
+      "category": "web",
+      "cited_in": [
+        "2025-08-29-nvidia-ai-411618496512.md"
+      ]
+    },
+    {
+      "url": "https://nvda.ws/4qNHwDb",
+      "category": "web",
+      "cited_in": [
+        "2026-01-28-nvidia-ai-572803100673.md"
+      ]
+    },
+    {
+      "url": "https://nvlabs.github.io/AnyFlow/demo",
+      "category": "web",
+      "cited_in": [
+        "2026-05-14-han-cai-848616185856.md"
+      ]
+    },
+    {
+      "url": "https://nvlabs.github.io/deep-personalization/",
+      "category": "web",
+      "cited_in": [
+        "2026-11-16-song-bian-385899552768.md"
+      ]
+    },
+    {
+      "url": "https://packt.link/v6K3I",
+      "category": "web",
+      "cited_in": [
+        "2026-12-14-sumit-sharma-308473962496.md",
+        "2026-12-20-tarek-atwan-929161371649.md"
+      ]
+    },
+    {
+      "url": "https://professionaleducation.mit.edu/4bwWCHR",
+      "category": "web",
+      "cited_in": [
+        "2026-06-24-justin-solomon-797109018624.md"
+      ]
+    },
+    {
+      "url": "https://professionaleducation.mit.edu/4iHvYhW",
+      "category": "web",
+      "cited_in": [
+        "2026-11-14-mit-professional-education-041456992256.md"
+      ]
+    },
+    {
+      "url": "https://thenextgentechinsider.com/pulse/nvidia-fastgen-accelerates-video-diffusion-inference-speed",
+      "category": "web",
+      "cited_in": [
+        "2026-11-10-thenextgentechinsider-com-420330590208.md"
+      ]
+    },
+    {
+      "url": "https://www.amazon.com/Mastering-LLM-Quantization-Architecture-Optimization-ebook/dp/B0HQCB4MN8",
+      "category": "web",
+      "cited_in": [
+        "2026-12-02-laxman-kumar-busetty-133654716417.md"
+      ]
+    },
+    {
+      "url": "https://www.amazon.com/dp/1808821610",
+      "category": "web",
+      "cited_in": [
+        "2026-12-13-partha-pritam-deka-000556019712.md"
+      ]
+    },
+    {
+      "url": "https://www.amazon.com/dp/1808821610?link_from_packtlink=yes",
+      "category": "web",
+      "cited_in": [
+        "2026-12-10-ramakrushna-mohapatra-243425759232.md"
+      ]
+    },
+    {
+      "url": "https://www.msstconference.org/2026-talks-schedule/",
+      "category": "web",
+      "cited_in": [
+        "2026-05-13-youngjae-kim-618325786624.md"
+      ]
+    },
+    {
+      "url": "https://www.nytimes.com/2026/07/29/business/economy/data-center-electricians-training.html",
+      "category": "web",
+      "cited_in": [
+        "2026-07-29-yuri-ramos-071967547393.md"
+      ]
+    },
+    {
+      "url": "https://www.pnas.org/doi/10.1073/pnas.2518033123",
+      "category": "web",
+      "cited_in": [
+        "2026-11-24-tanmoy-chakraborty-968628060160.md"
+      ]
+    },
+    {
+      "url": "https://www.techbriefs.com/component/content/article/55509-new-chip-gives-tiny-drones-real-time-3d-mapping",
+      "category": "web",
+      "cited_in": [
+        "2026-06-23-vivienne-sze-469635977217.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/6dWrBoPBfbc",
+      "category": "web",
+      "cited_in": [
+        "2026-11-25-jia-bin-huang-049205772288.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/A12m85vbZro",
+      "category": "web",
+      "cited_in": [
+        "2023-10-20-song-han-065763979264.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/Di5jcllgS8s",
+      "category": "web",
+      "cited_in": [
+        "2026-11-25-jia-bin-huang-049205772288.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/VZfuShX693Q",
+      "category": "web",
+      "cited_in": [
+        "2026-11-25-jia-bin-huang-049205772288.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/XMphi6NLAag?si=EhkmRvmGcLnzJvEq",
+      "category": "web",
+      "cited_in": [
+        "2026-03-19-microsystems-technology-labo-944826314752.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/g-TzDApaE88",
+      "category": "web",
+      "cited_in": [
+        "2023-09-27-song-han-232635105281.md"
+      ]
+    },
+    {
+      "url": "https://youtu.be/z5UQr1bgYpc?si=wzCz6XhvN119QMxI",
+      "category": "web",
+      "cited_in": [
+        "2026-06-23-vivienne-sze-469635977217.md"
+      ]
+    }
+  ]
+}

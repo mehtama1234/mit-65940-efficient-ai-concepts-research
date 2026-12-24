@@ -1,0 +1,1587 @@
+{
+  "schema_version": "1.1",
+  "generated_utc": "2026-12-24T01:29:22Z",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "post_count": 76,
+  "days_detected": [],
+  "signal_triage": {
+    "unique_posts": 76,
+    "primary_anchor_urls": 44,
+    "total_seed_urls": 85,
+    "shortlinks_resolved": 69,
+    "ready_for_course_factory": true
+  },
+  "posts": [
+    {
+      "path": "raw-material/uploaded/linkedin/2023-09-27-song-han-232635105281.md",
+      "filename": "2023-09-27-song-han-232635105281.md",
+      "activity_urn": "urn:li:activity:7112629232635105281",
+      "post_url": "https://www.linkedin.com/posts/songhanmit_efficientmlai-lecture-6-quantization-activity-7112629232635105281-4s0x",
+      "date_published": "2023-09-27T02:49:15.290Z",
+      "author_name": "Song Han",
+      "author_url": "https://www.linkedin.com/in/songhanmit",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/ejEDJ9fe"
+      ],
+      "resolved_urls": [
+        "https://youtu.be/g-TzDApaE88"
+      ],
+      "bytes": 1222,
+      "sha256": "f99f0461ede1cb1bfc397a36845a380228a8e18deb05165eaebe1807965fa2a8"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2023-10-20-song-han-065763979264.md",
+      "filename": "2023-10-20-song-han-065763979264.md",
+      "activity_urn": "urn:li:activity:7120956065763979264",
+      "post_url": "https://www.linkedin.com/posts/songhanmit_efficientmlai-lecture-12-transformer-and-activity-7120956065763979264-tSWf",
+      "date_published": "2023-10-20T02:17:07.028Z",
+      "author_name": "Song Han",
+      "author_url": "https://www.linkedin.com/in/songhanmit",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/e9E_9EMv"
+      ],
+      "resolved_urls": [
+        "https://youtu.be/A12m85vbZro"
+      ],
+      "bytes": 1318,
+      "sha256": "95e0256e02f7e1ce9036d4708953248d9e95b491b8c79995e64e7686aea47bdd"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2025-03-25-mohamed-abdelfattah-582998188033.md",
+      "filename": "2025-03-25-mohamed-abdelfattah-582998188033.md",
+      "activity_urn": "urn:li:activity:7310311582998188033",
+      "post_url": "https://www.linkedin.com/posts/mabdelfattah_cornell-ece-5545-guest-lecture-mitnvidia-activity-7310311582998188033-K0ts",
+      "date_published": "2025-03-25T14:48:20.390Z",
+      "author_name": "Mohamed Abdelfattah",
+      "author_url": "https://www.linkedin.com/in/mabdelfattah",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1118,
+      "sha256": "fe62084519cb8cf2b231b3e1b20f08fcac070e0daefde64aeb6f3c0d3d9bdf90"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2025-04-24-sudarshan-kamath-766376980480.md",
+      "filename": "2025-04-24-sudarshan-kamath-766376980480.md",
+      "activity_urn": "urn:li:activity:7321026766376980480",
+      "post_url": "https://www.linkedin.com/posts/sudarshankamath_if-you-are-technical-and-trying-to-start-activity-7321026766376980480--uin",
+      "date_published": "2025-04-24T04:26:39.179Z",
+      "author_name": "Sudarshan Kamath",
+      "author_url": "https://www.linkedin.com/in/sudarshankamath",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://itsalltruffles.com/"
+      ],
+      "resolved_urls": [
+        "https://itsalltruffles.com/"
+      ],
+      "bytes": 3300,
+      "sha256": "f9a535c432d9a6f98edbe640c0837a2399bb6436b804198b728e8078637711e8"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2025-08-29-nvidia-ai-411618496512.md",
+      "filename": "2025-08-29-nvidia-ai-411618496512.md",
+      "activity_urn": "urn:li:activity:7367315411618496512",
+      "post_url": "https://www.linkedin.com/posts/nvidia-ai_fine-tune-gpt-oss-and-deploy-in-fp4-activity-7367315411618496512-MYgM",
+      "date_published": "2025-08-29T22:01:12.201Z",
+      "author_name": "NVIDIA AI",
+      "author_url": "https://www.linkedin.com/showcase/nvidia-ai/",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://nvda.ws/4mE6fHN",
+        "https://www.linkedin.com/posts/altairallc_nvda-stock-report-8-29-25-activity-7367251373433786370-6pmt?utm_source=share&utm_medium=member_desktop&rcm=ACoAAAM5BBEBvTKKlxsNm-8fq6bMBpjrZunvNgc"
+      ],
+      "resolved_urls": [
+        "https://nvda.ws/4mE6fHN",
+        "https://www.linkedin.com/posts/altairallc_nvda-stock-report-8-29-25-activity-7367251373433786370-6pmt?utm_source=share&utm_medium=member_desktop&rcm=ACoAAAM5BBEBvTKKlxsNm-8fq6bMBpjrZunvNgc"
+      ],
+      "bytes": 3500,
+      "sha256": "53b3168056fad466497322645654cdc8403d77150561b96223f0fa38eca29151"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2025-11-01-jigar-halani-688403869696.md",
+      "filename": "2025-11-01-jigar-halani-688403869696.md",
+      "activity_urn": "urn:li:activity:7390244688403869696",
+      "post_url": "https://www.linkedin.com/posts/jigarhalani_nvidia-researchers-unlock-4-bit-llm-training-activity-7390244688403869696-JnRW",
+      "date_published": "2025-11-01T04:33:57.798Z",
+      "author_name": "Jigar Halani",
+      "author_url": "https://in.linkedin.com/in/jigarhalani",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1384,
+      "sha256": "d6e4d4258bd98ed11e1ea7bc3aeb5eab205b253db8690093621be2d2ee7926a0"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2025-12-10-pranay-tiwari-997985906688.md",
+      "filename": "2025-12-10-pranay-tiwari-997985906688.md",
+      "activity_urn": "urn:li:activity:7404490997985906688",
+      "post_url": "https://www.linkedin.com/posts/pranay-tiwari_llms-genai-deeplearning-activity-7404490997985906688-MV6Y",
+      "date_published": "2025-12-10T12:03:42.690Z",
+      "author_name": "Pranay Tiwari",
+      "author_url": "https://in.linkedin.com/in/pranay-tiwari",
+      "series_day": null,
+      "hashtags": [
+        "#DeepLearning",
+        "#GQA",
+        "#GenAI",
+        "#LLMs",
+        "#Llama3",
+        "#Python",
+        "#hiring"
+      ],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 2848,
+      "sha256": "ad5f05f1360e3937a0fb748881e4a8c2c3343765cefcbbab77acc42bb0ba854e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-01-16-arash-vahdat-317755838465.md",
+      "filename": "2026-01-16-arash-vahdat-317755838465.md",
+      "activity_urn": "urn:li:activity:7417998317755838465",
+      "post_url": "https://www.linkedin.com/posts/arash-vahdat_are-your-video-diffusion-models-too-slow-activity-7417998317755838465-cSKE",
+      "date_published": "2026-01-16T18:36:58.674Z",
+      "author_name": "Arash Vahdat",
+      "author_url": "https://www.linkedin.com/in/arash-vahdat",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gcet3m2Z",
+        "https://lnkd.in/gVm4gdMB"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2601.09881",
+        "https://research.nvidia.com/labs/genair/tmd/"
+      ],
+      "bytes": 1578,
+      "sha256": "64bf561b96c52f6467b3aa7e7fdfca234d089c9ceb23a1c31d922e77497b0d19"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-01-20-jonathan-lorraine-453365387264.md",
+      "filename": "2026-01-20-jonathan-lorraine-453365387264.md",
+      "activity_urn": "urn:li:activity:7419473453365387264",
+      "post_url": "https://www.linkedin.com/posts/jonlorraine_nvidia-nvidia-mit-activity-7419473453365387264-FmI2",
+      "date_published": "2026-01-20T20:18:38.414Z",
+      "author_name": "Jonathan Lorraine",
+      "author_url": "https://ca.linkedin.com/in/jonlorraine",
+      "series_day": null,
+      "hashtags": [
+        "#NVIDIA",
+        "#mit",
+        "#nvidia",
+        "#uoft"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/g28n4zRM",
+        "https://lnkd.in/gDMcW4bW",
+        "https://lnkd.in/gFfE8MJW"
+      ],
+      "resolved_urls": [
+        "https://research.nvidia.com/labs/sil/projects/MOTIVE/",
+        "https://arxiv.org/abs/2601.08828",
+        "https://research.nvidia.com/labs/sil/"
+      ],
+      "bytes": 2091,
+      "sha256": "6c26705c15f0e0cb3490902af5594bdde3a09484ffb4a22602708f04162caa54"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-01-27-arash-vahdat-144927817729.md",
+      "filename": "2026-01-27-arash-vahdat-144927817729.md",
+      "activity_urn": "urn:li:activity:7422036144927817729",
+      "post_url": "https://www.linkedin.com/posts/arash-vahdat_diffusion-too-slow-fix-it-in-a-few-steps-activity-7422036144927817729-Lunz",
+      "date_published": "2026-01-27T22:01:51.696Z",
+      "author_name": "Arash Vahdat",
+      "author_url": "https://www.linkedin.com/in/arash-vahdat",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gRXyS7SP",
+        "https://lnkd.in/gjjY8CEC"
+      ],
+      "resolved_urls": [
+        "https://developer.nvidia.com/blog/accelerating-diffusion-models-with-an-open-plug-and-play-offering",
+        "http://github.com/NVlabs/FastGen"
+      ],
+      "bytes": 1959,
+      "sha256": "e0707607cb002213d78d516999c5b67065a0685cf21b91d0a649ddb42217cf02"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-01-28-nvidia-ai-572803100673.md",
+      "filename": "2026-01-28-nvidia-ai-572803100673.md",
+      "activity_urn": "urn:li:activity:7422322572803100673",
+      "post_url": "https://www.linkedin.com/posts/nvidia-ai_we-just-launched-an-ultra-efficient-nvfp4-activity-7422322572803100673-kWrL",
+      "date_published": "2026-01-28T17:00:01.419Z",
+      "author_name": "NVIDIA AI",
+      "author_url": "https://www.linkedin.com/showcase/nvidia-ai/",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://nvda.ws/4qNHwDb",
+        "https://nvda.ws/3LZHDfI"
+      ],
+      "resolved_urls": [
+        "https://nvda.ws/4qNHwDb",
+        "https://nvda.ws/3LZHDfI"
+      ],
+      "bytes": 3249,
+      "sha256": "9304f690c509b5995b1553cab5a85db4cfa938c221f8360dd3a2aa3e44a72481"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-01-28-eric-chung-212461191168.md",
+      "filename": "2026-01-28-eric-chung-212461191168.md",
+      "activity_urn": "urn:li:activity:7422381212461191168",
+      "post_url": "https://www.linkedin.com/posts/eric-chung-62579511_nvfp4-qad-reportpdf-activity-7422381212461191168-GzbU",
+      "date_published": "2026-01-28T20:53:02.194Z",
+      "author_name": "Eric Chung",
+      "author_url": "https://www.linkedin.com/in/eric-chung-62579511",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gnwXCpb3",
+        "https://lnkd.in/gyGPpNrZ",
+        "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_will-training-of-foundational-models-finally-activity-7423010047896584192-9Hnl"
+      ],
+      "resolved_urls": [
+        "https://research.nvidia.com/labs/nemotron/nemotron-qad",
+        "https://research.nvidia.com/labs/nemotron/files/NVFP4-QAD-Report.pdf",
+        "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_will-training-of-foundational-models-finally-activity-7423010047896584192-9Hnl"
+      ],
+      "bytes": 3813,
+      "sha256": "fddf622b0fd0a7eba9bf4a2912cf0bbe823e26e7247d8737d57008dc9fb95ca6"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-02-03-oliver-grainge-731324850176.md",
+      "filename": "2026-02-03-oliver-grainge-731324850176.md",
+      "activity_urn": "urn:li:activity:7424369731324850176",
+      "post_url": "https://www.linkedin.com/posts/oliver-grainge-a6b45a132_post-training-quantization-ptq-is-a-powerful-activity-7424369731324850176-f1J2",
+      "date_published": "2026-02-03T08:34:42.050Z",
+      "author_name": "Oliver Grainge",
+      "author_url": "https://uk.linkedin.com/in/oliver-grainge-a6b45a132",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1660,
+      "sha256": "43457d6efeeebcc19adfcc5b8e9e524fd2a9ef0e118547971c46b9c9db37a2af"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-02-05-eric-chung-404233625600.md",
+      "filename": "2026-02-05-eric-chung-404233625600.md",
+      "activity_urn": "urn:li:activity:7425249404233625600",
+      "post_url": "https://www.linkedin.com/posts/eric-chung-62579511_i-often-get-asked-how-nvfp4-differs-from-activity-7425249404233625600-1zyz",
+      "date_published": "2026-02-05T18:50:12.408Z",
+      "author_name": "Eric Chung",
+      "author_url": "https://www.linkedin.com/in/eric-chung-62579511",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://arxiv.org/html/2505.19115v1",
+        "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_how-nvidia-plays-the-monopoly-game-with-activity-7425539550795694080-YUFL"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/html/2505.19115v1",
+        "https://www.linkedin.com/posts/thomas-pfeil-6b0280a6_how-nvidia-plays-the-monopoly-game-with-activity-7425539550795694080-YUFL"
+      ],
+      "bytes": 5595,
+      "sha256": "0f1f99f9954d3c527cc3bc40558a4e16512a07c5d941914f3d97f4d31541e3bc"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-02-10-habib-haddad-456243400704.md",
+      "filename": "2026-02-10-habib-haddad-456243400704.md",
+      "activity_urn": "urn:li:activity:7426986456243400704",
+      "post_url": "https://www.linkedin.com/posts/hhaddad_github-nunchaku-ainunchaku-iclr2025-activity-7426986456243400704-lrFz",
+      "date_published": "2026-02-10T13:52:37.888Z",
+      "author_name": "Habib Haddad",
+      "author_url": "https://www.linkedin.com/in/hhaddad",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/eYzRhPVn"
+      ],
+      "resolved_urls": [
+        "https://github.com/nunchaku-ai/nunchaku"
+      ],
+      "bytes": 1758,
+      "sha256": "bc4661665c31f4cbd56b0a5f7ba59e48b07a76fec6e8686442665e61149d38a9"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-03-02-microsystems-technology-labo-033108094979.md",
+      "filename": "2026-03-02-microsystems-technology-labo-033108094979.md",
+      "activity_urn": "urn:li:activity:7434291033108094979",
+      "post_url": "https://www.linkedin.com/posts/microsystems-technology-laboratories_ai-machinelearning-llms-activity-7434291033108094979-59kK",
+      "date_published": "2026-03-02T17:38:24.713Z",
+      "author_name": "Microsystems Technology Laboratories",
+      "author_url": "https://www.linkedin.com/company/microsystems-technology-laboratories",
+      "series_day": null,
+      "hashtags": [
+        "#AI",
+        "#AIResearch",
+        "#Innovation",
+        "#LLMs",
+        "#MachineLearning"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/e732cXDF"
+      ],
+      "resolved_urls": [
+        "https://news.mit.edu/2026/new-method-could-increase-llm-training-efficiency-0226"
+      ],
+      "bytes": 3275,
+      "sha256": "81abe17b0e38b1f756ef5b78b04b85a1c4e3c3efe027f9fbc5aaa4a945d8645e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-03-11-avi-chawla-666258092032.md",
+      "filename": "2026-03-11-avi-chawla-666258092032.md",
+      "activity_urn": "urn:li:activity:7437474666258092032",
+      "post_url": "https://www.linkedin.com/posts/avi-chawla_explain-paged-attention-in-llms-a-popular-activity-7437474666258092032-4ORK",
+      "date_published": "2026-03-11T12:29:02.007Z",
+      "author_name": "Avi Chawla",
+      "author_url": "https://in.linkedin.com/in/avi-chawla",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 3686,
+      "sha256": "1f55d5f1eddfecc4d365fbd2bc040941a35c88a9afc86ea18be8b3f6b8a58d71"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-03-19-microsystems-technology-labo-944826314752.md",
+      "filename": "2026-03-19-microsystems-technology-labo-944826314752.md",
+      "activity_urn": "urn:li:activity:7440384944826314752",
+      "post_url": "https://www.linkedin.com/posts/microsystems-technology-laboratories_curiosity-unbounded-ep-18-video-inside-activity-7440384944826314752--_hD",
+      "date_published": "2026-03-19T13:13:26.496Z",
+      "author_name": "Microsystems Technology Laboratories",
+      "author_url": "https://www.linkedin.com/company/microsystems-technology-laboratories",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/eZTp2-_4"
+      ],
+      "resolved_urls": [
+        "https://youtu.be/XMphi6NLAag?si=EhkmRvmGcLnzJvEq"
+      ],
+      "bytes": 1613,
+      "sha256": "8cd3b9e245b2b09fc912a4a70afee9f7d22341d06c53d2566fe962c8be5a9803"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-04-19-cole-sutyak-557665357824.md",
+      "filename": "2026-04-19-cole-sutyak-557665357824.md",
+      "activity_urn": "urn:li:activity:7451735557665357824",
+      "post_url": "https://www.linkedin.com/posts/colesutyak_i-have-been-digging-into-local-llm-inference-activity-7451735557665357824-s6x7",
+      "date_published": "2026-04-19T20:56:43.482Z",
+      "author_name": "Cole Sutyak",
+      "author_url": "https://www.linkedin.com/in/colesutyak",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://colesutyak.com/blog/modern-model-compression"
+      ],
+      "resolved_urls": [
+        "https://colesutyak.com/blog/modern-model-compression"
+      ],
+      "bytes": 1977,
+      "sha256": "b4c0f9f70c78800da07b60334aab446a6f2fd267829a37c4fef4efeee9e62abf"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-04-22-peter-holderrieth-377640062977.md",
+      "filename": "2026-04-22-peter-holderrieth-377640062977.md",
+      "activity_urn": "urn:li:activity:7452732377640062977",
+      "post_url": "https://www.linkedin.com/posts/peterholderrieth_we-release-diamond-maps-unlocking-accurate-activity-7452732377640062977-62D6",
+      "date_published": "2026-04-22T14:57:43.875Z",
+      "author_name": "Peter Holderrieth",
+      "author_url": "https://www.linkedin.com/in/peterholderrieth",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/ev93-h8Z"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2602.05993"
+      ],
+      "bytes": 2150,
+      "sha256": "d5153d8ef12a7982c23d1787f29d0f0ee4a23deb3ddf5d7956c4c844b2157b47"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-04-24-mit-laboratory-for-informati-407661715456.md",
+      "filename": "2026-04-24-mit-laboratory-for-informati-407661715456.md",
+      "activity_urn": "urn:li:activity:7453506407661715456",
+      "post_url": "https://www.linkedin.com/posts/mit-lids_ai-activity-7453506407661715456-ILTV",
+      "date_published": "2026-04-24T18:13:27.019Z",
+      "author_name": "MIT Laboratory for Information and Decision Systems (LIDS)",
+      "author_url": "https://www.linkedin.com/company/mit-lids",
+      "series_day": null,
+      "hashtags": [
+        "#AI"
+      ],
+      "extracted_urls": [
+        "https://bit.ly/3QYPxYI"
+      ],
+      "resolved_urls": [
+        "https://bit.ly/3QYPxYI"
+      ],
+      "bytes": 2175,
+      "sha256": "33197354c303ebc61834c0b8a37227f3c0595905c3c26e1fd3fbf2da03abbc74"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-01-markus-nagel-029379805184.md",
+      "filename": "2026-05-01-markus-nagel-029379805184.md",
+      "activity_urn": "urn:li:activity:7455952029379805184",
+      "post_url": "https://www.linkedin.com/posts/markusnagel_icml2026-quantization-llms-activity-7455952029379805184-dIgp",
+      "date_published": "2026-05-01T12:11:28.676Z",
+      "author_name": "Markus Nagel",
+      "author_url": "https://nl.linkedin.com/in/markusnagel",
+      "series_day": null,
+      "hashtags": [
+        "#EfficientAI",
+        "#ICML2026",
+        "#LLMs",
+        "#ModelCompression",
+        "#Qualcomm",
+        "#Quantization"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/eDQrAysS",
+        "https://lnkd.in/eH_nk3Jg"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2603.04359",
+        "https://arxiv.org/abs/2506.04985"
+      ],
+      "bytes": 3122,
+      "sha256": "060f9690aec7bf49f494e73870d000ff75d9fac6fc1382f7c68b8fb3d8a2f024"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-05-mohamed-abdelfattah-356300492800.md",
+      "filename": "2026-05-05-mohamed-abdelfattah-356300492800.md",
+      "activity_urn": "urn:li:activity:7457406356300492800",
+      "post_url": "https://www.linkedin.com/posts/mabdelfattah_quantization-for-llm-a-hwsw-co-design-perspective-activity-7457406356300492800-m0DW",
+      "date_published": "2026-05-05T12:30:27.234Z",
+      "author_name": "Mohamed Abdelfattah",
+      "author_url": "https://www.linkedin.com/in/mabdelfattah",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 2018,
+      "sha256": "fae2df420dff40863bf34ba163c198f3b5e35c1d103283d2fb88a16e650305b7"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-13-youngjae-kim-618325786624.md",
+      "filename": "2026-05-13-youngjae-kim-618325786624.md",
+      "activity_urn": "urn:li:activity:7460273618325786624",
+      "post_url": "https://www.linkedin.com/posts/youngjae-kim-70726911_2026-talks-schedule-activity-7460273618325786624-q6fV",
+      "date_published": "2026-05-13T10:23:55.761Z",
+      "author_name": "Youngjae Kim",
+      "author_url": "https://kr.linkedin.com/in/youngjae-kim-70726911",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gbUA3HHT"
+      ],
+      "resolved_urls": [
+        "https://www.msstconference.org/2026-talks-schedule/"
+      ],
+      "bytes": 2703,
+      "sha256": "69be6f2906d86e04316badc288d170f2030c4ba3d342f3c8ded31f4a3d9afb15"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-14-han-cai-848616185856.md",
+      "filename": "2026-05-14-han-cai-848616185856.md",
+      "activity_urn": "urn:li:activity:7460671848616185856",
+      "post_url": "https://www.linkedin.com/posts/han-cai-0ba482201_we-are-excited-to-announce-the-release-activity-7460671848616185856-4GYY",
+      "date_published": "2026-05-14T12:46:21.264Z",
+      "author_name": "Han Cai",
+      "author_url": "https://www.linkedin.com/in/han-cai-0ba482201",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/g6TWMY2G",
+        "https://lnkd.in/gkPQjxZh",
+        "https://lnkd.in/gVnXzCPJ",
+        "https://lnkd.in/gU_xJzpp"
+      ],
+      "resolved_urls": [
+        "https://huggingface.co/papers/2605.13724",
+        "https://github.com/NVlabs/AnyFlow",
+        "https://huggingface.co/collections/nvidia/anyflow",
+        "https://nvlabs.github.io/AnyFlow/demo"
+      ],
+      "bytes": 2426,
+      "sha256": "e58c8975e6786d1960fd8852d365c96db54a1b1895946ec110097e5bb47552f2"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-28-pavlo-molchanov-568155217920.md",
+      "filename": "2026-05-28-pavlo-molchanov-568155217920.md",
+      "activity_urn": "urn:li:activity:7465660568155217920",
+      "post_url": "https://www.linkedin.com/posts/pavlo-molchanov-08738a63_what-if-you-could-take-three-completely-different-activity-7465660568155217920-PUjJ",
+      "date_published": "2026-05-28T07:09:44.692Z",
+      "author_name": "Pavlo Molchanov",
+      "author_url": "https://www.linkedin.com/in/pavlo-molchanov-08738a63",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/giRANUCm"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/pdf/2605.21699"
+      ],
+      "bytes": 2640,
+      "sha256": "76500da913cc3af92f136975f8ee230c311ce298b58f3b27352e5d03826f24ba"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-05-28-arash-vahdat-372266246145.md",
+      "filename": "2026-05-28-arash-vahdat-372266246145.md",
+      "activity_urn": "urn:li:activity:7465844372266246145",
+      "post_url": "https://www.linkedin.com/posts/arash-vahdat_cvpr2026-activity-7465844372266246145-Xv1a",
+      "date_published": "2026-05-28T19:20:07.011Z",
+      "author_name": "Arash Vahdat",
+      "author_url": "https://www.linkedin.com/in/arash-vahdat",
+      "series_day": null,
+      "hashtags": [
+        "#CVPR2026"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gwGwvk52"
+      ],
+      "resolved_urls": [
+        "https://cvpr26-tutorial-fastgen.github.io/"
+      ],
+      "bytes": 2652,
+      "sha256": "e2182019316fb68478f802720b0cb812a187a2fd0ddb4f6ac08cbf800db71659"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-06-09-julius-berner-491481157632.md",
+      "filename": "2026-06-09-julius-berner-491481157632.md",
+      "activity_urn": "urn:li:activity:7470211491481157632",
+      "post_url": "https://www.linkedin.com/posts/julius-berner_accelerated-diffusion-models-from-theory-activity-7470211491481157632-pwFZ",
+      "date_published": "2026-06-09T20:33:29.369Z",
+      "author_name": "Julius Berner",
+      "author_url": "https://www.linkedin.com/in/julius-berner",
+      "series_day": null,
+      "hashtags": [
+        "#CVPR2026"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/g58QF2ji"
+      ],
+      "resolved_urls": [
+        "https://cvpr26-tutorial-fastgen.github.io"
+      ],
+      "bytes": 1289,
+      "sha256": "8ef8bf76fa02c0b05e3aa4bfc134f8830a5fce774304dc47e8cdbc1023409d1e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-06-11-saiyam-pathak-730285006849.md",
+      "filename": "2026-06-11-saiyam-pathak-730285006849.md",
+      "activity_urn": "urn:li:activity:7470884730285006849",
+      "post_url": "https://www.linkedin.com/posts/saiyampathak_localllm-quantization-dgxspark-activity-7470884730285006849-wXAU",
+      "date_published": "2026-06-11T17:08:42.004Z",
+      "author_name": "Saiyam Pathak",
+      "author_url": "https://in.linkedin.com/in/saiyampathak",
+      "series_day": null,
+      "hashtags": [
+        "#AI",
+        "#DGXSpark",
+        "#Kubesimplify",
+        "#LLM",
+        "#LocalLLM",
+        "#NVIDIA",
+        "#Quantization"
+      ],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 2046,
+      "sha256": "840acfb3da6a0ef3af3887092c6131de34d320ba618e65d4c8c7edab91a1cd78"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-06-23-vivienne-sze-469635977217.md",
+      "filename": "2026-06-23-vivienne-sze-469635977217.md",
+      "activity_urn": "urn:li:activity:7475228469635977217",
+      "post_url": "https://www.linkedin.com/posts/viviennesze_new-chip-could-help-tiny-robots-traverse-activity-7475228469635977217-5W4O",
+      "date_published": "2026-06-23T16:49:10.173Z",
+      "author_name": "Vivienne Sze",
+      "author_url": "https://www.linkedin.com/in/viviennesze",
+      "series_day": null,
+      "hashtags": [
+        "#SoC",
+        "#autonomy",
+        "#computerarchitecture",
+        "#computing",
+        "#energyefficiency",
+        "#mapping",
+        "#robotics",
+        "#vlsi2026"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/g2FuettA",
+        "https://lnkd.in/gx2Rv4Nn",
+        "https://lnkd.in/gzg8AcBc",
+        "https://lnkd.in/gM6MrTQF",
+        "https://www.techbriefs.com/component/content/article/55509-new-chip-gives-tiny-drones-real-time-3d-mapping"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/pdf/2603.29005",
+        "https://youtu.be/z5UQr1bgYpc?si=wzCz6XhvN119QMxI",
+        "https://lean.mit.edu/extended-papers/gleanmer",
+        "https://news.mit.edu/2026/new-chip-could-help-tiny-robots-traverse-complex-environments-0623",
+        "https://www.techbriefs.com/component/content/article/55509-new-chip-gives-tiny-drones-real-time-3d-mapping"
+      ],
+      "bytes": 4128,
+      "sha256": "60d719921b9b9c320274c90a0da83fece3857f83724f9dce0d6aa418418d5dc7"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-06-24-justin-solomon-797109018624.md",
+      "filename": "2026-06-24-justin-solomon-797109018624.md",
+      "activity_urn": "urn:li:activity:7475567797109018624",
+      "post_url": "https://www.linkedin.com/posts/justin-solomon-8a587914_ai-machinelearning-mit-activity-7475567797109018624-NbzF",
+      "date_published": "2026-06-24T15:17:32.146Z",
+      "author_name": "Justin Solomon",
+      "author_url": "https://www.linkedin.com/in/justin-solomon-8a587914",
+      "series_day": null,
+      "hashtags": [
+        "#AI",
+        "#MIT",
+        "#MachineLearning"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gWDShCpC"
+      ],
+      "resolved_urls": [
+        "https://professionaleducation.mit.edu/4bwWCHR"
+      ],
+      "bytes": 1965,
+      "sha256": "baf05f5d0069f588c787b283eff76c467cadb45decede7d93bd4b8f3a5e6b036"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-07-02-jie-hao-000325414913.md",
+      "filename": "2026-07-02-jie-hao-000325414913.md",
+      "activity_urn": "urn:li:activity:7478563000325414913",
+      "post_url": "https://www.linkedin.com/posts/jie-hao-09aaa5120_amazonscience-acl2026-llm-activity-7478563000325414913-U_e3",
+      "date_published": "2026-07-02T21:39:24.238Z",
+      "author_name": "Jie Hao",
+      "author_url": "https://www.linkedin.com/in/jie-hao-09aaa5120",
+      "series_day": null,
+      "hashtags": [
+        "#ACL2026",
+        "#AmazonScience",
+        "#LLM",
+        "#NLP"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gwvw4ZpN"
+      ],
+      "resolved_urls": [
+        "https://aclanthology.org/2026.acl-industry.82.pdf"
+      ],
+      "bytes": 2258,
+      "sha256": "9869f4d50889244964e3c7ae4d147e29c394e0cd27e5f50af32f85979cfb3bcc"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-07-21-mit-laboratory-for-informati-912645238784.md",
+      "filename": "2026-07-21-mit-laboratory-for-informati-912645238784.md",
+      "activity_urn": "urn:li:activity:7485377912645238784",
+      "post_url": "https://www.linkedin.com/posts/mit-lids_icml2026-activity-7485377912645238784-rybU",
+      "date_published": "2026-07-21T16:59:25.953Z",
+      "author_name": "MIT Laboratory for Information and Decision Systems (LIDS)",
+      "author_url": "https://www.linkedin.com/company/mit-lids",
+      "series_day": null,
+      "hashtags": [
+        "#ICML2026"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/g4P95izP"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2602.01338"
+      ],
+      "bytes": 1408,
+      "sha256": "2c7e8c57249779862e3ecb14ab336280337bf86908ed6980e70588e79fe4438b"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-07-29-yuri-ramos-071967547393.md",
+      "filename": "2026-07-29-yuri-ramos-071967547393.md",
+      "activity_urn": "urn:li:activity:7488256071967547393",
+      "post_url": "https://www.linkedin.com/posts/yuriramos_ai-companies-are-recruiting-electricians-activity-7488256071967547393-6yAi",
+      "date_published": "2026-07-29T15:36:12.608Z",
+      "author_name": "Yuri Ramos",
+      "author_url": "https://www.linkedin.com/in/yuriramos",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gFSwsWGc"
+      ],
+      "resolved_urls": [
+        "https://www.nytimes.com/2026/07/29/business/economy/data-center-electricians-training.html"
+      ],
+      "bytes": 2059,
+      "sha256": "df8a6bbf428b5cce82168813ce8df8f3b7dcaa7cf8aaf228bd51b9deeaf8f451"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-07-29-julius-berner-212608966656.md",
+      "filename": "2026-07-29-julius-berner-212608966656.md",
+      "activity_urn": "urn:li:activity:7488293212608966656",
+      "post_url": "https://www.linkedin.com/posts/julius-berner_having-worked-with-many-%F0%9D%98%80%F0%9D%98%81%F0%9D%97%B2%F0%9D%97%BD-%F0%9D%97%B1%F0%9D%97%B6%F0%9D%98%80%F0%9D%98%81-activity-7488293212608966656-kFaJ",
+      "date_published": "2026-07-29T18:03:47.620Z",
+      "author_name": "Julius Berner",
+      "author_url": "https://www.linkedin.com/in/julius-berner",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gyxgQCAX",
+        "https://lnkd.in/gJuXt4UY"
+      ],
+      "resolved_urls": [
+        "https://huggingface.co/papers/2607.26004",
+        "https://research.nvidia.com/labs/genair/pdd"
+      ],
+      "bytes": 2914,
+      "sha256": "111576b35ce6263d9e7844cb457cd990b985dbf303d75e3df89fc3b3e8ab5bb8"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-08-14-akshay-pachaar-156337319936.md",
+      "filename": "2026-08-14-akshay-pachaar-156337319936.md",
+      "activity_urn": "urn:li:activity:7494118156337319936",
+      "post_url": "https://www.linkedin.com/posts/akshay-pachaar_llm-engineers-handbook-30-minutes-a-day-activity-7494118156337319936-Q9y-",
+      "date_published": "2026-08-14T19:50:02.431Z",
+      "author_name": "Akshay Pachaar",
+      "author_url": "https://in.linkedin.com/in/akshay-pachaar",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gM4St_rQ"
+      ],
+      "resolved_urls": [
+        "https://github.com/patchy631/time-to-first-token"
+      ],
+      "bytes": 2867,
+      "sha256": "517607d5ea44d8aa297665f7b2b63ae3e19895853649962d9c634d673a259d36"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-08-16-lewis-won-429102174208.md",
+      "filename": "2026-08-16-lewis-won-429102174208.md",
+      "activity_urn": "urn:li:activity:7494791429102174208",
+      "post_url": "https://www.linkedin.com/posts/lewis-won_nvidia-precision-quantization-activity-7494791429102174208-AB0_",
+      "date_published": "2026-08-16T16:25:23.171Z",
+      "author_name": "Lewis Won",
+      "author_url": "https://sg.linkedin.com/in/lewis-won",
+      "series_day": null,
+      "hashtags": [
+        "#MXFP4",
+        "#NVFP4",
+        "#Nvidia",
+        "#Precision",
+        "#Quantization"
+      ],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 2121,
+      "sha256": "8cf79e8e48670cc3cf5266a687343f51c3a62f6641897b9f4105826b64f4d319"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-08-20-raju-ranjan-phd-524895936512.md",
+      "filename": "2026-08-20-raju-ranjan-phd-524895936512.md",
+      "activity_urn": "urn:li:activity:7496100524895936512",
+      "post_url": "https://www.linkedin.com/posts/rajuran_nvidia-nim-vs-vllm-understanding-the-difference-activity-7496100524895936512-zUIU",
+      "date_published": "2026-08-20T07:07:15.924Z",
+      "author_name": "Raju Ranjan, PhD",
+      "author_url": "https://in.linkedin.com/in/rajuran",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 2898,
+      "sha256": "fd95ab1d649d62717e54b67e166e81b394e3195252ea641cfe43b5686a213029"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-08-29-yuvraj-singh-bhadoria-585418858496.md",
+      "filename": "2026-08-29-yuvraj-singh-bhadoria-585418858496.md",
+      "activity_urn": "urn:li:activity:7499345585418858496",
+      "post_url": "https://www.linkedin.com/posts/yuvraj-singh-bhadoria_heres-how-to-build-an-llm-inference-engine-activity-7499345585418858496-dEtU",
+      "date_published": "2026-08-29T06:01:58.666Z",
+      "author_name": "Yuvraj Singh Bhadoria",
+      "author_url": "https://in.linkedin.com/in/yuvraj-singh-bhadoria",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 3172,
+      "sha256": "f7fc77d30b1ff35a378c56c5d825cf60d4c53e8f791ecf68a45beed6908190e2"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-09-04-julius-berner-016266366976.md",
+      "filename": "2026-09-04-julius-berner-016266366976.md",
+      "activity_urn": "urn:li:activity:7501513016266366976",
+      "post_url": "https://www.linkedin.com/posts/julius-berner_excited-to-collaborate-with-reka-ai-on-real-time-activity-7501513016266366976-yGsu",
+      "date_published": "2026-09-04T05:34:34.386Z",
+      "author_name": "Julius Berner",
+      "author_url": "https://www.linkedin.com/in/julius-berner",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gmB7CY-W"
+      ],
+      "resolved_urls": [
+        "https://github.com/NVlabs/fastgen"
+      ],
+      "bytes": 1163,
+      "sha256": "34d35e549f27a230fc9579137e845aa42522db7a369a94a69b59a032a9080602"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-09-05-song-han-485265145856.md",
+      "filename": "2026-09-05-song-han-485265145856.md",
+      "activity_urn": "urn:li:activity:7502031485265145856",
+      "post_url": "https://www.linkedin.com/posts/songhanmit_inco-ai-launches-its-inference-platform-activity-7502031485265145856-vD0N",
+      "date_published": "2026-09-05T15:54:47.038Z",
+      "author_name": "Song Han",
+      "author_url": "https://www.linkedin.com/in/songhanmit",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://arxiv.org/abs/2610.24400",
+        "https://www.linkedin.com/in/mj-maheronnaghsh/"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2610.24400",
+        "https://www.linkedin.com/in/mj-maheronnaghsh/"
+      ],
+      "bytes": 1833,
+      "sha256": "01edafc599bc97affa6dde9c1525e49d6dd25046f25c4548db43a07c08678566"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-09-23-habib-haddad-390280298497.md",
+      "filename": "2026-09-23-habib-haddad-390280298497.md",
+      "activity_urn": "urn:li:activity:7508519390280298497",
+      "post_url": "https://www.linkedin.com/posts/hhaddad_from-mit-lab-to-a-643m-exit-in-under-a-activity-7508519390280298497-eLg1",
+      "date_published": "2026-09-23T13:35:24.186Z",
+      "author_name": "Habib Haddad",
+      "author_url": "https://www.linkedin.com/in/hhaddad",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gvvqNv22"
+      ],
+      "resolved_urls": [
+        "https://luma.com/eigenfireside"
+      ],
+      "bytes": 1710,
+      "sha256": "38c1005ea82a1d0583fed89ea69ca06b74d980a3a4f81e99af8ca1ca921f62fb"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-10-04-mit-school-of-engineering-520815218688.md",
+      "filename": "2026-10-04-mit-school-of-engineering-520815218688.md",
+      "activity_urn": "urn:li:activity:7512451520815218688",
+      "post_url": "https://www.linkedin.com/posts/mit-school-of-engineering_when-it-comes-to-control-room-vigilance-in-activity-7512451520815218688-iEEa",
+      "date_published": "2026-10-04T10:00:17.161Z",
+      "author_name": "MIT School of Engineering",
+      "author_url": "https://www.linkedin.com/school/mit-school-of-engineering/",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gtA7x-gi"
+      ],
+      "resolved_urls": [
+        "https://cee.mit.edu/mit-startup-nzeroc-ai-turns-industrial-cameras-into-a-24-7-autonomous-worker/"
+      ],
+      "bytes": 2291,
+      "sha256": "d5b5b33b929a8727f54431835e08503ce553145d68b3bc76a5886dd997b0b016"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-10-06-morteza-mardani-036204630016.md",
+      "filename": "2026-10-06-morteza-mardani-036204630016.md",
+      "activity_urn": "urn:li:activity:7513306036204630016",
+      "post_url": "https://www.linkedin.com/posts/morteza-mardani-3064aa73_excited-to-introduce-sigma-the-first-activity-7513306036204630016-91t7",
+      "date_published": "2026-10-06T18:35:49.506Z",
+      "author_name": "Morteza Mardani",
+      "author_url": "https://www.linkedin.com/in/morteza-mardani-3064aa73",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gPSDVBGp"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2610.02665"
+      ],
+      "bytes": 2235,
+      "sha256": "94d7b3ace39b1587bd3ea29981d588cb910a56a3b54c58a928f6756560406475"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-10-20-shruti-koparkar-080787824640.md",
+      "filename": "2026-10-20-shruti-koparkar-080787824640.md",
+      "activity_urn": "urn:li:activity:7518332080787824640",
+      "post_url": "https://www.linkedin.com/posts/shruti-koparkar_day-0-in-nvfp4-activity-7518332080787824640-acWr",
+      "date_published": "2026-10-20T15:27:31.914Z",
+      "author_name": "Shruti Koparkar",
+      "author_url": "https://www.linkedin.com/in/shruti-koparkar",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1905,
+      "sha256": "3be6a31b21a458f75973eee28e5a9d1c7f33bb8f465ddd18dc35da791ea4302c"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-10-22-pallavi-a-255007285248.md",
+      "filename": "2026-10-22-pallavi-a-255007285248.md",
+      "activity_urn": "urn:li:activity:7518874255007285248",
+      "post_url": "https://www.linkedin.com/posts/progressivethinker_deepseek-just-open-sourced-the-inference-activity-7518874255007285248-o-Q2",
+      "date_published": "2026-10-22T03:21:56.320Z",
+      "author_name": "Pallavi A.",
+      "author_url": "https://in.linkedin.com/in/progressivethinker",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/d8StYD8F"
+      ],
+      "resolved_urls": [
+        "https://github.com/deepseek-ai/DeepInfer"
+      ],
+      "bytes": 5213,
+      "sha256": "6c67c920ffb43ce79df81a16acbebe5348469d3f8d03dfd948d9efed99424f25"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-10-23-dr-sandeep-singh-sandha-960402427907.md",
+      "filename": "2026-10-23-dr-sandeep-singh-sandha-960402427907.md",
+      "activity_urn": "urn:li:activity:7519293960402427907",
+      "post_url": "https://www.linkedin.com/posts/sandha_when-building-smaug-nemotron-nvfp4-our-in-house-activity-7519293960402427907-wxe7",
+      "date_published": "2026-10-23T07:09:41.885Z",
+      "author_name": "Dr. Sandeep Singh Sandha",
+      "author_url": "https://www.linkedin.com/in/sandha",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gPGmDF_E",
+        "https://lnkd.in/gNntj3MP"
+      ],
+      "resolved_urls": [
+        "https://huggingface.co/abacusai/Smaug-Nemotron-3.5-NVFP4",
+        "https://blog.abacus.ai/blog/2026/10/22/smaug-nemotron-3-5-nvfp4-an-agentic-fine-tune-that-lives-in-4-bits/"
+      ],
+      "bytes": 2401,
+      "sha256": "c6bc45a0bae5568e4d8e03f0cb8fecd245a4ab0dc929c8d3baa31d250e0ef7cf"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-08-cristian-c-spagnuolo-775963512832.md",
+      "filename": "2026-11-08-cristian-c-spagnuolo-775963512832.md",
+      "activity_urn": "urn:li:activity:7525262775963512832",
+      "post_url": "https://www.linkedin.com/posts/cristian-c-spagnuolo_llm-quantization-a-comprehensive-guide-activity-7525262775963512832-yI4Q",
+      "date_published": "2026-11-08T18:27:38.409Z",
+      "author_name": "Cristian C. Spagnuolo",
+      "author_url": "https://ch.linkedin.com/in/cristian-c-spagnuolo",
+      "series_day": null,
+      "hashtags": [
+        "#HuggingFace",
+        "#LLM",
+        "#Quantization"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/d_tNHS-n",
+        "https://lnkd.in/de2J3tD4",
+        "https://lnkd.in/dgMJh-YU",
+        "https://lnkd.in/d7EHR4Jc"
+      ],
+      "resolved_urls": [
+        "https://huggingface.co/spaces/CrisSpa/llm-quantization",
+        "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+        "https://huggingface.co/spaces/nanotron/ultrascale-playbook",
+        "https://github.com/tfrere/research-article-template"
+      ],
+      "bytes": 4745,
+      "sha256": "73486ecb61e0bac168f91968401c175e086f0c4b7f1a85b4f67acd9d8641d113"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-10-thenextgentechinsider-com-420330590208.md",
+      "filename": "2026-11-10-thenextgentechinsider-com-420330590208.md",
+      "activity_urn": "urn:li:activity:7525762420330590208",
+      "post_url": "https://www.linkedin.com/posts/thenextgentechinsider_nvidiafastgen-videodiffusion-inferenceacceleration-activity-7525762420330590208-C-xE",
+      "date_published": "2026-11-10T03:33:02.910Z",
+      "author_name": "TheNextGenTechInsider.com",
+      "author_url": "https://www.linkedin.com/company/thenextgentechinsider",
+      "series_day": null,
+      "hashtags": [
+        "#inferenceacceleration",
+        "#nvidiafastgen",
+        "#quantization",
+        "#videodiffusion"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/eJrpvaaA"
+      ],
+      "resolved_urls": [
+        "https://thenextgentechinsider.com/pulse/nvidia-fastgen-accelerates-video-diffusion-inference-speed"
+      ],
+      "bytes": 1571,
+      "sha256": "74a7d8a80c4185560061026bfd6eab197497f957a0c13e88abe02bf3e15826b4"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-14-mit-professional-education-041456992256.md",
+      "filename": "2026-11-14-mit-professional-education-041456992256.md",
+      "activity_urn": "urn:li:activity:7527412041456992256",
+      "post_url": "https://www.linkedin.com/posts/mit-professional-education_mit-robotics-autonomoussystems-activity-7527412041456992256-n_GL",
+      "date_published": "2026-11-14T16:48:03.235Z",
+      "author_name": "MIT Professional Education",
+      "author_url": "https://www.linkedin.com/school/mit-professional-education/",
+      "series_day": null,
+      "hashtags": [
+        "#ArtificialIntelligence",
+        "#AutonomousSystems",
+        "#Engineering",
+        "#MIT",
+        "#Robotics"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/ei4SeuXZ"
+      ],
+      "resolved_urls": [
+        "https://professionaleducation.mit.edu/4iHvYhW"
+      ],
+      "bytes": 2252,
+      "sha256": "ec85e39346085d947014839a22714c600e8bdfc4cce06b256772e64bdfd67a7c"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-16-morteza-mardani-106201198592.md",
+      "filename": "2026-11-16-morteza-mardani-106201198592.md",
+      "activity_urn": "urn:li:activity:7528161106201198592",
+      "post_url": "https://www.linkedin.com/posts/morteza-mardani-3064aa73_nemotron-labs-sigma-a-nvidia-collection-activity-7528161106201198592-Nm96",
+      "date_published": "2026-11-16T18:24:34.186Z",
+      "author_name": "Morteza Mardani",
+      "author_url": "https://www.linkedin.com/in/morteza-mardani-3064aa73",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gG2x7dGV",
+        "https://lnkd.in/gxf7SMTE",
+        "https://lnkd.in/gPSDVBGp"
+      ],
+      "resolved_urls": [
+        "https://huggingface.co/collections/nvidia/nemotron-labs-sigma",
+        "https://weiguo.gitlab-master-pages.nvidia.com/sigma/",
+        "https://arxiv.org/abs/2610.02665"
+      ],
+      "bytes": 2198,
+      "sha256": "d805cf10054ceccd5890fdd32f677dae24d97cdbf3533f4e444db846c439fb60"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-16-arash-vahdat-166736576512.md",
+      "filename": "2026-11-16-arash-vahdat-166736576512.md",
+      "activity_urn": "urn:li:activity:7528170166736576512",
+      "post_url": "https://www.linkedin.com/posts/arash-vahdat_big-update-to-our-nemotron-labs-sigma-activity-7528170166736576512-w4Ie",
+      "date_published": "2026-11-16T19:00:34.370Z",
+      "author_name": "Arash Vahdat",
+      "author_url": "https://www.linkedin.com/in/arash-vahdat",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 956,
+      "sha256": "2df3c071c56055e08894846997687ceb2bce94eaa4ccae0b11200a4620367fb5"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-16-song-bian-385899552768.md",
+      "filename": "2026-11-16-song-bian-385899552768.md",
+      "activity_urn": "urn:li:activity:7528176385899552768",
+      "post_url": "https://www.linkedin.com/posts/song-bian-583a8a160_how-can-proactive-ai-learn-when-you-actually-activity-7528176385899552768-m1RZ",
+      "date_published": "2026-11-16T19:25:17.150Z",
+      "author_name": "Song Bian",
+      "author_url": "https://www.linkedin.com/in/song-bian-583a8a160",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gDtA3Bjz",
+        "https://lnkd.in/gmeUX4rA",
+        "https://lnkd.in/ghsYHNQU"
+      ],
+      "resolved_urls": [
+        "https://nvlabs.github.io/deep-personalization/",
+        "https://arxiv.org/pdf/2611.13457",
+        "https://github.com/NVlabs/deep-personalization"
+      ],
+      "bytes": 2240,
+      "sha256": "2549529b792dc03f4e9ea63728b37e34bca9e5ae41d6ecd65c13c9a75c9e5cff"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-17-brian-chan-869168365568.md",
+      "filename": "2026-11-17-brian-chan-869168365568.md",
+      "activity_urn": "urn:li:activity:7528350869168365568",
+      "post_url": "https://www.linkedin.com/posts/brian030128_gradient-guided-hardware-native-mixfp4-activity-7528350869168365568-Ep1s",
+      "date_published": "2026-11-17T06:58:37.203Z",
+      "author_name": "Brian Chan",
+      "author_url": "https://tw.linkedin.com/in/brian030128",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gxK9cePM"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2611.18769"
+      ],
+      "bytes": 1773,
+      "sha256": "a9dec759fb81aaec8bd856a4b1d26b95b04fbf3b27f5307373cfe5686fb7772a"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-17-cheng-shian-yeh-130825678848.md",
+      "filename": "2026-11-17-cheng-shian-yeh-130825678848.md",
+      "activity_urn": "urn:li:activity:7528358130825678848",
+      "post_url": "https://www.linkedin.com/posts/yeh-profile_gradient-guided-hardware-native-mixfp4-activity-7528358130825678848-aUCf",
+      "date_published": "2026-11-17T07:27:28.518Z",
+      "author_name": "Cheng-Shian Yeh",
+      "author_url": "https://tw.linkedin.com/in/yeh-profile",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/gCR8mjCv",
+        "https://lnkd.in/geNem-KJ"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2611.18769",
+        "https://github.com/brian030128/flipquant"
+      ],
+      "bytes": 2597,
+      "sha256": "a5dc8a0cf0d1dbd681ea682b59eab12ddc16e67f652da93ae2b3233f33cd401e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-18-pallavi-a-121317036032.md",
+      "filename": "2026-11-18-pallavi-a-121317036032.md",
+      "activity_urn": "urn:li:activity:7528712121317036032",
+      "post_url": "https://www.linkedin.com/posts/progressivethinker_inference-engineering-is-becoming-one-of-activity-7528712121317036032-b1xV",
+      "date_published": "2026-11-18T06:54:06.427Z",
+      "author_name": "Pallavi A.",
+      "author_url": "https://in.linkedin.com/in/progressivethinker",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 4717,
+      "sha256": "12147f4ef6f09defd9be52da06c4e9df3fa5bde59472e0c56efd749eeaaa794c"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-24-tanmoy-chakraborty-968628060160.md",
+      "filename": "2026-11-24-tanmoy-chakraborty-968628060160.md",
+      "activity_urn": "urn:li:activity:7530840968628060160",
+      "post_url": "https://www.linkedin.com/posts/tanmoy-chakraborty-89553324_promises-and-pitfalls-of-community-moderation-activity-7530840968628060160-l2aw",
+      "date_published": "2026-11-24T03:53:23.179Z",
+      "author_name": "Tanmoy Chakraborty",
+      "author_url": "https://in.linkedin.com/in/tanmoy-chakraborty-89553324",
+      "series_day": null,
+      "hashtags": [
+        "#CommunityNotes",
+        "#ContentModeration",
+        "#FactChecking",
+        "#Misinformation",
+        "#TrustAndSafety"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gzZ3B895",
+        "https://lnkd.in/gzqcQicS",
+        "https://dl.acm.org/doi/10.1145/3772318.3791861"
+      ],
+      "resolved_urls": [
+        "https://www.pnas.org/doi/10.1073/pnas.2518033123",
+        "https://arxiv.org/abs/2505.20067",
+        "https://dl.acm.org/doi/10.1145/3772318.3791861"
+      ],
+      "bytes": 3076,
+      "sha256": "e92e12716970c3339205b3f970127b9579a15372d53e6b59a7776c4ed67ba690"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-25-jia-bin-huang-049205772288.md",
+      "filename": "2026-11-25-jia-bin-huang-049205772288.md",
+      "activity_urn": "urn:li:activity:7531464049205772288",
+      "post_url": "https://www.linkedin.com/posts/jia-bin-huang-070a7418_llm-quantization-trilogy-how-do-we-make-activity-7531464049205772288-_Lyw",
+      "date_published": "2026-11-25T21:09:17.165Z",
+      "author_name": "Jia-Bin Huang",
+      "author_url": "https://www.linkedin.com/in/jia-bin-huang-070a7418",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/e9RjcMHc",
+        "https://lnkd.in/eD_bcySG",
+        "https://lnkd.in/eQuCYDDd"
+      ],
+      "resolved_urls": [
+        "https://youtu.be/VZfuShX693Q",
+        "https://youtu.be/6dWrBoPBfbc",
+        "https://youtu.be/Di5jcllgS8s"
+      ],
+      "bytes": 2532,
+      "sha256": "da3584ac1e959b47b9fa03d2be4595d3ac112f1ba2880d5894f71d2da0c1029e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-26-jun-yan-zhu-105931075584.md",
+      "filename": "2026-11-26-jun-yan-zhu-105931075584.md",
+      "activity_urn": "urn:li:activity:7531529105931075584",
+      "post_url": "https://www.linkedin.com/posts/jun-yan-zhu-99b18814_welcome-to-the-team-super-excited-to-work-activity-7531529105931075584-ZcFx",
+      "date_published": "2026-11-26T01:27:47.897Z",
+      "author_name": "Jun-Yan Zhu",
+      "author_url": "https://www.linkedin.com/in/jun-yan-zhu-99b18814",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1435,
+      "sha256": "d9cf5c3cd6726812ebe0fa1e47d6f38bb2d2890de14027abb598ea0222e3a3ec"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-26-pallavi-a-678641602560.md",
+      "filename": "2026-11-26-pallavi-a-678641602560.md",
+      "activity_urn": "urn:li:activity:7531619678641602560",
+      "post_url": "https://www.linkedin.com/posts/progressivethinker_a-model-can-fit-in-gpu-memory-and-still-run-activity-7531619678641602560-ykxA",
+      "date_published": "2026-11-26T07:27:42.113Z",
+      "author_name": "Pallavi A.",
+      "author_url": "https://in.linkedin.com/in/progressivethinker",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 5926,
+      "sha256": "ec0dd683e22bbab937451bee61753665d9a616d487790bb55f8ed4ffc806fd7d"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-27-seyoung-yun-535980568577.md",
+      "filename": "2026-11-27-seyoung-yun-535980568577.md",
+      "activity_urn": "urn:li:activity:7531980535980568577",
+      "post_url": "https://www.linkedin.com/posts/seyoung-yun-395130ab_vinnam-kim-recently-joined-our-group-and-activity-7531980535980568577-JadQ",
+      "date_published": "2026-11-27T07:21:37.208Z",
+      "author_name": "SeYoung Yun",
+      "author_url": "https://kr.linkedin.com/in/seyoung-yun-395130ab",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1470,
+      "sha256": "7ac349d38a0deef006a4378c6105ccfdf06665c6979c59e1e2c5a3db527ca5f3"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-11-27-julius-berner-709115682817.md",
+      "filename": "2026-11-27-julius-berner-709115682817.md",
+      "activity_urn": "urn:li:activity:7532162709115682817",
+      "post_url": "https://www.linkedin.com/posts/julius-berner_highly-recommend-minhyuk-sungs-lecture-materials-activity-7532162709115682817-LZ4m",
+      "date_published": "2026-11-27T19:25:30.668Z",
+      "author_name": "Julius Berner",
+      "author_url": "https://www.linkedin.com/in/julius-berner",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [
+        "https://lnkd.in/ge6k3r6U"
+      ],
+      "resolved_urls": [
+        "https://cvpr26-tutorial-fastgen.github.io/"
+      ],
+      "bytes": 1262,
+      "sha256": "e614c0dbb3d1b9d455736af16ca5e693cd5fa55d53f401d090a4779b5f30f9b8"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-02-laxman-kumar-busetty-133654716417.md",
+      "filename": "2026-12-02-laxman-kumar-busetty-133654716417.md",
+      "activity_urn": "urn:li:activity:7534009133654716417",
+      "post_url": "https://www.linkedin.com/posts/laxmanbusetty_mastering-llm-quantization-architecture-activity-7534009133654716417-WNny",
+      "date_published": "2026-12-02T21:42:32.583Z",
+      "author_name": "Laxman Kumar Busetty",
+      "author_url": "https://www.linkedin.com/in/laxmanbusetty",
+      "series_day": null,
+      "hashtags": [
+        "#AIEngineering",
+        "#CUDA",
+        "#DeepLearning",
+        "#GenerativeAI",
+        "#LLM",
+        "#MachineLearning",
+        "#Quantization"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gu8M7-z4"
+      ],
+      "resolved_urls": [
+        "https://www.amazon.com/Mastering-LLM-Quantization-Architecture-Optimization-ebook/dp/B0HQCB4MN8"
+      ],
+      "bytes": 2778,
+      "sha256": "04c91a4a9e7c39e6f6e580f39896a6250eaf7a38881d697210dc4a734287e522"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-06-yuzong-chen-319517478912.md",
+      "filename": "2026-12-06-yuzong-chen-319517478912.md",
+      "activity_urn": "urn:li:activity:7535233319517478912",
+      "post_url": "https://www.linkedin.com/posts/yuzong-chen-961105_razer-is-our-recent-work-that-improves-nvfp4-activity-7535233319517478912-Et3c",
+      "date_published": "2026-12-06T06:47:01.237Z",
+      "author_name": "Yuzong Chen",
+      "author_url": "https://www.linkedin.com/in/yuzong-chen-961105",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1035,
+      "sha256": "ffc5a5518f607dd9dff27fcdd6ac034a9e6e273986ebd94740ec3ab7b0f4d061"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-07-lucas-liebenwein-543260426240.md",
+      "filename": "2026-12-07-lucas-liebenwein-543260426240.md",
+      "activity_urn": "urn:li:activity:7535847543260426240",
+      "post_url": "https://www.linkedin.com/posts/lucas-liebenwein_neurips-activity-7535847543260426240-DkpN",
+      "date_published": "2026-12-07T23:27:43.589Z",
+      "author_name": "Lucas Liebenwein",
+      "author_url": "https://www.linkedin.com/in/lucas-liebenwein",
+      "series_day": null,
+      "hashtags": [
+        "#NeurIPS"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gWQtrtwR"
+      ],
+      "resolved_urls": [
+        "https://luma.com/neuripsmixer26"
+      ],
+      "bytes": 1444,
+      "sha256": "b4d98b9ad8f7e33c4e465d11ebce7cd5d8693398a1b0709b6a49cac772d5963f"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-08-song-han-351914549249.md",
+      "filename": "2026-12-08-song-han-351914549249.md",
+      "activity_urn": "urn:li:activity:7536174351914549249",
+      "post_url": "https://www.linkedin.com/posts/songhanmit_introducing-inco-ai-activity-7536174351914549249-6fQD",
+      "date_published": "2026-12-08T21:06:20.844Z",
+      "author_name": "Song Han",
+      "author_url": "https://www.linkedin.com/in/songhanmit",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1180,
+      "sha256": "cd476211d55c7c8618c7bacd66d95ca68dd8a6918548dbc1ab496dd975b3dafe"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-09-lev-novitskiy-399062618113.md",
+      "filename": "2026-12-09-lev-novitskiy-399062618113.md",
+      "activity_urn": "urn:li:activity:7536516399062618113",
+      "post_url": "https://www.linkedin.com/posts/lev-novitskiy_kandinskylabkandinsky-60-fastgen-pdd-activity-7536516399062618113-IPAD",
+      "date_published": "2026-12-09T19:45:31.239Z",
+      "author_name": "Lev Novitskiy",
+      "author_url": "https://hk.linkedin.com/in/lev-novitskiy",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1136,
+      "sha256": "b4a65cf81831b93cd3114cd08ab4ed3355562d9c8c4da2abc6bd14c3cfdb7619"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-10-ramakrushna-mohapatra-243425759232.md",
+      "filename": "2026-12-10-ramakrushna-mohapatra-243425759232.md",
+      "activity_urn": "urn:li:activity:7536633243425759232",
+      "post_url": "https://www.linkedin.com/posts/ramakrushnamohapatra_llm-quantization-ai-activity-7536633243425759232-ELyG",
+      "date_published": "2026-12-10T03:29:49.105Z",
+      "author_name": "Ramakrushna Mohapatra",
+      "author_url": "https://in.linkedin.com/in/ramakrushnamohapatra",
+      "series_day": null,
+      "hashtags": [
+        "#LLM",
+        "#Quantization",
+        "#ai",
+        "#artificialintelligence",
+        "#gpu",
+        "#inference"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/diWiiM5C"
+      ],
+      "resolved_urls": [
+        "https://www.amazon.com/dp/1808821610?link_from_packtlink=yes"
+      ],
+      "bytes": 4633,
+      "sha256": "2e9c90a9f5ca1ac472b781a80a99a1f09f3cbc5155bca80c56a35cdaa93ff369"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-13-partha-pritam-deka-000556019712.md",
+      "filename": "2026-12-13-partha-pritam-deka-000556019712.md",
+      "activity_urn": "urn:li:activity:7537753000556019712",
+      "post_url": "https://www.linkedin.com/posts/parthapritamdeka_mastering-llm-quantization-architecture-activity-7537753000556019712-5txx",
+      "date_published": "2026-12-13T05:39:20.010Z",
+      "author_name": "Partha Pritam Deka",
+      "author_url": "https://www.linkedin.com/in/parthapritamdeka",
+      "series_day": null,
+      "hashtags": [
+        "#AIEngineering",
+        "#AgenticAI",
+        "#ArtificialIntelligence",
+        "#GenerativeAI",
+        "#LLM",
+        "#MachineLearning",
+        "#Packt",
+        "#Quantization"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/g9M-Z_HW"
+      ],
+      "resolved_urls": [
+        "https://www.amazon.com/dp/1808821610"
+      ],
+      "bytes": 5471,
+      "sha256": "89713bcb8e6be5961f0be9c47fd3922c517a0ed8b5bac6ad77194f96db1d6886"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-14-sumit-sharma-308473962496.md",
+      "filename": "2026-12-14-sumit-sharma-308473962496.md",
+      "activity_urn": "urn:li:activity:7538191308473962496",
+      "post_url": "https://www.linkedin.com/posts/sumitsharmanitb_llm-llmquantization-aiengineering-activity-7538191308473962496-xx8S",
+      "date_published": "2026-12-14T10:41:00.761Z",
+      "author_name": "Sumit Sharma",
+      "author_url": "https://uk.linkedin.com/in/sumitsharmanitb",
+      "series_day": null,
+      "hashtags": [
+        "#AIEngineering",
+        "#GenerativeAI",
+        "#InferenceOptimization",
+        "#LLM",
+        "#LLMQuantization",
+        "#ModelOptimization"
+      ],
+      "extracted_urls": [
+        "https://packt.link/v6K3I"
+      ],
+      "resolved_urls": [
+        "https://packt.link/v6K3I"
+      ],
+      "bytes": 3501,
+      "sha256": "1c0b540c32bf5f8ad29c70279a187e59543f1be18b60353ff0ce08a9a4fdc23f"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-17-julius-berner-767943528448.md",
+      "filename": "2026-12-17-julius-berner-767943528448.md",
+      "activity_urn": "urn:li:activity:7539429767943528448",
+      "post_url": "https://www.linkedin.com/posts/julius-berner_building-%F0%9D%98%84%F0%9D%97%BC%F0%9D%97%BF%F0%9D%97%B9%F0%9D%97%B1-%F0%9D%97%BA%F0%9D%97%BC%F0%9D%97%B1%F0%9D%97%B2%F0%9D%97%B9%F0%9D%98%80-%F0%9D%97%B4%F0%9D%97%B2%F0%9D%97%BB%F0%9D%97%B2%F0%9D%97%BF%F0%9D%97%AE%F0%9D%98%81%F0%9D%97%B6%F0%9D%98%83%F0%9D%97%B2-activity-7539429767943528448-7trT",
+      "date_published": "2026-12-17T20:42:12.508Z",
+      "author_name": "Julius Berner",
+      "author_url": "https://www.linkedin.com/in/julius-berner",
+      "series_day": null,
+      "hashtags": [
+        "#1"
+      ],
+      "extracted_urls": [
+        "https://lnkd.in/gCRDybZJ",
+        "https://lnkd.in/gmB7CY-W",
+        "https://lnkd.in/gdie7wfG"
+      ],
+      "resolved_urls": [
+        "https://arxiv.org/abs/2612.27215",
+        "https://github.com/NVlabs/fastgen",
+        "https://research.nvidia.com/labs/genair/causal-pdd/"
+      ],
+      "bytes": 4148,
+      "sha256": "5dd52da7169159a88e28ec612a4a290e21517bf5b07797b46dca02a4512aac80"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-17-kieran-didi-311191474176.md",
+      "filename": "2026-12-17-kieran-didi-311191474176.md",
+      "activity_urn": "urn:li:activity:7539431311191474176",
+      "post_url": "https://www.linkedin.com/posts/kieran-didi_some-great-new-genair-work-from-julius-berner-activity-7539431311191474176-1eeX",
+      "date_published": "2026-12-17T20:48:20.448Z",
+      "author_name": "Kieran Didi",
+      "author_url": "https://uk.linkedin.com/in/kieran-didi/en",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1041,
+      "sha256": "c28867674cd183e8391d1e1d4908c3f59c65b994e4599b5011bee177dd71722d"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-17-ying-shen-825476046849.md",
+      "filename": "2026-12-17-ying-shen-825476046849.md",
+      "activity_urn": "urn:li:activity:7539431825476046849",
+      "post_url": "https://www.linkedin.com/posts/ying-shen-ys_excited-to-share-the-release-of-fastgen-causal-activity-7539431825476046849-3zJQ",
+      "date_published": "2026-12-17T20:50:23.062Z",
+      "author_name": "Ying Shen",
+      "author_url": "https://www.linkedin.com/in/ying-shen-ys/en",
+      "series_day": null,
+      "hashtags": [],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1198,
+      "sha256": "56455fe40c35edc563aad3dda925d4b825772e5d83a457e950b9cc923a9d7a2e"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-18-pytorch-mena-user-group-722502348800.md",
+      "filename": "2026-12-18-pytorch-mena-user-group-722502348800.md",
+      "activity_urn": "urn:li:activity:7539783722502348800",
+      "post_url": "https://www.linkedin.com/posts/pytorch-pytorchmena-falconllm-activity-7539783722502348800-VXvu",
+      "date_published": "2026-12-18T20:08:41.832Z",
+      "author_name": "PyTorch MENA User Group",
+      "author_url": "https://www.linkedin.com/company/pytorchmena",
+      "series_day": null,
+      "hashtags": [
+        "#AbuDhabiTech",
+        "#FalconLLM",
+        "#FlexAttention",
+        "#MENATech",
+        "#MultimodalAI",
+        "#PyTorch",
+        "#PyTorchMENA",
+        "#TorchCompile",
+        "#TorchTitan",
+        "#VLM"
+      ],
+      "extracted_urls": [],
+      "resolved_urls": [],
+      "bytes": 1818,
+      "sha256": "0fe3c32c8959931d4478c2bfcde90da977177c3e644b665c54432d8ee716d9c3"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-19-mehmet-g-k-e-044211961857.md",
+      "filename": "2026-12-19-mehmet-g-k-e-044211961857.md",
+      "activity_urn": "urn:li:activity:7540030044211961857",
+      "post_url": "https://www.linkedin.com/posts/mehmetgoekce_llm-gpu-quantization-activity-7540030044211961857-tp_n",
+      "date_published": "2026-12-19T12:27:29.524Z",
+      "author_name": "Mehmet G\u00f6k\u00e7e",
+      "author_url": "https://ch.linkedin.com/in/mehmetgoekce",
+      "series_day": null,
+      "hashtags": [
+        "#GPU",
+        "#LLM",
+        "#PerformanceEngineering",
+        "#Quantization",
+        "#SwissTech"
+      ],
+      "extracted_urls": [
+        "https://mehmetgoekce.substack.com/p/fp4-activations-make-the-difference",
+        "https://mehmetgoekce.substack.com/p/nvfp4-in-the-name-16-bit-maths-inside",
+        "https://github.com/MehmetGoekce/nemotron-nvfp4"
+      ],
+      "resolved_urls": [
+        "https://mehmetgoekce.substack.com/p/fp4-activations-make-the-difference",
+        "https://mehmetgoekce.substack.com/p/nvfp4-in-the-name-16-bit-maths-inside",
+        "https://github.com/MehmetGoekce/nemotron-nvfp4"
+      ],
+      "bytes": 2633,
+      "sha256": "6b44232c370e2aaa75ce74455f6ef9341c2497304a38b9964dcf3c9a1f05808c"
+    },
+    {
+      "path": "raw-material/uploaded/linkedin/2026-12-20-tarek-atwan-929161371649.md",
+      "filename": "2026-12-20-tarek-atwan-929161371649.md",
+      "activity_urn": "urn:li:activity:7540487929161371649",
+      "post_url": "https://www.linkedin.com/posts/tarekatwan_llm-quantization-activity-7540487929161371649-erAT",
+      "date_published": "2026-12-20T18:46:57.801Z",
+      "author_name": "Tarek Atwan",
+      "author_url": "https://jo.linkedin.com/in/tarekatwan",
+      "series_day": null,
+      "hashtags": [
+        "#LLM",
+        "#Quantization"
+      ],
+      "extracted_urls": [
+        "https://packt.link/v6K3I"
+      ],
+      "resolved_urls": [
+        "https://packt.link/v6K3I"
+      ],
+      "bytes": 3865,
+      "sha256": "fbfa5173549fae05e9d6afbf658f0c7132b28493a463776061f555bbbf1f0ebb"
+    }
+  ]
+}

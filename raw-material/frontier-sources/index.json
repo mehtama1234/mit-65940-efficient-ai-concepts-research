@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "repository": "mit-65940-efficient-ai-concepts-research",
+  "generated_utc": "2026-12-24T01:32:57Z",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false,
+  "counts": {
+    "frontier_source_excerpts": 3,
+    "mined_linkedin_posts": 76,
+    "total_pinned_2026_sources": 79
+  },
+  "frontier_sources": [
+    {
+      "path": "raw-material/frontier-sources/efficient-inference-memory-and-agentic-ecosystem-2026.md",
+      "filename": "efficient-inference-memory-and-agentic-ecosystem-2026.md",
+      "category": "frontier_source_excerpt",
+      "bytes": 1634,
+      "sha256": "153e68d36d7e539eeac7cd0913366e18a410d68becabcf7837c30d49d80372c9"
+    },
+    {
+      "path": "raw-material/frontier-sources/fastgen-causal-pdd-streaming-diffusion-2026.md",
+      "filename": "fastgen-causal-pdd-streaming-diffusion-2026.md",
+      "category": "frontier_source_excerpt",
+      "bytes": 1921,
+      "sha256": "7855f4d163a613c1ad60cdc65564ad8d3dd48a0e7fc35bf6be8f343ce42f99db"
+    },
+    {
+      "path": "raw-material/frontier-sources/nvfp4-activations-flipquant-razer-2026.md",
+      "filename": "nvfp4-activations-flipquant-razer-2026.md",
+      "category": "frontier_source_excerpt",
+      "bytes": 2599,
+      "sha256": "b0de569e5628e97cce2bcc362f9cc1e5aaf96ad30f4a9d7bc4427c0522b362f6"
+    }
+  ],
+  "linkedin_pack_manifest": "raw-material/uploaded/linkedin/index.json"
+}

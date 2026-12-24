@@ -10,6 +10,7 @@ Follows the **Plain-Language & First-Principles Standard** (`AGENTS.md`): SHA-25
 - `raw-material/youtube/`: Fall 2026 YouTube transcripts, metadata, and `raw-material/source-manifest.json`.
 - `raw-material/labs/`: Lab 1 (`lab1_gpu_basics_README.md`) and `labs-manifest.json` (Labs 0–5 + Project Ideas).
 - `analysis/themes/`: Verified **5 Themes** (`theme-map.json`) and **15 Subthemes** (`subtheme-map.json`).
+- `analysis/survey/sota-2026-efficient-ai-first-principles.md`: **20-Subtheme Late-2026 First-Principles Frontier Atlas** integrating all 12 verified Zero-GPU labs with **76 SHA-256-pinned LinkedIn posts** (`raw-material/uploaded/linkedin/index.json`, 69 resolved shortlinks, 44 primary anchors) and **3 Nov–Dec 2026 frontier briefs** (`raw-material/frontier-sources/index.json`: Native W4A4 NVFP4 vs. W4A16, FlipQuant `arXiv:2611.18769`, RaZeR, FastGen-Causal PDD `arXiv:2612.27215`).
 - `analysis/lectures/`: 19 source-pinned per-lecture briefs (`lec-01.md` .. `lec-19.md`).
 - `analysis/why-ladder/`: **15 validated 5-Rung Why-Ladder + 3-Layer MML packets** (`*.json`, `*.md`, `INDEX.md`).
 - `research/deep-surveys/`, `mml/`, `labs/`: **11 PhD-depth equation dossiers**, **11 canonical Signal-Desk MML packets**, **11 deterministic Zero-GPU verification labs** (`labs/run_all_labs.py`), and **33 NotebookLM podcast kit files** (`data/exports/notebooklm/`).
