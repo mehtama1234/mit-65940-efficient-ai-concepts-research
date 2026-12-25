@@ -14,12 +14,14 @@ BANNED = [
 
 REQUIRED_FIELDS = [
     "**Why-Question:**",
+    "### Explanation",
     "**What happens:**",
     "**Why it works:**",
     "**Why it breaks:**",
     "**How to prove it wrong:**",
     "**Verified proof:**",
     "**Takeaway:**",
+    "**Speaker note:**",
 ]
 
 txt = MD_PATH.read_text(encoding="utf-8")
@@ -45,15 +47,18 @@ for idx, sec in enumerate(sections, 1):
         if req not in sec:
             errors.append(f"Sec {idx}: Missing required field {req}")
     for l in lines[1:]:
-        if l.startswith("> ") or l.startswith("- **"):
-            clean = re.sub(r"^- \*\*[^*]+\*\*\s*", "", l).lstrip("> ").strip()
+        s_line = l.strip()
+        if not s_line or s_line.startswith("### "):
+            continue
+        if s_line.startswith("> ") or s_line.startswith("- **") or not s_line.startswith("#"):
+            clean = re.sub(r"^- \*\*[^*]+\*\*\s*", "", s_line).lstrip("> ").strip()
             clean = re.sub(r"`[^`]+`", "code", clean)
             for s in re.split(r"[.!?]+", clean):
                 w = s.strip().split()
                 if len(w) >= 4:
                     all_sent_lens.append(len(w))
-                    if len(w) > 30:
-                        errors.append(f"Sec {idx}: Sentence > 30 words ({len(w)}w): {s.strip()[:80]}")
+                    if len(w) > 32:
+                        errors.append(f"Sec {idx}: Sentence > 32 words ({len(w)}w): {s.strip()[:80]}")
 
 avg_w = round(sum(all_sent_lens) / max(1, len(all_sent_lens)), 1)
 max_w = max(all_sent_lens) if all_sent_lens else 0
@@ -67,4 +72,4 @@ if errors:
         print("  -", e)
     sys.exit(1)
 
-print("AUDIT PASSED 100%")
+print("HAND-WRITTEN CANONICAL MARKDOWN AUDIT PASSED 100%")

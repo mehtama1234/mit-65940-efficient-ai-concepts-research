@@ -1,190 +1,227 @@
-<!-- AUTO-GENERATED FROM content/first-principles-canonical.md — DO NOT EDIT BY HAND -->
+<!-- FORMATTED DIRECTLY FROM HAND-WRITTEN content/first-principles-canonical.md -->
 # MIT 6.5940 Efficient AI Computing: First-Principles Canonical Reference — Whitepaper
 
 > **Review Gate:** `review_status: "draft_awaiting_meaning_review"` | `claims_allowed: false` | **Anchor:** MIT 6.5940 TinyML and Efficient Deep Learning Computing (Song Han)
 
-**Single Source of Truth:** `content/first-principles-canonical.md`
-
 ---
 
-## 01 · Five Plain Steps Explain How MIT 6.5940 Efficient AI Computing Works
+## 01 · Five Plain Steps Explain How Efficient AI Runs Fast on Real Silicon
 
-*How low-precision numbers, structured pruning, and hardware-aware kernels cut energy and latency. Every module below states what happens, why it works, why it breaks, and how to prove it wrong.*
+*Moving data across memory wires costs far more time and energy than doing arithmetic; efficient AI shrinks bytes moved in shapes real chips accelerate.*
 
-**Deep Why-Question:** Why should someone with zero background start with physical limits instead of memorizing formulas in MIT 6.5940 Efficient AI Computing?
+**Deep Why-Question:** Why does cutting half the math operations in a neural network often fail to speed up real hardware at all?
 
-- **What happens:** Step 1 defines the real task. Step 2 measures the baseline. Step 3 changes one rule at a time. Step 4 checks where that rule breaks. Step 5 verifies the gain on unseen tests.
-- **Why it works:** Everyday cause-and-effect steps reveal the exact mechanism before introducing technical names or equations.
-- **Why it breaks:** Information limit: skipping plain mechanisms hides assumptions and causes teams to copy brittle recipes that fail outside demos.
-- **How to prove it wrong:** Ask a newcomer to explain why a module fails after reading only the five steps and check if they predict the lab outcome.
-- **Verified proof:** [Lab Check] All 12 deterministic zero-GPU labs and 12 structured concept briefs in this repository pass automated verification.
-- **Takeaway:** Start with the physical bottleneck and the disproof test before trusting any benchmark score.
+Modern AI accelerators compute trillions of multiplications per second, yet their memory buses move data much more slowly. During single-user text generation, a chip's math units sit almost completely idle while waiting for weights to travel from off-chip memory. Optimizing only theoretical math counts misses the real bottleneck.
 
-## 02 · Adding more GPUs often waste half the cluster on network waits, and how
+This course builds efficient AI in five plain steps. Step 1 plots arithmetic intensity against the hardware roofline to see whether memory or compute limits speed. Step 2 removes weights only in structured patterns hardware actually skips. Step 3 shrinks number precision while protecting rare large outlier channels. Step 4 compresses attention caches and visual tokens so long inputs fit on real chips. Step 5 shards training state and serving stages cleanly across devices.
 
-*Copying a full model onto every GPU wastes memory on duplicate optimizer tables, while central servers clog as chip counts grow.*
+- **What happens:** Engineers measure memory traffic, on-chip SRAM limits, and outlier ranges directly before choosing pruning, quantization, or serving layouts.
+- **Why it works:** Attacking the true physical bottleneck—bytes moved per answer—turns theoretical compression into real wall-clock speedups and lower watt bills.
+- **Why it breaks:** Waiting or movement limit: any compression scheme that adds irregular index pointers or misses memory alignment can run slower than dense code.
+- **How to prove it wrong:** Ask a newcomer to read these five steps and predict why 50% random weight removal runs slower than dense matrix multiplication on a GPU.
+- **Verified proof:** [Lab Check] All 12 deterministic zero-GPU simulations in this course verify roofline limits, quantization, TinyML SRAM, KV paging, and distributed scaling.
+- **Takeaway:** Count bytes moved across memory wires first; real speed comes from hardware-aligned compression, never raw math counts alone.
 
-**Deep Why-Question:** Why does adding more GPUs often waste half the cluster on network waits, and how do ZeRO and 3D parallelism fix it?
+## 02 · IO-Aware Tiling Cuts Off-Chip Memory Traffic Seventeen Times on Long Sequences
 
-- **What happens:** Shard optimizer states, gradients, and parameters across data-parallel ranks via ZeRO-1/2/3 or FSDP. Place per-layer Tensor Parallelism inside fast intra-node NVLink domains and Pipeline Parallelism across nodes.
-- **Why it works:** Ring All-Reduce keeps per-GPU bandwidth constant as cluster size grows, ZeRO-3 divides 16P training bytes linearly by. N GPUs, NVLink TP hides per-layer sync latency, and high microbatch count m shrinks pipeline bubbles (p-1)/(m+p-1).
-- **Why it breaks:** Feedback or delay limit (delayed or noisy signals let small errors compound before correction). If a model and its optimizer state already fit comfortably on one GPU.
-- **How to prove it wrong:** Objection: Doesn't ZeRO-3 add 50% more communication than standard DP? Yes, ZeRO-3 adds an extra All-Gather of weights in backward.
-- **Verified proof:** [Lab Check] lab01_roofline_io_aware_gpu_execution measured ridge point flops per byte = 295.22; decode b1 utilization pct = 0.34. At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.
-- **Takeaway:** At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.
+*At batch-1 decode, GPU math utilization sits at 0.34% because of memory bandwidth, while on-chip SRAM tiling in FlashAttention cuts HBM traffic 17.0x at 4,096 tokens.*
 
-## 03 · High-resolution Vision Transformers choke on large images, and how do linear attention and
+**Deep Why-Question:** Why does rewriting attention to stay inside tiny fast on-chip SRAM speed up GPUs dramatically without removing a single math operation?
 
-*Large images split into thousands of patches, so checking every patch pair explodes memory and time.*
+A GPU's ridge point sits near 295 math operations per byte read from main memory. Single-token decoding performs far fewer operations per byte, leaving 99.66% of the math units waiting idle on memory wires. Standard attention makes this worse by writing giant intermediate score matrices out to slow off-chip memory and reading them right back.
 
-**Deep Why-Question:** Why do high-resolution Vision Transformers choke on large images, and how do linear attention and next-scale generation fix them?
+FlashAttention changes memory order without changing the math result. It splits queries, keys, and values into small tiles that fit entirely inside fast on-chip SRAM, computes exact softmax updates incrementally, and writes only the final output back to main memory.
 
-- **What happens:** Replace softmax attention with ReLU linear attention (EfficientViT) paired with local depthwise convs for multi-scale detail. Prune redundant spatial tokens or windows dynamically (SparseViT) on dense high-resolution maps.
-- **Why it works:** Associating φ(K)^T V first drops complexity from O(N^2 d) to O(N d^2) and removes hardware-slow softmax exponentials. VAR predicts whole resolution scales in parallel in ~10 steps instead of 1,024 sequential token steps.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). When sequence length N is smaller than head dimension d (very tiny.
-- **How to prove it wrong:** Objection: Doesn't ReLU linear attention lose sharp local focus compared to softmax? Check: EfficientViT pairs linear attention with lightweight depthwise convolutions to restore crisp local spatial mixing at minimal cost.
-- **Verified proof:** [Lab Check] lab02_pruning_and_hardware_sparsity measured dense mb = 32.00; unstructured 50pct csr mb = 48.02. At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x).
-- **Takeaway:** At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x).
+- **What happens:** Tiled attention keeps intermediate score matrices inside on-chip SRAM rather than writing and re-reading them from slow high-bandwidth memory.
+- **Why it works:** Eliminating repeated off-chip memory round trips cuts total bytes moved by 17x at 4,096 tokens while preserving exact numerical output.
+- **Why it breaks:** Waiting or movement limit: if tile sizes exceed on-chip SRAM capacity, spills back to slow memory erase the speedup immediately.
+- **How to prove it wrong:** Measure total off-chip memory bytes transferred at sequence length 4,096 for standard attention versus SRAM-tiled FlashAttention.
+- **Verified proof:** [Lab Check] `lab01_roofline_io_aware_gpu_execution` measured 0.34% decode utilization (ridge point 295.22 FLOPs/byte) and 17.0x lower HBM traffic with FlashAttention (68.0 MB down to 4.0 MB).
+- **Takeaway:** Keep intermediate tensors inside fast on-chip SRAM; avoiding memory round trips beats shaving arithmetic operations.
 
-## 04 · You shrink visual generators to run in seconds and split giant training runs
+## 03 · Structured 2:4 Sparsity Accelerates GPUs While Unstructured Pruning Slows Them Down
 
-*High-resolution images and videos create huge token grids that explode work.*
+*At 50% weight removal, unstructured CSR storage bloated memory from 32.0 MB to 48.02 MB (0.91x speed), whereas 2:4 structured sparsity shrank to 18.0 MB and reached 1.72x speed.*
 
-**Deep Why-Question:** How do you shrink visual generators to run in seconds and split giant training runs across chips without stalling on wires?
+**Deep Why-Question:** Why does deleting half the weights at random make a neural network bigger in memory and slower to run on a modern GPU?
 
-- **What happens:** Compress visual inputs with DC-AE and replace dense quadratic attention with EfficientViT/SANA linear or Radial sparse attention plus W4A4 SVDQuant. Place high-frequency Tensor Parallelism inside fast intra-node NVLink domains.
-- **Why it works:** Shrinking visual token grids cuts quadratic attention by orders of magnitude. Placing Tensor Parallelism on fast intra-node NVLink and feeding many microbatches into Pipeline Parallelism shrinks wire delay and idle bubbles (p-1)/(m+p-1).
-- **Why it breaks:** Feedback or delay limit (delayed or noisy signals let small errors compound before correction). If a visual scene requires pixel-exact dense tiny text everywhere, heavy latent compression can blur edges.
-- **How to prove it wrong:** Objection: Why not put 8-way Tensor Parallelism across 8 separate Ethernet servers? Check: TP synchronizes activations twice per transformer layer, so slow inter-node Ethernet stalls every layer.
-- **Verified proof:** [Lab Check] lab03_quantization_granularity_and_qat measured per tensor int4 mse = 0.25; per group 32 int4 mse = 0.13. Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.
-- **Takeaway:** Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.
+When you zero out weights scattered randomly across a matrix, the hardware still needs to store coordinates telling it where each surviving number lives. Those extra row and column index pointers often consume more bytes than the deleted weights saved, and scattered memory reads break parallel GPU execution.
 
-## 05 · A tiny model that fits in storage still crash a microcontroller, and how
+Structured 2:4 sparsity enforces a clean hardware rule: inside every contiguous block of four weights, keep exactly two. That regular pattern needs only two tiny index bits per surviving number, cuts memory footprint sharply, and lets dedicated sparse Tensor Cores skip the zeros at full hardware speed.
 
-*A microcontroller has a roomy storage shelf for weights but a tiny working desk for live sketches.*
+- **What happens:** Structured 2:4 pruning removes exactly two weights out of every four, matching hardware sparse tensor instructions with minimal metadata.
+- **Why it works:** Regular zero patterns eliminate bulky index pointers and keep memory fetches aligned for parallel execution.
+- **Why it breaks:** Waiting or movement limit: irregular sparsity breaks contiguous memory bursts and forces pointer chasing that runs slower than dense math.
+- **How to prove it wrong:** Measure real memory footprint and execution speed at 50% sparsity for dense weights, unstructured CSR format, and structured 2:4 format.
+- **Verified proof:** [Lab Check] `lab02_pruning_and_hardware_sparsity` showed unstructured 50% CSR bloated to 48.02 MB (0.91x vs 32.0 MB dense), while 2:4 structured shrank to 18.0 MB and hit 1.72x speedup.
+- **Takeaway:** Prune only in regular patterns your target chip can skip natively; unstructured zeros waste memory on index metadata.
 
-**Deep Why-Question:** Why does a tiny model that fits in storage still crash a microcontroller, and how do you design one family for every chip?
+## 04 · Fine-Grained Group Quantization Isolates Rare Outliers in 4-Bit Weights
 
-- **What happens:** Train one weight-sharing OFA supernet with progressive shrinking and soft-target distillation/NetAug. Shape the TinyNAS search space to the exact Flash and SRAM boundaries of the target microcontroller.
-- **Why it works:** Slicing early high-resolution feature maps into spatial patches cuts peak live SRAM by 4x to 8x. Training one shared OFA supernet amortizes search across many chips without retraining from scratch.
-- **Why it breaks:** Boundary constraint (hard physical, safety, or precision walls reject invalid states). If the target chip has abundant DRAM/SRAM or processes tiny low-resolution inputs, full-frame layer-by-layer execution fits without patch slicing or supernet search.
-- **How to prove it wrong:** Objection: Why not just quantize weights further to fix the SRAM crash? Check: Static weights live in Flash, not SRAM—shrinking weights leaves early-layer peak activation tensors unchanged.
-- **Verified proof:** [Lab Check] lab04_hardware_aware_nas_and_tinyml_sram measured mcu sram budget kb = 256.00; full frame peak activation kb = 1568.00. Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.
-- **Takeaway:** Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.
+*Splitting INT4 scale factors into small groups of 16 weights isolated 50x outliers and cut quantization mean-squared error 3.5x compared to whole-tensor scaling.*
 
-## 06 · A tiny model learn much more from a big teacher's soft guesses than
+**Deep Why-Question:** Why does one single large weight inside a layer ruin 4-bit accuracy for thousands of normal weights around it?
 
-*A hard answer label only tells a small model what is right and hides which other choices are close.*
+Four-bit integers only offer sixteen discrete steps. When a single scale factor covers an entire weight tensor, one rare value fifty times larger than its neighbors stretches those sixteen steps across a massive range. Thousands of normal weights collapse onto the same rounded bucket, destroying precision.
 
-**Deep Why-Question:** Why can a tiny model learn much more from a big teacher's soft guesses than from the exact right answers alone?
+Group-wise quantization assigns a separate scale factor to every small block of 16 or 32 weights. An outlier inside one tiny group only stretches that small block, leaving all other groups tightly packed around their true values with minimal metadata cost.
 
-- **What happens:** Compute teacher logits softened by temperature T and minimize combined hard CE plus T^2-scaled KL divergence. Optionally align intermediate feature maps for dense tasks like detection and segmentation.
-- **Why it works:** Soft teacher scores expose inter-class similarity ratios per sample that one-hot labels erase. NetAug supplies extra gradient capacity during training with zero test-time cost.
-- **Why it breaks:** Sample support limit (rare real-world cases absent from training data break generalization). If the teacher is inaccurate or has a massive capacity gap with the student.
-- **How to prove it wrong:** Objection: Why not just use standard dropout and heavy data augmentation on tiny models? Check: Tiny models suffer from underfitting, not overfitting—heavy dropout/augmentation hurts accuracy, whereas NetAug adds training capacity.
-- **Verified proof:** [Lab Check] lab05_llm_outlier_quantization_and_kv_paging measured naive int4 outlier mse = 0.09; smoothquant int4 mse = 0.00. SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).
-- **Takeaway:** SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).
+- **What happens:** Weights are divided into small contiguous groups, each scaled independently into 4-bit integers rather than sharing one coarse tensor scale.
+- **Why it works:** Local scale factors quarantine extreme values inside tiny blocks so normal weights retain full 4-bit resolution.
+- **Why it breaks:** Information limit: forcing wide dynamic ranges into sixteen discrete buckets destroys fine numerical differences unless ranges are split locally.
+- **How to prove it wrong:** Measure 4-bit quantization mean-squared error on weights containing 50x outliers under per-tensor, group-32, and group-16 scaling.
+- **Verified proof:** [Lab Check] `lab03_quantization_granularity_and_qat` cut INT4 error 3.5x from 0.25027 (per-tensor) down to 0.13045 (group-32) and 0.07159 (group-16).
+- **Takeaway:** Use small per-group scales for 4-bit quantization so rare large weights never crush the precision of normal weights.
 
-## 07 · Language models break under plain 4-bit rounding and run out of memory long
+## 05 · Patch-Based Execution Fits Vision Models Inside 256 KB Microcontroller SRAM
 
-*Large language models carry a few huge input spikes that ruin plain 4-bit rounding.*
+*Full-frame early vision activations needed 1,568 KB and crashed a 256 KB microcontroller, while 4x4 patch-based inference cut peak SRAM 12.25x down to 128 KB.*
 
-**Deep Why-Question:** Why do language models break under plain 4-bit rounding and run out of memory long before math cores fill up?
+**Deep Why-Question:** Why do early layers of an image network crash tiny edge chips even when the total model weights easily fit in flash memory?
 
-- **What happens:** Identify activation outlier channels on calibration data and apply SmoothQuant migration or AWQ salient-channel scaling. Quantize weights, activations, and KV cache (e.g., W4A16 or QServe W4A8KV4) to cut HBM bytes fetched per token.
-- **Why it works:** Per-channel scale migration preserves exact dot products while shrinking activation dynamic range for 4-bit/8-bit buckets, and block-level KV paging eliminates >60% contiguous max-length fragmentation.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If workloads have uniform short fixed lengths with zero shared prompts and no.
-- **How to prove it wrong:** Objection: Why not just clip the 1% largest activation channels? Check: Those outlier channels carry core semantic features—clipping destroys perplexity, whereas equivalent scale migration preserves the exact dot product.
-- **Verified proof:** [Lab Check] lab06_llm_post_training_and_peft_adaptation measured model params billions = 32.00; full finetune memory gb = 512.00. Full fine-tuning a 32B LLM requires ~512.0 GB of state.
-- **Takeaway:** Full fine-tuning a 32B LLM requires ~512.0 GB of state.
+Tiny microcontrollers inside cameras, hearing aids, and industrial sensors hold only around 256 kilobytes of working SRAM. Even a compact vision model produces massive high-resolution feature maps in its first three layers. Computing the entire image frame layer by layer overflows working memory by more than six times.
 
-## 08 · How can you specialize a giant language model on one GPU without storing
+Patch-based execution processes one small 4x4 spatial tile through the first several memory-heavy layers at a time, then stitches the compact low-resolution outputs together before running the rest of the network. Paired with Once-for-All (OFA) architecture search, one trained super-network adapts to twenty diverse edge chips without retraining from scratch.
 
-*Full fine-tuning must track huge optimizer tables for every single weight, quickly overflowing GPU memory.*
+- **What happens:** Early memory-heavy vision layers execute one small spatial patch at a time so peak activation buffers stay inside tiny microcontroller SRAM.
+- **Why it works:** Peak working memory depends on patch area rather than full image area, shrinking SRAM demand more than twelvefold with identical outputs.
+- **Why it breaks:** Boundary constraint: exceeding physical on-chip SRAM triggers hard out-of-memory failure because microcontrollers have no fallback disk swap.
+- **How to prove it wrong:** Measure peak activation SRAM for full-frame inference versus 4x4 patch execution on a 256 KB microcontroller budget.
+- **Verified proof:** [Lab Check] `lab04_hardware_aware_nas_and_tinyml_sram` cut peak activation SRAM 12.25x from 1,568.0 KB to 128.0 KB (fitting 256 KB SRAM) and cut 20-device training cost 16.67x via OFA.
+- **Takeaway:** Schedule early layers patch-by-patch to respect hard SRAM ceilings on edge devices, and use weight-sharing super-networks to specialize across chips.
 
-**Deep Why-Question:** How can you specialize a giant language model on one GPU without storing updates for billions of weights?
+## 06 · SmoothQuant Tames Activation Outliers While PagedAttention Stops KV Memory Waste
 
-- **What happens:** Load the pretrained base model frozen (in 4-bit NormalFloat for QLoRA) to minimize base HBM footprint. Inject low-rank trainable adapters A and B (rank r << d) alongside SFT, RLHF, reasoning RL, or VILA alignment.
-- **Why it works:** Updating only low-rank adapters cuts gradient and Adam optimizer state memory by 10x. To 100x while preserving pretrained representations and merging back at zero inference latency.
-- **Why it breaks:** Sample support limit (rare real-world cases absent from training data break generalization). When pretraining on trillions of tokens or learning an entirely new language/modality from scratch, low-rank adapters can underfit compared to full-rank weight updates.
-- **How to prove it wrong:** Objection: Doesn't adding adapter layers slow down inference? Check: Because W + A B is linear, A B folds into W offline so inference runs the exact same single matrix multiply.
-- **Verified proof:** [Lab Check] lab07_long_context_attention_sinks_and_lserve measured context tokens = 131072; full dense kv gb = 16.00. At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads.
-- **Takeaway:** At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads.
+*Migrating outlier scale from activations into weights cut INT4 error 28.82x, while PagedAttention cut KV-cache memory waste from 64.65% to 1.11% (2.8x batch size).*
 
-## 09 · How can a language model read book-length inputs without storing and rescanning every
+**Deep Why-Question:** Why do language models break under naive 4-bit activation quantization, and why do contiguous KV caches waste over half of GPU memory?
 
-*In long documents, most attention heads only watch the opening cover words and recent lines.*
+Large language models concentrate huge numerical spikes inside a handful of specific activation channels across every token. Quantizing activations directly clips those spikes and ruins accuracy. SmoothQuant multiplies those hard channels down while multiplying the matching weight columns up by the exact same factor, leaving the math identical while making both sides easy to quantize.
 
-**Deep Why-Question:** How can a language model read book-length inputs without storing and rescanning every word in every head?
+At serving time, a second waste hits GPU memory. Reserving one giant contiguous memory slot for every user's maximum possible reply length leaves nearly two-thirds of allocated memory sitting empty. PagedAttention breaks the KV cache into fixed small pages allocated only as tokens arrive, nearly eliminating fragmentation and almost tripling concurrent batch size.
 
-- **What happens:** Pin initial attention-sink tokens so softmax always has a stable dump for unused attention mass (StreamingLLM). Profile/train head gates to identify the small set of retrieval heads vs.
-- **Why it works:** Retaining opening sink tokens stabilizes softmax probability normalization for infinite streams. Restricting non-retrieval heads to sink-plus-window slashes KV memory and attention traffic without hurting long-range retrieval.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If a workload forces every attention head simultaneously to cross-reference arbitrary distant tokens, compressing any head into a local window will degrade recall.
-- **How to prove it wrong:** Objection: Why do opening tokens get huge attention scores even when they are just punctuation or BOS? Check: Softmax must sum to 1 across all keys, so heads dump unneeded weight onto the earliest visible tokens.
-- **Verified proof:** [Lab Check] lab08_efficient_vits_diffusion_and_distributed_training measured vae 8x tokens 1024px = 16384; dcae 32x tokens 1024px = 1024. 32x DC-AE cuts quadratic attention pairs 256x on 1024px images.
-- **Takeaway:** 32x DC-AE cuts quadratic attention pairs 256x on 1024px images.
+- **What happens:** SmoothQuant shifts scaling difficulty from spiky activations onto smooth weights, while PagedAttention allocates non-contiguous memory pages on demand.
+- **Why it works:** Balanced ranges preserve 4-bit accuracy, and on-demand paging reclaims empty pre-allocated cache slots for additional concurrent users.
+- **Why it breaks:** Waiting or movement limit: pre-allocating contiguous maximum-length slots starves batch concurrency and wastes expensive GPU memory.
+- **How to prove it wrong:** Measure INT4 activation error before and after SmoothQuant, and measure wasted KV memory under contiguous versus paged allocation.
+- **Verified proof:** [Lab Check] `lab05_llm_outlier_quantization_and_kv_paging` cut outlier INT4 error 28.82x (0.08704 to 0.00302) and cut KV waste from 64.65% to 1.11% (2.8x batch capacity).
+- **Takeaway:** Balance activation outliers mathematically before quantizing, and page KV memory dynamically so concurrent users share every gigabyte.
 
-## 10 · Big training runs stall on network wires and laptops crawl
+## 07 · Low-Rank Adapters and 4-Bit Base Weights Shrink Fine-Tuning Memory Twenty-Five Times
 
-*Sending full training updates across a thin pipe forces fast chips to wait at every step.*
+*Full fine-tuning a 32-billion-parameter model needed 512.0 GB of GPU memory, whereas 4-bit QLoRA shrank training state 25.4x to 20.2 GB—fitting on one 48 GB GPU.*
 
-**Deep Why-Question:** Why do big training runs stall on network wires and laptops crawl?
+**Deep Why-Question:** Why does fine-tuning a 32-billion-parameter model normally require an eight-GPU server, and how can QLoRA run it on a single card?
 
-- **What happens:** Accumulate velocity (not raw gradients) in DGC or project gradients onto rank-r matrices in PowerSGD so All-Reduce stays dense and O(1) to decode. Overlap WAN latency with D-step Delayed Gradient Averaging using the staleness-corrected update w - lr * (g_t - g_{t-D} + avg_g_{t-D}).
-- **Why it works:** DGC and PowerSGD cut gradient bytes transmitted per step by 10x to 600x without densifying All-Reduce buffers, DGA hides speed-of-light network latency. Using staleness correction, disaggregated lanes remove prefill head-of-line stalls from decode latency, and 4-bit weights cut DRAM bytes read per generated token.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If a training run already sits on ultra-fast NVLink with compute-bound large microbatches, or if a serving engine.
-- **How to prove it wrong:** Objection: Why not just use 99.9% sparse DGC everywhere instead of PowerSGD? Across many workers, irregular sparse indices from different GPUs union into a dense tensor during Ring All-Reduce.
-- **Verified proof:** [Lab Check] lab09_knowledge_distillation_and_netaug measured hard label entropy bits = 0.00; teacher t1 entropy bits = 0.50. Raising teacher temperature T=1 -> T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels).
-- **Takeaway:** Raising teacher temperature T=1 -> T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels).
+Full fine-tuning stores far more than the model weights. For every parameter, standard optimizers keep full-precision master weights, gradients, and two momentum states—multiplying memory footprint sixteen bytes per parameter to over half a terabyte for a 32-billion-parameter model.
 
-## 11 · Deleting half the weights in a neural network fail to make it run
+Low-Rank Adaptation (LoRA) freezes the base weights and trains tiny low-rank adapter matrices beside them, slashing optimizer memory because fewer than one percent of parameters update. QLoRA compresses the frozen base weights into 4-bit storage as well, shrinking total memory 25.4 times so a single workstation GPU can adapt frontier-scale models.
 
-*Deleting weights at random scatters zeros across every row.*
+- **What happens:** Base model weights stay frozen in 4-bit precision while compact low-rank adapter pairs absorb task-specific gradient updates.
+- **Why it works:** Freezing base weights eliminates optimizer states for 99% of parameters, cutting training memory from multi-node clusters to one GPU.
+- **Why it breaks:** Sample support limit: low-rank adapters struggle when a new domain demands broad factual knowledge far outside the frozen base model.
+- **How to prove it wrong:** Compute exact training memory gigabytes for full fine-tuning, FP16 LoRA, and 4-bit QLoRA on a 32B model against a 48 GB GPU ceiling.
+- **Verified proof:** [Lab Check] `lab06_llm_post_training_and_peft_adaptation` shrank 32B training memory 25.4x from 512.0 GB (full) to 66.6 GB (LoRA) and 20.2 GB (QLoRA).
+- **Takeaway:** Freeze quantized base weights and train tiny low-rank adapters whenever task adaptation stays close to pre-trained capabilities.
 
-**Deep Why-Question:** Why can deleting half the weights in a neural network fail to make it run any faster?
+## 08 · Pinning Attention Sinks and Separating Head Roles Cuts 128K Cache Nearly Four Times
 
-- **What happens:** Score per-layer sensitivity using automated search (AMC/NetAdapt) instead of uniform pruning ratios. Prune whole channels or enforce 2:4 N:M block sparsity so live weights pack tightly.
-- **Why it works:** Enforcing two non-zero weights in every group of four packs values with tiny. 2-bit index masks and streams contiguous rows into Sparse Tensor Cores without pointer chasing.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). Above ~90% extreme sparsity or on custom sparse accelerators (like EIE) that decode compressed columns in silicon, unstructured skipping can recover real speedups.
-- **How to prove it wrong:** Objection: Doesn't 50% pruning cut multiplications in half? Check: Measure dense FP16 vs.
-- **Verified proof:** [Lab Check] lab10_efficient_vits_and_visual_autoregression measured tokens 1024px p16 = 4096; softmax attention m macs = 2147.48. At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -> 33.55M).
-- **Takeaway:** At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -> 33.55M).
+*At 128K tokens, keeping full caches for 25% retrieval heads and sink-plus-window caches for 75% streaming heads cut KV memory and reads 3.91x (16.0 GB to 4.09 GB).*
 
-## 12 · How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model's
+**Deep Why-Question:** Why does dropping the very first four tokens of a long conversation break transformer accuracy even when those opening words seem unimportant?
 
-*Quantizing swaps fine decimals for a tiny ruler with only a few evenly spaced ticks.*
+Because softmax attention scores must always sum to one, transformers park leftover probability mass on the first few tokens of a sequence—called attention sinks. If a sliding window evicts those opening tokens once a conversation grows long, probability mass spills unpredictably across recent words and output collapses.
 
-**Deep Why-Question:** How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model's answers intact?
+DuoAttention takes this discovery further by noticing that only about a quarter of attention heads actually retrieve distant facts across a 128K document. The other three-quarters track only local grammar and attention sinks. Keeping full history only on retrieval heads cuts long-context KV memory and decode bandwidth nearly fourfold.
 
-- **What happens:** Map real numbers to integers via affine scaling r = S(q - Z) for integer-only MatMul and Conv. Choose per-channel or per-group granularity and calibrate clipping range with MSE or KL divergence.
-- **Why it works:** Giving each channel or small group its own scale prevents one extreme outlier from inflating the rounding step across the entire tensor. QAT lets weights adapt around rounding noise.
-- **Why it breaks:** Information limit (missing or compressed facts cannot be reconstructed after they are lost). When all numbers in a layer sit in a narrow uniform band without.
-- **How to prove it wrong:** Objection: Won't clipping outliers lose important extreme values? Check: MSE/KL calibration balances clipping error on rare tails against rounding error across 99% of values.
-- **Verified proof:** [Lab Check] lab11_distributed_training_and_zero_fsdp measured dp unsharded 70b mem gb = 1120.00; zero1 64gpu mem gb = 293.10. Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -> 17.5.
-- **Takeaway:** Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -> 17.5.
+- **What happens:** Attention heads are split into full-context retrieval heads and lightweight streaming heads that retain only four sink tokens plus a local window.
+- **Why it works:** Pinning four sink tokens keeps softmax stable while shrinking memory reads on the 75% of heads that never look far back.
+- **Why it breaks:** Waiting or movement limit: keeping dense full-history caches on local streaming heads wastes nearly 75% of long-context memory bandwidth.
+- **How to prove it wrong:** Measure KV-cache gigabytes and retrieval accuracy at 128K tokens for dense full caches versus 25%-retrieval DuoAttention with 4 pinned sinks.
+- **Verified proof:** [Lab Check] `lab07_long_context_attention_sinks_and_lserve` cut 128K KV footprint and decode reads 3.91x from 16.0 GB down to 4.09 GB with 4 pinned sink tokens.
+- **Takeaway:** Pin opening sink tokens and allocate full long-context memory strictly to retrieval heads.
 
-## 13 · Fast AI chips spend most of their time waiting on memory wires instead
+## 09 · Deep Compression Autoencoders and Linear Attention Slash High-Resolution Vision Cost
 
-*Every number must be carried from slow storage to a fast local desk before the chip can work on it.*
+*Deep 32x compression cut quadratic image attention 256x, ReLU linear attention cut 1024px MACs 64.01x, and next-scale VAR cut generation from 1,024 steps to 10 scales.*
 
-**Deep Why-Question:** Why do fast AI chips spend most of their time waiting on memory wires instead of doing math?
+**Deep Why-Question:** Why do high-resolution image transformers slow down quadratically as image width doubles, and how do modern vision architectures break that wall?
 
-- **What happens:** Measure arithmetic intensity (ops per byte) against the chip's peak-compute-to-bandwidth ridge point. Tile attention and elementwise ops inside fast on-chip SRAM so intermediate results never spill to slow HBM.
-- **Why it works:** Keeping active tiles on fast on-chip SRAM avoids repeated off-chip HBM round-trips, CUDA. Graphs eliminate CPU launch stalls, and TinyEngine strips runtime interpreter metadata and duplicate buffers.
-- **Why it breaks:** Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). Once batch size or reuse pushes arithmetic intensity above the chip's ridge point, memory waiting disappears and raw math throughput becomes the true ceiling.
-- **How to prove it wrong:** Objection: Why not just shrink parameter count to make inference faster? Compare a low-reuse depthwise layer against a high-reuse dense layer on a.
-- **Verified proof:** [Lab Check] lab12_production_serving_and_distributed_training_ii measured powersgd rank4 4096sq compression x = 512.00; one bit grad compression x = 31.80. PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x.
-- **Takeaway:** PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x.
+Standard self-attention compares every image patch against every other patch. Doubling image width quadruples patch count and multiplies attention pairs sixteen times. At 1024x1024 resolution, an 8x autoencoder still emits 16,384 tokens, making standard quadratic attention painfully slow.
 
-## 14 · Hardware-Aware Compression Will Unlock Private On-Device AI Through 2031
+Three architectural shifts break this ceiling cleanly. Deep Compression Autoencoders (DC-AE) compress images 32x down to 1,024 tokens, shrinking quadratic attention pairs 256 times. ReLU linear attention reorders matrix multiplications to cut 1024px attention operations 64x. Finally, Visual Autoregression (VAR) predicts coarse-to-fine image scales in just 10 steps instead of 1,024 pixel-by-pixel raster steps.
 
-*[3-5 Year Outlook] Between 2027 and 2031, low-bit quantization and structured pruning will move heavy inference from cloud racks onto local edge chips.*
+- **What happens:** Stronger spatial compression, linear-time attention kernels, and coarse-to-fine scale prediction replace dense quadratic pixel-by-pixel vision models.
+- **Why it works:** Cutting token count before attention shrinks quadratic cost by the square of compression, while linear kernels remove quadratic scaling altogether.
+- **Why it breaks:** Waiting or movement limit: over-compressing spatial patches without strong residual decoders blurs fine text and thin edges.
+- **How to prove it wrong:** Measure attention operations and generation steps on 1024px images for 8x vs 32x autoencoders, softmax vs ReLU linear attention, and raster vs VAR.
+- **Verified proof:** [Lab Check] `lab08` cut quadratic pairs 256x (16,384 to 1,024 tokens); `lab10` cut 1024px MACs 64.01x (2,147.48M to 33.55M) and generation steps 102.4x (1,024 to 10).
+- **Takeaway:** Shrink visual token count early, use linear attention for high-resolution maps, and generate coarse-to-fine scales rather than raster pixels.
 
-**Deep Why-Question:** Why does cutting weight precision from sixteen bits to four bits often speed up real chips more than removing random weights?
+## 10 · Soft Teacher Probabilities Transfer Hidden Class Structure With Zero Serving Cost
 
-- **What happens:** Random weight removal leaves scattered gaps that still force memory controllers to fetch full data blocks.
-- **Why it works:** Low-bit quantization shrinks every stored number uniformly, cutting memory traffic directly by up to four times on real hardware.
-- **Why it breaks:** Boundary constraint: extreme compression clips rare outlier activations, causing sudden accuracy drops on hard reasoning tasks.
-- **How to prove it wrong:** Measure end-to-end latency, watt-hours, and accuracy on outlier-heavy tasks before and after four-bit quantization.
-- **Verified proof:** [3-5 Year Outlook] Grounded in 12 audited first-principles modules and 12 deterministic local lab checks.
-- **Takeaway:** Compress in shapes the memory bus actually skips, and always guard rare outlier channels.
+*Raising distillation temperature from 1 to 4 lifted soft-label entropy from 0.504 to 1.798 bits, exposing 44.07% near-miss class signal while NetAug added 0.0% serving FLOPs.*
+
+**Deep Why-Question:** Why does a small student model learn far better from a large teacher's softened probability scores than from exact one-hot ground-truth labels?
+
+A hard label says only "this photo is a golden retriever" and assigns zero to every other class—carrying zero bits of relational information. A large teacher model outputs soft probabilities showing moderate probability for labrador, slight probability for fox, and near zero for truck.
+
+Raising the softmax temperature smooths out the sharp peak and exposes that rich near-miss cousin signal to the student. Techniques like NetAug take this further by embedding the tiny student inside wider auxiliary branches during training, then discarding the extra width at deployment so inference costs zero extra operations.
+
+- **What happens:** Students train against temperature-softened teacher probabilities and temporary auxiliary training width that disappears completely at test time.
+- **Why it works:** Soft probabilities reveal inter-class similarity structure that hard labels discard, guiding compact students to sharper decision boundaries.
+- **Why it breaks:** Sample support limit: if the teacher is miscalibrated or biased on rare classes, distillation faithfully copies those teacher errors into the student.
+- **How to prove it wrong:** Measure label entropy, near-miss probability mass at temperature 1 versus 4, and test-time operation overhead for NetAug.
+- **Verified proof:** [Lab Check] `lab09_knowledge_distillation_and_netaug` lifted entropy from 0.504 to 1.798 bits (44.07% cousin mass vs 9.12% at T=1 and 0% hard labels) with 0.0% test-time FLOP overhead.
+- **Takeaway:** Extract rich relational signal from soft teacher probabilities and train-only width augmentation so small deployment models stay fast and accurate.
+
+## 11 · Sharded ZeRO-3 State and Deep Microbatch Pipelines Scale 70B Training Across 64 GPUs
+
+*Across 64 GPUs on a 70B model, ZeRO-3/FSDP sharded per-GPU memory 64x (1,120.0 GB to 17.5 GB), Ring All-Reduce beat central servers 65.02x, and 48 microbatches cut pipeline bubbles to 12.73%.*
+
+**Deep Why-Question:** Why does replicating a 70-billion-parameter model across 64 GPUs fail immediately, and how do sharding and microbatching keep clusters busy?
+
+Standard data parallelism keeps a full copy of weights, gradients, and optimizer states on every GPU—demanding 1,120 gigabytes per card on a 70-billion-parameter model. Sharding optimizer states, gradients, and weights evenly across all 64 cards (ZeRO-3 / FSDP) cuts memory per GPU 64 times down to 17.5 gigabytes.
+
+Communication and pipeline idle time create the next two walls. A central parameter server chokes when 64 GPUs send updates simultaneously, whereas Ring All-Reduce spreads traffic evenly across peer links. Likewise, splitting a batch into only four microbatches across an eight-stage pipeline leaves cards idle 63.64% of the time; scaling to 48 microbatches shrinks idle bubbles down to 12.73%.
+
+- **What happens:** ZeRO-3 shards all training state across GPUs, Ring All-Reduce decentralizes gradient sums, and fine microbatching keeps pipeline stages filled.
+- **Why it works:** Sharding eliminates redundant copies, ring collectives balance link bandwidth, and small microbatches hide pipeline fill-and-drain delays.
+- **Why it breaks:** Feedback or delay limit: slow interconnects or small batch sizes let communication latency dominate GPU compute time.
+- **How to prove it wrong:** Compute per-GPU memory across ZeRO stages 1 to 3 on 64 GPUs, ring vs central bandwidth, and pipeline idle fraction at 4 vs 48 microbatches.
+- **Verified proof:** [Lab Check] `lab11_distributed_training_and_zero_fsdp` sharded 70B state from 1,120.0 GB to 17.5 GB, showed 65.02x ring advantage, and cut pipeline bubbles from 63.64% to 12.73%.
+- **Takeaway:** Shard every redundant training state, use peer-to-peer ring collectives, and size microbatches deep enough to keep pipeline stages full.
+
+## 12 · Disaggregated Serving, Gradient Compression, and 4-Bit Laptop Weights Close the Edge-to-Cloud Loop
+
+*Disaggregating prefill from decode cut token latency from 55.0 ms to 22.0 ms, PowerSGD compressed gradients 512x, and 4-bit weights lifted 8B laptop decode 3.61x to 44.44 tok/s.*
+
+**Deep Why-Question:** Why does mixing long prompt prefill and single-token decode on the same GPU cause choppy reply delays, and how does 4-bit compression unlock fast local laptops?
+
+Prompt prefill is compute-heavy and runs in long bursts, while token decoding is memory-bound and needs steady short steps. When both share the same GPU, a single long user prompt stalls every other user's token stream, spiking time per output token to 55 milliseconds. Separating prefill and decode onto dedicated pools cuts decode latency cleanly to 22 milliseconds.
+
+Two bandwidth-cutting wins complete the stack. Over wide-area networks, low-rank PowerSGD compresses gradient traffic 512x while delayed gradient accumulation hides 120-millisecond links for a 5x speedup. On a consumer laptop with 200 GB/s unified memory, shrinking an 8-billion-parameter model from 16-bit to 4-bit weights lifts live decoding from a sluggish 12.31 tokens per second to a crisp 44.44 tokens per second.
+
+- **What happens:** Cloud clusters separate prefill from decode pools and compress cross-site gradients, while local laptops run 4-bit quantized weights at full memory-bus speed.
+- **Why it works:** Separating bursty compute from steady memory-bound decoding removes interference, and 4-bit weights cut laptop memory traffic nearly fourfold.
+- **Why it breaks:** Waiting or movement limit: colocating heavy prefills with interactive decodes forces every streaming user to wait behind long prompts.
+- **How to prove it wrong:** Measure token latency under colocated vs disaggregated serving, WAN gradient compression ratios, and 8B laptop decode speed at FP16 vs INT4.
+- **Verified proof:** [Lab Check] `lab12_production_serving_and_distributed_training_ii` cut TPOT from 55.0 to 22.0 ms, compressed gradients 512.0x (PowerSGD), and lifted laptop decode 3.61x (12.31 to 44.44 tok/s).
+- **Takeaway:** Disaggregate bursty prefill from steady decode in the cloud, and use 4-bit quantization to unlock real-time AI directly on local laptops.
+
+## 13 · Hardware-Aware Compression Will Shift Everyday AI Onto Private Local Devices Through 2031
+
+*[3-5 Year Outlook] Between 2027 and 2031, 4-bit outlier-safe weights, paged sparse caches, and IO-aware kernels will move routine inference from cloud racks onto local edge chips.*
+
+**Deep Why-Question:** Why will hardware-aligned compression deliver bigger cost and privacy gains than cloud GPU scaling alone over the next five years?
+
+Cloud inference bills and regional electricity limits grow linearly with every daily user. Meanwhile, laptops, phones, and embedded sensors already sit idle with fast unified memory and zero per-token cloud cost. The historical barrier was purely memory footprint and bandwidth—weights and KV caches simply did not fit.
+
+Over the next three to five years, combining 4-bit group quantization, structured sparsity, sink-and-retrieval cache splitting, and IO-aware compilers will place capable reasoning and vision models directly on user devices. Cloud clusters will specialize in heavy training and frontier bursts while everyday private inference runs locally at near-zero marginal cost.
+
+- **What happens:** Hardware-aligned compression stacks shift routine language and vision inference onto private local devices while reserving cloud clusters for frontier bursts.
+- **Why it works:** Cutting weight and cache bytes by 4x to 28x brings strong models cleanly inside consumer unified-memory and microcontroller SRAM budgets.
+- **Why it breaks:** Boundary constraint: pushing compression past outlier-safe thresholds silently degrades rare reasoning edge cases unless calibrated on real tasks.
+- **How to prove it wrong:** Measure total cost per million tokens, privacy exposure, and task accuracy for local 4-bit quantized inference versus cloud APIs across everyday workloads.
+- **Verified proof:** [3-5 Year Outlook] Grounded in 12 audited MIT 6.5940 hardware-physics labs spanning rooflines, 2:4 sparsity, INT4 outliers, TinyML SRAM, QLoRA, DuoAttention, FSDP, and disaggregated serving.
+- **Takeaway:** Design models and kernels directly for the memory hierarchy; efficiency is what turns frontier research into private, ubiquitous computing.
