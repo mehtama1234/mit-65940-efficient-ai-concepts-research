@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sheet 03 · Review Queue · mit-65940-efficient-ai-concepts-research Course Guide</title>
-<meta name="description" content="Interactive Meaning Review queue for mit-65940-efficient-ai-concepts-research.">
+<title>Sheet 03 · Review Queue · MIT 6.5940 Efficient AI Guide</title>
+<meta name="description" content="Interactive Meaning Review queue for MIT 6.5940 Efficient AI.">
 <meta name="theme-color" content="#3a2e26">
 <link rel="preload" href="fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,7 +34,7 @@
   <div class="wrap">
     <a class="brand" href="index.html">
       <span class="brand-badge">Guide</span>
-      <span>MIT-65940-EFFICIENT-AI-CONCEPTS-RESEARCH</span>
+      <span>MIT 6.5940 · EFFICIENT AI</span>
     </a>
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav aria-label="Primary">
@@ -52,7 +52,7 @@
   <div class="wrap">
     <p class="eyebrow">Sheet 03 · Human Meaning Review Gate</p>
     <h1 id="h1-app">Review queue: <em>every draft held at claims_allowed: false</em></h1>
-    <p class="lead">Inspect each 5-Rung Why-Ladder packet before approving it. Decisions save in your browser's local storage and export as a JSON review ledger for CLI commit via <code>why_ladder.py review</code>.</p>
+    <p class="lead">Inspect each 5-Rung Why-Ladder brief before approving it. Decisions save in your browser's local storage and export as a JSON review ledger for CLI commit via <code>why_ladder.py review</code>.</p>
 
     <div class="sheet" style="margin:20px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
       <div class="btn-row" id="rq-filters">
@@ -63,7 +63,7 @@
         <button class="chip" type="button" data-f="reject" aria-pressed="false">Rejected</button>
       </div>
       <div class="btn-row">
-        <button class="cta rust" id="rq-export" type="button">Export Review Ledger JSON</button>
+        <button class="cta rust" id="rq-export" type="button">Export Review Decisions JSON</button>
         <button class="cta ghost" id="rq-reset" type="button">Reset Local Decisions</button>
       </div>
     </div>
@@ -76,8 +76,8 @@
 <footer class="ft dk">
   <div class="wrap">
     <div>
-      <p class="eyebrow">mit-65940-efficient-ai-concepts-research · Plain-Language Architecture Guide</p>
-      <p style="margin:8px 0 0;max-width:56ch">Every chart, number, and tool description is built directly from verified local files in <code>mit-65940-efficient-ai-concepts-research</code>. All drafts stay held for human review before public approval.</p>
+      <p class="eyebrow">MIT 6.5940 · Plain-Language Efficient AI Guide</p>
+      <p style="margin:8px 0 0;max-width:56ch">Every chart, number, and tool description is built directly from verified local files in <code>MIT 6.5940 Efficient AI</code>. All drafts stay held for human review before public approval.</p>
     </div>
     <nav aria-label="Footer"><ul><li><a href="index.html">Model</a></li><li><a href="how.html">How it works</a></li><li><a href="whitepaper.html">Whitepaper</a></li><li><a href="deck.html">Deck</a></li><li><a href="evidence.html">Evidence</a></li><li><a href="app.html">Review queue</a></li><li><a href="test.html">Test</a></li><li><a href="../studio.html">5-Tab Studio</a></li><li><a href="../learn.html">Workbench</a></li><li><a href="../index.html">Course Home</a></li><li><a href="404.html">404 Sheet</a></li></ul></nav>
   </div>
@@ -153,10 +153,10 @@
   });
 
   document.getElementById("rq-export").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ repo: "mit-65940-efficient-ai-concepts-research", exported_at: new Date().toISOString(), decisions }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ repo: "MIT 6.5940 Efficient AI", exported_at: new Date().toISOString(), decisions }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "mit-65940-efficient-ai-concepts-research-meaning-review-ledger.json";
+    a.download = "MIT 6.5940 Efficient AI-meaning-review-ledger.json";
     a.click();
   });
 

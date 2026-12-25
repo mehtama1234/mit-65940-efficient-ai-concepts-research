@@ -1,6 +1,6 @@
 # Slicing Early Images Into Spatial Patches Fits High-Resolution Vision Inside 256 KB Microcontroller Memory
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `boundary_constraint`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

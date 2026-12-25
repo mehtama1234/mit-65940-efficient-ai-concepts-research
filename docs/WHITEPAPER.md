@@ -1,8 +1,8 @@
 # Moving Stored Weights and Intermediate Notes Over Memory Wires Caps AI Speed Long Before Math Units Fill Up
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
-- **Primary Evidence:** 12 local surveys in `research/deep-surveys/` and 12 deterministic Zero-GPU labs verified in `data/exports/lab-verification-results.json` (`12/12` passing)
+- **Primary Evidence:** Local surveys in `research/deep-surveys/` and reproducible Python simulations in `data/exports/lab-verification-results.json`
 
 Why do fast AI chips sit more than 99% idle while writing one word at a time, and how do twelve verified hardware-aware methods cut memory movement, storage waste, and cluster stalls across microcontrollers, laptops, and 64-GPU clusters?
 

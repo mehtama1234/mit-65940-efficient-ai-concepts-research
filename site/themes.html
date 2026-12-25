@@ -8,12 +8,6 @@
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
-  <style id="mobile-overflow-fix">
-    html, body { max-width: 100%; overflow-x: clip; }
-    select, input, textarea { max-width: 100%; box-sizing: border-box; }
-    code { overflow-wrap: anywhere; word-break: break-word; }
-    .table-scroll-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
-  </style>
 <style id="s2s-house-kit">
 /* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */
 @font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}
@@ -35,16 +29,16 @@
   <header class="sd-nav">
     <div class="sd-nav-inner">
       <a class="sd-brand" href="earlier-index.html">MIT 6.5940 · Efficient AI Signal Desk</a>
-      <nav class="sd-links"><a href="earlier-index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link is-active">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures (19)</a><a href="concepts.html" class="ck-nav-link">Why-Ladder (15)</a><a href="papers.html" class="ck-nav-link">Papers (21)</a><a href="vision.html" class="ck-nav-link">Platform Vision</a><a href="labs.html" class="ck-nav-link">Zero-GPU Labs</a><a href="learn.html" class="ck-nav-link">Workbench</a></nav>
+      <nav class="sd-links"><a href="earlier-index.html" class="ck-nav-link">Start</a><a href="themes.html" class="ck-nav-link is-active">Themes</a><a href="lectures.html" class="ck-nav-link">Lectures</a><a href="concepts.html" class="ck-nav-link">Why-Ladder</a><a href="papers.html" class="ck-nav-link">Papers</a><a href="vision.html" class="ck-nav-link">Platform Vision</a><a href="labs.html" class="ck-nav-link">Simulations</a><a href="learn.html" class="ck-nav-link">Workbench</a></nav>
       <button type="button" class="ck-theme sd-theme-btn" aria-label="Toggle theme" onclick="toggleTheme()">Theme</button>
     </div>
   </header>
   <main class="sd-main">
-    <h1>5 Themes &amp; 15 Subthemes</h1>
+    <h1>Five Doors Into Efficient AI Computing</h1>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Hardware Roofline &amp; IO-Aware Execution</h2>
           <p><em>Why do fast AI chips spend most of their time waiting for numbers to travel instead of doing math?</em></p>
-          <div class="table-scroll-wrap"><table class="sd-table">
+          <table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -62,12 +56,12 @@
               <td><span class="sd-pill">boundary_constraint</span></td>
               <td>Lec 11</td>
             </tr></tbody>
-          </table></div>
+          </table>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Model Compression &amp; Representation Precision</h2>
           <p><em>How much weight, precision, and extra capacity can you strip out of a neural network before its answers actually break?</em></p>
-          <div class="table-scroll-wrap"><table class="sd-table">
+          <table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -85,12 +79,12 @@
               <td><span class="sd-pill">sample_support</span></td>
               <td>Lec 9</td>
             </tr></tbody>
-          </table></div>
+          </table>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Hardware-Aware Search &amp; Extreme-Edge TinyML</h2>
           <p><em>How do you automatically design one neural network family that fits everything from a tiny 256 KB microcontroller to a cloud GPU?</em></p>
-          <div class="table-scroll-wrap"><table class="sd-table">
+          <table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -108,12 +102,12 @@
               <td><span class="sd-pill">boundary_constraint</span></td>
               <td>Lec 7, 8, 10</td>
             </tr></tbody>
-          </table></div>
+          </table>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Efficient Generative AI: LLMs, Long Context, ViTs &amp; Diffusion</h2>
           <p><em>What keeps giant text, vision, and image-making models from choking on memory when prompts grow long or devices stay small?</em></p>
-          <div class="table-scroll-wrap"><table class="sd-table">
+          <table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -141,12 +135,12 @@
               <td><span class="sd-pill">information</span></td>
               <td>Lec 16, 17, 18</td>
             </tr></tbody>
-          </table></div>
+          </table>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
           <h2>Distributed Training &amp; Production Serving Systems</h2>
           <p><em>When one chip is too small to train or serve a model, how do you split the work without losing all speed to waiting on wires?</em></p>
-          <div class="table-scroll-wrap"><table class="sd-table">
+          <table class="sd-table">
             <thead><tr><th>Subtheme &amp; Everyday Puzzle</th><th>Fundamental Limit</th><th>Lectures</th></tr></thead>
             <tbody>
             <tr>
@@ -154,13 +148,13 @@
               <td><span class="sd-pill">feedback_or_delay</span></td>
               <td>Lec 19</td>
             </tr></tbody>
-          </table></div>
+          </table>
         </section>
   </main>
   <footer class="sd-footer">
     <div class="sd-footer-inner">
-      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
-      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladders, and reproducible simulations.</p>
+      <p>Review gate: all draft briefs carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
     </div>
   </footer>
   <script>
