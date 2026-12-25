@@ -31,43 +31,43 @@ AHA = {
     [
       "0.34% GPU Util",
       "THE MEMORY WALL",
-      "Batch-1 decode starves math units; SRAM-tiled FlashAttention cuts traffic 17Ã—."
+      "Batch-1 decode starves math units; SRAM-tiled FlashAttention cuts traffic 17×."
     ],
     [
-      "0.91Ã— vs. 1.72Ã—",
+      "0.91× vs. 1.72×",
       "STRUCTURED SPARSITY",
       "Random 50% pruning bloats pointer memory; 2:4 patterns actually speed up GPUs."
     ],
     [
-      "28.8Ã— Lower Error",
+      "28.8× Lower Error",
       "TAMING OUTLIERS",
       "SmoothQuant shifts spiky channels into weights so 4-bit math stays sharp."
     ],
     [
-      "12 â†’ 44 tok/s",
+      "12 → 44 tok/s",
       "4-BIT LAPTOP SPEED",
-      "4-bit weights cut unified-memory reads nearly 4Ã—, unlocking fast private AI."
+      "4-bit weights cut unified-memory reads nearly 4×, unlocking fast private AI."
     ]
   ],
   "flow": [
     [
-      "01 Â· Roofline Check",
+      "01 · Roofline Check",
       "Memory Bound",
       "Most inference waits on off-chip HBM wires rather than math units."
     ],
     [
-      "02 Â· On-Chip Tiling",
+      "02 · On-Chip Tiling",
       "Keep In SRAM",
-      "FlashAttention and 4Ã—4 TinyML patches slash peak memory 12Ã— to 17Ã—."
+      "FlashAttention and 4×4 TinyML patches slash peak memory 12× to 17×."
     ],
     [
-      "03 Â· Outlier Wall",
+      "03 · Outlier Wall",
       "Naive Rounding",
-      "One 50Ã— activation spike crushes 4-bit accuracy across an entire layer.",
+      "One 50× activation spike crushes 4-bit accuracy across an entire layer.",
       "dashed"
     ],
     [
-      "04 Â· Real Speedup",
+      "04 · Real Speedup",
       "Aligned 4-Bit",
       "Group scaling, 2:4 sparsity, and paged KV cut waste from 65% to 1.1%.",
       "hot"
@@ -94,7 +94,7 @@ def parse_canonical_md(path: Path):
     for raw in re.split(r"\n## ", txt)[1:]:
         lines = raw.splitlines()
         head_full = lines[0].strip()
-        m = re.match(r"^(\d+)\s*Â·\s*(.+)$", head_full)
+        m = re.match(r"^(\d+)\s*·\s*(.+)$", head_full)
         num = m.group(1) if m else str(len(sections) + 1).zfill(2)
         head = m.group(2).strip() if m else head_full
         sub, fields, paragraphs, in_expl = "", {}, [], False
@@ -132,7 +132,7 @@ def render_landing_page(doc_title, doc_meta, sections, plates, labs):
     primer_prose = "".join(f"<p>{html.escape(p)}</p>" for p in primer.get("paragraphs", []))
     plate_cards = [
         f'<figure class="s2s-plate"><img src="{html.escape(p)}" alt="Architectural Plate {idx}" loading="eager"/>'
-        f'<figcaption>Figure {idx} Â· System architecture overview</figcaption></figure>'
+        f'<figcaption>Figure {idx} · System architecture overview</figcaption></figure>'
         for idx, p in enumerate(plates, 1)
     ]
     plates_block = f'<section class="s2s-plates-grid">{"".join(plate_cards)}</section>' if plate_cards else ""
@@ -212,7 +212,7 @@ def render_landing_page(doc_title, doc_meta, sections, plates, labs):
   </header>
   {dark_espresso_act_band(AHA)}
   <section class="s2s-primer">
-    <div class="s2s-kicker">START HERE Â· NO BACKGROUND REQUIRED</div>
+    <div class="s2s-kicker">START HERE · NO BACKGROUND REQUIRED</div>
     <h2>{html.escape(primer.get("head", ""))}</h2>
     {primer_prose}
     {mechanism_flow_html(AHA)}
@@ -220,10 +220,10 @@ def render_landing_page(doc_title, doc_meta, sections, plates, labs):
   {plates_block}
   {build_lab_scorecard_figure(labs)}
   <section style="margin-top:28px;">
-    <div class="s2s-kicker">DEEP FIRST-PRINCIPLES CONCEPTS Â· CLICK ANY TOPIC TO READ THE FULL MECHANISM</div>
+    <div class="s2s-kicker">DEEP FIRST-PRINCIPLES CONCEPTS · CLICK ANY TOPIC TO READ THE FULL MECHANISM</div>
     <div class="s2s-mod-grid">{"".join(chapter_cards)}</div>
   </section>
-  <footer>Provenance note: review_status = draft_awaiting_meaning_review Â· claims_allowed = false Â· Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+  <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
 </body>
 </html>"""
@@ -234,7 +234,7 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
     clean_title = doc_title.replace(": First-Principles Canonical Reference", "").replace(": Canonical Reference", "").replace(": First-Principles Canonical Landscape", "")
     plate_cards = [
         f'<figure class="s2s-plate"><img src="{html.escape(p)}" alt="Architectural Plate {idx}" loading="eager"/>'
-        f'<figcaption>Figure {idx} Â· System architecture overview</figcaption></figure>'
+        f'<figcaption>Figure {idx} · System architecture overview</figcaption></figure>'
         for idx, p in enumerate(plates, 1)
     ]
     plate_html = f'<section class="s2s-plates-grid">{"".join(plate_cards)}</section>' if plate_cards else ""
@@ -268,7 +268,7 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{html.escape(clean_title)} â€” Whitepaper</title>
+<title>{html.escape(clean_title)} — Whitepaper</title>
 <link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
 <style>
   * {{ box-sizing:border-box; }}
@@ -307,8 +307,8 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
 <body>
 <div class="s2s-wrap">
   <nav class="s2s-topbar">
-    <span>{html.escape(AHA.get("eyebrow", ""))} Â· WHITEPAPER</span>
-    <span><a href="index.html">Overview</a> Â· <a href="deck.html">Keynote Deck</a></span>
+    <span>{html.escape(AHA.get("eyebrow", ""))} · WHITEPAPER</span>
+    <span><a href="index.html">Overview</a> · <a href="deck.html">Keynote Deck</a></span>
   </nav>
   <header class="s2s-hero">
     <div class="s2s-hero-grid">
@@ -325,7 +325,7 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
   {plate_html}
   {build_lab_scorecard_figure(labs)}
   {"".join(sec_blocks)}
-  <footer>Provenance note: review_status = draft_awaiting_meaning_review Â· claims_allowed = false Â· Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+  <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
 </body>
 </html>"""
@@ -338,7 +338,7 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
     cover_vis = f'<img src="{html.escape(plates[0])}" alt="Cover Plate" class="s2s-cover-img"/>' if plates else ""
     slides.append(
         f'<section class="slide active" data-title="Cover">'
-        f'<div class="slide-kicker">{html.escape(AHA.get("eyebrow", ""))} Â· KEYNOTE DECK</div>'
+        f'<div class="slide-kicker">{html.escape(AHA.get("eyebrow", ""))} · KEYNOTE DECK</div>'
         f'<div class="s2s-hero-grid"><div>'
         f'<h1 class="cover-title">{html.escape(clean_title)}</h1>'
         f'<p class="slide-sub"><em>{html.escape(AHA.get("band_head", ""))}</em></p>'
@@ -349,8 +349,6 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
     )
     slides.append(
         f'<section class="slide" data-title="Four Core Realities">'
-        f'<div class="slide-kicker">{html.escape(AHA.get("band_kicker", ""))}</div>'
-        f'<h2>{html.escape(AHA.get("band_head", ""))}</h2>'
         f'{dark_espresso_act_band(AHA)}'
         f'{mechanism_flow_html(AHA)}'
         f'</section>'
@@ -389,7 +387,7 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{html.escape(clean_title)} â€” Keynote Deck</title>
+<title>{html.escape(clean_title)} — Keynote Deck</title>
 <link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
 <style>
   * {{ box-sizing:border-box; }}
