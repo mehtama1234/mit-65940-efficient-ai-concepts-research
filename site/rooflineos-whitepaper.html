@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fast AI Chips Wait On Memory Wires · RooflineOS Whitepaper</title>
+<meta name="description" content="Plain-language chip physics, five hardware families, fail-closed safety gates, and pinned specs (claims_allowed: false).">
+<meta name="theme-color" content="#2a1f19">
+<link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url("fonts/source-serif-4-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:200 900;font-display:swap;src:url("fonts/source-serif-4-latin-wght-italic.woff2") format("woff2")}
+
+:root{
+  --paper:#f4ede1;
+  --card:#fbf8f2;
+  --sand:#ece3d3;
+  --espresso:#2a1f19;
+  --ink:#211a16;
+  --mute:#54493f;
+  --line:#dccfba;
+  --rust:#9b4019;
+  --rust-wash:#f6e9dc;
+  --font-display:"Source Serif 4",Georgia,serif;
+  --font-read:"Source Serif 4",Georgia,serif;
+  --font-ui:Inter,"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:400 1.08rem/1.66 var(--font-read);
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--espresso);color:var(--paper)}
+
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:var(--espresso);color:var(--paper);
+  border-bottom:1px solid #4a3a30;
+}
+.topbar-in{
+  max-width:1040px;margin:0 auto;padding:12px 20px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;color:var(--paper);
+  font:600 .84rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;
+}
+.badge{
+  background:var(--rust);color:var(--paper);
+  padding:4px 8px;border-radius:4px;font-weight:700;
+}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.nav a,.nav button{
+  color:#e4d9c8;text-decoration:none;background:none;border:0;cursor:pointer;
+  font:500 .88rem/1.2 var(--font-ui);padding:6px 10px;border-radius:5px;
+}
+.nav a:hover,.nav button:hover{background:#3c2d25;color:var(--paper)}
+.nav a[aria-current="page"]{background:var(--paper);color:var(--espresso);font-weight:600}
+
+.wrap{max-width:960px;margin:0 auto;padding:34px 20px 64px}
+.gov-strip{
+  background:var(--sand);border:1px solid var(--line);border-left:4px solid var(--rust);
+  border-radius:6px;padding:14px 18px;margin:0 0 28px;
+  font:400 .92rem/1.5 var(--font-ui);color:var(--mute);
+}
+.gov-strip strong{color:var(--ink)}
+
+.doc-card{
+  background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:36px 40px;box-shadow:0 1px 0 rgba(42,31,25,.05),0 24px 48px -28px rgba(42,31,25,.32);
+}
+@media (max-width:720px){.doc-card{padding:22px 18px}}
+
+h1,h2,h3{font-family:var(--font-display);font-weight:500;letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+h1{font-size:clamp(1.9rem,1.4rem + 2.2vw,2.9rem);line-height:1.1;margin:0 0 18px}
+h2{font-size:clamp(1.42rem,1.15rem + 1.1vw,1.9rem);line-height:1.18;margin:38px 0 14px;padding-top:18px;border-top:1px solid var(--line)}
+h3{font-size:clamp(1.16rem,1.02rem + .5vw,1.38rem);line-height:1.25;margin:26px 0 10px;color:var(--espresso)}
+
+p{margin:0 0 14px;max-width:68ch}
+ul,ol{margin:0 0 16px;padding-left:22px;max-width:68ch}
+li{margin:0 0 8px}
+hr{border:0;border-top:1px solid var(--line);margin:30px 0}
+code{
+  font-family:var(--font-mono);font-size:.86em;
+  background:var(--sand);color:var(--espresso);
+  padding:2px 5px;border-radius:4px;
+}
+pre{
+  background:var(--espresso);color:var(--paper);
+  padding:16px 18px;border-radius:6px;overflow-x:auto;
+  font:400 .84rem/1.45 var(--font-mono);margin:16px 0 20px;
+}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+
+.toc{
+  background:var(--sand);border:1px solid var(--line);border-radius:6px;
+  padding:18px 22px;margin:20px 0 28px;
+}
+.toc-title{
+  font:600 .78rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--rust);margin:0 0 10px;
+}
+.toc ol{margin:0;padding-left:20px;max-width:none}
+.toc li{margin:4px 0;font:400 .95rem/1.45 var(--font-ui)}
+.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+.toc a:hover{border-bottom-color:var(--rust);color:var(--rust)}
+
+.table-wrap{overflow-x:auto;margin:18px 0 22px;border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font:400 .88rem/1.45 var(--font-ui);background:var(--card)}
+th{
+  background:var(--sand);color:var(--espresso);font-weight:600;
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);
+}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.plate{
+  margin:24px 0 28px;background:var(--card);
+  border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  box-shadow:0 1px 0 rgba(42,31,25,.05),0 12px 26px -18px rgba(42,31,25,.32);
+}
+.plate-head{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
+  padding:10px 16px;background:var(--sand);border-bottom:1px solid var(--line);
+}
+.kicker{
+  font:600 .76rem/1 var(--font-mono);letter-spacing:.13em;text-transform:uppercase;
+  color:var(--rust);
+}
+.plate-note{font:400 .82rem/1.3 var(--font-ui);color:var(--mute)}
+.plate svg{display:block;width:100%;height:auto}
+
+/* Keynote deck controls */
+.deck-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 0 18px;padding:12px 16px;background:var(--sand);
+  border:1px solid var(--line);border-radius:6px;font-family:var(--font-ui);
+}
+.deck-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{
+  background:var(--espresso);color:var(--paper);border:1px solid var(--espresso);
+  border-radius:5px;padding:8px 14px;cursor:pointer;font:500 .88rem/1 var(--font-ui);
+}
+.btn:hover{background:#3e2f26}
+.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--rust);color:var(--rust)}
+.btn.rust{background:var(--rust);border-color:var(--rust);color:var(--paper)}
+.slide-counter{font:600 .88rem/1 var(--font-mono);color:var(--espresso)}
+.progress{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 0 20px}
+.progress > span{display:block;height:100%;background:var(--rust);transition:width .2s ease}
+
+.slide{
+  display:none;background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:34px 38px;box-shadow:0 1px 0 rgba(42,31,25,.05),0 24px 48px -28px rgba(42,31,25,.32);
+}
+.slide.active{display:block}
+body.all-slides .slide{display:block;margin:0 0 26px}
+.slide-kicker{
+  font:600 .78rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--rust);margin:0 0 10px;
+}
+.notes{
+  margin-top:22px;padding:14px 18px;background:var(--rust-wash);
+  border:1px solid var(--line);border-left:3px solid var(--rust);border-radius:6px;
+  font:400 .92rem/1.55 var(--font-ui);color:var(--mute);
+}
+.notes strong{color:var(--espresso)}
+body.hide-notes .notes{display:none}
+
+.footer{
+  margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+  font:400 .86rem/1.5 var(--font-ui);color:var(--mute);
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
+}
+
+@media print{
+  .topbar,.deck-bar,.progress,.no-print{display:none!important}
+  body{background:#fff}
+  .doc-card,.slide{box-shadow:none;border-color:#ccc;display:block!important;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="rooflineos-whitepaper.html">
+      <span class="badge">ROOFLINEOS</span>
+      <span>SENSE-TO-SILICON · MIT 6.5940</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="rooflineos-whitepaper.html" aria-current="page">Whitepaper</a>
+      <a href="rooflineos-keynote.html">Keynote Deck</a>
+      <a href="index.html">Course Home</a>
+      <button type="button" onclick="window.print()">Print / PDF</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="gov-strip">
+    <strong>Honesty &amp; Provenance Gate:</strong> Deterministic chip-physics math models and fail-closed safety contracts only.
+    <code>claims_allowed: false</code> · <code>execution_authorized: false</code> · 3 external <code>HOLD</code> gates open.
+  </div>
+  <article class="doc-card">
+    <nav class="toc" aria-label="Thesis Outline"><p class="toc-title">Stand-Alone Thesis Outline (Read Only The Headers For The Full Story)</p><ol><li><a href="#carrying-billions-of-stored-numbers-leaves-fast-chip-calculators-empty-most-of-the-time">Carrying Billions of Stored Numbers Leaves Fast Chip Calculators Empty Most of the Time</a></li><li><a href="#five-hardware-workloads-trace-every-slowdown-back-to-six-physical-limits">Five Hardware Workloads Trace Every Slowdown Back to Six Physical Limits</a></li><li><a href="#missing-safety-checks-block-live-changes-and-bad-reply-times-trigger-automatic-rollback">Missing Safety Checks Block Live Changes and Bad Reply Times Trigger Automatic Rollback</a></li><li><a href="#two-auditable-web-links-carry-research-claims-in-and-observed-hardware-gaps-back">Two Auditable Web Links Carry Research Claims In and Observed Hardware Gaps Back</a></li><li><a href="#deterministic-chip-math-proves-nothing-about-live-silicon-speed-until-external-gates-clear">Deterministic Chip Math Proves Nothing About Live Silicon Speed Until External Gates Clear</a></li><li><a href="#ten-inspected-source-files-pin-every-spec-and-rule-with-digital-fingerprints">Ten Inspected Source Files Pin Every Spec and Rule With Digital Fingerprints</a></li></ol></nav>
+    <h1 id="fast-ai-chips-wait-on-memory-wires-until-real-hardware-checks-clear">Fast AI Chips Wait On Memory Wires Until Real Hardware Checks Clear</h1>
+<p><strong>Document Status:</strong> <code>review_status: &quot;draft_awaiting_meaning_review&quot;</code> · <code>claims_allowed: false</code> · <code>execution_authorized: false</code> <strong>Track:</strong> RooflineOS Hardware-Systems &amp; Co-Design Reference (MIT 6.5940) <strong>Governance Boundary:</strong> Deterministic chip-physics math models and safety-gate contracts only. Zero measured live AI chip, sensor board, or server cluster speed claims.</p>
+<hr>
+<h2 id="carrying-billions-of-stored-numbers-leaves-fast-chip-calculators-empty-most-of-the-time">Carrying Billions of Stored Numbers Leaves Fast Chip Calculators Empty Most of the Time</h2>
+<figure class="plate">
+  <figcaption class="plate-head">
+    <span class="kicker">PLATE 01 · MEMORY WALL VS. FAST CHIP MEMORY</span>
+    <span class="plate-note">Rust focus marks the single rate-limiting wire bridge (`h100_sxm_80gb`, B=1)</span>
+  </figcaption>
+  <svg viewBox="0 0 820 275" role="img" aria-label="Isometric diagram of HBM storage, narrow memory wires in rust focus, and fast tensor calculator with SRAM scratchpad">
+    <rect x="0" y="0" width="820" height="275" fill="#fbf8f2"/>
+    <line x1="28" y1="242" x2="792" y2="242" stroke="#dccfba" stroke-width="1"/>
+    <g stroke="#211a16" stroke-width="1.5" fill="none">
+      <line x1="255" y1="166" x2="328" y2="166" stroke-dasharray="4 3"/>
+      <polygon points="328,162 336,166 328,170" fill="#211a16"/>
+      <line x1="472" y1="166" x2="532" y2="166" stroke-dasharray="4 3"/>
+      <polygon points="532,162 540,166 532,170" fill="#211a16"/>
+    </g>
+    <polygon points="165.0,139.0 264.6,196.5 197.0,235.5 97.5,178.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="97.5,178.0 197.0,235.5 197.0,291.5 97.5,234.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="197.0,235.5 264.6,196.5 264.6,252.5 197.0,291.5" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="181.0" y="191.2" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">HBM STORAGE</text>
+    <text x="181.0" y="309.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">80 GB · 16-bit weights</text>
+    <polygon points="390.0,170.0 469.7,216.0 440.2,233.0 360.6,187.0" fill="#b34e22" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="360.6,187.0 440.2,233.0 440.2,251.0 360.6,205.0" fill="#9b4019" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="440.2,233.0 469.7,216.0 469.7,234.0 440.2,251.0" fill="#7d3213" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="415.1" y="205.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#f4ede1">MEMORY WIRES</text>
+    <text x="415.1" y="269.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">3.35 TB/s bottleneck</text>
+    <polygon points="615.0,127.0 710.3,182.0 646.2,219.0 550.9,164.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="550.9,164.0 646.2,219.0 646.2,287.0 550.9,232.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="646.2,219.0 710.3,182.0 710.3,250.0 646.2,287.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="630.6" y="177.0" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">TENSOR MATH</text>
+    <text x="630.6" y="305.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">989 TFLOP/s · 99.66% idle</text>
+    <polygon points="592.0,106.0 631.8,129.0 604.1,145.0 564.3,122.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="564.3,122.0 604.1,145.0 604.1,161.0 564.3,138.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="604.1,145.0 631.8,129.0 631.8,145.0 604.1,161.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="598.1" y="129.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">SRAM</text>
+    <text x="395" y="42" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="15.5" fill="#211a16">Ridge balance = 295.22 ops/byte · Single-word decode uses 0.34% of peak math</text>
+    <text x="410" y="261" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="10.5" fill="#54493f">DETERMINISTIC CATALOG SPEC · PLATFORM/BACKEND/APP/CONFIG.PY · CLAIMS_ALLOWED: FALSE</text>
+  </svg>
+</figure>
+<p><strong>Section Scope:</strong> The Memory Wall &amp; Roofline Physics — deterministic single-chip math.</p>
+<h3 id="writing-one-word-at-a-time-forces-full-memory-reads-for-tiny-math">Writing One Word at a Time Forces Full Memory Reads for Tiny Math</h3>
+<p>Why does a fast AI chip sit almost empty when writing an answer for one person, one word at a time?</p>
+<h3 id="moving-all-stored-numbers-over-slow-wires-causes-nearly-all-waiting-time">Moving All Stored Numbers Over Slow Wires Causes Nearly All Waiting Time</h3>
+<p>An AI program stores billions of fixed numbers (called weights). It multiplies those numbers with your text or image to pick the next word or pixel.</p>
+<ul><li>Inside an AI chip, a <strong>large storage area</strong> holds those billions of numbers (<code>HBM</code>). A <strong>fast calculator</strong> multiplies them (<code>tensor cores</code>) beside a tiny fast scratchpad (<code>SRAM</code>). <strong>Wires</strong> connect the storage area to the calculator.</li><li>Each stored number normally takes 16 binary digits, or 2 bytes (<code>FP16</code>). The wires between storage and the calculator carry only a fixed number of bytes each second.</li><li>To write <strong>one</strong> new word, the chip carries all those billions of numbers over the wires, multiplies them once, and picks one word. For the next word, it carries all of them over the wires again.</li><li>On <code>h100_sxm_80gb</code>, the calculator multiplies numbers <strong>295.22</strong> times faster than the wires carry each byte. Writing one word for one person uses <strong>0.34%</strong> of top speed and leaves the calculator empty <strong>99.66%</strong> of the time.</li></ul>
+<h3 id="grouping-many-readers-together-reuses-loaded-numbers-until-calculators-fill-up">Grouping Many Readers Together Reuses Loaded Numbers Until Calculators Fill Up</h3>
+<p>When a chip writes words for many people at once, it carries the stored numbers over the wires once and reuses them. Checking several guessed words in one pass does the same reuse. Once math per carried byte crosses the chip&#x27;s balance point (<code>ridge point</code>), the speed limit flips from wire speed to calculator speed.</p>
+<h3 id="single-chip-wire-math-still-leaves-out-caches-cables-and-heat-limits">Single-Chip Wire Math Still Leaves Out Caches, Cables, and Heat Limits</h3>
+<p>Real chips include several small on-chip temporary storage layers (<code>caches</code>) and limits on how fast instructions start. Different number sizes also run at different math speeds. Single-chip wire math leaves out slower cables linking separate chips and heat limits on small battery-powered boards.</p>
+<h3 id="six-real-chip-specs-show-where-wire-speed-and-storage-walls-strike">Six Real Chip Specs Show Where Wire Speed and Storage Walls Strike</h3>
+<p>All numbers below come directly from <code>HARDWARE_CATALOG</code> in <code>platform/backend/app/config.py</code>. Single-user speed shares come from <code>compute_roofline(batch_tokens=1, hidden_dim=4096, bytes_per_elem=2)</code>. They are catalog specs and math models, not measured silicon benchmarks.</p>
+<p>How to read each column:</p>
+<ul><li><strong>Peak FP16 (TFLOP/s):</strong> Top calculator speed in trillions of 16-bit math operations per second.</li><li><strong>Memory BW (TB/s):</strong> Wire carrying speed in trillions of bytes moved per second from storage to calculator.</li><li><strong>Ridge Point (FLOP/B):</strong> Math operations needed per carried byte before the calculator stops waiting on wires.</li><li><strong>Memory (GB):</strong> Total chip storage size in billions of bytes (<code>0.00025</code> GB equals <code>256</code> KB on a sensor chip).</li><li><strong>NVLink (GB/s):</strong> Speed of fast cables linking chips inside one server (<code>0.0</code> means a standalone chip).</li><li><strong><code>b_spec_off</code>:</strong> Active user count where extra word guessing turns off because the calculator is full.</li><li><strong>B=1 Util (%):</strong> Share of top calculator speed used when writing one word for one person (<code>batch_tokens=1</code>).</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Hardware ID</th><th>Target Name</th><th class="num">Peak FP16 (TFLOP/s)</th><th class="num">Memory BW (TB/s)</th><th class="num">Ridge Point (FLOP/B)</th><th class="num">Memory (GB)</th><th class="num">NVLink (GB/s)</th><th class="num"><code>b_spec_off</code></th><th class="num">B=1 Util (%)</th></tr></thead><tbody><tr><td><code>h100_sxm_80gb</code></td><td>NVIDIA H100 SXM (80 GB)</td><td class="num">989.0</td><td class="num">3.35</td><td class="num">295.22</td><td class="num">80.0</td><td class="num">900.0</td><td class="num">24</td><td class="num">0.34%</td></tr><tr><td><code>b200_192gb</code></td><td>NVIDIA B200 (192 GB)</td><td class="num">2250.0</td><td class="num">8.0</td><td class="num">281.25</td><td class="num">192.0</td><td class="num">1800.0</td><td class="num">28</td><td class="num">0.36%</td></tr><tr><td><code>rtx_5090_32gb</code></td><td>NVIDIA RTX 5090 (32 GB)</td><td class="num">419.0</td><td class="num">1.79</td><td class="num">234.08</td><td class="num">32.0</td><td class="num">64.0</td><td class="num">16</td><td class="num">0.43%</td></tr><tr><td><code>apple_m4_max_128gb</code></td><td>Apple M4 Max Unified (128 GB)</td><td class="num">54.0</td><td class="num">0.546</td><td class="num">98.9</td><td class="num">128.0</td><td class="num">0.0</td><td class="num">8</td><td class="num">1.01%</td></tr><tr><td><code>jetson_thor_128gb</code></td><td>NVIDIA Jetson Thor (128 GB)</td><td class="num">250.0</td><td class="num">0.273</td><td class="num">915.75</td><td class="num">128.0</td><td class="num">0.0</td><td class="num">12</td><td class="num">0.11%</td></tr><tr><td><code>cortex_m7_256kb</code></td><td>ARM Cortex-M7 MCU (256 KB SRAM / 1 MB Flash)</td><td class="num">0.0005</td><td class="num">0.002</td><td class="num">0.25</td><td class="num">0.00025</td><td class="num">0.0</td><td class="num">1</td><td class="num">100.0%</td></tr></tbody></table></div>
+<p>What these catalog numbers show directly:</p>
+<ul><li>On <code>h100_sxm_80gb</code>, writing one 16-bit word uses <strong>0.34%</strong> of top calculator speed. The chip needs <strong>295.22 math operations per byte</strong> carried to keep its calculator busy.</li><li>On <code>b200_192gb</code>, top calculator speed (<code>2250.0</code> TFLOP/s) and wire speed (<code>8.0</code> TB/s) rise together. Its balance point sits at <strong>281.25 math operations per byte</strong>.</li><li>On <code>jetson_thor_128gb</code>, wire speed (<code>0.273</code> TB/s) is much smaller relative to calculator speed (<code>250.0</code> TFLOP/s). Its balance point rises to <strong>915.75 math operations per byte</strong>.</li><li>On <code>cortex_m7_256kb</code>, total chip storage (<code>256 KB</code> working memory and <code>1 MB</code> permanent storage) is the hard wall long before calculator speed matters.</li></ul>
+<hr>
+<h2 id="five-hardware-workloads-trace-every-slowdown-back-to-six-physical-limits">Five Hardware Workloads Trace Every Slowdown Back to Six Physical Limits</h2>
+<p>Every RooflineOS hardware family traces its design down to one of six hard physical or system limits. Those six limits are <code>information</code> (rounding away real signal), <code>waiting_or_movement</code> (carrying bytes over wires), and <code>feedback_or_delay</code> (traffic queues). The remaining three are <code>sample_support</code> (too few test examples), <code>boundary_constraint</code> (hard storage walls), and <code>incentive_or_proxy_gap</code> (optimizing an easy proxy score).</p>
+<h3 id="splitting-saved-chat-notes-and-gating-word-guesses-stops-live-chat-pauses">Splitting Saved Chat Notes and Gating Word Guesses Stops Live Chat Pauses</h3>
+<p><strong>Family &amp; Contract:</strong> <code>ElasticServe</code> (<code>rooflineos.serving.v1</code>)</p>
+<ol><li><strong>Why this is a problem:</strong> Running live chats for many users wastes chip storage and causes sudden pauses. Each chat saves short-term notes of earlier words so the program avoids re-reading the whole chat. Reserving one giant fixed space per user leaves large empty gaps in chip storage. Mixing long incoming documents with single-word replies freezes active chats until reading finishes.</li><li><strong>Why it is hard:</strong> Live traffic changes every minute. When few people chat, the calculator sits empty waiting for stored numbers over the wires. When many people chat, the calculator fills up completely. Any fixed rule that speeds up quiet hours overloads the calculator during busy hours.</li><li><strong>What physically changes and why it works:</strong><ul><li>   - Break each chat&#x27;s saved short-term notes of earlier words into fixed 16-word pieces (<code>block_size=16</code>). Unused pieces are shared across users instead of sitting empty inside reserved spaces (<code>paged KV</code>).</li><li>   - Keep full saved word history only for internal look-back readers that search far back in a chat (<code>DuoAttention</code>). Trim older words for readers that check only recent words, cutting bytes carried per new word.</li><li>   - Run heavy full-document reading and single-word reply writing on separate groups of chips (<code>PD disaggregation</code>). Long incoming prompts then stop freezing active users.</li><li>   - Let a tiny helper guess upcoming words only while active users stay below the chip&#x27;s cutoff (<code>b_spec_off=24</code> on H100 and <code>28</code> on B200). Turn guessing off at that cutoff and require traffic to drop lower before restarting (<code>0 &lt;= b_on &lt; b_off</code>). Checking wrong guesses then stops delaying real users when calculators are full.</li></ul></li><li><strong>Which fundamental limit it hits (<code>waiting_or_movement</code> and <code>feedback_or_delay</code>):</strong> Quiet-hour serving stalls waiting for bytes on memory wires. Busy-hour guessing queues behind full calculators and raises reply delay.</li><li><strong>What test proves it wrong:</strong> Run a pinned live-traffic trace on a named AI chip comparing always-on guessing against cutoff-gated guessing. Test both below <code>b_spec_off</code> and at or above <code>b_spec_off</code>. If always-on guessing wins at or above <code>b_spec_off</code> within reply-time limits, the cutoff boundary is wrong.</li></ol>
+<h3 id="packing-numbers-into-four-bits-cuts-wire-traffic-when-rare-spikes-stay-isolated">Packing Numbers Into Four Bits Cuts Wire Traffic When Rare Spikes Stay Isolated</h3>
+<figure class="plate">
+  <figcaption class="plate-head">
+    <span class="kicker">PLATE 02 · 4-BIT PACKING VS. OUTLIER SPIKES</span>
+    <span class="plate-note">Rust focus marks the isolated 16-bit spike branch protecting normal 4-bit spacing</span>
+  </figcaption>
+  <svg viewBox="0 0 820 275" role="img" aria-label="Isometric diagram comparing 16-bit weight storage against compact 4-bit packed blocks and one tall rust-colored 16-bit outlier spike column">
+    <rect x="0" y="0" width="820" height="275" fill="#fbf8f2"/>
+    <line x1="28" y1="242" x2="792" y2="242" stroke="#dccfba" stroke-width="1"/>
+    <g stroke="#211a16" stroke-width="1.5" fill="none">
+      <line x1="246" y1="168" x2="340" y2="168"/>
+      <polygon points="340,164 348,168 340,172" fill="#211a16"/>
+      <line x1="510" y1="168" x2="574" y2="168" stroke-dasharray="4 3"/>
+      <polygon points="574,164 582,168 574,172" fill="#211a16"/>
+    </g>
+    <polygon points="155.0,128.0 238.1,176.0 179.2,210.0 96.1,162.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="96.1,162.0 179.2,210.0 179.2,282.0 96.1,234.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="179.2,210.0 238.1,176.0 238.1,248.0 179.2,282.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="167.1" y="173.0" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">16-BIT WEIGHTS</text>
+    <text x="167.1" y="300.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">2 bytes / number</text>
+    <polygon points="420.0,182.0 503.1,230.0 444.2,264.0 361.1,216.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="361.1,216.0 444.2,264.0 444.2,286.0 361.1,238.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="444.2,264.0 503.1,230.0 503.1,252.0 444.2,286.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="432.1" y="227.0" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">4-BIT PACKED</text>
+    <text x="432.1" y="304.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">4x fewer wire bytes</text>
+    <polygon points="630.0,112.0 666.4,133.0 630.0,154.0 593.6,133.0" fill="#b34e22" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="593.6,133.0 630.0,154.0 630.0,246.0 593.6,225.0" fill="#9b4019" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="630.0,154.0 666.4,133.0 666.4,225.0 630.0,246.0" fill="#7d3213" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="630.0" y="137.0" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#f4ede1">FP16</text>
+    <text x="630.0" y="264.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">Rare 50x spike isolated</text>
+    <text x="410" y="42" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="15.5" fill="#211a16">99% of numbers shrink to 4 bits · Rank-16 FP16 branch absorbs rare 50x spikes</text>
+    <text x="410" y="261" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="10.5" fill="#54493f">BITSMITH (ROOFLINEOS.PRECISION.V1) · SMOOTHQUANT / AWQ / SVDQUANT / NVFP4</text>
+  </svg>
+</figure>
+<p><strong>Family &amp; Contract:</strong> <code>BitSmith</code> (<code>rooflineos.precision.v1</code>)</p>
+<ol><li><strong>Why this is a problem:</strong> Carrying billions of 16-bit stored numbers over wires for every written word clogs the wires. Storing each number with 4 binary digits instead of 16 cuts bytes carried by 4x. That directly cuts wire waiting time.</li><li><strong>Why it is hard:</strong> A tiny share of live numbers flowing through the program jump 50x larger than normal numbers. Stretching one shared 4-bit range across both normal numbers and rare spikes rounds normal numbers down to zero. That ruins the program&#x27;s answers.</li><li><strong>What physically changes and why it works:</strong><ul><li>   - Divide the largest live flowing numbers down before rounding and multiply matching stored numbers up (<code>s_j = |x_j|^alpha / |w_j|^(1-alpha)</code>). That shrinks the worst spikes before converting to 4-bit or 8-bit storage (<code>SmoothQuant</code>).</li><li>   - Find the most important 1% of stored number columns and scale them up before 4-bit rounding (<code>AWQ W4A16</code>). Key values keep fine spacing while 99% of stored numbers shrink to 4 bits.</li><li>   - Pull rare huge numbers into a tiny separate 16-bit list of 16 paired columns (<code>SVDQuant W4A4</code>). Normal 4-bit stored and flowing numbers then round cleanly without spike distortion.</li><li>   - Give every 16 numbers their own 8-bit scale factor so one huge number affects only 15 neighbors (<code>NVFP4</code>). Compare chip-friendly 2-out-of-4 zero patterns (<code>2:4</code>) against general zero-skipping tables (<code>CSR</code>) that add address-lookup overhead.</li></ul></li><li><strong>Which fundamental limit it hits (<code>information</code> and <code>waiting_or_movement</code>):</strong> Fewer binary digits per number move fewer bytes over wires. However, rounding throws away real signal whenever rare spikes dominate the number grid.</li><li><strong>What test proves it wrong:</strong> Start from a full-precision 16-bit model file (<code>FP16</code>/<code>BF16</code>, never pre-shrunk <code>GGUF</code>) and shrink it on a named chip. Reject the format if held-out test scores drop outside tolerance. Also reject it if bytes moved and per-word delay fail to shrink versus 16-bit.</li></ol>
+<h3 id="processing-tiny-four-by-four-photo-squares-stops-sensor-chips-from-crashing-out-of-memory">Processing Tiny Four-by-Four Photo Squares Stops Sensor Chips From Crashing Out of Memory</h3>
+<p><strong>Family &amp; Contract:</strong> <code>TinyForge</code> (<code>rooflineos.edge.v1</code>)</p>
+<ol><li><strong>Why this is a problem:</strong> Tiny sensor chips inside cameras, wearables, and small robots have almost no working memory. <code>cortex_m7_256kb</code> has only <code>256 KB</code> of working memory (<code>SRAM</code>) and <code>1 MB</code> of permanent storage (<code>flash</code>). Even when stored numbers fit inside <code>1 MB</code>, early photo steps create temporary pixel grids larger than <code>256 KB</code>.</li><li><strong>Why it is hard:</strong> A bare sensor chip has no backup disk to spill extra data onto. Crossing <code>256 KB</code> of working memory by even one byte crashes the program immediately instead of slowing it down.</li><li><strong>What physically changes and why it works:</strong><ul><li>   - Process the first heavy photo steps in small <code>4x4</code> pixel squares instead of the whole photo at once (<code>MCUNetV2</code>). Temporary numbers then stay small enough to fit inside <code>256 KB</code> of working memory.</li><li>   - Build fixed machine instructions ahead of time that overwrite finished color channels in place (<code>TinyEngine</code>). That removes extra temporary copies during single-channel image filters.</li><li>   - Train one shared parent network and extract smaller sub-networks sized to each board&#x27;s exact memory and timing budget (<code>Once-for-All</code>). One recipe covers tiny <code>cortex_m7_256kb</code> sensors up to <code>jetson_thor_128gb</code> robotics boards.</li></ul></li><li><strong>Which fundamental limit it hits (<code>boundary_constraint</code>):</strong> Hard physical working memory capacity is a strict wall. Crossing <code>256 KB</code> causes an immediate out-of-memory crash on bare sensor silicon.</li><li><strong>What test proves it wrong:</strong> Run full-photo binaries against <code>4x4</code> square-scheduled binaries on a named sensor board or cycle-accurate simulator. Use a pinned camera workload. If peak working memory exceeds <code>256 KB</code> or frame timing misses the control-loop deadline, the build fails.</li></ol>
+<h3 id="keeping-heavy-per-layer-sharing-inside-one-server-prevents-slow-network-cable-stalls">Keeping Heavy Per-Layer Sharing Inside One Server Prevents Slow Network Cable Stalls</h3>
+<p><strong>Family &amp; Contract:</strong> <code>ClusterCoPilot</code> (<code>rooflineos.training.v1</code>)</p>
+<ol><li><strong>Why this is a problem:</strong> Teaching a large AI model does not fit on one chip. Training must hold stored model numbers, error signals (<code>gradients</code>), and running update history (<code>optimizer states</code>). Holding all three takes roughly <code>16 * params_b</code> GB, overflowing <code>80 GB</code> or <code>192 GB</code> on one chip. Splitting training across servers adds heavy cable traffic.</li><li><strong>Why it is hard:</strong> Short wires inside one server (<code>NVLink</code>: <code>900.0</code> GB/s on H100 and <code>1800.0</code> GB/s on B200) carry 18x to 36x more bytes per second than cables between servers (<code>50</code> GB/s). Summing results after every layer over <code>50</code> GB/s cross-server cables leaves every calculator empty waiting on network packets.</li><li><strong>What physically changes and why it works:</strong><ul><li>   - Keep frequent per-layer splitting strictly inside one server box&#x27;s fast chip-to-chip wires (<code>Tensor Parallelism</code>). Heavy sum-and-share steps (<code>all-reduce</code>) then never touch slow cross-server cables.</li><li>   - Send coarser stage handoffs and split-up training history across slower <code>50</code> GB/s cross-server cables (<code>Pipeline Parallelism</code>, <code>ZeRO-3</code>/<code>FSDP</code>). Pass error chunks around a closed loop of chips (<code>Ring All-Reduce</code>) so cables stay busy without central bottlenecks.</li><li>   - For single-chip adaptation, freeze base numbers in compact 4-bit storage and train tiny 16-bit add-on tables (<code>QLoRA</code>). Total training storage then fits inside one chip.</li></ul></li><li><strong>Which fundamental limit it hits (<code>waiting_or_movement</code> and <code>boundary_constraint</code>):</strong> Full training history overflows one chip&#x27;s storage wall. Sending frequent per-layer sync traffic over slow cross-server cables leaves calculators empty waiting for network bytes.</li><li><strong>What test proves it wrong:</strong> Run bounded baseline and candidate training jobs on a named multi-server cluster with a pinned dataset split. Reject the placement plan if step time, cable wait, learning error drop, or checkpoint restart recovery gets worse.</li></ol>
+<h3 id="shrinking-visual-grids-early-cuts-all-pairs-comparison-work-to-fit-desktop-chips">Shrinking Visual Grids Early Cuts All-Pairs Comparison Work to Fit Desktop Chips</h3>
+<p><strong>Family &amp; Contract:</strong> <code>FastGen</code> (<code>rooflineos.visual.v1</code>)</p>
+<ol><li><strong>Why this is a problem:</strong> Creating sharp images and multi-second video splits the picture into tens of thousands of visual pieces (<code>tokens</code>). Standard comparison checks every piece against every other piece (<code>N^2</code>). Storage and math then grow with the square of piece count, overflowing <code>rtx_5090_32gb</code> (<code>32 GB</code>).</li><li><strong>Why it is hard:</strong> Simply shrinking the picture or dropping video frames blurs sharp edges and makes objects flicker. Cutting comparison work must still keep crisp detail and smooth motion across frames.</li><li><strong>What physically changes and why it works:</strong><ul><li>   - Pack each image grid <code>32x</code> or <code>64x</code> smaller in width and height instead of <code>8x</code> before generation (<code>DC-AE</code>). Moving from <code>8x</code> to <code>32x</code> cuts visual pieces by <code>16x</code> and cuts all-pairs comparisons by <code>256x</code>.</li><li>   - Replace all-pairs comparison with a linear-time pass <code>O(N*d)</code> for still images (<code>SANA</code>) or a distance-fading pass <code>O(N log N)</code> for long video (<code>Radial Attention</code>). Nearby pieces check densely while faraway pieces check lightly, removing the <code>N^2</code> storage blowup.</li><li>   - Build each image from a rough grid to a sharp grid across 10 size steps (<code>VAR</code>/<code>HART</code>). Pack generator numbers into 4 bits with a tiny 16-bit spike list (<code>SVDQuant W4A4</code>) so everything fits inside <code>32 GB</code>.</li></ul></li><li><strong>Which fundamental limit it hits (<code>waiting_or_movement</code>):</strong> All-pairs comparison tables force the chip to write and read gigabytes of temporary scores across memory wires on every image-refining step.</li><li><strong>What test proves it wrong:</strong> Run matched baseline and candidate visual pipelines on a pinned prompt and video-clip set on a named chip. Follow with blind human visual grading where reviewers do not know which system made each output. Reject the speedup if motion stability or blind ratings drop outside tolerance.</li></ol>
+<hr>
+<h2 id="missing-safety-checks-block-live-changes-and-bad-reply-times-trigger-automatic-rollback">Missing Safety Checks Block Live Changes and Bad Reply Times Trigger Automatic Rollback</h2>
+<figure class="plate">
+  <figcaption class="plate-head">
+    <span class="kicker">PLATE 03 · FAIL-CLOSED GATE &amp; CANARY ROLLBACK</span>
+    <span class="plate-note">Rust focus marks live reply-time probe; any breach triggers immediate snapshot restore</span>
+  </figcaption>
+  <svg viewBox="0 0 820 275" role="img" aria-label="Isometric three-stage governance diagram showing 7-check fail-closed preflight gate, rust-highlighted canary probe, and automatic rollback snapshot restore">
+    <rect x="0" y="0" width="820" height="275" fill="#fbf8f2"/>
+    <line x1="28" y1="242" x2="792" y2="242" stroke="#dccfba" stroke-width="1"/>
+    <g stroke="#211a16" stroke-width="1.5" fill="none">
+      <line x1="252" y1="168" x2="320" y2="168"/>
+      <polygon points="320,164 328,168 320,172" fill="#211a16"/>
+      <line x1="500" y1="168" x2="568" y2="168"/>
+      <polygon points="568,164 576,168 568,172" fill="#211a16"/>
+      <path d="M 656 122 C 656 76, 160 76, 160 122" stroke="#54493f" stroke-dasharray="5 3"/>
+      <polygon points="156,120 160,128 164,120" fill="#54493f"/>
+    </g>
+    <polygon points="160.0,146.0 248.3,197.0 192.9,229.0 104.6,178.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="104.6,178.0 192.9,229.0 192.9,281.0 104.6,230.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="192.9,229.0 248.3,197.0 248.3,249.0 192.9,281.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="176.5" y="191.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">7-CHECK GATE</text>
+    <text x="176.5" y="299.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">Blocks if any check fails</text>
+    <polygon points="408.0,146.0 496.3,197.0 440.9,229.0 352.6,178.0" fill="#b34e22" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="352.6,178.0 440.9,229.0 440.9,281.0 352.6,230.0" fill="#9b4019" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="440.9,229.0 496.3,197.0 496.3,249.0 440.9,281.0" fill="#7d3213" stroke="#2a1f19" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="424.5" y="191.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#f4ede1">CANARY PROBE</text>
+    <text x="424.5" y="299.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">Checks /admin/status + /metrics</text>
+    <polygon points="656.0,146.0 744.3,197.0 688.9,229.0 600.6,178.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="600.6,178.0 688.9,229.0 688.9,281.0 600.6,230.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <polygon points="688.9,229.0 744.3,197.0 744.3,249.0 688.9,281.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.35" stroke-linejoin="round"/>
+    <text x="672.5" y="191.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="11" font-weight="600" fill="#211a16">AUTO-ROLLBACK</text>
+    <text x="672.5" y="299.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11.5" fill="#54493f">Restores snapshot + SHA-256</text>
+    <rect x="334" y="60" width="152" height="22" rx="3" fill="#2a1f19"/>
+    <text x="410" y="75" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="10.5" fill="#f4ede1">BREACH -&gt; RESTORE</text>
+    <text x="410" y="34" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="15.5" fill="#211a16">Missing controls block release · Latency breach restores rollback_snapshot automatically</text>
+    <text x="410" y="261" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" font-size="10.5" fill="#54493f">PRODUCTION_PREFLIGHT.PY + ROUTER_FLEET.PY · CLAIMS_ALLOWED: FALSE</text>
+  </svg>
+</figure>
+<p><strong>Section Scope:</strong> Fail-Closed Preflight Gate &amp; Governed Canary Rollback.</p>
+<p>RooflineOS separates <strong>math planning</strong> from <strong>live production changes</strong> using two fail-closed backend engines. Fail-closed means any missing safety check blocks the change automatically.</p>
+<ol><li><strong>Production Acceptance Preflight (<code>platform/backend/app/services/production_preflight.py</code>):</strong><ul><li>   - Checks <strong>5 shared safety controls</strong> plus <strong>2 family-specific controls</strong> (7 checks per family). The shared controls require a real login server with test logins off (<code>IdP</code>/<code>JWKS</code>), cryptographic signing keys, and encrypted sessions (<code>HTTPS</code>) with a <code>&gt;=32</code>-character secret (<code>CSRF</code>). They also require an independent human reviewer and an auditable undo rule.</li><li>   - Any missing control blocks release and returns <code>overall_status: &quot;BLOCKED_FOR_PRODUCTION_ACCEPTANCE&quot;</code> with a deterministic digital fingerprint (<code>receipt_sha256</code>).</li><li>   - Hardcoded honesty rule: <code>claims_allowed: false</code> and <code>execution_authorized: false</code>.</li></ul></li><li><strong>Governed Canary Rollout &amp; Auto-Rollback (<code>platform/backend/app/services/router_fleet.py</code>):</strong><ul><li>   - Step 1 (<strong>Snapshot</strong>): Reads current settings (<code>/admin/status</code>) and live timing counters (<code>/metrics</code>) from an approved address (<code>ROOFLINE_ROUTER_FLEET_ALLOWED_ORIGINS</code>). Stops before any change (<code>aborted_before_apply</code>) if the router is unreachable.</li><li>   - Step 2 (<strong>Apply</strong>): Sends the candidate serving cutoffs (<code>0 &lt;= b_on &lt; b_off</code>, <code>prefix_chars</code>).</li><li>   - Step 3 (<strong>Canary Probe</strong>): Re-reads <code>/admin/status</code> and <code>/metrics</code> to confirm the exact cutoffs took effect. Checks that average reply time stays below the ceiling (<code>roofline_request_latency_ms_sum / count &lt;= kill_max_avg_latency_ms</code>).</li><li>   - Step 4 (<strong>Auto-Rollback</strong>): On any read error, cutoff mismatch, or reply-time breach, restores <code>rollback_snapshot</code> immediately. Logs <code>outcome: &quot;auto_rolled_back&quot;</code> with a SHA-256 fingerprint and <code>claims_allowed: false</code>.</li></ul></li></ol>
+<hr>
+<h2 id="two-auditable-web-links-carry-research-claims-in-and-observed-hardware-gaps-back">Two Auditable Web Links Carry Research Claims In and Observed Hardware Gaps Back</h2>
+<p>RooflineOS operates as the <strong>Hardware Execution &amp; Physics Plane</strong> paired with <strong>Frontier Signal Atlas</strong> over two stateless, auditable web-address contracts.</p>
+<pre><code>  [Frontier Signal Atlas]  ──  /?handoff_b64=&lt;base64url(MissionSpec)&gt;  ──&gt;  [RooflineOS Floor]
+   (/floor or /studio)         • SHA-256 pinned source trend                 • Decodes in MissionHandoffBanner
+                               • Fundamental limit + disproof test           • Compiles bounded family plan
+                               • claims_allowed: false                       • Runs fail-closed preflight gate
+
+  [RooflineOS Audit/Canary] ── /blind?drift_b64=&lt;base64url(DriftProposal)&gt; ─&gt; [Frontier Signal Atlas]
+   (auditHelpers.ts)           • Receipt SHA-256 + observed breach           • Queued for blind curator review
+                               • Never auto-promotes claims                  • claims_allowed: false</code></pre>
+<ul><li><strong>Inbound (<code>?handoff_b64=</code>):</strong> Carries a web-safe encoded text packet (<code>Base64URL JSON</code> <code>MissionSpec</code>) pinned to a trend&#x27;s digital fingerprint (<code>source_sha256</code>). <code>frontier_bridge.py</code> maps the trend to one of the 5 hardware families without authorizing live execution.</li><li><strong>Outbound (<code>?drift_b64=</code>):</strong> Sent by <code>auditHelpers.ts</code> when a receipt or live check exposes a gap between a published claim and chip physics. <code>claims_allowed</code> stays fixed at <code>false</code> in both directions.</li></ul>
+<hr>
+<h2 id="deterministic-chip-math-proves-nothing-about-live-silicon-speed-until-external-gates-clear">Deterministic Chip Math Proves Nothing About Live Silicon Speed Until External Gates Clear</h2>
+<p><strong>What This Whitepaper Does Not Show (<code>claims_allowed: false</code>):</strong> This document is an <strong>implementation and physics-contract brief</strong>, not a production speed report. It <strong>does not show</strong>:</p>
+<ul><li>Measured word speed, reply delay, energy use, or word-prediction error on live NVIDIA H100, B200, RTX 5090, Jetson Thor, Apple M4 Max, or ARM Cortex-M7 chips.</li><li>Shrunk 4-bit model compilation, real held-out task scores on full-precision model files, or blind human visual grades.</li><li>Authenticated production deployment, customer fleet logs, or human Meaning Review sign-off.</li></ul>
+<h3 id="three-unmet-external-gates-keep-live-speed-claims-locked-across-all-five-families">Three Unmet External Gates Keep Live Speed Claims Locked Across All Five Families</h3>
+<p><strong>Status:</strong> Three External <code>HOLD</code> Gates (0/5 Families Cleared).</p>
+<div class="table-wrap"><table><thead><tr><th>External Gate</th><th>Status</th><th>What Remains Blocked</th></tr></thead><tbody><tr><td><strong>Gate 1 — Named Target Hardware &amp; Real Workloads</strong></td><td><code>HOLD</code></td><td>No live AI chip (<code>/dev/nvidia0</code>), sensor serial board (<code>/dev/ttyUSB*</code>/<code>/dev/ttyACM*</code>), visual runtime, or multi-server cluster is attached here. All solvers run deterministic math or synthetic models only.</td></tr><tr><td><strong>Gate 2 — Production Identity, Signing &amp; Governance</strong></td><td><code>HOLD</code></td><td>No external login server (<code>IdP</code>/<code>JWKS</code>), governed signing keys, or encrypted anti-forgery secret (<code>HTTPS CSRF</code>) is provisioned. Local test logins cannot clear production preflight.</td></tr><tr><td><strong>Gate 3 — Independent Human Meaning Review &amp; Blind Evaluation</strong></td><td><code>HOLD</code></td><td>No independent human reviewer has completed Meaning Review, blind visual review, or robotics safety sign-off. Until all three gates clear, <code>claims_allowed: false</code> and <code>execution_authorized: false</code> remain enforced.</td></tr></tbody></table></div>
+<hr>
+<h2 id="ten-inspected-source-files-pin-every-spec-and-rule-with-digital-fingerprints">Ten Inspected Source Files Pin Every Spec and Rule With Digital Fingerprints</h2>
+<div class="table-wrap"><table><thead><tr><th>Source Path</th><th>Inspection Scope</th><th>SHA-256</th></tr></thead><tbody><tr><td><code>platform/backend/app/config.py</code></td><td><code>complete_source_read</code></td><td><code>c8bfac344ec4215e262eb06460c56b8b999c1006c3f7d3353a567d3e937acd58</code></td></tr><tr><td><code>platform/backend/app/physics/roofline.py</code></td><td><code>complete_source_read</code></td><td><code>ae969e8c5e7eedbd40409b37e7ecc16b333f8e0a826ab24578de50c7e7cb81c2</code></td></tr><tr><td><code>platform/backend/app/physics/serving.py</code></td><td><code>complete_source_read</code></td><td><code>fa1458037657a4b995ade0369ab9067342c1db215871a3ca4b32a193c31d26eb</code></td></tr><tr><td><code>platform/backend/app/physics/compression.py</code></td><td><code>complete_source_read</code></td><td><code>73bafa238e0811733bd4ee568c2906aca6534a6a68ec2f9888225ccd804de715</code></td></tr><tr><td><code>platform/backend/app/physics/edge.py</code></td><td><code>complete_source_read</code></td><td><code>6c64fa322157948ab1e6df98adad1ae7775b7ffdcc401e4de144271e130dad91</code></td></tr><tr><td><code>platform/backend/app/physics/cluster.py</code></td><td><code>complete_source_read</code></td><td><code>acdc1debe6b0cf0194e216f8bfce6b43c728d95aaa0dd8a9c127cc6ddab800bf</code></td></tr><tr><td><code>platform/backend/app/physics/visual.py</code></td><td><code>complete_source_read</code></td><td><code>e6010ae10eab3be1b780e124fbf352ad00098c6009bd05e24bc20bd259c27f9a</code></td></tr><tr><td><code>platform/backend/app/services/production_preflight.py</code></td><td><code>complete_source_read</code></td><td><code>a2c34b4dcc3a494a6d0ecfc4a0c54e0ef15d6f1b15fc140e11bc416c7d8180ac</code></td></tr><tr><td><code>platform/backend/app/services/router_fleet.py</code></td><td><code>complete_source_read</code></td><td><code>40323c0c5ed864b8ee84751bff2f7999c724cce682d66a097d24ea753a1d5cec</code></td></tr><tr><td><code>platform/backend/app/services/frontier_bridge.py</code></td><td><code>complete_source_read</code></td><td><code>1f553bdf60140f3619e6413ff3c4bac7abff64d11c02712480b9f84db42234e2</code></td></tr></tbody></table></div>
+  </article>
+  <footer class="footer">
+    <span>MIT 6.5940 RooflineOS · Sense-to-Silicon House-Kit Publication</span>
+    <span><code>review_status: "draft_awaiting_meaning_review"</code> · <code>claims_allowed: false</code></span>
+  </footer>
+</main>
+
+</body>
+</html>
