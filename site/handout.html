@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 2-Page Conference Executive Handout</title>
   <style>
-    :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --forest:#266541; --border:#dccfba; }
+    :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --forest:#9b4019; --border:#dccfba; }
     * { box-sizing:border-box; }
     html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.45; overflow-x:hidden; }
     .topbar { background:var(--espresso); color:var(--cream); padding:10px 20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
@@ -19,8 +19,24 @@
     th { background:var(--cream); color:var(--espresso); }
     code { background:#efe6d7; padding:1px 4px; border-radius:3px; font-size:0.76rem; overflow-wrap:anywhere; }
     .page-break { page-break-before:always; margin-top:18px; }
-    @media print { body { background:#fff; } .topbar { display:none; } .sheet { margin:0; max-width:none; border:none; padding:10px 14px; } }
+    @media print { body { background:#fbf8f2; } .topbar { display:none; } .sheet { margin:0; max-width:none; border:none; padding:10px 14px; } }
   </style>
+<style id="s2s-house-kit">
+/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}
+:root{
+  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;
+  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;
+  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;
+  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;
+  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -37,16 +53,16 @@
     <ol style="font-size:0.86rem;"><li><strong>Measure the real hardware bottleneck:</strong> Check whether a model stalls on arithmetic compute or memory-bandwidth movement using roofline analysis.</li><li><strong>Cut unneeded weights cleanly:</strong> Structured pruning removes whole channels or heads so real GPUs and edge chips run measurably faster.</li><li><strong>Shrink number precision safely:</strong> Quantization (INT8, INT4, W4A4 NVFP4) packs more numbers per byte while outlier smoothing protects accuracy.</li><li><strong>Distill and fuse kernels:</strong> Operator fusion and knowledge distillation cut memory round-trips and shrink deployment footprints.</li><li><strong>Co-design algorithms with silicon:</strong> Matching sparsity, precision, and cache tiles to target hardware unlocks multi-fold latency and energy savings.</li></ol>
     <svg viewBox="0 0 680 265" width="100%" role="img" aria-label="MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Evidence vs Horizon Matrix" style="max-width:680px;height:auto;display:block;margin:12px auto;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;">
   <text x="18" y="24" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700">MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA): Evidence Strength vs. Adoption Horizon</text>
-  <rect x="135" y="40" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="135" y="40" width="170" height="64" fill="#e6f2ea" stroke="#e3b98f"/>
   <rect x="305" y="40" width="175" height="64" fill="#f4ede1" stroke="#dccfba"/>
   <rect x="480" y="40" width="180" height="64" fill="#fbf8f2" stroke="#dccfba"/>
-  <rect x="135" y="104" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
+  <rect x="135" y="104" width="170" height="64" fill="#e6f2ea" stroke="#e3b98f"/>
   <rect x="305" y="104" width="175" height="64" fill="#efe6d7" stroke="#dccfba"/>
   <rect x="480" y="104" width="180" height="64" fill="#f4ede1" stroke="#dccfba"/>
   <rect x="135" y="168" width="170" height="64" fill="#f4ede1" stroke="#dccfba"/>
   <rect x="305" y="168" width="175" height="64" fill="#f6e7df" stroke="#dccfba"/>
   <rect x="480" y="168" width="180" height="64" fill="#f6e7df" stroke="#dccfba"/>
-  <text x="125" y="76" text-anchor="end" fill="#266541" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Lab Check]</text>
+  <text x="125" y="76" text-anchor="end" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Lab Check]</text>
   <text x="125" y="140" text-anchor="end" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Published Paper]</text>
   <text x="125" y="204" text-anchor="end" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[3-5 Yr Outlook]</text>
   <text x="220" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Active (2025-2026)</text>

@@ -50,7 +50,7 @@ def page_shell(title: str, active: str, body_html: str) -> str:
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
-</head>
+<style id="s2s-house-kit">\n/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */\n@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}\n@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}\n@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}\n:root{\n  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;\n  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;\n  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;\n  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;\n  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;\n}\n</style>\n</head>
 <body>
   <header class="sd-nav">
     <div class="sd-nav-inner">
@@ -110,7 +110,7 @@ body { margin: 0; font-family: var(--font-body, Georgia, serif); background: var
 .sd-stat span { font-size: .85rem; opacity: .85; }
 .sd-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .sd-btn { display: inline-block; padding: .55rem 1rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .92rem; }
-.sd-btn-primary { background: #c2410c; color: #fff; }
+.sd-btn-primary { background: #c2410c; color: #fbf8f2; }
 .sd-btn-ghost { border: 1px solid rgba(255,255,255,.35); color: #f8f3eb; }
 .sd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.15rem; }
 .sd-card { background: var(--surface, #fffdf9); border: 1px solid rgba(120,113,108,.22); border-radius: 12px; padding: 1.25rem; }
