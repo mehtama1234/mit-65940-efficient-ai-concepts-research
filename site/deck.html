@@ -1,196 +1,328 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 16-Slide Stage Keynote Deck</title>
-  <style>
-    :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --crema:#e3b98f; --forest:#266541; --border:#dccfba; }
-    * { box-sizing:border-box; }
-    html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; overflow-x:hidden; }
-    body.projector-mode { --cream:#ffffff; --sheet:#ffffff; --ink:#000000; --espresso:#111111; --muted:#2d2d2d; }
-    body.projector-mode .slide { border:2px solid #111; }
-    .topbar { background:var(--espresso); color:var(--cream); padding:12px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
-    .topbar a, .topbar button { color:var(--crema); background:transparent; border:1px solid #6b5748; border-radius:6px; padding:5px 10px; font-size:0.84rem; font-weight:600; text-decoration:none; cursor:pointer; }
-    .ctrls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .jump-sel { background:#29201a; color:#f4ede1; border:1px solid #6b5748; border-radius:6px; padding:4px 8px; font-size:0.8rem; max-width:200px; }
-    .prog-track { height:4px; background:#524236; width:100%; }
-    .prog-fill { height:4px; background:#e3b98f; width:5%; transition:width 0.2s ease; }
-    .stage { max-width:1040px; margin:24px auto; padding:0 16px 40px; }
-    .slide { display:none; background:var(--sheet); border:1px solid var(--border); border-top:6px solid var(--rust); border-radius:12px; padding:28px; min-height:520px; }
-    .slide.active { display:block; }
-    .stage.grid-mode { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; max-width:1280px; }
-    .stage.grid-mode .slide { display:block; min-height:auto; cursor:pointer; }
-    .s-meta { display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted); margin-bottom:10px; }
-    .s-tag { background:#efe6d7; color:var(--espresso); padding:3px 10px; border-radius:999px; font-weight:700; }
-    h1 { margin:0 0 14px; font-size:clamp(1.38rem,2.6vw,2.05rem); color:var(--espresso); }
-    .s-body { font-size:0.98rem; line-height:1.6; }
-    .lab-note { background:#e6f2ea; border-left:4px solid var(--forest); padding:10px 12px; border-radius:6px; }
-    .notes { display:none; margin-top:18px; padding:12px; background:var(--cream); border:1px dashed var(--border); border-radius:8px; font-size:0.88rem; color:var(--muted); }
-    body.show-notes .notes { display:block; }
-    img { max-width:100%; height:auto; }
-    @media print { .topbar, .prog-track { display:none; } .slide { display:block !important; page-break-after:always; min-height:auto; } }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MIT 6.5940 Efficient AI Computing: First-Principles Canonical Reference — Sense-to-Silicon Keynote Deck</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--s2s-page, #f4ede1); color: var(--s2s-ink, #211a16);
+    font-family: "Inter Tight", system-ui, sans-serif; overflow-x: hidden;
+  }
+  .deck-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 24px; background: var(--s2s-espresso, #3a2e26); color: var(--s2s-paper, #fbf8f2);
+    font-family: "JetBrains Mono", monospace; font-size: 12px;
+  }
+  .deck-bar a, .deck-bar button {
+    background: var(--s2s-rust, #9b4019); color: #fbf8f2; border: none; border-radius: 4px;
+    padding: 6px 12px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    cursor: pointer; text-decoration: none;
+  }
+  .deck-stage { max-width: 1120px; margin: 20px auto; padding: 0 20px 40px; }
+  .slide {
+    display: none; background: var(--s2s-paper, #fbf8f2); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 10px; padding: 32px 36px; min-height: 620px;
+    box-shadow: 0 10px 28px rgba(58, 46, 38, 0.08);
+  }
+  .slide.active { display: block; }
+  .slide-kicker {
+    font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.08em;
+    color: var(--s2s-rust, #9b4019); margin-bottom: 8px;
+  }
+  .cover-title {
+    font-family: "Fraunces", Georgia, serif; font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.12; margin: 10px 0 12px; color: var(--s2s-espresso, #3a2e26);
+  }
+  .slide h2 {
+    font-family: "Fraunces", Georgia, serif; font-size: clamp(22px, 2.8vw, 32px);
+    line-height: 1.18; margin: 4px 0 8px; color: var(--s2s-espresso, #3a2e26);
+  }
+  .slide-sub {
+    font-family: "Fraunces", Georgia, serif; font-size: 17px; color: var(--s2s-muted, #54493f);
+    margin: 0 0 16px;
+  }
+  .s2s-cover-img {
+    width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--s2s-line, #dccfba); margin: 14px 0;
+  }
+  .why-strip {
+    background: var(--s2s-sand, #ece4d5); border-left: 4px solid var(--s2s-rust, #9b4019);
+    padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 16px;
+    font-family: "Fraunces", Georgia, serif; font-size: 16px; color: var(--s2s-espresso, #3a2e26);
+  }
+  .why-tag {
+    font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--s2s-rust, #9b4019);
+    margin-right: 8px; font-weight: 500;
+  }
+  .slide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .s-box {
+    background: var(--s2s-page, #f4ede1); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 6px; padding: 12px 14px;
+  }
+  .s-box-rust { border-left: 3px solid var(--s2s-rust, #9b4019); }
+  .s-box h3 {
+    margin: 0 0 6px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    text-transform: uppercase; color: var(--s2s-espresso, #3a2e26);
+  }
+  .s-box p { margin: 0; font-size: 14px; line-height: 1.45; }
+  .slide-proof {
+    margin-top: 12px; padding: 9px 14px; background: var(--s2s-sand, #ece4d5);
+    border-radius: 4px; font-size: 13px; color: var(--s2s-espresso, #3a2e26);
+  }
+  .slide-takeaway, .slide-footer-bar {
+    margin-top: 10px; padding: 10px 14px; background: var(--s2s-espresso, #3a2e26);
+    color: var(--s2s-paper, #fbf8f2); border-radius: 4px; font-size: 13px;
+  }
+  .slide-takeaway strong { color: var(--s2s-peach, #e3b98f); }
+  @media print {
+    .deck-bar { display: none; }
+    .slide { display: block !important; page-break-after: always; box-shadow: none; margin-bottom: 16px; }
+  }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div><strong>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 16-Slide Stage Deck</strong></div>
-    <div class="ctrls">
-      <a href="index.html">Portal</a>
-      <a href="handout.html">2-Page Handout</a>
-      <select id="jumpSel" class="jump-sel" aria-label="Jump to slide"></select>
-      <button id="prevBtn" type="button">&larr; Prev</button>
-      <button id="nextBtn" type="button">Next &rarr;</button>
-      <button id="notesBtn" type="button">Notes (N)</button>
-      <button id="gridBtn" type="button">Grid (G)</button>
-      <button id="projBtn" type="button">Projector (P)</button>
-      <button id="timerBtn" type="button">30:00 &gt;</button>
-      <button onclick="window.print()" type="button">Print PDF</button>
-    </div>
-  </header>
-  <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
-  <main class="stage" id="stage">    <section class="slide active" data-idx="0">
-      <div class="s-meta"><span>Slide 01 / 16</span><span class="s-tag">Title</span></div>
-      <h1>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA)</h1>
-      <div class="s-body"><p>Song Han / MIT HAN Lab · Pruning, W4A4 NVFP4 Quantization, FlipQuant, FastGen-Causal &amp; Edge Deployment</p><p><code>review_status: draft_awaiting_meaning_review</code> · <code>claims_allowed: false</code></p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Introduce the course scope and evidence standard.</aside>
+<div class="deck-bar">
+  <span id="counter">Slide 1 / 16</span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button onclick="go(-1)">Prev</button>
+    <button onclick="go(1)">Next</button>
+    <a href="whitepaper.html">Whitepaper</a>
+    <a href="index.html">Home</a>
+  </div>
+</div>
+<main class="deck-stage">
+  
+    <section class="slide active" data-title="Cover">
+      <div class="slide-kicker">SENSE-TO-SILICON CONFERENCE DECK · PULLED FROM CANONICAL MARKDOWN</div>
+      <h1 class="cover-title">MIT 6.5940 Efficient AI Computing: First-Principles Canonical Reference</h1>
+      <p class="slide-sub"><em>How low-precision numbers, structured pruning, and hardware-aware kernels cut energy and latency. Every module below states what happens, why it works, why it breaks, and how to prove it wrong.</em></p>
+      <img src="assets/diag_s2s_ai_hardware_roofline.svg" alt="Cover Plate" class="s2s-cover-img"/>
+      <div class="slide-footer-bar">review_status: draft_awaiting_meaning_review · claims_allowed: false · 14 first-principles modules · 12 verified labs</div>
     </section>
-    <section class="slide" data-idx="1">
-      <div class="s-meta"><span>Slide 02 / 16</span><span class="s-tag">Start Here (5 Plain Steps)</span></div>
-      <h1>How MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Works in Plain English</h1>
-      <div class="s-body"><ol><li><strong>Measure the real hardware bottleneck:</strong> Check whether a model stalls on arithmetic compute or memory-bandwidth movement using roofline analysis.</li><li><strong>Cut unneeded weights cleanly:</strong> Structured pruning removes whole channels or heads so real GPUs and edge chips run measurably faster.</li><li><strong>Shrink number precision safely:</strong> Quantization (INT8, INT4, W4A4 NVFP4) packs more numbers per byte while outlier smoothing protects accuracy.</li><li><strong>Distill and fuse kernels:</strong> Operator fusion and knowledge distillation cut memory round-trips and shrink deployment footprints.</li><li><strong>Co-design algorithms with silicon:</strong> Matching sparsity, precision, and cache tiles to target hardware unlocks multi-fold latency and energy savings.</li></ol></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Walk through all 5 steps assuming zero prior background.</aside>
+        <section class="slide" data-title="Five Plain Steps Explain How MIT 6.5940 Efficient AI Computing Works">
+          <div class="slide-kicker">MODULE 01 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Five Plain Steps Explain How MIT 6.5940 Efficient AI Computing Works</h2>
+          <p class="slide-sub"><em>How low-precision numbers, structured pruning, and hardware-aware kernels cut energy and latency. Every module below states what happens, why it works, why it breaks, and how to prove it wrong.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why should someone with zero background start with physical limits instead of memorizing formulas in MIT 6.5940 Efficient AI Computing?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Step 1 defines the real task. Step 2 measures the baseline. Step 3 changes one rule at a time. Step 4 checks where that rule breaks. Step 5 verifies the gain on unseen tests.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Everyday cause-and-effect steps reveal the exact mechanism before introducing technical names or equations.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Information limit: skipping plain mechanisms hides assumptions and causes teams to copy brittle recipes that fail outside demos.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Ask a newcomer to explain why a module fails after reading only the five steps and check if they predict the lab outcome.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] All 12 deterministic zero-GPU labs and 12 structured concept briefs in this repository pass automated verification.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Start with the physical bottleneck and the disproof test before trusting any benchmark score.</div>
+        </section>
+        <section class="slide" data-title="Adding more GPUs often waste half the cluster on network waits, and how">
+          <div class="slide-kicker">MODULE 02 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Adding more GPUs often waste half the cluster on network waits, and how</h2>
+          <p class="slide-sub"><em>Copying a full model onto every GPU wastes memory on duplicate optimizer tables, while central servers clog as chip counts grow.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why does adding more GPUs often waste half the cluster on network waits, and how do ZeRO and 3D parallelism fix it?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Shard optimizer states, gradients, and parameters across data-parallel ranks via ZeRO-1/2/3 or FSDP. Place per-layer Tensor Parallelism inside fast intra-node NVLink domains and Pipeline Parallelism across nodes.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Ring All-Reduce keeps per-GPU bandwidth constant as cluster size grows, ZeRO-3 divides 16P training bytes linearly by. N GPUs, NVLink TP hides per-layer sync latency, and high microbatch count m shrinks pipeline bubbles (p-1)/(m+p-1).</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Feedback or delay limit (delayed or noisy signals let small errors compound before correction). If a model and its optimizer state already fit comfortably on one GPU.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Doesn&#x27;t ZeRO-3 add 50% more communication than standard DP? Yes, ZeRO-3 adds an extra All-Gather of weights in backward.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab01_roofline_io_aware_gpu_execution measured ridge point flops per byte = 295.22; decode b1 utilization pct = 0.34. At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</div>
+        </section>
+        <section class="slide" data-title="High-resolution Vision Transformers choke on large images, and how do linear attention and">
+          <div class="slide-kicker">MODULE 03 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>High-resolution Vision Transformers choke on large images, and how do linear attention and</h2>
+          <p class="slide-sub"><em>Large images split into thousands of patches, so checking every patch pair explodes memory and time.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why do high-resolution Vision Transformers choke on large images, and how do linear attention and next-scale generation fix them?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Replace softmax attention with ReLU linear attention (EfficientViT) paired with local depthwise convs for multi-scale detail. Prune redundant spatial tokens or windows dynamically (SparseViT) on dense high-resolution maps.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Associating φ(K)^T V first drops complexity from O(N^2 d) to O(N d^2) and removes hardware-slow softmax exponentials. VAR predicts whole resolution scales in parallel in ~10 steps instead of 1,024 sequential token steps.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). When sequence length N is smaller than head dimension d (very tiny.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Doesn&#x27;t ReLU linear attention lose sharp local focus compared to softmax? Check: EfficientViT pairs linear attention with lightweight depthwise convolutions to restore crisp local spatial mixing at minimal cost.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab02_pruning_and_hardware_sparsity measured dense mb = 32.00; unstructured 50pct csr mb = 48.02. At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x).</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x).</div>
+        </section>
+        <section class="slide" data-title="You shrink visual generators to run in seconds and split giant training runs">
+          <div class="slide-kicker">MODULE 04 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>You shrink visual generators to run in seconds and split giant training runs</h2>
+          <p class="slide-sub"><em>High-resolution images and videos create huge token grids that explode work.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> How do you shrink visual generators to run in seconds and split giant training runs across chips without stalling on wires?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Compress visual inputs with DC-AE and replace dense quadratic attention with EfficientViT/SANA linear or Radial sparse attention plus W4A4 SVDQuant. Place high-frequency Tensor Parallelism inside fast intra-node NVLink domains.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Shrinking visual token grids cuts quadratic attention by orders of magnitude. Placing Tensor Parallelism on fast intra-node NVLink and feeding many microbatches into Pipeline Parallelism shrinks wire delay and idle bubbles (p-1)/(m+p-1).</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Feedback or delay limit (delayed or noisy signals let small errors compound before correction). If a visual scene requires pixel-exact dense tiny text everywhere, heavy latent compression can blur edges.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not put 8-way Tensor Parallelism across 8 separate Ethernet servers? Check: TP synchronizes activations twice per transformer layer, so slow inter-node Ethernet stalls every layer.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab03_quantization_granularity_and_qat measured per tensor int4 mse = 0.25; per group 32 int4 mse = 0.13. Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</div>
+        </section>
+        <section class="slide" data-title="A tiny model that fits in storage still crash a microcontroller, and how">
+          <div class="slide-kicker">MODULE 05 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>A tiny model that fits in storage still crash a microcontroller, and how</h2>
+          <p class="slide-sub"><em>A microcontroller has a roomy storage shelf for weights but a tiny working desk for live sketches.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why does a tiny model that fits in storage still crash a microcontroller, and how do you design one family for every chip?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Train one weight-sharing OFA supernet with progressive shrinking and soft-target distillation/NetAug. Shape the TinyNAS search space to the exact Flash and SRAM boundaries of the target microcontroller.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Slicing early high-resolution feature maps into spatial patches cuts peak live SRAM by 4x to 8x. Training one shared OFA supernet amortizes search across many chips without retraining from scratch.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Boundary constraint (hard physical, safety, or precision walls reject invalid states). If the target chip has abundant DRAM/SRAM or processes tiny low-resolution inputs, full-frame layer-by-layer execution fits without patch slicing or supernet search.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not just quantize weights further to fix the SRAM crash? Check: Static weights live in Flash, not SRAM—shrinking weights leaves early-layer peak activation tensors unchanged.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab04_hardware_aware_nas_and_tinyml_sram measured mcu sram budget kb = 256.00; full frame peak activation kb = 1568.00. Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</div>
+        </section>
+        <section class="slide" data-title="A tiny model learn much more from a big teacher&#x27;s soft guesses than">
+          <div class="slide-kicker">MODULE 06 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>A tiny model learn much more from a big teacher&#x27;s soft guesses than</h2>
+          <p class="slide-sub"><em>A hard answer label only tells a small model what is right and hides which other choices are close.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why can a tiny model learn much more from a big teacher&#x27;s soft guesses than from the exact right answers alone?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Compute teacher logits softened by temperature T and minimize combined hard CE plus T^2-scaled KL divergence. Optionally align intermediate feature maps for dense tasks like detection and segmentation.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Soft teacher scores expose inter-class similarity ratios per sample that one-hot labels erase. NetAug supplies extra gradient capacity during training with zero test-time cost.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Sample support limit (rare real-world cases absent from training data break generalization). If the teacher is inaccurate or has a massive capacity gap with the student.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not just use standard dropout and heavy data augmentation on tiny models? Check: Tiny models suffer from underfitting, not overfitting—heavy dropout/augmentation hurts accuracy, whereas NetAug adds training capacity.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab05_llm_outlier_quantization_and_kv_paging measured naive int4 outlier mse = 0.09; smoothquant int4 mse = 0.00. SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</div>
+        </section>
+        <section class="slide" data-title="Language models break under plain 4-bit rounding and run out of memory long">
+          <div class="slide-kicker">MODULE 07 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Language models break under plain 4-bit rounding and run out of memory long</h2>
+          <p class="slide-sub"><em>Large language models carry a few huge input spikes that ruin plain 4-bit rounding.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why do language models break under plain 4-bit rounding and run out of memory long before math cores fill up?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Identify activation outlier channels on calibration data and apply SmoothQuant migration or AWQ salient-channel scaling. Quantize weights, activations, and KV cache (e.g., W4A16 or QServe W4A8KV4) to cut HBM bytes fetched per token.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Per-channel scale migration preserves exact dot products while shrinking activation dynamic range for 4-bit/8-bit buckets, and block-level KV paging eliminates &gt;60% contiguous max-length fragmentation.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If workloads have uniform short fixed lengths with zero shared prompts and no.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not just clip the 1% largest activation channels? Check: Those outlier channels carry core semantic features—clipping destroys perplexity, whereas equivalent scale migration preserves the exact dot product.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab06_llm_post_training_and_peft_adaptation measured model params billions = 32.00; full finetune memory gb = 512.00. Full fine-tuning a 32B LLM requires ~512.0 GB of state.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Full fine-tuning a 32B LLM requires ~512.0 GB of state.</div>
+        </section>
+        <section class="slide" data-title="How can you specialize a giant language model on one GPU without storing">
+          <div class="slide-kicker">MODULE 08 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>How can you specialize a giant language model on one GPU without storing</h2>
+          <p class="slide-sub"><em>Full fine-tuning must track huge optimizer tables for every single weight, quickly overflowing GPU memory.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> How can you specialize a giant language model on one GPU without storing updates for billions of weights?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Load the pretrained base model frozen (in 4-bit NormalFloat for QLoRA) to minimize base HBM footprint. Inject low-rank trainable adapters A and B (rank r &lt;&lt; d) alongside SFT, RLHF, reasoning RL, or VILA alignment.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Updating only low-rank adapters cuts gradient and Adam optimizer state memory by 10x. To 100x while preserving pretrained representations and merging back at zero inference latency.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Sample support limit (rare real-world cases absent from training data break generalization). When pretraining on trillions of tokens or learning an entirely new language/modality from scratch, low-rank adapters can underfit compared to full-rank weight updates.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Doesn&#x27;t adding adapter layers slow down inference? Check: Because W + A B is linear, A B folds into W offline so inference runs the exact same single matrix multiply.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab07_long_context_attention_sinks_and_lserve measured context tokens = 131072; full dense kv gb = 16.00. At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads.</div>
+        </section>
+        <section class="slide" data-title="How can a language model read book-length inputs without storing and rescanning every">
+          <div class="slide-kicker">MODULE 09 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>How can a language model read book-length inputs without storing and rescanning every</h2>
+          <p class="slide-sub"><em>In long documents, most attention heads only watch the opening cover words and recent lines.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> How can a language model read book-length inputs without storing and rescanning every word in every head?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Pin initial attention-sink tokens so softmax always has a stable dump for unused attention mass (StreamingLLM). Profile/train head gates to identify the small set of retrieval heads vs.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Retaining opening sink tokens stabilizes softmax probability normalization for infinite streams. Restricting non-retrieval heads to sink-plus-window slashes KV memory and attention traffic without hurting long-range retrieval.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If a workload forces every attention head simultaneously to cross-reference arbitrary distant tokens, compressing any head into a local window will degrade recall.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why do opening tokens get huge attention scores even when they are just punctuation or BOS? Check: Softmax must sum to 1 across all keys, so heads dump unneeded weight onto the earliest visible tokens.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab08_efficient_vits_diffusion_and_distributed_training measured vae 8x tokens 1024px = 16384; dcae 32x tokens 1024px = 1024. 32x DC-AE cuts quadratic attention pairs 256x on 1024px images.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> 32x DC-AE cuts quadratic attention pairs 256x on 1024px images.</div>
+        </section>
+        <section class="slide" data-title="Big training runs stall on network wires and laptops crawl">
+          <div class="slide-kicker">MODULE 10 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Big training runs stall on network wires and laptops crawl</h2>
+          <p class="slide-sub"><em>Sending full training updates across a thin pipe forces fast chips to wait at every step.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why do big training runs stall on network wires and laptops crawl?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Accumulate velocity (not raw gradients) in DGC or project gradients onto rank-r matrices in PowerSGD so All-Reduce stays dense and O(1) to decode. Overlap WAN latency with D-step Delayed Gradient Averaging using the staleness-corrected update w - lr * (g_t - g_{t-D} + avg_g_{t-D}).</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>DGC and PowerSGD cut gradient bytes transmitted per step by 10x to 600x without densifying All-Reduce buffers, DGA hides speed-of-light network latency. Using staleness correction, disaggregated lanes remove prefill head-of-line stalls from decode latency, and 4-bit weights cut DRAM bytes read per generated token.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). If a training run already sits on ultra-fast NVLink with compute-bound large microbatches, or if a serving engine.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not just use 99.9% sparse DGC everywhere instead of PowerSGD? Across many workers, irregular sparse indices from different GPUs union into a dense tensor during Ring All-Reduce.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab09_knowledge_distillation_and_netaug measured hard label entropy bits = 0.00; teacher t1 entropy bits = 0.50. Raising teacher temperature T=1 -&gt; T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels).</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Raising teacher temperature T=1 -&gt; T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels).</div>
+        </section>
+        <section class="slide" data-title="Deleting half the weights in a neural network fail to make it run">
+          <div class="slide-kicker">MODULE 11 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Deleting half the weights in a neural network fail to make it run</h2>
+          <p class="slide-sub"><em>Deleting weights at random scatters zeros across every row.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why can deleting half the weights in a neural network fail to make it run any faster?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Score per-layer sensitivity using automated search (AMC/NetAdapt) instead of uniform pruning ratios. Prune whole channels or enforce 2:4 N:M block sparsity so live weights pack tightly.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Enforcing two non-zero weights in every group of four packs values with tiny. 2-bit index masks and streams contiguous rows into Sparse Tensor Cores without pointer chasing.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). Above ~90% extreme sparsity or on custom sparse accelerators (like EIE) that decode compressed columns in silicon, unstructured skipping can recover real speedups.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Doesn&#x27;t 50% pruning cut multiplications in half? Check: Measure dense FP16 vs.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab10_efficient_vits_and_visual_autoregression measured tokens 1024px p16 = 4096; softmax attention m macs = 2147.48. At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -&gt; 33.55M).</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -&gt; 33.55M).</div>
+        </section>
+        <section class="slide" data-title="How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model&#x27;s">
+          <div class="slide-kicker">MODULE 12 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model&#x27;s</h2>
+          <p class="slide-sub"><em>Quantizing swaps fine decimals for a tiny ruler with only a few evenly spaced ticks.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> How can shrinking 32-bit decimals down to 4-bit whole numbers keep a model&#x27;s answers intact?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Map real numbers to integers via affine scaling r = S(q - Z) for integer-only MatMul and Conv. Choose per-channel or per-group granularity and calibrate clipping range with MSE or KL divergence.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Giving each channel or small group its own scale prevents one extreme outlier from inflating the rounding step across the entire tensor. QAT lets weights adapt around rounding noise.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Information limit (missing or compressed facts cannot be reconstructed after they are lost). When all numbers in a layer sit in a narrow uniform band without.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Won&#x27;t clipping outliers lose important extreme values? Check: MSE/KL calibration balances clipping error on rare tails against rounding error across 99% of values.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab11_distributed_training_and_zero_fsdp measured dp unsharded 70b mem gb = 1120.00; zero1 64gpu mem gb = 293.10. Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -&gt; 17.5.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -&gt; 17.5.</div>
+        </section>
+        <section class="slide" data-title="Fast AI chips spend most of their time waiting on memory wires instead">
+          <div class="slide-kicker">MODULE 13 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Fast AI chips spend most of their time waiting on memory wires instead</h2>
+          <p class="slide-sub"><em>Every number must be carried from slow storage to a fast local desk before the chip can work on it.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why do fast AI chips spend most of their time waiting on memory wires instead of doing math?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Measure arithmetic intensity (ops per byte) against the chip&#x27;s peak-compute-to-bandwidth ridge point. Tile attention and elementwise ops inside fast on-chip SRAM so intermediate results never spill to slow HBM.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Keeping active tiles on fast on-chip SRAM avoids repeated off-chip HBM round-trips, CUDA. Graphs eliminate CPU launch stalls, and TinyEngine strips runtime interpreter metadata and duplicate buffers.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Waiting or movement limit (moving data across memory, wires, or steps takes fixed time and energy). Once batch size or reuse pushes arithmetic intensity above the chip&#x27;s ridge point, memory waiting disappears and raw math throughput becomes the true ceiling.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Objection: Why not just shrink parameter count to make inference faster? Compare a low-reuse depthwise layer against a high-reuse dense layer on a.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [Lab Check] lab12_production_serving_and_distributed_training_ii measured powersgd rank4 4096sq compression x = 512.00; one bit grad compression x = 31.80. PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x.</div>
+        </section>
+        <section class="slide" data-title="Hardware-Aware Compression Will Unlock Private On-Device AI Through 2031">
+          <div class="slide-kicker">MODULE 14 OF 14 · DEEP FIRST PRINCIPLES</div>
+          <h2>Hardware-Aware Compression Will Unlock Private On-Device AI Through 2031</h2>
+          <p class="slide-sub"><em>[3-5 Year Outlook] Between 2027 and 2031, low-bit quantization and structured pruning will move heavy inference from cloud racks onto local edge chips.</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> Why does cutting weight precision from sixteen bits to four bits often speed up real chips more than removing random weights?</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>Random weight removal leaves scattered gaps that still force memory controllers to fetch full data blocks.</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>Low-bit quantization shrinks every stored number uniformly, cutting memory traffic directly by up to four times on real hardware.</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>Boundary constraint: extreme compression clips rare outlier activations, causing sudden accuracy drops on hard reasoning tasks.</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>Measure end-to-end latency, watt-hours, and accuracy on outlier-heavy tasks before and after four-bit quantization.</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> [3-5 Year Outlook] Grounded in 12 audited first-principles modules and 12 deterministic local lab checks.</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> Compress in shapes the memory bus actually skips, and always guard rare outlier channels.</div>
+        </section>
+    <section class="slide" data-title="Fundamental Limits Summary">
+      <div class="slide-kicker">VERIFIED EVIDENCE SUMMARY · ZERO-GPU LAB PROOF</div>
+      <h2>Six Physical Limits Explain Every Failure Mode Across This Course</h2>
+      <p class="slide-sub"><em>Every lab maps directly to one physical bottleneck so teams test the real constraint first.</em></p>
+      <div style="margin:12px 0;"><svg viewBox="0 0 580 250" width="100%" role="img" aria-label="Fundamental Limits Distribution" style="max-width:580px;display:block;margin:12px auto;">
+      <rect x="0" y="0" width="580" height="250" rx="8" fill="#fbf8f2" stroke="#dccfba"/>
+      <text x="20" y="24" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019">VERIFIED LABS BY FUNDAMENTAL PHYSICAL LIMIT</text>
+      <text x="150" y="52" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Information</text><rect x="164" y="38" width="56" height="20" rx="3" fill="#3a2e26"/><text x="230" y="52" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">1 labs</text><text x="150" y="86" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Waiting / Move</text><rect x="164" y="72" width="340" height="20" rx="3" fill="#9b4019"/><text x="514" y="86" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">6 labs</text><text x="150" y="120" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Feedback / Delay</text><rect x="164" y="106" width="113" height="20" rx="3" fill="#3a2e26"/><text x="287" y="120" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">2 labs</text><text x="150" y="154" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Sample Support</text><rect x="164" y="140" width="113" height="20" rx="3" fill="#3a2e26"/><text x="287" y="154" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">2 labs</text><text x="150" y="188" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Boundary Wall</text><rect x="164" y="174" width="56" height="20" rx="3" fill="#3a2e26"/><text x="230" y="188" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">1 labs</text><text x="150" y="222" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">Proxy Gap</text><rect x="164" y="208" width="10" height="20" rx="3" fill="#dccfba"/><text x="184" y="222" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">0 labs</text>
+    </svg></div>
+      <div class="slide-takeaway"><strong>Takeaway:</strong> Measure the limiting resource directly before scaling parameters, data, or prompt length.</div>
     </section>
-    <section class="slide" data-idx="2">
-      <div class="s-meta"><span>Slide 03 / 16</span><span class="s-tag">Theme 1 · waiting_or_movement</span></div>
-      <h1>1. Roofline &amp; Memory Wall</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> Arithmetic intensity, HBM bandwidth limits, SRAM tiling, batching physics</p><p class='lab-note'><strong>Lab 01 [Lab Check]:</strong> At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 1. Roofline &amp; Memory Wall.</aside>
-    </section>
-    <section class="slide" data-idx="3">
-      <div class="s-meta"><span>Slide 04 / 16</span><span class="s-tag">Theme 2 · boundary_constraint</span></div>
-      <h1>2. Structured &amp; N:M Pruning</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> 2:4 tensor-core sparsity, channel pruning, sensitivity scoring, recovery fine-tuning</p><p class='lab-note'><strong>Lab 02 [Lab Check]:</strong> At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how boundary_constraint governs failures in 2. Structured &amp; N:M Pruning.</aside>
-    </section>
-    <section class="slide" data-idx="4">
-      <div class="s-meta"><span>Slide 05 / 16</span><span class="s-tag">Theme 3 · information</span></div>
-      <h1>3. Low-Bit Quantization</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> AWQ, SmoothQuant, W4A4 NVFP4, FlipQuant outlier handling</p><p class='lab-note'><strong>Lab 03 [Lab Check]:</strong> Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how information governs failures in 3. Low-Bit Quantization.</aside>
-    </section>
-    <section class="slide" data-idx="5">
-      <div class="s-meta"><span>Slide 06 / 16</span><span class="s-tag">Theme 4 · feedback_or_delay</span></div>
-      <h1>4. Diffusion &amp; Video Speedup</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> FastGen-Causal, step distillation, token caching, sparse video attention</p><p class='lab-note'><strong>Lab 04 [Lab Check]:</strong> Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how feedback_or_delay governs failures in 4. Diffusion &amp; Video Speedup.</aside>
-    </section>
-    <section class="slide" data-idx="6">
-      <div class="s-meta"><span>Slide 07 / 16</span><span class="s-tag">Theme 5 · sample_support</span></div>
-      <h1>5. Neural Architecture Search</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> Once-for-All supernets, hardware latency lookup tables, Pareto search</p><p class='lab-note'><strong>Lab 05 [Lab Check]:</strong> SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how sample_support governs failures in 5. Neural Architecture Search.</aside>
-    </section>
-    <section class="slide" data-idx="7">
-      <div class="s-meta"><span>Slide 08 / 16</span><span class="s-tag">Theme 6 · waiting_or_movement</span></div>
-      <h1>6. Kernel Fusion &amp; Compilers</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> FlashAttention tiling, Triton/CUDA fusion, TinyChat, edge runtimes</p><p class='lab-note'><strong>Lab 06 [Lab Check]:</strong> Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 6. Kernel Fusion &amp; Compilers.</aside>
-    </section>
-    <section class="slide" data-idx="8">
-      <div class="s-meta"><span>Slide 09 / 16</span><span class="s-tag">Theme 7 · waiting_or_movement</span></div>
-      <h1>7. Distributed &amp; Parallel Serving</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> Tensor/pipeline parallelism, speculative decoding, prefix caching</p><p class='lab-note'><strong>Lab 07 [Lab Check]:</strong> At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -&gt; 4.09 GB).</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how waiting_or_movement governs failures in 7. Distributed &amp; Parallel Serving.</aside>
-    </section>
-    <section class="slide" data-idx="9">
-      <div class="s-meta"><span>Slide 10 / 16</span><span class="s-tag">Theme 8 · boundary_constraint</span></div>
-      <h1>8. On-Device &amp; TinyML Systems</h1>
-      <div class="s-body"><p><strong>Key Subtrends:</strong> Sub-1MB microcontrollers, NPU scheduling, battery thermal budgets</p><p class='lab-note'><strong>Lab 08 [Lab Check]:</strong> 32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Highlight how boundary_constraint governs failures in 8. On-Device &amp; TinyML Systems.</aside>
-    </section>
-    <section class="slide" data-idx="10">
-      <div class="s-meta"><span>Slide 11 / 16</span><span class="s-tag">Trend Scorecard</span></div>
-      <h1>Evidence Strength vs. Adoption Horizon</h1>
-      <div class="s-body"><svg viewBox="0 0 680 265" width="100%" role="img" aria-label="MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) Evidence vs Horizon Matrix" style="max-width:680px;height:auto;display:block;margin:12px auto;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;">
-  <text x="18" y="24" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="13" font-weight="700">MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA): Evidence Strength vs. Adoption Horizon</text>
-  <rect x="135" y="40" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
-  <rect x="305" y="40" width="175" height="64" fill="#f4ede1" stroke="#dccfba"/>
-  <rect x="480" y="40" width="180" height="64" fill="#fbf8f2" stroke="#dccfba"/>
-  <rect x="135" y="104" width="170" height="64" fill="#e6f2ea" stroke="#b5d5c1"/>
-  <rect x="305" y="104" width="175" height="64" fill="#efe6d7" stroke="#dccfba"/>
-  <rect x="480" y="104" width="180" height="64" fill="#f4ede1" stroke="#dccfba"/>
-  <rect x="135" y="168" width="170" height="64" fill="#f4ede1" stroke="#dccfba"/>
-  <rect x="305" y="168" width="175" height="64" fill="#f6e7df" stroke="#dccfba"/>
-  <rect x="480" y="168" width="180" height="64" fill="#f6e7df" stroke="#dccfba"/>
-  <text x="125" y="76" text-anchor="end" fill="#266541" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Lab Check]</text>
-  <text x="125" y="140" text-anchor="end" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[Published Paper]</text>
-  <text x="125" y="204" text-anchor="end" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">[3-5 Yr Outlook]</text>
-  <text x="220" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Active (2025-2026)</text>
-  <text x="392" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Emerging (2027-2029)</text>
-  <text x="570" y="250" text-anchor="middle" fill="#3a2e26" font-family="Segoe UI,sans-serif" font-size="11" font-weight="700">Structural (2029-2031)</text>
-  <text x="145" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">AWQ/SmoothQuant, 2:4 Pruning</text>
-  <text x="315" y="76" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">W4A4 NVFP4, FlipQuant</text>
-  <text x="490" y="76" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Sub-4-Bit Native Training</text>
-  <text x="145" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">MIT 6.5940, TinyChat, AWQ</text>
-  <text x="315" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">FastGen-Causal Video PDD</text>
-  <text x="490" y="140" fill="#241c17" font-family="Segoe UI,sans-serif" font-size="10">Hardware-Aware Co-Design</text>
-  <text x="145" y="204" fill="#5e5045" font-family="Segoe UI,sans-serif" font-size="10">Edge Multimodal Copilots</text>
-  <text x="315" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Low-Power Video Generation</text>
-  <text x="490" y="204" fill="#9b4019" font-family="Segoe UI,sans-serif" font-size="10">Native FP4 Silicon Fleets</text>
-</svg></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Separate proven [Lab Check] and [Published Paper] claims from [3-5 Year Outlook].</aside>
-    </section>
-    <section class="slide" data-idx="11">
-      <div class="s-meta"><span>Slide 12 / 16</span><span class="s-tag">Q&amp;A Defense (1 / 5)</span></div>
-      <h1>Q: Why doesn&#x27;t unstructured 90% pruning speed up GPUs by 10x?</h1>
-      <div class="s-body"><p>GPUs execute dense matrix tiles; irregular zero locations add index overhead unless sparsity matches hardware patterns like 2:4.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 1.</aside>
-    </section>
-    <section class="slide" data-idx="12">
-      <div class="s-meta"><span>Slide 13 / 16</span><span class="s-tag">Q&amp;A Defense (2 / 5)</span></div>
-      <h1>Q: Why do activation outliers break naive INT4/FP4 quantization?</h1>
-      <div class="s-body"><p>A few large outlier channels stretch the quantization scale and crush normal values to zero; AWQ, SmoothQuant, and FlipQuant isolate or smooth them.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 2.</aside>
-    </section>
-    <section class="slide" data-idx="13">
-      <div class="s-meta"><span>Slide 14 / 16</span><span class="s-tag">Q&amp;A Defense (3 / 5)</span></div>
-      <h1>Q: What makes W4A4 NVFP4 important on 2026 GPUs?</h1>
-      <div class="s-body"><p>Native 4-bit floating-point tensor cores double compute throughput and halve memory traffic simultaneously when micro-block scaling preserves accuracy.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 3.</aside>
-    </section>
-    <section class="slide" data-idx="14">
-      <div class="s-meta"><span>Slide 15 / 16</span><span class="s-tag">Q&amp;A Defense (4 / 5)</span></div>
-      <h1>Q: How does FastGen-Causal speed up video generation?</h1>
-      <div class="s-body"><p>Causal distillation cuts denoising steps and enables streaming frame generation instead of waiting for full-clip diffusion.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 4.</aside>
-    </section>
-    <section class="slide" data-idx="15">
-      <div class="s-meta"><span>Slide 16 / 16</span><span class="s-tag">Q&amp;A Defense (5 / 5)</span></div>
-      <h1>Q: Where do commercial budgets concentrate in Efficient AI?</h1>
-      <div class="s-body"><p>Turning cloud-only frontier models into low-latency, low-wattage edge and datacenter deployments that cut serving cost 3x to 8x.</p></div>
-      <aside class="notes"><strong>Speaker Notes:</strong> Q&amp;A defense slide 5.</aside>
-    </section></main>
-  <script>
-    (function () {
-      const slides=Array.from(document.querySelectorAll('.slide')), stage=document.getElementById('stage'), jump=document.getElementById('jumpSel'), prog=document.getElementById('progFill');
-      let cur=0;
-      slides.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i; const h=s.querySelector('h1'); o.textContent=(i+1)+' · '+(h?h.textContent.slice(0,30):'Slide'); jump.appendChild(o); });
-      function show(i){ cur=(i+slides.length)%slides.length; slides.forEach((s,idx)=>s.classList.toggle('active',idx===cur)); jump.value=String(cur); prog.style.width=(((cur+1)/slides.length)*100).toFixed(1)+'%'; }
-      document.getElementById('prevBtn').addEventListener('click',()=>show(cur-1));
-      document.getElementById('nextBtn').addEventListener('click',()=>show(cur+1));
-      jump.addEventListener('change',()=>show(parseInt(jump.value,10)));
-      document.getElementById('notesBtn').addEventListener('click',()=>document.body.classList.toggle('show-notes'));
-      document.getElementById('gridBtn').addEventListener('click',()=>stage.classList.toggle('grid-mode'));
-      document.getElementById('projBtn').addEventListener('click',()=>document.body.classList.toggle('projector-mode'));
-      const tBtn=document.getElementById('timerBtn'); let sec=1800, tid=null;
-      function drawT(){ tBtn.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+(tid?' ||':' >'); }
-      tBtn.addEventListener('click',()=>{ if(tid){clearInterval(tid);tid=null;drawT();}else{tid=setInterval(()=>{if(sec>0)sec--;drawT();},1000);drawT();} });
-      tBtn.addEventListener('dblclick',()=>{ sec=1800; drawT(); });
-      slides.forEach((s,idx)=>s.addEventListener('click',()=>{ if(stage.classList.contains('grid-mode')){stage.classList.remove('grid-mode');show(idx);} }));
-      document.addEventListener('keydown',e=>{ if(e.target&&(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'))return; if(e.key==='ArrowRight'||e.key===' ')show(cur+1); else if(e.key==='ArrowLeft')show(cur-1); else if(e.key.toLowerCase()==='n')document.body.classList.toggle('show-notes'); else if(e.key.toLowerCase()==='g')stage.classList.toggle('grid-mode'); else if(e.key.toLowerCase()==='p')document.body.classList.toggle('projector-mode'); });
-      show(0);
-    })();
-  </script>
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let cur = 0;
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = 'Slide ' + (cur + 1) + ' / ' + slides.length;
+  }
+  function go(d) { show(cur + d); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+</script>
 </body>
 </html>

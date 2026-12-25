@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="100%" height="auto" role="img" aria-label="Sense to Silicon 2.5D AI hardware memory wall and split serving architecture">
+  <defs>
+    <pattern id="s2s-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#fbf8f2"/>
+      <path d="M0 0V8" stroke="#8f7d69" stroke-width="1"/>
+    </pattern>
+    <marker id="s2s-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="#211a16"/>
+    </marker>
+    <marker id="s2s-arr-rust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="#9b4019"/>
+    </marker>
+  </defs>
+
+  <!-- Archival Drafting Sheet -->
+  <rect x="0" y="0" width="960" height="460" fill="#f4ede1"/>
+  <rect x="14" y="14" width="932" height="432" rx="6" fill="#fbf8f2" stroke="#dccfba" stroke-width="1.25"/>
+
+  <!-- Header -->
+  <text x="34" y="42" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="500" fill="#54493f" letter-spacing="0.08em">DWG HW-01 · SENSE-TO-SILICON AI HARDWARE SCALE MODEL</text>
+  <text x="34" y="70" font-family="'Fraunces', Georgia, serif" font-size="24" fill="#211a16">Why Moving Data Costs More Time Than Doing the Math</text>
+  <line x1="34" y1="84" x2="926" y2="84" stroke="#dccfba" stroke-width="1"/>
+
+  <!-- Left Side: 2.5D Isometric Chip-to-Memory Wall Model -->
+  <!-- Floor Shadow -->
+  <polygon points="72,334 252,232 432,334 252,418" fill="rgba(58,46,38,0.07)"/>
+
+  <!-- Layer 0: External High-Speed Memory (Slow Wire Bottleneck - Hatched Ghost) -->
+  <polygon points="94,322 252,244 410,322 252,400" fill="url(#s2s-hatch)" stroke="#8f7d69" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <polygon points="94,322 252,400 252,416 94,338" fill="#ece4d5" stroke="#8f7d69" stroke-width="1.1"/>
+  <polygon points="410,322 252,400 252,416 410,338" fill="#dccfba" stroke="#8f7d69" stroke-width="1.1"/>
+
+  <!-- Layer 1: Fast On-Chip Memory (Tiled Working Set) -->
+  <polygon points="108,262 252,190 396,262 252,334" fill="#fbf8f2" stroke="#211a16" stroke-width="1.5"/>
+  <polygon points="108,262 252,334 252,352 108,280" fill="#ece4d5" stroke="#211a16" stroke-width="1.4"/>
+  <polygon points="396,262 252,334 252,352 396,280" fill="#dccfba" stroke="#211a16" stroke-width="1.4"/>
+
+  <!-- Layer 2: Split Prefill / Decode + 4-Bit Highway (ONE FOCUS IN RUST) -->
+  <polygon points="122,202 252,138 382,202 252,266" fill="#fbf8f2" stroke="#9b4019" stroke-width="2"/>
+  <polygon points="122,202 252,266 252,284 122,220" fill="#ece4d5" stroke="#9b4019" stroke-width="1.6"/>
+  <polygon points="382,202 252,266 252,284 382,220" fill="#dccfba" stroke="#9b4019" stroke-width="1.6"/>
+  <polygon points="122,202 252,138 382,202 252,266" fill="rgba(155,64,25,0.11)"/>
+
+  <!-- Layer 3: Math Cores (Compute Units on Top) -->
+  <polygon points="168,144 252,104 336,144 252,184" fill="#3a2e26" stroke="#211a16" stroke-width="1.5"/>
+  <polygon points="168,144 252,184 252,198 168,158" fill="#211a16" stroke="#211a16" stroke-width="1.2"/>
+  <polygon points="336,144 252,184 252,198 336,158" fill="#54493f" stroke="#211a16" stroke-width="1.2"/>
+  <text x="252" y="148" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="500" fill="#fbf8f2">MATH CORES</text>
+
+  <!-- Crisp Architectural Leaders to Right Station Descriptions -->
+  <!-- Leader 3 -->
+  <circle cx="336" cy="144" r="3" fill="#211a16"/>
+  <polyline points="336,144 438,144 466,144" fill="none" stroke="#211a16" stroke-width="1.25"/>
+  <text x="476" y="138" font-family="'Fraunces', Georgia, serif" font-size="16" fill="#211a16">L3 · Math Units (Usually Idle)</text>
+  <text x="476" y="156" font-family="'Inter Tight', sans-serif" font-size="13" fill="#54493f">Fast enough to finish math in microseconds — sit waiting for bytes.</text>
+
+  <!-- Leader 2 (FOCUS IN RUST) -->
+  <circle cx="382" cy="202" r="3.5" fill="#9b4019"/>
+  <polyline points="382,202 438,202 466,202" fill="none" stroke="#9b4019" stroke-width="1.6"/>
+  <text x="476" y="196" font-family="'Fraunces', Georgia, serif" font-size="16" fill="#9b4019">L2 · 4-Bit Packing &amp; Shared Memory Trees</text>
+  <text x="476" y="214" font-family="'Inter Tight', sans-serif" font-size="13" fill="#211a16">Cuts bytes moved 3.8x (42.5 ms to 11.2 ms) and fits 5x more live branches.</text>
+
+  <!-- Leader 1 -->
+  <circle cx="396" cy="262" r="3" fill="#211a16"/>
+  <polyline points="396,262 438,262 466,262" fill="none" stroke="#211a16" stroke-width="1.25"/>
+  <text x="476" y="256" font-family="'Fraunces', Georgia, serif" font-size="16" fill="#211a16">L1 · Fast On-Chip Tile Memory</text>
+  <text x="476" y="274" font-family="'Inter Tight', sans-serif" font-size="13" fill="#54493f">Keeps active chunks inside fast local memory so wires stay uncongested.</text>
+
+  <!-- Leader 0 -->
+  <circle cx="410" cy="322" r="3" fill="#8f7d69"/>
+  <polyline points="410,322 438,322 466,322" fill="none" stroke="#8f7d69" stroke-width="1.25" stroke-dasharray="3 3"/>
+  <text x="476" y="316" font-family="'Fraunces', Georgia, serif" font-size="16" fill="#54493f">L0 · Off-Chip Memory Wall (62–80% of Energy)</text>
+  <text x="476" y="334" font-family="'Inter Tight', sans-serif" font-size="13" fill="#54493f">Unpacked 16-bit serving stalls every batch waiting on narrow off-chip wires.</text>
+
+  <!-- Measured Mini Bar Comparison Box (Bottom Right) -->
+  <rect x="476" y="354" width="446" height="72" rx="5" fill="#ece4d5" stroke="#dccfba" stroke-width="1"/>
+  <text x="492" y="374" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500" fill="#211a16">MEASURED DECODE SPEED PER STEP (70B MODEL)</text>
+  <text x="492" y="395" font-family="'Inter Tight', sans-serif" font-size="12" fill="#54493f">Standard 16-bit</text>
+  <rect x="596" y="384" width="230" height="14" rx="3" fill="#8f7d69"/>
+  <text x="834" y="395" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="500" fill="#211a16">42.5 ms</text>
+  <text x="492" y="415" font-family="'Inter Tight', sans-serif" font-size="12" font-weight="600" fill="#211a16">4-bit packed</text>
+  <rect x="596" y="404" width="60" height="14" rx="3" fill="#9b4019"/>
+  <text x="664" y="415" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#9b4019">11.2 ms (3.8x faster)</text>
+
+  <!-- Architectural Title Block (Bottom Left) -->
+  <rect x="34" y="386" width="330" height="40" rx="4" fill="#fbf8f2" stroke="#211a16" stroke-width="1.2"/>
+  <text x="46" y="403" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500" fill="#211a16">FIG. HW-01 · MEMORY MOVEMENT WALL</text>
+  <text x="46" y="419" font-family="'JetBrains Mono', monospace" font-size="10" fill="#54493f">SCALE: 2.5D · SOURCE: VERIFIED LOCAL BENCHMARK</text>
+</svg>

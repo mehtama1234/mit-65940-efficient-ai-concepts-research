@@ -1,0 +1,415 @@
+import glob
+import html
+import json
+import os
+import re
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parent.parent
+MD_PATH = REPO_DIR / "content" / "first-principles-canonical.md"
+SITE_DIR = REPO_DIR / "site"
+LABS_PATH = REPO_DIR / "data" / "exports" / "lab-verification-results.json"
+
+
+def parse_canonical_md(path: Path):
+    txt = path.read_text(encoding="utf-8")
+    doc_title = ""
+    doc_meta = ""
+    for line in txt.splitlines():
+        if line.startswith("# "):
+            doc_title = line[2:].strip()
+        elif line.startswith("> ") and not doc_meta:
+            doc_meta = line[2:].strip()
+        if doc_title and doc_meta:
+            break
+    sections = []
+    for raw in re.split(r"\n## ", txt)[1:]:
+        lines = raw.splitlines()
+        head_full = lines[0].strip()
+        m = re.match(r"^(\d+)\s*·\s*(.+)$", head_full)
+        num = m.group(1) if m else str(len(sections) + 1).zfill(2)
+        head = m.group(2).strip() if m else head_full
+        sub = ""
+        fields = {}
+        for l in lines[1:]:
+            if l.startswith("> ") and not sub:
+                sub = l[2:].strip()
+            fm = re.match(r"^- \*\*([^*]+):\*\*\s*(.+)$", l)
+            if fm:
+                fields[fm.group(1).strip()] = fm.group(2).strip()
+        sections.append({"num": num, "head": head, "sub": sub, "fields": fields})
+    return doc_title, doc_meta, sections
+
+
+def find_plates():
+    plates = []
+    for pat in ("assets/*.jpg", "assets/*.png", "assets/*.svg"):
+        for f in sorted(glob.glob(str(SITE_DIR / pat))):
+            rel = os.path.relpath(f, SITE_DIR).replace("\\", "/")
+            if any(k in rel.lower() for k in ("25d", "plate", "roofline", "overview")):
+                plates.append(rel)
+    return plates[:3]
+
+
+def build_limit_svg(labs):
+    labels = [
+        ("information", "Information"),
+        ("waiting_or_movement", "Waiting / Move"),
+        ("feedback_or_delay", "Feedback / Delay"),
+        ("sample_support", "Sample Support"),
+        ("boundary_constraint", "Boundary Wall"),
+        ("incentive_or_proxy_gap", "Proxy Gap"),
+    ]
+    counts = {k: 0 for k, _ in labels}
+    for lab in labs:
+        fl = lab.get("fundamental_limit", "information")
+        if fl in counts:
+            counts[fl] += 1
+    max_c = max(max(counts.values()), 1)
+    rows = []
+    y = 38
+    for key, label in labels:
+        c = counts[key]
+        w = int((c / max_c) * 340) if c > 0 else 10
+        fill = "#9b4019" if c == max_c and c > 0 else ("#3a2e26" if c > 0 else "#dccfba")
+        rows.append(
+            f'<text x="150" y="{y+14}" text-anchor="end" font-family="Inter Tight, sans-serif" font-size="13" fill="#211a16">{html.escape(label)}</text>'
+            f'<rect x="164" y="{y}" width="{w}" height="20" rx="3" fill="{fill}"/>'
+            f'<text x="{164+w+10}" y="{y+14}" font-family="JetBrains Mono, monospace" font-size="12" fill="#54493f">{c} labs</text>'
+        )
+        y += 34
+    return f'''<svg viewBox="0 0 580 250" width="100%" role="img" aria-label="Fundamental Limits Distribution" style="max-width:580px;display:block;margin:12px auto;">
+      <rect x="0" y="0" width="580" height="250" rx="8" fill="#fbf8f2" stroke="#dccfba"/>
+      <text x="20" y="24" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019">VERIFIED LABS BY FUNDAMENTAL PHYSICAL LIMIT</text>
+      {''.join(rows)}
+    </svg>'''
+
+
+def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
+    plate_html = ""
+    if plates:
+        cards = []
+        for idx, p in enumerate(plates, 1):
+            cards.append(
+                f'<figure class="s2s-plate"><img src="{html.escape(p)}" alt="Architectural Plate {idx}" loading="eager"/>'
+                f'<figcaption>Plate 0{idx} · Architectural mechanism overview (text-free 2.5D schematic)</figcaption></figure>'
+            )
+        plate_html = f'<section class="s2s-plates-grid">{"".join(cards)}</section>'
+
+    sec_blocks = []
+    for s in sections:
+        f = s["fields"]
+        sec_blocks.append(f'''
+        <article class="s2s-chapter" id="sec-{s['num']}">
+          <div class="s2s-kicker">SECTION {s['num']} · FIRST-PRINCIPLES MECHANISM</div>
+          <h2>{html.escape(s['head'])}</h2>
+          <p class="s2s-sub"><em>{html.escape(s['sub'])}</em></p>
+          <div class="s2s-why-box">
+            <span class="s2s-why-label">DEEP WHY-QUESTION</span>
+            <p>{html.escape(f.get('Why-Question', ''))}</p>
+          </div>
+          <div class="s2s-grid-2">
+            <div class="s2s-card"><h3>What Happens</h3><p>{html.escape(f.get('What happens', ''))}</p></div>
+            <div class="s2s-card"><h3>Why It Works</h3><p>{html.escape(f.get('Why it works', ''))}</p></div>
+            <div class="s2s-card s2s-card-rust"><h3>Why It Breaks</h3><p>{html.escape(f.get('Why it breaks', ''))}</p></div>
+            <div class="s2s-card"><h3>How To Prove It Wrong</h3><p>{html.escape(f.get('How to prove it wrong', ''))}</p></div>
+          </div>
+          <div class="s2s-proof"><strong>Verified Proof:</strong> {html.escape(f.get('Verified proof', ''))}</div>
+          <div class="s2s-takeaway"><strong>Takeaway:</strong> {html.escape(f.get('Takeaway', ''))}</div>
+        </article>''')
+
+    svg_chart = build_limit_svg(labs)
+    out = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{html.escape(doc_title)} — Sense-to-Silicon Whitepaper</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0; padding: 0;
+    background: var(--s2s-page, #f4ede1);
+    color: var(--s2s-ink, #211a16);
+    font-family: "Inter Tight", system-ui, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }}
+  .s2s-wrap {{ max-width: 960px; margin: 0 auto; padding: 36px 24px 64px; }}
+  .s2s-topbar {{
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--s2s-line, #dccfba);
+    font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--s2s-muted, #54493f);
+  }}
+  .s2s-topbar a {{ color: var(--s2s-rust, #9b4019); text-decoration: none; font-weight: 500; }}
+  .s2s-hero {{ padding: 32px 0 24px; border-bottom: 2px solid var(--s2s-espresso, #3a2e26); }}
+  .s2s-hero h1 {{
+    font-family: "Fraunces", Georgia, serif; font-size: clamp(28px, 4.2vw, 44px);
+    line-height: 1.12; margin: 10px 0 12px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s2s-kicker {{
+    font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--s2s-rust, #9b4019); font-weight: 500;
+  }}
+  .s2s-sub {{
+    font-family: "Fraunces", Georgia, serif; font-size: 18px; color: var(--s2s-muted, #54493f);
+    margin: 0 0 16px; line-height: 1.4;
+  }}
+  .s2s-meta-pill {{
+    display: inline-block; background: var(--s2s-sand, #ece4d5); border: 1px solid var(--s2s-line, #dccfba);
+    padding: 6px 12px; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s2s-plates-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px; margin: 28px 0;
+  }}
+  .s2s-plate {{
+    margin: 0; background: var(--s2s-paper, #fbf8f2); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 6px; padding: 10px;
+  }}
+  .s2s-plate img {{ width: 100%; height: 170px; object-fit: cover; border-radius: 4px; display: block; }}
+  .s2s-plate figcaption {{ font-size: 12px; color: var(--s2s-muted, #54493f); margin-top: 8px; }}
+  .s2s-chapter {{
+    background: var(--s2s-paper, #fbf8f2); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 8px; padding: 24px; margin: 24px 0;
+  }}
+  .s2s-chapter h2 {{
+    font-family: "Fraunces", Georgia, serif; font-size: 24px; line-height: 1.2;
+    margin: 6px 0 8px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s2s-why-box {{
+    background: var(--s2s-sand, #ece4d5); border-left: 4px solid var(--s2s-rust, #9b4019);
+    padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 14px 0 18px;
+  }}
+  .s2s-why-label {{
+    display: block; font-family: "JetBrains Mono", monospace; font-size: 10px;
+    color: var(--s2s-rust, #9b4019); letter-spacing: 0.08em; margin-bottom: 4px;
+  }}
+  .s2s-why-box p {{ margin: 0; font-family: "Fraunces", Georgia, serif; font-size: 17px; color: var(--s2s-espresso, #3a2e26); }}
+  .s2s-grid-2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }}
+  .s2s-card {{
+    background: var(--s2s-page, #f4ede1); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 6px; padding: 14px 16px;
+  }}
+  .s2s-card-rust {{ border-left: 3px solid var(--s2s-rust, #9b4019); }}
+  .s2s-card h3 {{
+    margin: 0 0 6px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s2s-card p {{ margin: 0; font-size: 14px; color: var(--s2s-ink, #211a16); }}
+  .s2s-proof {{
+    margin-top: 14px; padding: 10px 14px; background: var(--s2s-sand, #ece4d5);
+    border-radius: 4px; font-size: 13px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s2s-takeaway {{
+    margin-top: 10px; padding: 10px 14px; background: var(--s2s-espresso, #3a2e26);
+    color: var(--s2s-paper, #fbf8f2); border-radius: 4px; font-size: 14px;
+  }}
+  .s2s-takeaway strong {{ color: var(--s2s-peach, #e3b98f); }}
+  footer {{
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--s2s-line, #dccfba);
+    font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--s2s-muted, #54493f);
+  }}
+  @media print {{
+    body {{ background: #ffffff; }}
+    .s2s-chapter {{ break-inside: avoid; }}
+  }}
+</style>
+</head>
+<body>
+<div class="s2s-wrap">
+  <nav class="s2s-topbar">
+    <span>SENSE-TO-SILICON · CANONICAL FIRST-PRINCIPLES WHITEPAPER</span>
+    <span><a href="index.html">Course Home</a> · <a href="deck.html">Keynote Deck</a></span>
+  </nav>
+  <header class="s2s-hero">
+    <div class="s2s-kicker">SINGLE SOURCE OF TRUTH · PULLED FROM CONTENT/FIRST-PRINCIPLES-CANONICAL.MD</div>
+    <h1>{html.escape(doc_title)}</h1>
+    <p class="s2s-sub"><em>Every chapter below is rendered directly from one audited plain-English Markdown file with zero clichés, zero analogies, and verified local lab checks.</em></p>
+    <div class="s2s-meta-pill">review_status: draft_awaiting_meaning_review · claims_allowed: false · {len(sections)} canonical chapters · {len(labs)} verified labs</div>
+  </header>
+  {plate_html}
+  <section style="margin:24px 0;">{svg_chart}</section>
+  {''.join(sec_blocks)}
+  <footer>Generated directly from content/first-principles-canonical.md using official Sense-to-Silicon (s2s) tokens and self-hosted Fraunces, Inter Tight, and JetBrains Mono fonts.</footer>
+</div>
+</body>
+</html>'''
+    (SITE_DIR / "whitepaper.html").write_text(out, encoding="utf-8")
+
+
+def render_deck(doc_title, doc_meta, sections, plates, labs):
+    slides = []
+    # Cover Slide
+    cover_img = f'<img src="{html.escape(plates[0])}" alt="Cover Plate" class="s2s-cover-img"/>' if plates else ""
+    slides.append(f'''
+    <section class="slide active" data-title="Cover">
+      <div class="slide-kicker">SENSE-TO-SILICON CONFERENCE DECK · PULLED FROM CANONICAL MARKDOWN</div>
+      <h1 class="cover-title">{html.escape(doc_title)}</h1>
+      <p class="slide-sub"><em>{html.escape(sections[0]['sub'] if sections else '')}</em></p>
+      {cover_img}
+      <div class="slide-footer-bar">review_status: draft_awaiting_meaning_review · claims_allowed: false · {len(sections)} first-principles modules · {len(labs)} verified labs</div>
+    </section>''')
+
+    # One slide per canonical section
+    for idx, s in enumerate(sections):
+        f = s["fields"]
+        slides.append(f'''
+        <section class="slide" data-title="{html.escape(s['head'])}">
+          <div class="slide-kicker">MODULE {s['num']} OF {len(sections):02d} · DEEP FIRST PRINCIPLES</div>
+          <h2>{html.escape(s['head'])}</h2>
+          <p class="slide-sub"><em>{html.escape(s['sub'])}</em></p>
+          <div class="why-strip"><span class="why-tag">WHY-QUESTION</span> {html.escape(f.get('Why-Question', ''))}</div>
+          <div class="slide-grid">
+            <div class="s-box"><h3>What Happens</h3><p>{html.escape(f.get('What happens', ''))}</p></div>
+            <div class="s-box"><h3>Why It Works</h3><p>{html.escape(f.get('Why it works', ''))}</p></div>
+            <div class="s-box s-box-rust"><h3>Why It Breaks</h3><p>{html.escape(f.get('Why it breaks', ''))}</p></div>
+            <div class="s-box"><h3>Disproof Test</h3><p>{html.escape(f.get('How to prove it wrong', ''))}</p></div>
+          </div>
+          <div class="slide-proof"><strong>Verified Proof:</strong> {html.escape(f.get('Verified proof', ''))}</div>
+          <div class="slide-takeaway"><strong>Takeaway:</strong> {html.escape(f.get('Takeaway', ''))}</div>
+        </section>''')
+
+    # Summary chart slide
+    slides.append(f'''
+    <section class="slide" data-title="Fundamental Limits Summary">
+      <div class="slide-kicker">VERIFIED EVIDENCE SUMMARY · ZERO-GPU LAB PROOF</div>
+      <h2>Six Physical Limits Explain Every Failure Mode Across This Course</h2>
+      <p class="slide-sub"><em>Every lab maps directly to one physical bottleneck so teams test the real constraint first.</em></p>
+      <div style="margin:12px 0;">{build_limit_svg(labs)}</div>
+      <div class="slide-takeaway"><strong>Takeaway:</strong> Measure the limiting resource directly before scaling parameters, data, or prompt length.</div>
+    </section>''')
+
+    out = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{html.escape(doc_title)} — Sense-to-Silicon Keynote Deck</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0; background: var(--s2s-page, #f4ede1); color: var(--s2s-ink, #211a16);
+    font-family: "Inter Tight", system-ui, sans-serif; overflow-x: hidden;
+  }}
+  .deck-bar {{
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 24px; background: var(--s2s-espresso, #3a2e26); color: var(--s2s-paper, #fbf8f2);
+    font-family: "JetBrains Mono", monospace; font-size: 12px;
+  }}
+  .deck-bar a, .deck-bar button {{
+    background: var(--s2s-rust, #9b4019); color: #fbf8f2; border: none; border-radius: 4px;
+    padding: 6px 12px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    cursor: pointer; text-decoration: none;
+  }}
+  .deck-stage {{ max-width: 1120px; margin: 20px auto; padding: 0 20px 40px; }}
+  .slide {{
+    display: none; background: var(--s2s-paper, #fbf8f2); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 10px; padding: 32px 36px; min-height: 620px;
+    box-shadow: 0 10px 28px rgba(58, 46, 38, 0.08);
+  }}
+  .slide.active {{ display: block; }}
+  .slide-kicker {{
+    font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.08em;
+    color: var(--s2s-rust, #9b4019); margin-bottom: 8px;
+  }}
+  .cover-title {{
+    font-family: "Fraunces", Georgia, serif; font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.12; margin: 10px 0 12px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .slide h2 {{
+    font-family: "Fraunces", Georgia, serif; font-size: clamp(22px, 2.8vw, 32px);
+    line-height: 1.18; margin: 4px 0 8px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .slide-sub {{
+    font-family: "Fraunces", Georgia, serif; font-size: 17px; color: var(--s2s-muted, #54493f);
+    margin: 0 0 16px;
+  }}
+  .s2s-cover-img {{
+    width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--s2s-line, #dccfba); margin: 14px 0;
+  }}
+  .why-strip {{
+    background: var(--s2s-sand, #ece4d5); border-left: 4px solid var(--s2s-rust, #9b4019);
+    padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 16px;
+    font-family: "Fraunces", Georgia, serif; font-size: 16px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .why-tag {{
+    font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--s2s-rust, #9b4019);
+    margin-right: 8px; font-weight: 500;
+  }}
+  .slide-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }}
+  .s-box {{
+    background: var(--s2s-page, #f4ede1); border: 1px solid var(--s2s-line, #dccfba);
+    border-radius: 6px; padding: 12px 14px;
+  }}
+  .s-box-rust {{ border-left: 3px solid var(--s2s-rust, #9b4019); }}
+  .s-box h3 {{
+    margin: 0 0 6px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+    text-transform: uppercase; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .s-box p {{ margin: 0; font-size: 14px; line-height: 1.45; }}
+  .slide-proof {{
+    margin-top: 12px; padding: 9px 14px; background: var(--s2s-sand, #ece4d5);
+    border-radius: 4px; font-size: 13px; color: var(--s2s-espresso, #3a2e26);
+  }}
+  .slide-takeaway, .slide-footer-bar {{
+    margin-top: 10px; padding: 10px 14px; background: var(--s2s-espresso, #3a2e26);
+    color: var(--s2s-paper, #fbf8f2); border-radius: 4px; font-size: 13px;
+  }}
+  .slide-takeaway strong {{ color: var(--s2s-peach, #e3b98f); }}
+  @media print {{
+    .deck-bar {{ display: none; }}
+    .slide {{ display: block !important; page-break-after: always; box-shadow: none; margin-bottom: 16px; }}
+  }}
+</style>
+</head>
+<body>
+<div class="deck-bar">
+  <span id="counter">Slide 1 / {len(slides)}</span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button onclick="go(-1)">Prev</button>
+    <button onclick="go(1)">Next</button>
+    <a href="whitepaper.html">Whitepaper</a>
+    <a href="index.html">Home</a>
+  </div>
+</div>
+<main class="deck-stage">
+  {''.join(slides)}
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let cur = 0;
+  function show(i) {{
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    document.getElementById('counter').textContent = 'Slide ' + (cur + 1) + ' / ' + slides.length;
+  }}
+  function go(d) {{ show(cur + d); }}
+  document.addEventListener('keydown', e => {{
+    if (e.key === 'ArrowRight' || e.key === ' ') {{ e.preventDefault(); go(1); }}
+    if (e.key === 'ArrowLeft') {{ e.preventDefault(); go(-1); }}
+  }});
+</script>
+</body>
+</html>'''
+    (SITE_DIR / "deck.html").write_text(out, encoding="utf-8")
+
+
+def main():
+    doc_title, doc_meta, sections = parse_canonical_md(MD_PATH)
+    labs = []
+    if LABS_PATH.exists():
+        ld = json.load(open(LABS_PATH, encoding="utf-8"))
+        labs = ld.get("labs", []) if isinstance(ld, dict) else (ld if isinstance(ld, list) else [])
+    plates = find_plates()
+    render_whitepaper(doc_title, doc_meta, sections, plates, labs)
+    render_deck(doc_title, doc_meta, sections, plates, labs)
+    print(f"[{REPO_DIR.name}] Rendered site/whitepaper.html & site/deck.html ({len(sections)} canonical sections, {len(plates)} plates)")
+
+
+if __name__ == "__main__":
+    main()
