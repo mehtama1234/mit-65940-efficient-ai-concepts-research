@@ -399,6 +399,90 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
     (SITE_DIR / "deck.html").write_text(out, encoding="utf-8")
 
 
+
+def render_derived_markdown(doc_title, doc_meta, sections, slug):
+    wp_dir = REPO_DIR / "whitepaper"
+    sl_dir = REPO_DIR / "slides"
+    wp_dir.mkdir(parents=True, exist_ok=True)
+    sl_dir.mkdir(parents=True, exist_ok=True)
+
+    notice = "<!-- AUTO-GENERATED FROM content/first-principles-canonical.md — DO NOT EDIT BY HAND -->"
+    # 1. Derived Whitepaper Markdown
+    wp_lines = [
+        notice,
+        f"# {doc_title} — Whitepaper",
+        "",
+        f"> {doc_meta}",
+        "",
+        "**Single Source of Truth:** `content/first-principles-canonical.md`",
+        "",
+        "---",
+        "",
+    ]
+    for s in sections:
+        f = s["fields"]
+        wp_lines.extend([
+            f"## {s['num']} · {s['head']}",
+            "",
+            f"*{s['sub']}*",
+            "",
+            f"**Deep Why-Question:** {f.get('Why-Question', '')}",
+            "",
+            f"- **What happens:** {f.get('What happens', '')}",
+            f"- **Why it works:** {f.get('Why it works', '')}",
+            f"- **Why it breaks:** {f.get('Why it breaks', '')}",
+            f"- **How to prove it wrong:** {f.get('How to prove it wrong', '')}",
+            f"- **Verified proof:** {f.get('Verified proof', '')}",
+            f"- **Takeaway:** {f.get('Takeaway', '')}",
+            "",
+        ])
+    wp_out = wp_dir / f"{slug}-whitepaper.md"
+    wp_out.write_text("\n".join(wp_lines), encoding="utf-8")
+
+    # 2. Derived Slide Deck Markdown
+    sl_lines = [
+        notice,
+        f"# {doc_title} — Keynote Slide Deck",
+        "",
+        f"> {doc_meta}",
+        "",
+        "---",
+        "",
+        f"## Slide 01 · {doc_title}",
+        "",
+        f"*{sections[0]['sub'] if sections else ''}*",
+        "",
+        "- **Source of Truth:** `content/first-principles-canonical.md`",
+        f"- **Scope:** {len(sections)} first-principles modules with verified local lab checks",
+        "",
+        "<!-- Speaker Notes: Open by stating the core physical limit before showing any math or architecture names. -->",
+        "",
+    ]
+    for idx, s in enumerate(sections, 2):
+        f = s["fields"]
+        sl_lines.extend([
+            "---",
+            "",
+            f"## Slide {idx:02d} · {s['head']}",
+            "",
+            f"*{s['sub']}*",
+            "",
+            f"**Why-Question:** {f.get('Why-Question', '')}",
+            "",
+            f"- **What happens:** {f.get('What happens', '')}",
+            f"- **Why it works:** {f.get('Why it works', '')}",
+            f"- **Why it breaks:** {f.get('Why it breaks', '')}",
+            f"- **Disproof test:** {f.get('How to prove it wrong', '')}",
+            f"- **Verified proof:** {f.get('Verified proof', '')}",
+            f"- **Takeaway:** {f.get('Takeaway', '')}",
+            "",
+            f"<!-- Speaker Notes: Emphasize the takeaway: {f.get('Takeaway', '')} -->",
+            "",
+        ])
+    sl_out = sl_dir / f"{slug}-keynote-deck.md"
+    sl_out.write_text("\n".join(sl_lines), encoding="utf-8")
+    return wp_out, sl_out
+
 def main():
     doc_title, doc_meta, sections = parse_canonical_md(MD_PATH)
     labs = []
@@ -408,6 +492,7 @@ def main():
     plates = find_plates()
     render_whitepaper(doc_title, doc_meta, sections, plates, labs)
     render_deck(doc_title, doc_meta, sections, plates, labs)
+    render_derived_markdown(doc_title, doc_meta, sections, 'mit-65940-efficient-ai')
     print(f"[{REPO_DIR.name}] Rendered site/whitepaper.html & site/deck.html ({len(sections)} canonical sections, {len(plates)} plates)")
 
 
