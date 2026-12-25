@@ -13,7 +13,7 @@ Why does a fast AI chip sit over 99% idle when writing one word at a time, even 
 - `raw-material/slides/text/lec-11.txt` (79 slides) — SHA-256 `8a58d3a044187dc1…`
 - `raw-material/labs/lab1_gpu_basics_README.md` — SHA-256 `854c75e157aee9ce…`
 - `analysis/why-ladder/roofline-arithmetic-intensity-wall.json` — SHA-256 `fbda2d37636eafba…`
-- `analysis/why-ladder/gpu-profiling-cuda-graphs-flashattention.json` — SHA-256 `28a9d58729716b9e…`
+- `analysis/why-ladder/gpu-profiling-cuda-graphs-tiled fast-memory attention.json` — SHA-256 `28a9d58729716b9e…`
 - `analysis/why-ladder/compiler-codegen-tinyengine-parallelism.json` — SHA-256 `a27c16956840262c…`
 
 ## Scope & Local Evidence
@@ -40,11 +40,11 @@ Verified local slides and Lab 1 specs establish the roofline model, CUDA Graph r
 
 1. **Roofline Attainable Speed:**
    - Math-per-byte ratio: `I = FLOPs / Bytes_HBM`
-   - Balance point: `I_ridge = P_peak / B_HBM` (on H100 16-bit math: `989 TFLOP/s / 3.35 TB/s ≈ 295.22 FLOPs/byte`)
+   - Balance point: `I_ridge = P_peak / B_HBM` (on H100 16-bit math: `989 trillion math steps per second / 3.35 TB/s ≈ 295.22 FLOPs/byte`)
    - Attainable compute: `P_attained = min(P_peak, I * B_HBM)`
    - For linear projection `Y = X W` with `X ∈ R^{B×H}`, `W ∈ R^{H×H}` in 16-bit floats (`2` bytes per number):
      `I(B) = (2 B H^2) / (2 (2 B H + H^2)) = B H / (2 B + H)`.
-     At `B = 1, H = 4096`: `I(1) ≈ 1.0 FLOP/byte` → `P_attained ≈ 3.35 TFLOP/s` (`0.34%` of peak).
+     At `B = 1, H = 4096`: `I(1) ≈ 1.0 FLOP/byte` → `P_attained ≈ 3.35 trillion math steps per second` (`0.34%` of peak).
 2. **Online Softmax Tiling (Scratchpad-Resident Attention):**
    - Naive attention writes `S = Q K^T ∈ R^{N×N}` and `P = softmax(S)` to slow main memory: `O(N d + N^2)` reads and writes.
    - Tiled attention keeps blocks `Q_i ∈ R^{B_r×d}`, `K_j, V_j ∈ R^{B_c×d}` in fast on-chip scratchpad memory and updates running max `m` and normalizer `l`:

@@ -1,11 +1,11 @@
 # Product 05: Cluster Efficiency & Multi-Tenant Post-Training Autopilot
 
 - **Colliding Fundamental Limits:** `feedback_or_delay × sample_support`
-- **SOTA Paper Stack:** 3D Parallelism (DP/TP/PP/SP), ZeRO-1/2/3 & FSDP, Ring/Recursive-Halving All-Reduce, DeepEP MoE, Block-FP8, QLoRA, RLHF/Reasoning RL
+- **current leading Paper Stack:** 3D Parallelism (DP/TP/PP/SP), ZeRO-1/2/3 & FSDP, Ring/Recursive-Halving All-Reduce, DeepEP pick-a-few-experts, Block-FP8, QLoRA, RLHF/Reasoning RL
 
 ## 1. The First-Principles Bottleneck
 
-Enterprise teams either burn 50%+ of GPU cluster spend on misconfigured inter-node TP, pipeline bubbles, and Parameter Server bottlenecks, or pay for 16P full fine-tuning when QLoRA fits on one GPU.
+Enterprise teams either burn 50%+ of GPU cluster spend on misconfigured inter-node TP, pipeline bubbles, and Parameter Server bottlenecks, or pay for 16P full follow-up tuning when QLoRA fits on one GPU.
 
 ## 2. North-Star System Architecture & Wedge
 
@@ -17,4 +17,4 @@ Build a deterministic topology-to-3D-parallelism solver (extending Lab 11) + mul
 
 ## 4. Falsification Threshold
 
-Kill if auto-generated 3D+ZeRO plans fail to recover >=25% MFU over default Megatron/FSDP templates or if low-rank QLoRA underfits target enterprise reasoning tasks.
+Kill if auto-generated 3D+ZeRO plans fail to recover >=25% useful math-unit share over default Megatron/FSDP templates or if low-rank QLoRA underfits target enterprise reasoning tasks.

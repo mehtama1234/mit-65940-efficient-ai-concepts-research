@@ -10,12 +10,12 @@
   "review_status": "draft_awaiting_meaning_review",
   "claims_allowed": false,
   "why_ladder": {
-    "what_changed": "Freezing the base model weights (often in 4-bit with QLoRA) and training tiny low-rank adapter matrices (LoRA) or bias-only updates (BitFit) during SFT, RLHF, and reasoning post-training.",
+    "what_changed": "Freezing the base model weights (often in 4-bit with QLoRA) and training tiny low-rank adapter matrices (LoRA) or bias-only updates (BitFit) during example-copying training, RLHF, and reasoning post-training.",
     "why_it_helps": "Updating only low-rank adapter matrices cuts optimizer state and gradient memory by 10x to 100x while keeping base weights intact and mergeable at zero inference latency overhead.",
-    "why_that_matters": "Full fine-tuning requires storing FP32 weights, gradients, and two Adam moments (~16 bytes per parameter), so adapting a large model on limited domain data fails both memory limits and overfitting.",
+    "why_that_matters": "Full follow-up tuning requires storing FP32 weights, gradients, and two Adam moments (~16 bytes per parameter), so adapting a large model on limited domain data fails both memory limits and overfitting.",
     "fundamental_limit": "sample_support",
     "simple_picture": "Picture clipping a thin transparent tracing sheet over a printed map to draw new bike lanes instead of reprinting the entire wall-sized atlas from scratch.",
-    "disproof_test": "If a domain adaptation task requires rewriting dense world knowledge across the entire model and rank-64 LoRA trails full fine-tuning even at equal compute, then low-rank updates lack sufficient capacity for that shift."
+    "disproof_test": "If a domain adaptation task requires rewriting dense world knowledge across the entire model and rank-64 LoRA trails full follow-up tuning even at equal compute, then low-rank updates lack sufficient capacity for that shift."
   },
   "mml": {
     "question_and_purpose": "How can you specialize a giant language model on a single GPU without paying to store full training updates for billions of weights?",
@@ -37,7 +37,7 @@
     },
     "rubric": {
       "strong": "Recommends QLoRA (4-bit frozen base model + low-rank LoRA adapters) so training fits in 48 GB and all 20 departments share one base checkpoint with tiny swappable adapters.",
-      "partial": "Suggests LoRA or fine-tuning only the last layer, without noting quantized base storage (QLoRA) or zero-overhead merging/multi-adapter sharing.",
+      "partial": "Suggests LoRA or follow-up tuning only the last layer, without noting low-bit rounded base storage (QLoRA) or zero-overhead merging/multi-adapter sharing.",
       "misconception": "Assumes you must shrink the 32B model to 3B first because a 32B model cannot be fine-tuned on a 48 GB GPU."
     },
     "precise_terms": [
@@ -46,7 +46,7 @@
         "plain_meaning": "Freezing base weights and training a small low-rank side sheet that merges back cleanly"
       },
       {
-        "term": "QLoRA (Quantized LoRA)",
+        "term": "QLoRA (Low-bit rounded LoRA)",
         "plain_meaning": "Storing the frozen base model in 4-bit precision while training higher-precision LoRA adapters"
       },
       {

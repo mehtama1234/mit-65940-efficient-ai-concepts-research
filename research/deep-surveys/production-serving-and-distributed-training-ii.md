@@ -46,11 +46,11 @@ Why does cross-datacenter training stall on the speed of light even when gradien
   $$\text{TPOT}_{\text{colocated}} \approx \text{TPOT}_{\text{base}} + \lambda_{\text{prefill}} \cdot T_{\text{prefill}}$$
 - Disaggregating Prefill ($N_P$ replicas) and Decode ($N_D$ replicas) with saved key-value transfer over high-speed interconnect isolates both latency targets (cutting TPOT from `55.0 ms` to `22.0 ms` in Lab 12). Cluster goodput is:
   $$G_{\text{PD}} = \min\!\left(N_P \cdot R_P(\text{TTFT}_{\max}),\; N_D \cdot R_D(\text{TPOT}_{\max})\right)$$
-  subject to transfer time $T_{\text{KV}} = \frac{2 L_{\text{layers}} n_{\text{kv}} d_{\text{head}} L_{\text{in}} \cdot b_{\text{kv}}/8}{B_{\text{link}}} \ll \text{TTFT}_{\max}$.
+  subject to transfer time $T_{\text{past-word note}} = \frac{2 L_{\text{layers}} n_{\text{past-word note}} d_{\text{head}} L_{\text{in}} \cdot b_{\text{past-word note}}/8}{B_{\text{link}}} \ll \text{TTFT}_{\max}$.
 
 ### 5. On-Device Laptop Deployment Memory Bandwidth (Lab 5 + Lecture 13)
 - Single-user laptop reply generation ($B = 1$) performs $\approx 2P$ math operations per word while streaming all $P$ model weights plus the saved key-value history from unified DRAM:
-  $$\text{Words/s}_{\text{roof}} = \frac{\text{BW}_{\text{mem}}}{P \cdot (b / 8) + \text{KV}_{\text{bytes}}(L)}$$
+  $$\text{Words/s}_{\text{roof}} = \frac{\text{BW}_{\text{mem}}}{P \cdot (b / 8) + \text{past-word note}_{\text{bytes}}(L)}$$
 - Packing an 8B language model from 16-bit floats ($b = 16$, 16.0 GB weights) to 4-bit integers ($b = 4$, 4.0 GB weights plus ~0.25 GB group-scale overhead) on a 200 GB/s unified-memory laptop reduces bytes moved per word nearly 3.8×, lifting theoretical decode speed from `12.31` to `44.44` words/s (`3.61×`) while fitting comfortably inside 16 GB laptop RAM.
 
 ## Evidence Boundaries

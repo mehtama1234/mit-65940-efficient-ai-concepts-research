@@ -10,12 +10,12 @@
   "review_status": "draft_awaiting_meaning_review",
   "claims_allowed": false,
   "why_ladder": {
-    "what_changed": "Combining Data Parallelism (with ZeRO/FSDP state sharding), Tensor Parallelism (within fast intra-node NVLink), Pipeline Parallelism (across nodes with microbatching), and Ring/Recursive-Halving All-Reduce.",
-    "why_it_helps": "Placing high-frequency Tensor Parallelism on fast intra-node links, sharding redundant optimizer states with ZeRO, and feeding many microbatches into Pipeline Parallelism shrinks both network stalls and idle pipeline bubbles.",
+    "what_changed": "Combining Data Parallelism (with ZeRO/FSDP state sharding), Number grid Parallelism (within fast intra-node NVLink), Pipeline Parallelism (across nodes with microbatching), and Ring/Recursive-Halving All-Reduce.",
+    "why_it_helps": "Placing high-frequency Number grid Parallelism on fast intra-node links, sharding redundant optimizer states with ZeRO, and feeding many microbatches into Pipeline Parallelism shrinks both network stalls and idle pipeline bubbles.",
     "why_that_matters": "Splitting one giant model across hundreds of GPUs turns inter-chip synchronization delay and pipeline wait bubbles into the dominant bottleneck whenever communication outruns local compute.",
     "fundamental_limit": "feedback_or_delay",
     "simple_picture": "Picture an assembly line across two buildings: workers at the same table can hand parts back and forth every second, but shipping across the street only pays off if you send full crates in steady waves so nobody sits idle.",
-    "disproof_test": "If placing Tensor Parallelism across slow Ethernet nodes achieves the same scaling efficiency as keeping it inside an NVLink node, then interconnect synchronization delay is not governing parallelism placement."
+    "disproof_test": "If placing Number grid Parallelism across slow Ethernet nodes achieves the same scaling efficiency as keeping it inside an NVLink node, then interconnect synchronization delay is not governing parallelism placement."
   },
   "mml": {
     "question_and_purpose": "When a model is too big for one GPU, how do you split training across many chips without spending all your time waiting on network wires?",
@@ -32,17 +32,17 @@
     "familiar_situation": "Running a restaurant kitchen where prep, grill, and plating stations stay busy only when orders flow in a continuous wave rather than cooking one full table before starting the next.",
     "what_analogy_does_not_preserve": "Kitchen stations only pass food forward, whereas neural network training must also pass backward gradients in reverse order, creating a two-way pipeline schedule (like 1F1B) and weight-sync barriers.",
     "transfer": {
-      "unfamiliar_puzzle": "A team trains a 70B model across 8 servers (8 GPUs per server, fast NVLink inside each server, slower Ethernet between servers). They put 8-way Tensor Parallelism across the 8 servers and training crawls. How should they remap DP, TP, and PP?",
-      "same_mechanism_note": "Both cases hit feedback_or_delay and waiting_or_movement: Tensor Parallelism syncs every layer and belongs inside fast intra-node NVLink, while Pipeline Parallelism (with enough microbatches) and ZeRO/DP tolerate slower inter-node links."
+      "unfamiliar_puzzle": "A team trains a 70B model across 8 servers (8 GPUs per server, fast NVLink inside each server, slower Ethernet between servers). They put 8-way Number grid Parallelism across the 8 servers and training crawls. How should they remap DP, TP, and PP?",
+      "same_mechanism_note": "Both cases hit feedback_or_delay and waiting_or_movement: Number grid Parallelism syncs every layer and belongs inside fast intra-node NVLink, while Pipeline Parallelism (with enough microbatches) and ZeRO/DP tolerate slower inter-node links."
     },
     "rubric": {
-      "strong": "Moves 8-way Tensor Parallelism inside each 8-GPU NVLink server, uses Pipeline Parallelism (with microbatch count m >> p to shrink the (p-1)/(m+p-1) bubble) and/or ZeRO/FSDP Data Parallelism across the 8 servers, overlapping communication with compute.",
-      "partial": "Recognizes that Tensor Parallelism needs fast intra-node links and suggests switching it inside nodes, without addressing pipeline bubble size or ZeRO state sharding.",
-      "misconception": "Assumes adding more microbatches fixes Tensor Parallelism over slow Ethernet or tries to run pure unsharded Data Parallelism for a 70B model on 80 GB GPUs."
+      "strong": "Moves 8-way Number grid Parallelism inside each 8-GPU NVLink server, uses Pipeline Parallelism (with microbatch count m >> p to shrink the (p-1)/(m+p-1) bubble) and/or ZeRO/FSDP Data Parallelism across the 8 servers, overlapping communication with compute.",
+      "partial": "Recognizes that Number grid Parallelism needs fast intra-node links and suggests switching it inside nodes, without addressing pipeline bubble size or ZeRO state sharding.",
+      "misconception": "Assumes adding more microbatches fixes Number grid Parallelism over slow Ethernet or tries to run pure unsharded Data Parallelism for a 70B model on 80 GB GPUs."
     },
     "precise_terms": [
       {
-        "term": "Tensor Parallelism (TP)",
+        "term": "Number grid Parallelism (TP)",
         "plain_meaning": "Splitting individual layers across chips on fast local wires inside one server"
       },
       {

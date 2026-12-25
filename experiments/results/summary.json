@@ -3,7 +3,7 @@
   "labs": {
     "roofline_crossover": {
       "title": "Roofline Crossover: Decode (B=1) vs Prefill (B=512)",
-      "hardware": "H100-class FP16 (989 TFLOP/s, 3.35 TB/s HBM, ridge=295.2 FLOPs/byte)",
+      "hardware": "H100-class FP16 (989 trillion math steps per second, 3.35 TB/s main chip memory, ridge=295.2 FLOPs/byte)",
       "ridge_point_flops_per_byte": 295.22,
       "rows": [
         {
@@ -70,10 +70,10 @@
       }
     },
     "quantization_outliers": {
-      "title": "Outlier-Channel Quantization Error (INT4, 50x Outliers)",
+      "title": "Outlier-Channel Number-rounding Error (INT4, 50x Outliers)",
       "rows": [
         {
-          "method": "Per-Tensor INT4",
+          "method": "Per-Number grid INT4",
           "mse": 0.08704
         },
         {
@@ -81,16 +81,16 @@
           "mse": 0.04591
         },
         {
-          "method": "SmoothQuant Migration INT4",
+          "method": "outlier-smoothing rounding Migration INT4",
           "mse": 0.00302
         }
       ],
       "error_reduction_factor": 28.82,
       "chart": {
         "labels": [
-          "Per-Tensor INT4",
+          "Per-Number grid INT4",
           "Per-Group (G=32) INT4",
-          "SmoothQuant Migration INT4"
+          "outlier-smoothing rounding Migration INT4"
         ],
         "values": [
           0.08704,
@@ -101,7 +101,7 @@
       }
     },
     "kv_cache_paging": {
-      "title": "KV-Cache Memory Waste: Contiguous vs PagedAttention",
+      "title": "past-word note-Cache Memory Waste: Contiguous vs PagedAttention",
       "num_requests": 64,
       "max_context": 2048,
       "block_size_tokens": 16,
@@ -117,11 +117,11 @@
           62.08,
           1.04
         ],
-        "unit": "% reserved KV memory wasted"
+        "unit": "% reserved past-word note memory wasted"
       }
     },
     "nm_sparsity": {
-      "title": "50% Pruning Speedup: Unstructured CSR vs 2:4 Structured Tensor Cores",
+      "title": "50% Pruning Speedup: Unstructured CSR vs 2:4 Structured matrix-math units",
       "rows": [
         {
           "scheme": "Dense FP16",

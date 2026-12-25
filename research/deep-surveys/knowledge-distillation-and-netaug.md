@@ -10,7 +10,7 @@ Why do hard one-hot class labels starve small models of learning signal, and why
 
 - `raw-material/slides/text/lec-09.txt` (84 slides) — SHA-256 `0d3e731c48702e05…`
 - `analysis/lectures/lec-09.md` — SHA-256 `dcc83996a93da3c6…`
-- `analysis/why-ladder/knowledge-distillation-capacity-transfer.json` — SHA-256 `26452224fcd5d565…`
+- `analysis/why-ladder/knowledge-student copying-capacity-transfer.json` — SHA-256 `26452224fcd5d565…`
 
 ## Scope & Local Evidence
 
@@ -29,9 +29,9 @@ Dedicated deep-dive chapter for MIT 6.5940 Fall 2026 Lecture 9 (`raw-material/sl
 1. **Temperature-Scaled Soft Targets (Dark Signal):**
    - Softened probability at temperature `T > 1`: `p_i(T) = exp(z_i / T) / Σ_j exp(z_j / T)`.
    - Combined transfer objective:
-     `L = (1 - λ) CE(y, p_S(1)) + λ T^2 KL(p_T(T) || p_S(T))`.
+     `L = (1 - λ) CE(y, p_S(1)) + λ T^2 distribution-drift(p_T(T) || p_S(T))`.
    - The `T^2` factor restores gradient magnitude because `∂p_i(T)/∂z_i` scales as `1/T`.
-   - In the high-`T` limit (`T >> |z|`), KL matching reduces to matching zero-mean logits `||z_T - z_S||_2^2`, exposing rich inter-class similarity ratios erased by one-hot labels (`0.504` bits at `T = 1` → `1.798` bits at `T = 4`).
+   - In the high-`T` limit (`T >> |z|`), distribution-drift matching reduces to matching zero-mean raw choice scores `||z_T - z_S||_2^2`, exposing rich inter-class similarity ratios erased by one-hot labels (`0.504` bits at `T = 1` → `1.798` bits at `T = 4`).
 2. **NetAug (Reverse Dropout for Tiny Models):**
    - Tiny models suffer from *underfitting* rather than overfitting; traditional data augmentation or dropout hurts them.
    - NetAug embeds the tiny target model inside wider auxiliary supernetworks during training (`L_total = L_tiny + α L_aug_wide`), transferring extra gradient capacity without adding a single math operation or byte at test time.

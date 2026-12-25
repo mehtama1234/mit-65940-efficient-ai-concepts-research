@@ -12,14 +12,14 @@ Why does a single unusually large weight ruin the accuracy of an entire layer wh
 - `raw-material/slides/text/lec-06.txt` (80 slides) — SHA-256 `f12a86891a407431…`
 - `analysis/lectures/lec-05.md` — SHA-256 `b189458d0088102d…`
 - `analysis/lectures/lec-06.md` — SHA-256 `1c52fe79a99affec…`
-- `analysis/why-ladder/linear-quantization-granularity-qat.json` — SHA-256 `7c2f4f05eb3e8c6d…`
+- `analysis/why-ladder/linear-number-rounding-granularity-qat.json` — SHA-256 `7c2f4f05eb3e8c6d…`
 
 ## Scope & Local Evidence
 
 This survey synthesizes MIT 6.5940 Fall 2026 Lectures 5 and 6 (and Lab 4 on low-bit number packing).
 
 - **Lecture 5 (`raw-material/slides/text/lec-05.txt`):** Introduces floating-point versus integer number formats, K-Means weight clustering (Deep Compression), affine linear scaling `r = S(q - Z)`, and integer-only matrix multiplication and fully-connected layers.
-- **Lecture 6 (`raw-material/slides/text/lec-06.txt`):** Extends integer arithmetic to convolution, compares post-training granularities (whole-array, per-channel, per-group), range calibration (Min-Max, entropy/KL divergence, MSE), rounding-aware training (QAT with Straight-Through Estimator), binary and ternary networks (BNN, TTQ), and mixed-precision search (HAQ).
+- **Lecture 6 (`raw-material/slides/text/lec-06.txt`):** Extends integer arithmetic to convolution, compares post-training granularities (whole-array, per-channel, per-group), range calibration (Min-Max, entropy/distribution-drift divergence, MSE), rounding-aware training (QAT with Straight-Through Estimator), binary and ternary networks (BNN, TTQ), and mixed-precision search (HAQ).
 
 ## First-Principles Causal Chain
 
@@ -42,7 +42,7 @@ Lectures 5 and 6 derive integer-only linear operators, post-training calibration
      Because `M = S_X S_W / S_Y ∈ (0, 1)` is fixed offline, hardware approximates `M ≈ 2^(-n) M_0` with an integer multiply and arithmetic right-shift (`>> n`) — zero floating-point ops at runtime.
 2. **Range Calibration (Lecture 6):**
    - **Min-Max:** Zero clipping error, maximal rounding noise under outliers (`Δ = (r_max - r_min) / (2^b - 1)`).
-   - **MSE / KL (Entropy) Calibration:** Search clipping threshold `α < r_max` minimizing `E[(x - Q_α(x))^2]` or `D_KL(P || Q_α)` to trade rare tail clipping for dense core resolution.
+   - **MSE / distribution-drift (Entropy) Calibration:** Search clipping threshold `α < r_max` minimizing `E[(x - Q_α(x))^2]` or `D_KL(P || Q_α)` to trade rare tail clipping for dense core resolution.
 3. **Rounding-Aware Training & Straight-Through Estimator (STE):**
    - Forward: `w_q = S * (clamp(round(w / S) + Z, q_min, q_max) - Z)`.
    - Backward (STE): `∂w_q / ∂w = 1` inside `[r_min, r_max]` and `0` outside, letting gradient descent update 32-bit shadow weights around discrete rounding noise.
