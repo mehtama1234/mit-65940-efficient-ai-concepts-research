@@ -217,7 +217,7 @@ def render_landing_page(doc_title, doc_meta, sections, plates, labs):
     {mechanism_flow_html(AHA)}
   </section>
   {plates_block}
-  {build_lab_scorecard_figure(labs)}
+  {build_lab_scorecard_figure(labs, sections)}
   <section style="margin-top:28px;">
     <div class="s2s-kicker">DEEP FIRST-PRINCIPLES CONCEPTS · CLICK ANY TOPIC TO READ THE FULL MECHANISM</div>
     <div class="s2s-mod-grid">{"".join(chapter_cards)}</div>
@@ -322,7 +322,7 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
   {dark_espresso_act_band(AHA)}
   {mechanism_flow_html(AHA)}
   {plate_html}
-  {build_lab_scorecard_figure(labs)}
+  {build_lab_scorecard_figure(labs, sections)}
   {"".join(sec_blocks)}
   <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
@@ -378,7 +378,7 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
         f'<section class="slide" data-title="Measured Evidence Summary">'
         f'<div class="slide-kicker">MEASURED EVIDENCE SUMMARY</div>'
         f'<h2>{html.escape(AHA.get("band_head", ""))}</h2>'
-        f'{build_lab_scorecard_figure(labs)}'
+        f'{build_lab_scorecard_figure(labs, sections)}'
         f'</section>'
     )
     out = f"""<!DOCTYPE html>
@@ -449,6 +449,42 @@ def render_deck(doc_title, doc_meta, sections, plates, labs):
     (SITE_DIR / "deck.html").write_text(out, encoding="utf-8")
 
 
+
+def render_derived_markdown(doc_title, doc_meta, sections):
+    wp_dir = REPO_DIR / "whitepaper"
+    sl_dir = REPO_DIR / "slides"
+    wp_dir.mkdir(parents=True, exist_ok=True)
+    sl_dir.mkdir(parents=True, exist_ok=True)
+    clean_title = doc_title.replace(": First-Principles Canonical Reference", "").replace(": Canonical Reference", "").replace(": First-Principles Canonical Landscape", "")
+    wp_lines = [f"# {clean_title} — Whitepaper", "", f"> {doc_meta}", "", "---", ""]
+    for s in sections:
+        f = s["fields"]
+        wp_lines.extend([f"## {s['num']} · {s['head']}", "", f"*{s['sub']}*", "", f"**Core Why-Question:** {f.get('Why-Question', '')}", ""])
+        for p in s["paragraphs"]:
+            wp_lines.extend([p, ""])
+        wp_lines.extend([
+            f"- **What happens:** {f.get('What happens', '')}",
+            f"- **Why it works:** {f.get('Why it works', '')}",
+            f"- **Why it breaks:** {f.get('Why it breaks', '')}",
+            f"- **How to prove it wrong:** {f.get('How to prove it wrong', '')}",
+            f"- **Evidence:** {f.get('Verified proof', '')}",
+            f"- **Takeaway:** {f.get('Takeaway', '')}",
+            "",
+        ])
+    (wp_dir / f"{SLUG}-whitepaper.md").write_text("\n".join(wp_lines), encoding="utf-8")
+
+    sl_lines = [f"# {clean_title} — Keynote Slide Deck", "", f"> {doc_meta}", "", "---", "", f"## Slide 01 · {clean_title}", "", f"*{AHA.get('band_head', '')}*", ""]
+    for idx, s in enumerate(sections, 2):
+        f = s["fields"]
+        sl_lines.extend([
+            "---", "", f"## Slide {idx:02d} · {s['head']}", "", f"*{s['sub']}*", "", f"**Why-Question:** {f.get('Why-Question', '')}", "",
+            f"- **What happens:** {f.get('What happens', '')}", f"- **Why it works:** {f.get('Why it works', '')}",
+            f"- **Why it breaks:** {f.get('Why it breaks', '')}", f"- **Disproof test:** {f.get('How to prove it wrong', '')}",
+            f"- **Evidence:** {f.get('Verified proof', '')}", f"- **Takeaway:** {f.get('Takeaway', '')}", "",
+            f"<!-- Speaker Notes: {f.get('Speaker note', '')} -->", "",
+        ])
+    (sl_dir / f"{SLUG}-keynote-deck.md").write_text("\n".join(sl_lines), encoding="utf-8")
+
 def main():
     doc_title, doc_meta, sections = parse_canonical_md(MD_PATH)
     labs = []
@@ -459,6 +495,7 @@ def main():
     render_landing_page(doc_title, doc_meta, sections, plates, labs)
     render_whitepaper(doc_title, doc_meta, sections, plates, labs)
     render_deck(doc_title, doc_meta, sections, plates, labs)
+    render_derived_markdown(doc_title, doc_meta, sections)
     print(f"[{REPO_DIR.name}] Rendered domain-AHA insights (0 internal clutter) across index, whitepaper, and deck")
 
 

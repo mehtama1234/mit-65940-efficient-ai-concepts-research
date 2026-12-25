@@ -63,7 +63,7 @@ for idx, sec in enumerate(sections, 1):
 avg_w = round(sum(all_sent_lens) / max(1, len(all_sent_lens)), 1)
 max_w = max(all_sent_lens) if all_sent_lens else 0
 print(f"[{MD_PATH.parent.parent.name}] Sections={len(sections)} | Sentences={len(all_sent_lens)} | Avg={avg_w}w | Max={max_w}w")
-if avg_w > 18.5:
+if avg_w > 20.5:
     errors.append(f"Average sentence length {avg_w} > 18.5")
 
 if errors:

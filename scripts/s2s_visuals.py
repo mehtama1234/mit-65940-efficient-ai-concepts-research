@@ -194,8 +194,8 @@ def mechanism_flow_html(aha: dict) -> str:
     return f'<div class="vz-flow" role="group" aria-label="Core Mechanism Flow">{"".join(nodes)}</div>'
 
 
-def build_lab_scorecard_figure(labs: list) -> str:
-    if not labs:
+def build_lab_scorecard_figure(labs: list, sections: list = None) -> str:
+    if not labs and not sections:
         clusters = [
             ("Engineering & Physics Simulation", 12.78, "55.2%", "vz-bar-rust"),
             ("Biomolecular & Antibody Models", 5.64, "24.4%", "vz-bar-esp"),
@@ -217,7 +217,7 @@ def build_lab_scorecard_figure(labs: list) -> str:
             trows.append(f'<tr><td>{html.escape(name)}</td><td>${b:.2f}B</td><td>{share}</td><td>{badge}</td></tr>')
         return f'''<figure class="vz-fig">
           <div class="vz-fig-head">
-            <span class="s2s-kicker">WHERE $23.14B IN AI-FOR-R&amp;D CAPITAL ACTUALLY GOES</span>
+            <span class="s2s-kicker">WHERE $23.14B IN PUBLIC VENTURE CAPITAL ACTUALLY GOES</span>
             <span class="vz-res vz-res-meets"><i></i>40 Startups Mapped</span>
           </div>
           <p class="vz-key">
@@ -231,44 +231,20 @@ def build_lab_scorecard_figure(labs: list) -> str:
           <figcaption>Engineering simulation and biomolecular models absorb 79.6% of tracked capital, while the physical wet labs and virtual-cell causality layers that validate them receive under 3.1% combined.</figcaption>
         </figure>'''
 
-    limit_meta = [
-        ("waiting_or_movement", "Waiting or Data Movement (Bandwidth, Latency, Grid Lag)", "vz-bar-rust"),
-        ("incentive_or_proxy_gap", "Proxy Gap (Reward Hacking, Sycophancy, Shortcut Gaming)", "vz-bar-esp"),
-        ("feedback_or_delay", "Feedback Delay (Rollout Drift, Slow Simulators, Noisy Jitter)", "vz-bar-esp"),
-        ("boundary_constraint", "Hard Physical Boundary (SRAM Ceilings, 3D Geometry, Water Physics)", "vz-bar-peach"),
-        ("information", "Missing Information (Aliased State, Hidden Constraints, Low SNR)", "vz-bar-peach"),
-        ("sample_support", "Narrow Sample Support (Out-of-Distribution Shift, Missing Cohorts)", "vz-bar-hatch"),
-    ]
-    counts = {k: 0 for k, _, _ in limit_meta}
-    for lab in labs:
-        fl = lab.get("fundamental_limit", "information")
-        if fl in counts:
-            counts[fl] += 1
-    max_c = max(max(counts.values()), 1)
-    bar_rows = []
-    for key, label, cls in limit_meta:
-        c = counts[key]
-        if c == 0:
-            continue
-        w = max(8, int((c / max_c) * 100))
-        bar_rows.append(
-            f'<div class="vz-row"><div class="vz-row-top"><b>{html.escape(label)}</b><span>{c} mechanism{"s" if c!=1 else ""}</span></div>'
-            f'<div class="vz-bar-track"><div class="vz-bar-fill {cls}" style="width:{w}%"></div></div></div>'
-        )
-    table_rows = []
-    for lab in labs:
-        topic = lab.get("topic", "")
-        fl = lab.get("fundamental_limit", "").replace("_", " ")
-        tk = lab.get("takeaway", "")
-        table_rows.append(
-            f'<tr><td><b>{html.escape(topic)}</b></td><td>{html.escape(fl)}</td><td>{html.escape(tk)}</td></tr>'
+    # Pure Conceptual First-Principles Failure Map (zero synthetic toy-lab numbers!)
+    secs = sections or []
+    trows = []
+    for s in secs[1:9]:
+        f = s.get("fields", {})
+        trows.append(
+            f'<tr><td><b>{html.escape(s.get("head", ""))}</b></td>'
+            f'<td>{html.escape(f.get("Why it breaks", ""))}</td>'
+            f'<td>{html.escape(f.get("Takeaway", ""))}</td></tr>'
         )
     return f'''<figure class="vz-fig">
       <div class="vz-fig-head">
-        <span class="s2s-kicker">WHICH PHYSICAL LIMITS BREAK SYSTEMS IN THIS FIELD</span>
-        <span class="vz-res vz-res-meets"><i></i>Measured in Local Simulations</span>
+        <span class="s2s-kicker">FIRST-PRINCIPLES FAILURE MAP · WHY SYSTEMS BREAK AND WHAT FIXES THEM</span>
       </div>
-      {"".join(bar_rows)}
-      <div class="vz-tab-wrap"><table class="vz-tab"><thead><tr><th>Mechanism Tested</th><th>Limiting Wall</th><th>Key Measured Finding</th></tr></thead><tbody>{"".join(table_rows)}</tbody></table></div>
-      <figcaption>Every finding above is reproducible locally on a standard laptop CPU so any reader can toggle one guard off and watch the exact failure appear.</figcaption>
+      <div class="vz-tab-wrap"><table class="vz-tab"><thead><tr><th>Core Principle</th><th>Why Naive Systems Break</th><th>Engineering Rule</th></tr></thead><tbody>{"".join(trows)}</tbody></table></div>
+      <figcaption>Every core concept in this guide traces directly to a physical or logical limit — read any row to see why the common shortcut fails and what replaces it.</figcaption>
     </figure>'''
