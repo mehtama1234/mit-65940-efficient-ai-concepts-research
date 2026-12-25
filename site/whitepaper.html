@@ -27,84 +27,31 @@
   .s2s-essay { margin:0 0 18px; }
   .s2s-prose { font-size:16px; line-height:1.68; color:var(--p2c-ink,#211a16); margin:0 0 12px; }
   .s2s-grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
-  .s2s-card { background:var(--p2c-page,#f4ede1); border:1px solid var(--p2c-line,#dccfba); border-radius:8px; padding:13px 15px; }
-  .s2s-card-rust { border-left:3px solid var(--p2c-rust,#9b4019); background:var(--p2c-tint,#f5e6d3); }
-  .s2s-card h3 { margin:0 0 6px; font-family:"JetBrains Mono",monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--p2c-esp,#3a2e26); }
-  .s2s-card p { margin:0; font-size:14px; color:var(--p2c-ink,#211a16); }
-  .s2s-proof { margin-top:14px; padding:10px 14px; background:var(--p2c-sand,#ece4d5); border-radius:6px; font-size:13.5px; color:var(--p2c-esp,#3a2e26); }
-  .s2s-takeaway { margin-top:10px; padding:11px 14px; background:var(--p2c-esp,#3a2e26); color:var(--p2c-paper,#fbf8f2); border-radius:6px; font-size:14px; }
-  .s2s-takeaway strong { color:var(--p2c-peach,#e3b98f); }
-  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--p2c-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--p2c-mute,#54493f); }
-  @media print { body { background:#ffffff; } .s2s-chapter { break-inside:avoid; } }
-  
-  :root {
-    --p2c-page: #f4ede1; --p2c-paper: #fbf8f2; --p2c-sand: #ece4d5; --p2c-line: #dccfba;
-    --p2c-ink: #211a16; --p2c-esp: #3a2e26; --p2c-esp-2: #4a3a2f; --p2c-mute: #54493f;
-    --p2c-rust: #9b4019; --p2c-peach: #e3b98f; --p2c-peach-deep: #d3a273; --p2c-tint: #f5e6d3;
-    --p2c-mid: #8f7d69; --p2c-red: #8b2e1f; --p2c-on-dark: #f4ede1; --p2c-on-dark-mute: #c9b8a2;
-  }
-  /* Sense-to-Silicon Result State Badges (shape + word, never color alone) */
-  .vz-res { display:inline-flex; align-items:center; gap:6px; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:500; color:var(--p2c-ink); }
-  .vz-res i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1.8px solid var(--p2c-ink); flex:0 0 auto; }
-  .vz-res-meets i { background:var(--p2c-ink); }
-  .vz-res-not-ruled-out i { background:linear-gradient(90deg,var(--p2c-ink) 50%,transparent 50%); }
-  .vz-res-unknown i { border-style:dashed; border-color:var(--p2c-mid); }
-  .vz-res-unknown { color:var(--p2c-mute); }
-  .vz-res-fails { color:var(--p2c-rust); }
-  .vz-res-fails i { border:0; border-radius:0; background:linear-gradient(45deg,transparent 41%,var(--p2c-rust) 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,var(--p2c-rust) 41% 59%,transparent 59%); }
-
-  /* Sense-to-Silicon Dark Espresso Act Band */
-  .s2s-act-band { background:var(--p2c-esp); color:var(--p2c-on-dark); border-radius:10px; padding:22px 26px; margin:24px 0; border:1px solid var(--p2c-esp-2); }
-  .s2s-act-band .s2s-kicker { color:var(--p2c-peach); }
-  .s2s-act-band h2 { font-family:"Fraunces",Georgia,serif; color:var(--p2c-on-dark); margin:6px 0 8px; font-size:23px; font-weight:400; }
-  .s2s-act-band p { color:var(--p2c-on-dark-mute); margin:0 0 14px; font-size:14.5px; }
-  .s2s-act-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; }
-  .s2s-act-tile { background:var(--p2c-esp-2); border:1px solid rgba(227,185,143,0.28); border-radius:8px; padding:12px 14px; }
-  .s2s-act-tile .big { font-family:"Fraunces",Georgia,serif; font-size:26px; color:var(--p2c-peach); line-height:1.1; display:block; margin-bottom:4px; }
-  .s2s-act-tile .lbl { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--p2c-on-dark); text-transform:uppercase; letter-spacing:0.05em; display:block; }
-  .s2s-act-tile small { display:block; margin-top:4px; font-size:12px; color:var(--p2c-on-dark-mute); }
-
-  /* Sense-to-Silicon Mechanism Flow Diagram (.vz-flow) */
-  .vz-flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:16px 0; }
-  .vz-node { flex:1 1 140px; border:1.5px solid var(--p2c-ink); border-radius:10px; padding:11px 13px; background:var(--p2c-paper); display:flex; flex-direction:column; gap:4px; min-width:0; }
-  .vz-node b { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--p2c-mute); }
-  .vz-node .v { font-family:"Fraunces",Georgia,serif; font-size:18px; color:var(--p2c-ink); line-height:1.2; }
-  .vz-node small { font-size:12.5px; color:var(--p2c-mute); line-height:1.38; }
-  .vz-node.dashed { border-style:dashed; border-color:var(--p2c-mid); background:repeating-linear-gradient(45deg,transparent 0 6px,#f1e8d9 6px 8px); }
-  .vz-node.hot { background:var(--p2c-tint); border-color:var(--p2c-rust); }
-  .vz-node.hot b { color:var(--p2c-rust); }
-  .vz-arrow { align-self:center; font-family:"Fraunces",Georgia,serif; font-size:22px; color:var(--p2c-rust); padding:0 2px; }
-
-  /* Sense-to-Silicon Quantitative Figure Card & Bar Track (.vz-fig) */
-  .vz-fig { margin:20px 0; padding:18px 20px; border:1px solid var(--p2c-line); border-radius:10px; background:var(--p2c-paper); }
-  .vz-fig-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
-  .vz-fig figcaption { font-size:13px; color:var(--p2c-mute); margin-top:10px; }
-  .vz-key { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:12px; font-family:"JetBrains Mono",monospace; color:var(--p2c-ink); margin:0 0 10px; }
-  .vz-key span { display:inline-flex; align-items:center; gap:6px; }
-  .vz-key i { display:inline-block; width:16px; height:10px; border-radius:2px; }
-  .vz-row { margin:10px 0; }
-  .vz-row-top { display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-bottom:4px; }
-  .vz-row-top b { color:var(--p2c-ink); font-weight:500; }
-  .vz-row-top span { font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--p2c-rust); }
-  .vz-bar-track { height:14px; background:var(--p2c-sand); border:1px solid var(--p2c-line); border-radius:4px; overflow:hidden; position:relative; }
-  .vz-bar-fill { height:100%; border-radius:3px; }
-  .vz-bar-esp { background:var(--p2c-esp); }
-  .vz-bar-rust { background:var(--p2c-rust); }
-  .vz-bar-peach { background:var(--p2c-peach-deep); }
-  .vz-bar-hatch { background:repeating-linear-gradient(45deg,var(--p2c-sand) 0 4px,var(--p2c-line) 4px 6px); border-right:2px solid var(--p2c-rust); }
-  .vz-tab-wrap { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
-  .vz-tab { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:12px; }
-  .vz-tab th, .vz-tab td { text-align:left; padding:6px 8px; border-top:1px solid var(--p2c-line); vertical-align:top; }
-  .vz-tab thead th { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; color:var(--p2c-mute); background:var(--p2c-sand); }
-
-  /* Chapter Icon Header + Hero Isometric Frame */
-  .s2s-ch-head { display:flex; align-items:flex-start; gap:14px; }
-  .s2s-ch-icon { flex:0 0 44px; width:44px; height:44px; background:var(--p2c-sand); border:1px solid var(--p2c-line); border-radius:8px; display:flex; align-items:center; justify-content:center; padding:4px; }
-  .s2s-hero-grid { display:grid; grid-template-columns:1.35fr 0.65fr; gap:24px; align-items:center; }
-  .s2s-iso-stage { background:var(--p2c-paper); border:1.5px solid var(--p2c-line); border-radius:10px; padding:14px; text-align:center; }
-  .s2s-iso-stage figcaption { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--p2c-mute); margin-top:6px; }
-  @media (max-width:760px) { .s2s-hero-grid { grid-template-columns:1fr; } .vz-arrow { transform:rotate(90deg); flex-basis:100%; text-align:center; } }
-
+  .s2s-card { background:var(--s2s-page,#f4ede1); border:1px solid var(--s2s-line,#dccfba); border-radius:6px; padding:13px 15px; }
+  .s2s-card-rust { border-left:3px solid var(--s2s-rust,#9b4019); }
+  .s2s-card h3 { margin:0 0 6px; font-family:"JetBrains Mono",monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--s2s-espresso,#3a2e26); }
+  .s2s-card p { margin:0; font-size:14px; color:var(--s2s-ink,#211a16); }
+  .s2s-proof { margin-top:14px; padding:10px 14px; background:var(--s2s-sand,#ece4d5); border-radius:4px; font-size:13.5px; color:var(--s2s-espresso,#3a2e26); }
+  .s2s-takeaway { margin-top:10px; padding:11px 14px; background:var(--s2s-espresso,#3a2e26); color:var(--s2s-paper,#fbf8f2); border-radius:4px; font-size:14px; }
+  .s2s-takeaway strong { color:var(--s2s-peach,#e3b98f); }
+  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--s2s-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--s2s-muted,#54493f); }
+  @media print { body { background:#fbf8f2; } .s2s-chapter { break-inside:avoid; } }
+</style>
+<style id="s2s-house-kit">
+/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}
+:root{
+  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;
+  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;
+  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;
+  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;
+  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
 </style>
 </head>
 <body>
@@ -289,5 +236,44 @@
     </svg></div><div><div class="s2s-kicker">CHAPTER 13 · HAND-WRITTEN FIRST PRINCIPLES</div><h2>Hardware-Aware Compression Will Shift Everyday AI Onto Private Local Devices Through 2031</h2></div></div><p class="s2s-sub"><em>[3-5 Year Outlook] Between 2027 and 2031, 4-bit outlier-safe weights, paged sparse caches, and IO-aware kernels will move routine inference from cloud racks onto local edge chips.</em></p><div class="s2s-why-box"><span class="s2s-why-label">DEEP WHY-QUESTION</span><p>Why will hardware-aligned compression deliver bigger cost and privacy gains than cloud GPU scaling alone over the next five years?</p></div><div class="s2s-essay"><p class='s2s-prose'>Cloud inference bills and regional electricity limits grow linearly with every daily user. Meanwhile, laptops, phones, and embedded sensors already sit idle with fast unified memory and zero per-token cloud cost. The historical barrier was purely memory footprint and bandwidth—weights and KV caches simply did not fit.</p><p class='s2s-prose'>Over the next three to five years, combining 4-bit group quantization, structured sparsity, sink-and-retrieval cache splitting, and IO-aware compilers will place capable reasoning and vision models directly on user devices. Cloud clusters will specialize in heavy training and frontier bursts while everyday private inference runs locally at near-zero marginal cost.</p></div><div class="s2s-grid-2"><div class="s2s-card"><h3>What Happens</h3><p>Hardware-aligned compression stacks shift routine language and vision inference onto private local devices while reserving cloud clusters for frontier bursts.</p></div><div class="s2s-card"><h3>Why It Works</h3><p>Cutting weight and cache bytes by 4x to 28x brings strong models cleanly inside consumer unified-memory and microcontroller SRAM budgets.</p></div><div class="s2s-card s2s-card-rust"><h3>Why It Breaks</h3><p>Boundary constraint: pushing compression past outlier-safe thresholds silently degrades rare reasoning edge cases unless calibrated on real tasks.</p></div><div class="s2s-card"><h3>How To Prove It Wrong</h3><p>Measure total cost per million tokens, privacy exposure, and task accuracy for local 4-bit quantized inference versus cloud APIs across everyday workloads.</p></div></div><div class="s2s-proof"><strong>Verified Proof:</strong> [3-5 Year Outlook] Grounded in 12 audited MIT 6.5940 hardware-physics labs spanning rooflines, 2:4 sparsity, INT4 outliers, TinyML SRAM, QLoRA, DuoAttention, FSDP, and disaggregated serving.</div><div class="s2s-takeaway"><strong>Takeaway:</strong> Design models and kernels directly for the memory hierarchy; efficiency is what turns frontier research into private, ubiquitous computing.</div></article>
   <footer>Rendered directly from hand-written content/first-principles-canonical.md using official Sense-to-Silicon (s2s) tokens, 2.5D isometric icons, flow diagrams, and self-hosted Fraunces, Inter Tight, and JetBrains Mono fonts.</footer>
 </div>
+
+<section class="s2s-house-figures" id="s2s-house-figures" style="margin:2.5rem auto;max-width:1040px;padding:1.5rem;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;color:#211a16;font-family:'Inter Tight',system-ui,sans-serif;">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;border-bottom:1px solid #dccfba;padding-bottom:0.75rem;">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9b4019;">Sense-to-Silicon Visual Plate</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#54493f;">Coffee &amp; Cream · 2.5D Isometric + Domain Chart</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;align-items:start;">
+    <figure style="margin:0;padding:1rem;background:#f4ede1;border:1px solid #dccfba;border-radius:6px;">
+      <figcaption style="font-family:'Fraunces',Georgia,serif;font-size:1.05rem;color:#211a16;margin-bottom:0.5rem;">Systolic MAC Array & W4A8 Quantized Weight Tile</figcaption>
+      <svg viewBox="0 0 600 245" width="100%" role="img" aria-label="Systolic MAC Array & W4A8 Quantized Weight Tile" style="display:block;height:auto;">
+        <polygon points="300,34 555,148 300,224 45,148" fill="#ece4d5" stroke="#dccfba" stroke-width="1.5"/>
+        <g class="s2s-iso-block"><polygon points="71.7,155.0 115.0,180.0 115.0,136.0 71.7,111.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="115.0,180.0 146.2,162.0 146.2,118.0 115.0,136.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="102.9,93.0 146.2,118.0 115.0,136.0 71.7,111.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="115.0" y="200.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">DRAM</text></g>
+    <g class="s2s-iso-block"><polygon points="183.4,146.0 225.0,170.0 225.0,102.0 183.4,78.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="225.0,170.0 254.4,153.0 254.4,85.0 225.0,102.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="212.9,61.0 254.4,85.0 225.0,102.0 183.4,78.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="225.0" y="190.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">SRAM Buffer</text></g>
+    <g class="s2s-iso-block"><polygon points="290.0,132.0 335.0,158.0 335.0,68.0 290.0,42.0" fill="#ebe3d6" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><polygon points="335.0,158.0 366.2,140.0 366.2,50.0 335.0,68.0" fill="#ddd3c4" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><polygon points="321.1,24.0 366.2,50.0 335.0,68.0 290.0,42.0" fill="#e3b98f" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><text x="335.0" y="178.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="600">Systolic Tile</text></g>
+    <g class="s2s-iso-block"><polygon points="411.9,153.0 450.0,175.0 450.0,119.0 411.9,97.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="450.0,175.0 477.7,159.0 477.7,103.0 450.0,119.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="439.6,81.0 477.7,103.0 450.0,119.0 411.9,97.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="450.0" y="195.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">INT4 Scale</text></g>
+      </svg>
+      <p style="margin:0.5rem 0 0;font-size:0.875rem;line-height:1.45;color:#54493f;">Weight-stationary systolic tile streaming activations from SRAM to minimize off-chip DRAM traffic.</p>
+    </figure>
+    <figure style="margin:0;padding:1rem;background:#f4ede1;border:1px solid #dccfba;border-radius:6px;">
+      <figcaption style="font-family:'Fraunces',Georgia,serif;font-size:1.05rem;color:#211a16;margin-bottom:0.5rem;">Quantization Bitwidth vs. Perplexity & Memory Footprint</figcaption>
+      <svg viewBox="0 0 540 245" width="100%" role="img" aria-label="Quantization Bitwidth vs. Perplexity & Memory Footprint" style="display:block;height:auto;">
+        <rect x="60" y="30" width="430" height="175" fill="#fbf8f2" stroke="#dccfba" stroke-width="1.2"/>
+        <line x1="60" y1="74" x2="490" y2="74" stroke="#ece4d5" stroke-width="1"/>
+        <line x1="60" y1="118" x2="490" y2="118" stroke="#ece4d5" stroke-width="1"/>
+        <line x1="60" y1="162" x2="490" y2="162" stroke="#ece4d5" stroke-width="1"/>
+        <line x1="60" y1="205" x2="490" y2="205" stroke="#211a16" stroke-width="1.5"/>
+        <line x1="60" y1="30" x2="60" y2="205" stroke="#211a16" stroke-width="1.5"/>
+        <polyline points="70,192 140,184 215,166 295,128 375,86 465,62" fill="none" stroke="#9b4019" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="375" cy="86" r="5.5" fill="#9b4019" stroke="#fbf8f2" stroke-width="2"/>
+        <line x1="375" y1="86" x2="375" y2="205" stroke="#9b4019" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="383" y="76" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019">W4A8 sweet spot (4-bit weights)</text>
+        <text x="275" y="232" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">Bits per Weight</text>
+        <text x="18" y="118" text-anchor="middle" transform="rotate(-90 18 118)" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">Throughput Gain (x)</text>
+      </svg>
+      <p style="margin:0.5rem 0 0;font-size:0.875rem;line-height:1.45;color:#54493f;">Deterministic domain regime curve rendered in Coffee &amp; Cream with <span style="color:#9b4019;font-weight:500;">#9b4019</span> focal operating point.</p>
+    </figure>
+  </div>
+</section>
+
 </body>
 </html>
