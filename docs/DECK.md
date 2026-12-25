@@ -15,7 +15,7 @@ Why do fast AI chips sit over 99% idle when writing one word at a time, and how 
 
 <!--
 Speaker Notes:
-Open with the governance boundary: every number in this deck is verified by deterministic Zero-GPU math models and inspected MIT 6.5940 Fall 2026 lecture slides. No live hardware benchmarks are fabricated, and claims_allowed remains false pending human review.
+Open with the governance boundary: every number in this deck is verified by deterministic deterministic math models and inspected MIT 6.5940 Fall 2026 lecture slides. No live hardware benchmarks are fabricated, and claims_allowed remains false pending human review.
 -->
 
 ---

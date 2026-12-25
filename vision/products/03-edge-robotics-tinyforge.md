@@ -15,6 +15,6 @@ A constraint-driven edge compiler where engineers declare `(Flash KB, SRAM KB, L
 
 Build a CLI taking a target MCU/edge-GPU memory & latency cap and emitting a verified MCUNetV2 patch-scheduled schedule + peak-SRAM report verified against Lab 04 bounds.
 
-## 4. Explicit Kill Criteria
+## 4. Falsification Threshold
 
 Kill if patch border recomputation erases latency gains on target edge sensors or if customer hardware diversity is too low to justify OFA supernet amortization.

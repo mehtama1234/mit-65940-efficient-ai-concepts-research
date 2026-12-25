@@ -15,6 +15,6 @@ An interactive sub-second visual/video synthesis runtime combining 32×–64× D
 
 Benchmark a DC-AE + linear/radial attention + W4A4 quantized diffusion pipeline on 1024px–4K generation, tracking latency, VRAM footprint, and fine-text/temporal consistency.
 
-## 4. Explicit Kill Criteria
+## 4. Falsification Threshold
 
 Kill if 32×–64× compression + W4A4 fails human visual quality checks on small text and multi-second object permanence compared to 8× FP16 baselines.

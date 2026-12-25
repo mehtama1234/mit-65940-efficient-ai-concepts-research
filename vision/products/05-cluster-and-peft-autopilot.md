@@ -15,6 +15,6 @@ A topology-aware training & post-training planner: inspects cluster NVLink/Ether
 
 Build a deterministic topology-to-3D-parallelism solver (extending Lab 11) + multi-tenant QLoRA adapter router tested on a 32B model inside a 48 GB GPU budget.
 
-## 4. Explicit Kill Criteria
+## 4. Falsification Threshold
 
 Kill if auto-generated 3D+ZeRO plans fail to recover >=25% MFU over default Megatron/FSDP templates or if low-rank QLoRA underfits target enterprise reasoning tasks.

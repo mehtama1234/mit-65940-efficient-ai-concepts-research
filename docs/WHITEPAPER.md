@@ -62,6 +62,6 @@ At `131,072` words (`128k` context), dense saved key-value history consumes **`1
 
 ## 5. Governance & Evidence Boundaries
 
-- All numeric claims in this whitepaper come exclusively from inspected MIT 6.5940 Fall 2026 lecture texts (`raw-material/slides/text/lec-01.txt` through `lec-22.txt`) and the 12 deterministic Zero-GPU math models in `data/exports/lab-verification-results.json`.
+- All numeric claims in this whitepaper come exclusively from inspected MIT 6.5940 Fall 2026 lecture texts (`raw-material/slides/text/lec-01.txt` through `lec-22.txt`) and the 12 deterministic deterministic math models in `data/exports/lab-verification-results.json`.
 - Guest Lectures I and II (Lectures 20–21) remain placeholder links on the official course schedule as of Dec 2, 2026; no uninspected guest-lecture numbers are included.
 - `review_status: draft_awaiting_meaning_review` and `claims_allowed: false` remain enforced until human Meaning Review completes.

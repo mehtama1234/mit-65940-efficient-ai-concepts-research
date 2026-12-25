@@ -15,6 +15,6 @@ An automated model-to-silicon precision compiler: ingests any FP16/BF16 LLM, VLM
 
 Run automated outlier profiling + SmoothQuant/AWQ/SVDQuant recipe selection on 3 open models (LLM, VLM, Diffusion) targeting INT4/FP4, measuring both kernel decode tok/s and task-eval retention against manual baselines.
 
-## 4. Explicit Kill Criteria
+## 4. Falsification Threshold
 
 Kill if automated recipe search fails to beat default AWQ/FP8 on either task-accuracy retention (>=2% gain) or latency (>=15% speedup) within a 30-minute calibration budget.

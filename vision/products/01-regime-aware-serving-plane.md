@@ -15,6 +15,6 @@ A closed-loop serving control plane sitting above vLLM/SGLang/TensorRT-LLM that 
 
 Instrument a 2-node SGLang/vLLM harness on mixed chat + coding-agent traces (concurrency 1–64, 4k–32k prompts) comparing static FP8 vs. static PD+EAGLE-3 vs. live regime-switching controller; measure P99 TTFT, P99 TPOT, and SLO-compliant goodput per GPU-hour.
 
-## 4. Explicit Kill Criteria
+## 4. Falsification Threshold
 
 Kill if regime switching adds >15 ms scheduling/KV-migration overhead or fails to beat the best static configuration by >=20% goodput/$ across realistic traffic swings.
