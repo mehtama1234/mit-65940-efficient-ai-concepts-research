@@ -1,6 +1,6 @@
 # Migrating Activation Spikes Onto Weights and Paging Saved Notes Multiplies Language Model Serving Capacity
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `waiting_or_movement`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

@@ -29,11 +29,11 @@ def page_shell(title: str, active: str, body_html: str) -> str:
     nav_items = [
         ("earlier-index.html", "Start", "start"),
         ("themes.html", "Themes", "themes"),
-        ("lectures.html", "Lectures (19)", "lectures"),
-        ("concepts.html", "Why-Ladder (15)", "concepts"),
-        ("papers.html", "Papers (21)", "papers"),
+        ("lectures.html", "Lectures", "lectures"),
+        ("concepts.html", "Why-Ladder", "concepts"),
+        ("papers.html", "Papers", "papers"),
         ("vision.html", "Platform Vision", "vision"),
-        ("labs.html", "Zero-GPU Labs", "labs"),
+        ("labs.html", "Simulations", "labs"),
         ("learn.html", "Workbench", "learn"),
     ]
     nav_links = "".join(
@@ -50,7 +50,23 @@ def page_shell(title: str, active: str, body_html: str) -> str:
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
-<style id="s2s-house-kit">\n/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */\n@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}\n@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}\n@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}\n@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}\n:root{\n  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;\n  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;\n  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;\n  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;\n  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;\n}\n</style>\n</head>
+<style id="s2s-house-kit">
+/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */
+@font-face{{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}}
+@font-face{{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}}
+@font-face{{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}}
+@font-face{{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}}
+@font-face{{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}}
+@font-face{{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}}
+:root{{
+  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;
+  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;
+  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;
+  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;
+  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
+}}
+</style>
+</head>
 <body>
   <header class="sd-nav">
     <div class="sd-nav-inner">
@@ -64,8 +80,8 @@ def page_shell(title: str, active: str, body_html: str) -> str:
   </main>
   <footer class="sd-footer">
     <div class="sd-footer-inner">
-      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladder + MML packets, and zero-GPU labs.</p>
-      <p>Review gate: all draft packets carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
+      <p>MIT 6.5940 (Fall 2026) TinyML &amp; Efficient AI Computing · Source-pinned slides, transcripts, 5-Rung Why-Ladders, and reproducible simulations.</p>
+      <p>Review gate: all draft briefs carry <code>draft_awaiting_meaning_review</code> until human Meaning Review.</p>
     </div>
   </footer>
   <script>
@@ -146,17 +162,17 @@ def build_index(packets: dict[str, dict]) -> str:
     body = f"""
     <section class="sd-hero">
       <h1>Why do fast AI chips spend most of their time waiting on memory wires instead of doing math?</h1>
-      <p class="sd-sub">MIT 6.5940 (Fall 2026) — TinyML &amp; Efficient AI Computing, distilled from 19 official slide decks and transcripts into 5 themes, 15 plain-language Why-Ladder packets, and 5 zero-GPU verification labs.</p>
+      <p class="sd-sub">MIT 6.5940 (Fall 2026) — TinyML &amp; Efficient AI Computing, distilled from official slide decks and transcripts into core themes, plain-language Why-Ladders, and reproducible hardware simulations.</p>
       <div class="sd-actions">
-        <a class="sd-btn sd-btn-primary" href="concepts.html">Explore 15 Why-Ladder Briefs</a>
-        <a class="sd-btn sd-btn-ghost" href="themes.html">View 5 Themes &amp; 15 Subthemes</a>
-        <a class="sd-btn sd-btn-ghost" href="labs.html">Run Zero-GPU Labs</a>
+        <a class="sd-btn sd-btn-primary" href="concepts.html">Explore Why-Ladder Briefs</a>
+        <a class="sd-btn sd-btn-ghost" href="themes.html">View Themes &amp; Subthemes</a>
+        <a class="sd-btn sd-btn-ghost" href="labs.html">Run Hardware Simulations</a>
       </div>
       <div class="sd-stats">
         <div class="sd-stat"><strong>19</strong><span>Official Fall 2026 Slide Decks</span></div>
         <div class="sd-stat"><strong>5 / 15</strong><span>Themes &amp; Subthemes Mapped</span></div>
-        <div class="sd-stat"><strong>{len(packets)}/15</strong><span>Validated MML Packets</span></div>
-        <div class="sd-stat"><strong>{len(EXP["labs"])}</strong><span>Zero-GPU Verification Labs</span></div>
+        <div class="sd-stat"><strong>{len(packets)}</strong><span>Plain-Language Concept Briefs</span></div>
+        <div class="sd-stat"><strong>{len(EXP["labs"])}</strong><span>Reproducible Hardware Simulations</span></div>
       </div>
     </section>
     <h2>Five First-Principles Doors</h2>
@@ -189,7 +205,7 @@ def build_themes(packets: dict[str, dict]) -> str:
             <tbody>{"".join(rows)}</tbody>
           </table>
         </section>""")
-    return page_shell("Themes & Subthemes", "themes", "<h1>5 Themes &amp; 15 Subthemes</h1>" + "".join(sections))
+    return page_shell("Themes & Subthemes", "themes", "<h1>Five Doors Into Efficient AI Computing</h1>" + "".join(sections))
 
 
 def build_lectures() -> str:
@@ -204,10 +220,10 @@ def build_lectures() -> str:
           <td>{pills}</td>
         </tr>""")
     body = f"""
-    <h1>19 Fall 2026 Lectures (Source-Pinned)</h1>
-    <p>Every lecture below is pinned to its extracted official MIT 6.5940 Fall 2026 slide text SHA-256 hash and mapped to its Why-Ladder packets.</p>
+    <h1>Fall 2026 Lectures (Source-Pinned)</h1>
+    <p>Every lecture below is pinned to its extracted official MIT 6.5940 Fall 2026 slide text SHA-256 hash and mapped to its Why-Ladder briefs.</p>
     <table class="sd-table">
-      <thead><tr><th>#</th><th>Lecture &amp; First-Principles Summary</th><th>Slide Evidence</th><th>Why-Ladder Packets</th></tr></thead>
+      <thead><tr><th>#</th><th>Lecture &amp; First-Principles Takeaway</th><th>Slide Evidence</th><th>Why-Ladder Briefs</th></tr></thead>
       <tbody>{"".join(rows)}</tbody>
     </table>
     """
@@ -309,7 +325,7 @@ def build_labs() -> str:
       updateBubble();
     </script>
     """
-    return page_shell("Zero-GPU Labs", "labs", "<h1>Deterministic Zero-GPU Verification Labs</h1>" + interactive + "".join(cards))
+    return page_shell("Simulations", "labs", "<h1>Where Memory Wires and Storage Walls Cap AI Speed</h1>" + interactive + "".join(cards))
 
 
 def build_papers() -> str:
@@ -336,8 +352,8 @@ def build_papers() -> str:
           <p><small>Hardware: {esc(p["hardware_target"])} · Lab: <code>{esc(p["lab_id"])}</code> · Feeds: {prods}</small></p>
         </article>""")
     body = f"""
-    <h1>Papers &amp; Engineering Findings Atlas ({len(papers)} Core Paper Families)</h1>
-    <p>Every landmark MIT 6.5940 paper and 2025–2026 frontier systems paper indexed by fundamental limit, verified Zero-GPU lab gain, honest failure mode, and North-Star product.</p>
+    <h1>Landmark Papers &amp; Hardware Bottlenecks</h1>
+    <p>Every landmark MIT 6.5940 paper and 2025–2026 frontier systems paper indexed by fundamental limit, measured gain, honest failure mode, and system design lesson.</p>
     <div style="margin:1rem 0;display:flex;gap:.5rem;flex-wrap:wrap">{filter_btns}</div>
     <div id="paperList">{"".join(cards)}</div>
     <script>

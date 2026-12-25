@@ -1,6 +1,6 @@
 # Deep Spatial Compression and Microbatch Scheduling Remove Quadratic Visual Costs and Cluster Bubbles
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `feedback_or_delay`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

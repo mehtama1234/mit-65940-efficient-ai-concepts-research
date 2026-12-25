@@ -1,6 +1,6 @@
 # Packing Weights Into Small Groups Isolates Outliers and Preserves Signal in 4-Bit Arithmetic
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `information`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

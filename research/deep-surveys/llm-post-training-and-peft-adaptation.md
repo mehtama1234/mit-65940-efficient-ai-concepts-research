@@ -1,6 +1,6 @@
 # Freezing 4-Bit Base Weights and Training Thin Low-Rank Adapters Fits 32B Model Adaptation on One GPU
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `sample_support`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

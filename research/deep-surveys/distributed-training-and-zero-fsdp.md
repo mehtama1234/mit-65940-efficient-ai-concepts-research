@@ -1,6 +1,6 @@
 # Ring Collective Communication and Full State Sharding Eliminate Central Bottlenecks Across 64 GPUs
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `feedback_or_delay`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

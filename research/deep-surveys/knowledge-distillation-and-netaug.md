@@ -1,6 +1,6 @@
 # Soft Teacher Scores and Auxiliary Training Width Transfer Extra Capacity Into Tiny Models Without Test-Time Cost
 
-- **Domain:** `mit-65940-efficient-ai-concepts-research`
+- **Course:** MIT 6.5940 TinyML & Efficient AI Computing
 - **Primary Fundamental Limit:** `sample_support`
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
 

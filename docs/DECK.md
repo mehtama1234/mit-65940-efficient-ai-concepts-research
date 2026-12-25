@@ -3,13 +3,13 @@ marp: true
 theme: default
 paginate: true
 title: "Efficient AI Systems From Wires to Clusters"
-description: "First-principles summary of 12 verified MIT 6.5940 surveys and Zero-GPU labs (claims_allowed: false)."
+description: "First-principles guide to MIT 6.5940 efficient AI computing, from memory wires to multi-chip clusters (claims_allowed: false)."
 ---
 
 # Moving Weights Over Memory Wires Caps AI Speed Long Before Math Units Fill Up
 
 - **Status:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false`
-- **Evidence Base:** `12/12` surveys in `research/deep-surveys/` and `12/12` passing Zero-GPU labs in `data/exports/lab-verification-results.json`
+- **Evidence Base:** Local surveys in `research/deep-surveys/` and reproducible Python simulations in `data/exports/lab-verification-results.json`
 
 Why do fast AI chips sit over 99% idle when writing one word at a time, and how do twelve verified hardware-aware designs remove wire, storage, and cluster stalls?
 
@@ -111,8 +111,8 @@ Why do 64-GPU clusters and 16 GB laptops still hit network and speed-of-light wa
 
 ---
 
-# Slide 11 · Governance & Next Steps
+# What Remains Unverified Until Human Review
 
-- **Verified:** `12/12` local surveys in `research/deep-surveys/` and `12/12` Zero-GPU labs in `data/exports/lab-verification-results.json`.
+- **Evidence Files:** Local surveys in `research/deep-surveys/` and reproducible math models in `data/exports/lab-verification-results.json`.
 - **Honest Boundary:** Lectures 20–21 remain TBA on the course schedule; no guest-lecture claims are fabricated.
 - **Gate:** `review_status: draft_awaiting_meaning_review` · `claims_allowed: false` until human Meaning Review.
