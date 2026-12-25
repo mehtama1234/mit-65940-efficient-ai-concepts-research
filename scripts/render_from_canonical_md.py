@@ -369,6 +369,113 @@ def render_derived_markdown(doc_title, doc_meta, sections):
     (sl_dir / f"{SLUG}-keynote-deck.md").write_text("\n".join(sl_lines), encoding="utf-8")
 
 
+
+def render_landing_page(doc_title, doc_meta, sections, plates, labs):
+    plate_cards = []
+    for idx, p in enumerate(plates, 1):
+        plate_cards.append(
+            f'<figure class="s2s-plate"><img src="{html.escape(p)}" alt="Architectural Plate {idx}" loading="eager"/>'
+            f'<figcaption>Plate 0{idx} · Text-free 2.5D architectural schematic</figcaption></figure>'
+        )
+    plates_block = f'<section class="s2s-plates-grid">{"".join(plate_cards)}</section>' if plate_cards else ""
+
+    primer = sections[0] if sections else {"head": "", "sub": "", "paragraphs": [], "fields": {}}
+    primer_prose = "".join(f"<p>{html.escape(p)}</p>" for p in primer.get("paragraphs", []))
+
+    chapter_cards = []
+    for s in sections:
+        f = s["fields"]
+        chapter_cards.append(
+            f'<a class="s2s-mod-card" href="whitepaper.html#sec-{s["num"]}">'
+            f'<div class="s2s-kicker">CHAPTER {s["num"]}</div>'
+            f'<h3>{html.escape(s["head"])}</h3>'
+            f'<p class="s2s-mod-why">{html.escape(f.get("Why-Question", ""))}</p>'
+            f'<p class="s2s-mod-take"><strong>Takeaway:</strong> {html.escape(f.get("Takeaway", ""))}</p>'
+            f'</a>'
+        )
+
+    lab_note = f"{len(labs)} Verified Zero-GPU Labs" if labs else "40 Audited Startups ($23.14B)"
+    out = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{html.escape(doc_title)} — Sense-to-Silicon Portal</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; background:var(--s2s-page,#f4ede1); color:var(--s2s-ink,#211a16); font-family:"Inter Tight",system-ui,sans-serif; line-height:1.58; overflow-x:hidden; }}
+  .s2s-wrap {{ max-width:1080px; margin:0 auto; padding:32px 24px 64px; }}
+  .s2s-nav {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--s2s-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--s2s-muted,#54493f); }}
+  .s2s-nav a {{ color:var(--s2s-rust,#9b4019); text-decoration:none; font-weight:500; margin-left:14px; }}
+  .s2s-hero {{ padding:34px 0 26px; border-bottom:2px solid var(--s2s-espresso,#3a2e26); }}
+  .s2s-kicker {{ font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--s2s-rust,#9b4019); font-weight:500; }}
+  .s2s-hero h1 {{ font-family:"Fraunces",Georgia,serif; font-size:clamp(30px,4.5vw,48px); line-height:1.1; margin:10px 0 12px; color:var(--s2s-espresso,#3a2e26); }}
+  .s2s-sub {{ font-family:"Fraunces",Georgia,serif; font-size:19px; color:var(--s2s-muted,#54493f); margin:0 0 20px; max-width:820px; }}
+  .s2s-actions {{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }}
+  .s2s-btn {{ display:inline-block; padding:10px 18px; border-radius:6px; font-family:"JetBrains Mono",monospace; font-size:12px; text-decoration:none; font-weight:500; }}
+  .s2s-btn-primary {{ background:var(--s2s-rust,#9b4019); color:#fbf8f2; }}
+  .s2s-btn-dark {{ background:var(--s2s-espresso,#3a2e26); color:#fbf8f2; }}
+  .s2s-btn-soft {{ background:var(--s2s-sand,#ece4d5); color:var(--s2s-espresso,#3a2e26); border:1px solid var(--s2s-line,#dccfba); }}
+  .s2s-meta-strip {{ display:flex; flex-wrap:wrap; gap:10px; font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--s2s-muted,#54493f); }}
+  .s2s-pill {{ background:var(--s2s-sand,#ece4d5); border:1px solid var(--s2s-line,#dccfba); padding:4px 10px; border-radius:4px; }}
+  .s2s-primer {{ background:var(--s2s-paper,#fbf8f2); border:1px solid var(--s2s-line,#dccfba); border-left:4px solid var(--s2s-rust,#9b4019); border-radius:8px; padding:22px 26px; margin:26px 0; }}
+  .s2s-primer h2 {{ font-family:"Fraunces",Georgia,serif; font-size:23px; margin:6px 0 10px; color:var(--s2s-espresso,#3a2e26); }}
+  .s2s-primer p {{ margin:0 0 10px; font-size:15.5px; }}
+  .s2s-plates-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin:24px 0; }}
+  .s2s-plate {{ margin:0; background:var(--s2s-paper,#fbf8f2); border:1px solid var(--s2s-line,#dccfba); border-radius:6px; padding:10px; }}
+  .s2s-plate img {{ width:100%; height:180px; object-fit:cover; border-radius:4px; display:block; }}
+  .s2s-plate figcaption {{ font-size:12px; color:var(--s2s-muted,#54493f); margin-top:8px; }}
+  .s2s-mod-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; margin:20px 0; }}
+  .s2s-mod-card {{ display:block; text-decoration:none; color:inherit; background:var(--s2s-paper,#fbf8f2); border:1px solid var(--s2s-line,#dccfba); border-radius:8px; padding:18px 20px; transition:border-color 0.15s ease; }}
+  .s2s-mod-card:hover {{ border-color:var(--s2s-rust,#9b4019); }}
+  .s2s-mod-card h3 {{ font-family:"Fraunces",Georgia,serif; font-size:18px; line-height:1.25; margin:6px 0 8px; color:var(--s2s-espresso,#3a2e26); }}
+  .s2s-mod-why {{ font-size:13.5px; color:var(--s2s-muted,#54493f); margin:0 0 8px; }}
+  .s2s-mod-take {{ font-size:13px; color:var(--s2s-ink,#211a16); margin:0; padding-top:8px; border-top:1px solid var(--s2s-line,#dccfba); }}
+  footer {{ margin-top:40px; padding-top:16px; border-top:1px solid var(--s2s-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--s2s-muted,#54493f); }}
+</style>
+</head>
+<body>
+<div class="s2s-wrap">
+  <nav class="s2s-nav">
+    <span>SENSE-TO-SILICON · HAND-WRITTEN FIRST-PRINCIPLES PORTAL</span>
+    <div>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="deck.html">Keynote Deck</a>
+    </div>
+  </nav>
+  <header class="s2s-hero">
+    <div class="s2s-kicker">SINGLE SOURCE OF TRUTH · CONTENT/FIRST-PRINCIPLES-CANONICAL.MD</div>
+    <h1>{html.escape(doc_title)}</h1>
+    <p class="s2s-sub"><em>{html.escape(primer.get("sub", ""))}</em></p>
+    <div class="s2s-actions">
+      <a class="s2s-btn s2s-btn-primary" href="whitepaper.html">Read Full Whitepaper</a>
+      <a class="s2s-btn s2s-btn-dark" href="deck.html">Open Keynote Deck (Press N for Notes)</a>
+      <a class="s2s-btn s2s-btn-soft" href="../content/first-principles-canonical.md">Inspect Canonical Markdown</a>
+    </div>
+    <div class="s2s-meta-strip">
+      <span class="s2s-pill">review_status: draft_awaiting_meaning_review</span>
+      <span class="s2s-pill">claims_allowed: false</span>
+      <span class="s2s-pill">{len(sections)} Hand-Written Chapters</span>
+      <span class="s2s-pill">{lab_note}</span>
+    </div>
+  </header>
+  <section class="s2s-primer">
+    <div class="s2s-kicker">START HERE · ZERO-BACKGROUND ORIENTATION</div>
+    <h2>{html.escape(primer.get("head", ""))}</h2>
+    {primer_prose}
+  </section>
+  {plates_block}
+  <section style="margin-top:28px;">
+    <div class="s2s-kicker">ALL CANONICAL CHAPTERS · CLICK ANY CARD TO JUMP INTO THE WHITEPAPER</div>
+    <div class="s2s-mod-grid">{"".join(chapter_cards)}</div>
+  </section>
+  <footer>Rendered directly from hand-written content/first-principles-canonical.md using official Sense-to-Silicon (s2s) tokens and self-hosted Fraunces, Inter Tight, and JetBrains Mono fonts.</footer>
+</div>
+</body>
+</html>"""
+    (SITE_DIR / "index.html").write_text(out, encoding="utf-8")
+
 def main():
     doc_title, doc_meta, sections = parse_canonical_md(MD_PATH)
     labs = []
@@ -379,6 +486,7 @@ def main():
     render_whitepaper(doc_title, doc_meta, sections, plates, labs)
     render_deck(doc_title, doc_meta, sections, plates, labs)
     render_derived_markdown(doc_title, doc_meta, sections)
+    render_landing_page(doc_title, doc_meta, sections, plates, labs)
     print(f"[{REPO_DIR.name}] Rendered narrative whitepaper, deck with speaker notes, and formatted .md views ({len(sections)} chapters)")
 
 
