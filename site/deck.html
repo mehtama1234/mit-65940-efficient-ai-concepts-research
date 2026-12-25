@@ -5,10 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MIT 6.5940 Efficient AI Computing (Fall 2026 SOTA) · 16-Slide Stage Keynote Deck</title>
   <style>
+  @font-face { font-family: "Fraunces"; src: url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Fraunces"; src: url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: "Inter Tight"; src: url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Inter Tight"; src: url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+
     :root { --cream:#f4ede1; --sheet:#fbf8f2; --espresso:#3a2e26; --ink:#241c17; --muted:#5e5045; --rust:#9b4019; --crema:#e3b98f; --forest:#266541; --border:#dccfba; }
     * { box-sizing:border-box; }
-    html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; overflow-x:hidden; }
-    body.projector-mode { --cream:#ffffff; --sheet:#ffffff; --ink:#000000; --espresso:#111111; --muted:#2d2d2d; }
+    html, body { margin:0; padding:0; background:var(--cream); color:var(--ink); font-family:"Segoe UI","Inter Tight", system-ui, sans-serif; overflow-x:hidden; }
+    body.projector-mode { --cream:#fbf8f2; --sheet:#fbf8f2; --ink:#000000; --espresso:#111111; --muted:#2d2d2d; }
     body.projector-mode .slide { border:2px solid #111; }
     .topbar { background:var(--espresso); color:var(--cream); padding:12px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
     .topbar a, .topbar button { color:var(--crema); background:transparent; border:1px solid #6b5748; border-radius:6px; padding:5px 10px; font-size:0.84rem; font-weight:600; text-decoration:none; cursor:pointer; }
