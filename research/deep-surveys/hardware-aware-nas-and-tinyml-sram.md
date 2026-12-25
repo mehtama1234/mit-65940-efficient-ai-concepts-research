@@ -14,8 +14,8 @@ Why does a vision model whose stored weights fit comfortably inside a microcontr
 - `raw-material/slides/text/lec-10.txt` (93 slides) — SHA-256 `22e6fef5d4945868…`
 - `analysis/why-ladder/once-for-all-supernet-decoupled-nas.json` — SHA-256 `064cd4e1b68cdbf4…`
 - `analysis/why-ladder/edge-hardware-co-design-naas.json` — SHA-256 `0d6d7fd2b23863e1…`
-- `analysis/why-ladder/knowledge-distillation-capacity-transfer.json` — SHA-256 `26452224fcd5d565…`
-- `analysis/why-ladder/mcunet-sram-peak-activation-budgeting.json` — SHA-256 `81f1a2dac23065fa…`
+- `analysis/why-ladder/knowledge-student copying-capacity-transfer.json` — SHA-256 `26452224fcd5d565…`
+- `analysis/why-ladder/mcunet-fast on-chip scratchpad-peak-activation-budgeting.json` — SHA-256 `81f1a2dac23065fa…`
 
 ## Scope & Local Evidence
 
@@ -24,11 +24,11 @@ This survey synthesizes MIT 6.5940 Fall 2026 Lectures 7, 8, 9, and 10 (and Lab 3
 - **Lecture 7 (`raw-material/slides/text/lec-07.txt`):** Reviews depthwise and group convolutions and inverted bottlenecks, then formalizes architecture search spaces and search methods.
 - **Lecture 8 (`raw-material/slides/text/lec-08.txt`):** Introduces weight-sharing supernets, Once-for-All (OFA) progressive shrinking decoupling training from per-device search, and joint model-accelerator co-search (NAAS).
 - **Lecture 9 (`raw-material/slides/text/lec-09.txt`):** Covers teacher-to-student training (soft teacher scores and feature matching, self-transfer) and NetAug capacity augmentation for tiny models.
-- **Lecture 10 (`raw-material/slides/text/lec-10.txt`):** Addresses microcontrollers (~256 KB working SRAM, ~1 MB permanent Flash) via MCUNet system-algorithm co-design, two-stage memory-aware TinyNAS, and MCUNetV2 patch-based inference.
+- **Lecture 10 (`raw-material/slides/text/lec-10.txt`):** Addresses microcontrollers (~256 KB working fast on-chip scratchpad, ~1 MB permanent Flash) via MCUNet system-algorithm co-design, two-stage memory-aware TinyNAS, and MCUNetV2 patch-based inference.
 
 ## First-Principles Causal Chain
 
-1. On microcontrollers without external main memory, fixed on-chip working memory (SRAM) sets a hard feasibility wall: early high-resolution layers generate live intermediate feature maps that overflow working memory even when static weights fit in permanent Flash.
+1. On microcontrollers without external main memory, fixed on-chip working memory (fast on-chip scratchpad) sets a hard feasibility wall: early high-resolution layers generate live intermediate feature maps that overflow working memory even when static weights fit in permanent Flash.
 2. Training a separate network from scratch for every hardware target multiplies compute cost linearly with device count.
 3. Coupling Once-for-All weight-sharing supernets, teacher-to-student score transfer and NetAug, TinyNAS memory-aware search spaces, and MCUNetV2 spatial patch slicing fits high-resolution vision inside 256 KB working memory without retraining per device.
 

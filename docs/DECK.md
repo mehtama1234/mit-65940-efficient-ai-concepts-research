@@ -15,7 +15,7 @@ Why do fast AI chips sit over 99% idle when writing one word at a time, and how 
 
 <!--
 Speaker Notes:
-Open with the governance boundary: every number in this deck is verified by deterministic Zero-GPU math models and inspected MIT 6.5940 Fall 2026 lecture slides. No live hardware benchmarks are fabricated, and claims_allowed remains false pending human review.
+Open with the governance boundary: every number in this deck is verified by deterministic deterministic math models and inspected MIT 6.5940 Fall 2026 lecture slides. No live hardware benchmarks are fabricated, and claims_allowed remains false pending human review.
 -->
 
 ---
@@ -24,7 +24,7 @@ Open with the governance boundary: every number in this deck is verified by dete
 
 Why does single-user word generation use only `0.34%` of H100 compute?
 
-- H100 balance point: **`295.22` math operations per byte** (`989 TFLOP/s` compute vs. `3.35 TB/s` memory wire speed).
+- H100 balance point: **`295.22` math operations per byte** (`989 trillion math steps per second` compute vs. `3.35 TB/s` memory wire speed).
 - Single-user reply (`B = 1`) does `~1.0` op/byte → **`0.34%` utilization** (`99.66%` idle).
 - Batching `B = 512` prompts reaches **`100.0%` utilization**.
 - Keeping attention tiles in fast on-chip scratchpad memory cuts main-memory traffic **`17.0×`** at `4,096` sequence length (`68.0 MB` → `4.0 MB`).
@@ -65,8 +65,8 @@ Why do early vision layers crash a `256 KB` microcontroller when weights fit in 
 
 Why do `1%` activation spikes and contiguous chat buffers starve serving throughput?
 
-- **SmoothQuant:** Shifts scale from `50×` activation spikes onto weights → **`28.82×` lower 4-bit error** (`0.08704` → `0.00302`).
-- **Contiguous KV Buffers:** Waste **`64.65%`** of memory on empty future slots.
+- **outlier-smoothing rounding:** Shifts scale from `50×` activation spikes onto weights → **`28.82×` lower 4-bit error** (`0.08704` → `0.00302`).
+- **Contiguous past-word note Buffers:** Waste **`64.65%`** of memory on empty future slots.
 - **PagedAttention (`16-word` blocks):** Drops waste to **`1.11%`** and lifts concurrent batch capacity **`2.8×`**.
 
 ---

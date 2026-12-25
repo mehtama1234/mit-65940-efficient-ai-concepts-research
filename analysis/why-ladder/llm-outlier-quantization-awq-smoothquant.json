@@ -1,6 +1,6 @@
 {
   "id": "course_concept:llm-outlier-quantization-awq-smoothquant",
-  "title": "LLM Activation Outliers, SmoothQuant & Activation-Aware Weight Quantization (AWQ)",
+  "title": "LLM Activation Outliers, outlier-smoothing rounding & Activation-Aware Weight Number-rounding (AWQ)",
   "kind": "course_concept",
   "provenance": {
     "source": "raw-material/slides/text/lec-13.txt",
@@ -10,12 +10,12 @@
   "review_status": "draft_awaiting_meaning_review",
   "claims_allowed": false,
   "why_ladder": {
-    "what_changed": "Migrating quantization difficulty from outlier-heavy activations into smooth weights (SmoothQuant) and protecting the 1% salient weight channels scaled by activation magnitude (AWQ) instead of naive uniform rounding.",
+    "what_changed": "Migrating number-rounding difficulty from outlier-heavy activations into smooth weights (outlier-smoothing rounding) and protecting the 1% salient weight channels scaled by activation magnitude (AWQ) instead of naive uniform rounding.",
     "why_it_helps": "Dividing outlier activation channels by a per-channel factor and multiplying the matching weight channels preserves the exact dot product while shrinking activation spikes so 8-bit or 4-bit integer buckets stop clipping normal values.",
-    "why_that_matters": "In large language models, a tiny fraction of fixed activation channels carry magnitudes 100x larger than average; naive low-bit quantization lets those few spikes crush the precision of 99% of channels.",
+    "why_that_matters": "In large language models, a tiny fraction of fixed activation channels carry magnitudes 100x larger than average; naive low-bit number-rounding lets those few spikes crush the precision of 99% of channels.",
     "fundamental_limit": "information",
     "simple_picture": "Picture two people splitting a heavy trunk across a narrow bridge: shifting half the load from the overloaded person onto the person walking empty-handed keeps the total cargo identical while letting both cross safely.",
-    "disproof_test": "If uniform per-tensor INT4 quantization matches SmoothQuant or AWQ perplexity on a 7B+ LLM with strong activation outlier channels, then outlier-driven dynamic range distortion is not the cause of degradation."
+    "disproof_test": "If uniform per-number grid INT4 number-rounding matches outlier-smoothing rounding or AWQ perplexity on a 7B+ LLM with strong activation outlier channels, then outlier-driven dynamic range distortion is not the cause of degradation."
   },
   "mml": {
     "question_and_purpose": "Why does standard 4-bit or 8-bit rounding break large language models, and how does shifting scale between inputs and weights save them?",
@@ -30,23 +30,23 @@
     "layer_1_plain_answer": "Large language models have a few huge input spikes that stretch the rounding scale and wipe out quiet values. Because you multiply inputs by weights, you can shift part of each spike onto its matching weight and keep the final product exact. That balance lets small whole numbers hold the meaning.",
     "answer_changing_condition": "If a model has flat, well-behaved inputs with no large channel spikes, plain uniform rounding works without any shift.",
     "familiar_situation": "Changing '100 times 0.02' into '10 times 0.20' so both numbers sit comfortably in the middle of a small pocket calculator's display while giving the exact same answer.",
-    "what_analogy_does_not_preserve": "A pocket calculator scales two single numbers, whereas SmoothQuant and AWQ must pick one fixed per-channel scale factor offline across an entire calibration dataset so scales fold cleanly into adjacent layers.",
+    "what_analogy_does_not_preserve": "A pocket calculator scales two single numbers, whereas outlier-smoothing rounding and AWQ must pick one fixed per-channel scale factor offline across an entire calibration dataset so scales fold cleanly into adjacent layers.",
     "transfer": {
       "unfamiliar_puzzle": "A team quantizes a 13B model's weights to 4 bits using weight magnitude alone, and chat quality collapses. Inspection shows 1% of input channels have 60x larger activations than the rest. What change fixes 4-bit quality without keeping those weights in 16-bit?",
       "same_mechanism_note": "Both cases hit the information limit: salient weights are identified by large input activations rather than weight size alone, so per-channel activation-aware scaling (AWQ) protects them before rounding."
     },
     "rubric": {
-      "strong": "Explains that activation magnitude identifies salient weight channels, and proposes per-channel activation-aware scaling (AWQ) or SmoothQuant migration so scaling up salient weights reduces their relative rounding error without mixed-precision hardware overhead.",
-      "partial": "Notes that activation outliers hurt quantization and suggests protecting outlier channels, without explaining the mathematically equivalent scaling transform between activations and weights.",
+      "strong": "Explains that activation magnitude identifies salient weight channels, and proposes per-channel activation-aware scaling (AWQ) or outlier-smoothing rounding migration so scaling up salient weights reduces their relative rounding error without mixed-precision hardware overhead.",
+      "partial": "Notes that activation outliers hurt number-rounding and suggests protecting outlier channels, without explaining the mathematically equivalent scaling transform between activations and weights.",
       "misconception": "Tries to clip or delete the 1% largest activation channels, which destroys the model's core features."
     },
     "precise_terms": [
       {
-        "term": "SmoothQuant (Per-Channel Migration)",
+        "term": "outlier-smoothing rounding (Per-Channel Migration)",
         "plain_meaning": "Shifting spike scale from activations onto weights with factor s so both stay balanced for INT8/INT4"
       },
       {
-        "term": "Activation-Aware Weight Quantization (AWQ)",
+        "term": "Activation-Aware Weight Number-rounding (AWQ)",
         "plain_meaning": "Scaling up the ~1% salient weight channels guided by input activation size to cut rounding error"
       },
       {
@@ -56,10 +56,10 @@
     ],
     "evidence": {
       "source_spans": [
-        "Lec13 Slides: LLM Quantization, Activation Outliers, SmoothQuant, AWQ, QServe (W4A8KV4)",
-        "Lab 4 Quantization: OPT-1.3B quantization and outlier protection"
+        "Lec13 Slides: LLM Number-rounding, Activation Outliers, outlier-smoothing rounding, AWQ, QServe (W4A8KV4)",
+        "Lab 4 Number-rounding: OPT-1.3B number-rounding and outlier protection"
       ],
-      "evidence_boundaries": "Lecture 13 covers SmoothQuant, AWQ, and QServe for LLM quantization; local outlier MSE reduction is demonstrated in experiments/run_all.py.",
+      "evidence_boundaries": "Lecture 13 covers outlier-smoothing rounding, AWQ, and QServe for LLM number-rounding; local outlier MSE reduction is demonstrated in experiments/run_all.py.",
       "verification_script": "experiments/run_all.py"
     }
   }

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Simulations — MIT 6.5940 Signal Desk</title>
-  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/word pieces.css" />
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
@@ -36,9 +36,9 @@
   <main class="sd-main">
     <h1>Where Memory Wires and Storage Walls Cap AI Speed</h1>
     <section class="sd-card" style="margin-bottom:1.5rem">
-      <h2>Interactive Roofline &amp; Pipeline Bubble Explorer (Zero-GPU)</h2>
+      <h2>Interactive Roofline &amp; Pipeline Bubble Explorer (deterministic)</h2>
       <div class="sd-slider-row">
-        <label for="batchSlider"><strong>Decode/Prefill Batch Tokens (B):</strong> <span id="batchVal">1</span></label>
+        <label for="batchSlider"><strong>Decode/Prefill Batch Word pieces (B):</strong> <span id="batchVal">1</span></label>
         <input id="batchSlider" type="range" min="1" max="512" value="1" oninput="updateRoofline()" />
       </div>
       <p id="roofOut"></p>
@@ -58,9 +58,9 @@
         const ai = flops / bytes;
         const tflops = Math.min(peak, ai * bw);
         const util = (100 * tflops / peak).toFixed(1);
-        const regime = ai < (peak / bw) ? "Memory-Bandwidth Bound (waiting on HBM)" : "Compute Bound (hitting Tensor Core peak)";
+        const regime = ai < (peak / bw) ? "Memory-Bandwidth Bound (waiting on main chip memory)" : "Compute Bound (hitting matrix-math units peak)";
         document.getElementById("roofOut").textContent =
-          `Arithmetic Intensity: ${ai.toFixed(1)} FLOPs/byte | Achieved: ${tflops.toFixed(1)} TFLOP/s (${util}% peak) | Regime: ${regime}`;
+          `Arithmetic Intensity: ${ai.toFixed(1)} FLOPs/byte | Achieved: ${tflops.toFixed(1)} trillion math steps per second (${util}% peak) | Regime: ${regime}`;
       }
       function updateBubble() {
         const m = Number(document.getElementById("mbSlider").value);
@@ -103,10 +103,10 @@
             </div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
-          <h2>Outlier-Channel Quantization Error (INT4, 50x Outliers)</h2>
+          <h2>Outlier-Channel Number-rounding Error (INT4, 50x Outliers)</h2>
           
             <div class="sd-bar-wrap">
-              <div class="sd-bar-label"><span>Per-Tensor INT4</span><strong>0.08704 MSE (lower is better)</strong></div>
+              <div class="sd-bar-label"><span>Per-Number grid INT4</span><strong>0.08704 MSE (lower is better)</strong></div>
               <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
             </div>
             <div class="sd-bar-wrap">
@@ -114,24 +114,24 @@
               <div class="sd-bar-track"><div class="sd-bar-fill" style="width:52.7%"></div></div>
             </div>
             <div class="sd-bar-wrap">
-              <div class="sd-bar-label"><span>SmoothQuant Migration INT4</span><strong>0.00302 MSE (lower is better)</strong></div>
+              <div class="sd-bar-label"><span>outlier-smoothing rounding Migration INT4</span><strong>0.00302 MSE (lower is better)</strong></div>
               <div class="sd-bar-track"><div class="sd-bar-fill" style="width:3.5%"></div></div>
             </div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
-          <h2>KV-Cache Memory Waste: Contiguous vs PagedAttention</h2>
+          <h2>past-word note-Cache Memory Waste: Contiguous vs PagedAttention</h2>
           
             <div class="sd-bar-wrap">
-              <div class="sd-bar-label"><span>Contiguous Pre-Alloc</span><strong>62.08 % reserved KV memory wasted</strong></div>
+              <div class="sd-bar-label"><span>Contiguous Pre-Alloc</span><strong>62.08 % reserved past-word note memory wasted</strong></div>
               <div class="sd-bar-track"><div class="sd-bar-fill" style="width:100.0%"></div></div>
             </div>
             <div class="sd-bar-wrap">
-              <div class="sd-bar-label"><span>PagedAttention (B=16)</span><strong>1.04 % reserved KV memory wasted</strong></div>
+              <div class="sd-bar-label"><span>PagedAttention (B=16)</span><strong>1.04 % reserved past-word note memory wasted</strong></div>
               <div class="sd-bar-track"><div class="sd-bar-fill" style="width:2.0%"></div></div>
             </div>
         </section>
         <section class="sd-card" style="margin-bottom:1.25rem">
-          <h2>50% Pruning Speedup: Unstructured CSR vs 2:4 Structured Tensor Cores</h2>
+          <h2>50% Pruning Speedup: Unstructured CSR vs 2:4 Structured matrix-math units</h2>
           
             <div class="sd-bar-wrap">
               <div class="sd-bar-label"><span>Dense FP16</span><strong>1.0 Effective Speedup (x)</strong></div>

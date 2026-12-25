@@ -10,8 +10,8 @@
   "review_status": "draft_awaiting_meaning_review",
   "claims_allowed": false,
   "why_ladder": {
-    "what_changed": "Co-searching neural network architecture choices (depthwise separable blocks, channel widths, kernel sizes) together with accelerator hardware parameters (PE array shape, buffer sizes, dataflow mapping) in one joint loop (NAAS).",
-    "why_it_helps": "Aligning layer tensor dimensions and channel counts with the accelerator's array width and on-chip buffer size prevents partially empty compute arrays and unnecessary off-chip spills.",
+    "what_changed": "Co-searching neural network architecture choices (depthwise separable blocks, channel widths, chip routine sizes) together with accelerator hardware parameters (PE array shape, buffer sizes, dataflow mapping) in one joint loop (NAAS).",
+    "why_it_helps": "Aligning layer number grid dimensions and channel counts with the accelerator's array width and on-chip buffer size prevents partially empty compute arrays and unnecessary off-chip spills.",
     "why_that_matters": "Optimizing a network for generic FLOPs on a fixed chip leaves hardware array dimensions and memory hierarchy mismatched to the workload, wasting silicon area and energy.",
     "fundamental_limit": "boundary_constraint",
     "simple_picture": "Picture designing shipping containers and cargo ships together: if boxes are an odd width that leaves a third of every ship bay empty, shrinking the boxes slightly wastes space unless ship bays and boxes match.",

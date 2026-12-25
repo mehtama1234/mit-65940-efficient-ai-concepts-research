@@ -46,7 +46,7 @@ def page_shell(title: str, active: str, body_html: str) -> str:
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{esc(title)} — MIT 6.5940 Signal Desk</title>
-  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="kit/word pieces.css" />
   <link rel="stylesheet" href="kit/site.css" />
   <link rel="stylesheet" href="kit/course.css" />
   <link rel="stylesheet" href="reader.css" />
@@ -209,9 +209,10 @@ def build_themes(packets: dict[str, dict]) -> str:
 
 
 def build_lectures() -> str:
+    sub_titles = {s["id"]: s["title"] for s in ATLAS["subthemes"]}
     rows = []
     for lec in ATLAS["lectures"]:
-        pills = "".join(f'<a class="sd-pill" href="concepts.html#{esc(s)}">{esc(s)}</a>' for s in lec["subthemes"])
+        pills = "".join(f'<a class="sd-pill" href="concepts.html#{esc(s)}">{esc(sub_titles.get(s, s))}</a>' for s in lec["subthemes"])
         rows.append(f"""
         <tr>
           <td><strong>Lec {lec["lecture_number"]:02d}</strong></td>
@@ -287,9 +288,9 @@ def build_labs() -> str:
 
     interactive = """
     <section class="sd-card" style="margin-bottom:1.5rem">
-      <h2>Interactive Roofline &amp; Pipeline Bubble Explorer (Zero-GPU)</h2>
+      <h2>Interactive Roofline &amp; Pipeline Bubble Explorer (deterministic)</h2>
       <div class="sd-slider-row">
-        <label for="batchSlider"><strong>Decode/Prefill Batch Tokens (B):</strong> <span id="batchVal">1</span></label>
+        <label for="batchSlider"><strong>Decode/Prefill Batch Word pieces (B):</strong> <span id="batchVal">1</span></label>
         <input id="batchSlider" type="range" min="1" max="512" value="1" oninput="updateRoofline()" />
       </div>
       <p id="roofOut"></p>
@@ -309,9 +310,9 @@ def build_labs() -> str:
         const ai = flops / bytes;
         const tflops = Math.min(peak, ai * bw);
         const util = (100 * tflops / peak).toFixed(1);
-        const regime = ai < (peak / bw) ? "Memory-Bandwidth Bound (waiting on HBM)" : "Compute Bound (hitting Tensor Core peak)";
+        const regime = ai < (peak / bw) ? "Memory-Bandwidth Bound (waiting on main chip memory)" : "Compute Bound (hitting matrix-math units peak)";
         document.getElementById("roofOut").textContent =
-          `Arithmetic Intensity: ${ai.toFixed(1)} FLOPs/byte | Achieved: ${tflops.toFixed(1)} TFLOP/s (${util}% peak) | Regime: ${regime}`;
+          `Arithmetic Intensity: ${ai.toFixed(1)} FLOPs/byte | Achieved: ${tflops.toFixed(1)} trillion math steps per second (${util}% peak) | Regime: ${regime}`;
       }
       function updateBubble() {
         const m = Number(document.getElementById("mbSlider").value);
@@ -347,7 +348,7 @@ def build_papers() -> str:
           </div>
           <h3>{esc(p["title"])}</h3>
           <p><strong>Core Mechanism:</strong> {esc(p["core_mechanism"])}</p>
-          <p><strong>Verified Leverage:</strong> {esc(p["measured_or_structural_gain"])}</p>
+          <p><strong>Verified Gain:</strong> {esc(p["measured_or_structural_gain"])}</p>
           <p><strong>Honest Failure Mode:</strong> {esc(p["failure_mode"])}</p>
           <p><small>Hardware: {esc(p["hardware_target"])} · Lab: <code>{esc(p["lab_id"])}</code> · Feeds: {prods}</small></p>
         </article>""")
@@ -395,7 +396,7 @@ def build_vision() -> str:
     body = f"""
     <section class="sd-hero">
       <h1>Platform Visionary: Memory-First, Regime-Aware AI Computing</h1>
-      <p class="sd-sub">Compute (FLOPs) is abundant; data movement, numeric information density, fixed SRAM/HBM ceilings, and SLO goodput mismatch are the true walls. Five composable North-Star products built directly from verified first-principles papers.</p>
+      <p class="sd-sub">Compute (FLOPs) is abundant; data movement, numeric information density, fixed fast on-chip scratchpad/main chip memory ceilings, and SLO goodput mismatch are the true walls. Five composable North-Star products built directly from verified first-principles papers.</p>
       <div class="sd-actions">
         <a class="sd-btn sd-btn-primary" href="#01-regime-aware-serving-plane">Flagship 1: Regime-Aware Serving</a>
         <a class="sd-btn sd-btn-ghost" href="#02-precision-outlier-compiler">Flagship 2: Precision Compiler</a>

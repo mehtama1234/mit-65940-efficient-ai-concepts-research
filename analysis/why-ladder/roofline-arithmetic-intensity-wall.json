@@ -15,7 +15,7 @@
     "why_that_matters": "Moving one number from off-chip DRAM costs orders of magnitude more time and energy than multiplying it, so low-reuse layers leave compute cores sitting idle waiting on memory wires.",
     "fundamental_limit": "waiting_or_movement",
     "simple_picture": "Picture a fast chef who can chop ten vegetables per second, standing idle because a single narrow hallway only lets one helper walk one carrot from the pantry every second.",
-    "disproof_test": "If cutting off-chip memory bandwidth in half leaves single-token decode latency unchanged while math units stay busy, then data movement is not the limiting wall."
+    "disproof_test": "If cutting off-chip memory bandwidth in half leaves single-word piece decode latency unchanged while math units stay busy, then data movement is not the limiting wall."
   },
   "mml": {
     "question_and_purpose": "Why can a model with fewer math steps still run slower on a fast chip than a heavier model?",

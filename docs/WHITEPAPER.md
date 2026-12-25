@@ -22,7 +22,7 @@ Every slowdown in modern AI systems traces back to one of four physical limits v
 ## 2. The Memory-Wire Wall & Single-Chip Execution (`Lab 01` – `Lab 04`)
 
 ### 2.1 Why Fast Chips Wait on Wires (`Lab 01`)
-On an H100-class chip (`989 TFLOP/s` 16-bit peak compute, `3.35 TB/s` main memory bandwidth), the balance point sits at **`295.22` math operations per byte** carried. When writing a reply one word at a time (`B = 1`), the chip reads all stored weights to perform a single vector-matrix multiply (`~1.0` math operation per byte), leaving math units at **`0.34%` utilization** (`99.66%` idle). Batching `B = 512` prompts crosses the balance point to **`100.0%` utilization**. For attention layers at sequence length `4,096`, keeping tiles inside fast on-chip scratchpad memory instead of writing `N × N` score tables to main memory cuts main-memory traffic **`17.0×`** (`68.0 MB` down to `4.0 MB`).
+On an H100-class chip (`989 trillion math steps per second` 16-bit peak compute, `3.35 TB/s` main memory bandwidth), the balance point sits at **`295.22` math operations per byte** carried. When writing a reply one word at a time (`B = 1`), the chip reads all stored weights to perform a single vector-matrix multiply (`~1.0` math operation per byte), leaving math units at **`0.34%` utilization** (`99.66%` idle). Batching `B = 512` prompts crosses the balance point to **`100.0%` utilization**. For attention layers at sequence length `4,096`, keeping tiles inside fast on-chip scratchpad memory instead of writing `N × N` score tables to main memory cuts main-memory traffic **`17.0×`** (`68.0 MB` down to `4.0 MB`).
 
 ### 2.2 Why Deleting Individual Weights Backfires (`Lab 02`)
 Deleting 50% of individual weights across scattered positions forces the chip to store bulky column-index pointer tables. On a `4096 × 4096` 16-bit weight matrix (`32.0 MB` dense), 50% unstructured CSR storage balloons to **`48.02 MB`** and slows effective execution to **`0.91×`**. Restricting zeros to hardware-aligned **2:4 blocks** (two non-zeros per four contiguous weights, tracked with a 2-bit mask) shrinks storage to **`18.0 MB`** and delivers **`1.72×`** effective speedup.
@@ -38,7 +38,7 @@ An early MobileNetV2 layer on a full image frame needs **`1,568.0 KB`** of live 
 ## 3. Language Model Memory, Long Context & Adaptation (`Lab 05` – `Lab 07`)
 
 ### 3.1 Migrating Activation Spikes and Paging Saved Notes (`Lab 05`)
-In large language models, roughly 1% of activation channels carry `50×–100×` spikes. Shifting scale from activations onto matching weights (`SmoothQuant`) cuts 4-bit rounding error **`28.82×`** (`0.08704` down to `0.00302`). In serving, reserving one contiguous max-length buffer per user wastes **`64.65%`** of saved-note memory on unused future slots. Splitting saved notes into 16-word non-contiguous blocks (`PagedAttention`) drops waste to **`1.11%`** and lifts concurrent batch capacity **`2.8×`**.
+In large language models, roughly 1% of activation channels carry `50×–100×` spikes. Shifting scale from activations onto matching weights (`outlier-smoothing rounding`) cuts 4-bit rounding error **`28.82×`** (`0.08704` down to `0.00302`). In serving, reserving one contiguous max-length buffer per user wastes **`64.65%`** of saved-note memory on unused future slots. Splitting saved notes into 16-word non-contiguous blocks (`PagedAttention`) drops waste to **`1.11%`** and lifts concurrent batch capacity **`2.8×`**.
 
 ### 3.2 Fitting 32B Model Adaptation on a Single 48 GB GPU (`Lab 06`)
 Updating all weights of a 32B model with 32-bit Adam optimizer states requires **`512.0 GB`** (`16 bytes/parameter`). Freezing the base weights in 16-bit floats with thin low-rank adapters (`LoRA`) drops memory to **`66.6 GB`**. Freezing the base weights in 4-bit NormalFloat (`QLoRA`) drops total state **`25.4×`** to **`20.2 GB`**, fitting on a single `48 GB` GPU with zero extra inference delay once merged.
@@ -62,6 +62,6 @@ At `131,072` words (`128k` context), dense saved key-value history consumes **`1
 
 ## 5. Governance & Evidence Boundaries
 
-- All numeric claims in this whitepaper come exclusively from inspected MIT 6.5940 Fall 2026 lecture texts (`raw-material/slides/text/lec-01.txt` through `lec-22.txt`) and the 12 deterministic Zero-GPU math models in `data/exports/lab-verification-results.json`.
+- All numeric claims in this whitepaper come exclusively from inspected MIT 6.5940 Fall 2026 lecture texts (`raw-material/slides/text/lec-01.txt` through `lec-22.txt`) and the 12 deterministic deterministic math models in `data/exports/lab-verification-results.json`.
 - Guest Lectures I and II (Lectures 20–21) remain placeholder links on the official course schedule as of Dec 2, 2026; no uninspected guest-lecture numbers are included.
 - `review_status: draft_awaiting_meaning_review` and `claims_allowed: false` remain enforced until human Meaning Review completes.

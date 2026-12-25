@@ -30,7 +30,7 @@
     "layer_1_plain_answer": "Classic search trains every candidate network from scratch, which wastes huge compute whenever a new device appears. Instead, you train one large parent network once so smaller slices share its learned weights. Then a fast search picks the best slice for each device using quick speed checks.",
     "answer_changing_condition": "If you only ever deploy to one fixed chip and never change latency budgets, a single direct hardware-aware search can be simpler than training a full supernet.",
     "familiar_situation": "Recording one high-resolution master movie once and exporting phone, tablet, and TV cuts on demand, rather than refilming the movie for every screen size.",
-    "what_analogy_does_not_preserve": "Downscaling a movie never changes how the actors move, whereas shrinking a neural network's depth, width, and kernel size creates interference between subnetworks unless progressive shrinking schedules them carefully.",
+    "what_analogy_does_not_preserve": "Downscaling a movie never changes how the actors move, whereas shrinking a neural network's depth, width, and chip routine size creates interference between subnetworks unless progressive shrinking schedules them carefully.",
     "transfer": {
       "unfamiliar_puzzle": "A robotics company ships the same vision task across five drone chips with different battery and latency caps. Engineering time is bogged down retraining five separate models every quarter. How does decoupled supernet search change their workflow?",
       "same_mechanism_note": "Both cases hit sample_support / search-evaluation cost: amortizing training into one shared supernet turns per-device specialization into a fast lookup-and-slice step."

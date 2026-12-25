@@ -11,11 +11,11 @@
   "claims_allowed": false,
   "why_ladder": {
     "what_changed": "Replacing runtime graph interpreters (like TF-Lite Micro) with ahead-of-time compiler code generation (TinyEngine) plus loop tiling, unrolling, SIMD, and in-place depthwise convolution.",
-    "why_it_helps": "Compiling the exact model graph ahead of time strips out dead branches, runtime metadata, and extra buffer copies, while loop tiling and in-place depthwise updates reuse registers and cut peak SRAM.",
-    "why_that_matters": "Generic interpreters spend precious kilobytes of SRAM and CPU cycles checking layer types and allocating separate input/output buffers at runtime inside a tightly bounded chip.",
+    "why_it_helps": "Compiling the exact model graph ahead of time strips out dead branches, runtime metadata, and extra buffer copies, while loop tiling and in-place depthwise updates reuse registers and cut peak fast on-chip scratchpad.",
+    "why_that_matters": "Generic interpreters spend precious kilobytes of fast on-chip scratchpad and CPU cycles checking layer types and allocating separate input/output buffers at runtime inside a tightly bounded chip.",
     "fundamental_limit": "boundary_constraint",
     "simple_picture": "Picture a factory worker reading a 200-page generic manual before every single bolt versus having a custom jig built for that exact car part with zero wasted motion.",
-    "disproof_test": "If an ahead-of-time compiled binary uses the same peak SRAM and runs at the same cycle count as a generic runtime interpreter on an MCU, then interpreter overhead and buffer scheduling were not limiting execution."
+    "disproof_test": "If an ahead-of-time compiled binary uses the same peak fast on-chip scratchpad and runs at the same cycle count as a generic runtime interpreter on an MCU, then interpreter overhead and buffer scheduling were not limiting execution."
   },
   "mml": {
     "question_and_purpose": "Why can compiling a model's exact code ahead of time run much faster and in less memory than a general runtime?",
@@ -32,13 +32,13 @@
     "familiar_situation": "Packing only the exact wrenches needed for one bicycle instead of hauling a full mechanic's toolbox on every ride.",
     "what_analogy_does_not_preserve": "A lighter toolbox only saves carrying weight, whereas compiler codegen also restructures inner math loops (tiling, unrolling, SIMD lanes) to match CPU cache lines and registers.",
     "transfer": {
-      "unfamiliar_puzzle": "An embedded audio wake-word model runs on a tiny ARM Cortex-M chip via a generic runtime and misses its 20 ms latency budget by 3x while running out of SRAM. Without changing model weights, what software-stack change recovers the budget?",
+      "unfamiliar_puzzle": "An embedded audio wake-word model runs on a tiny ARM Cortex-M chip via a generic runtime and misses its 20 ms latency budget by 3x while running out of fast on-chip scratchpad. Without changing model weights, what software-stack change recovers the budget?",
       "same_mechanism_note": "Both cases hit boundary_constraint: ahead-of-time codegen removes interpreter metadata and enables in-place depthwise buffers and loop tiling/SIMD tailored to the exact layer shapes."
     },
     "rubric": {
       "strong": "Proposes ahead-of-time model-specific code generation (like TinyEngine) with memory-aware scheduling, in-place depthwise convolution, loop tiling/unrolling, and SIMD instructions to eliminate interpreter overhead and extra buffer copies.",
       "partial": "Suggests compiling the code in C++ or turning on SIMD, without mentioning eliminating runtime graph metadata or in-place activation buffer reuse.",
-      "misconception": "Assumes changing Python to C++ alone fixes peak SRAM without changing buffer allocation or loop tiling."
+      "misconception": "Assumes changing Python to C++ alone fixes peak fast on-chip scratchpad without changing buffer allocation or loop tiling."
     },
     "precise_terms": [
       {
@@ -56,9 +56,9 @@
     ],
     "evidence": {
       "source_spans": [
-        "Lec11 Slides 8-72: Parallel Computing Techniques, Loop Tiling, Loop Unrolling, SIMD, Multithreading, CUDA/Tensor Cores, Im2col, In-place Depthwise Conv, Winograd"
+        "Lec11 Slides 8-72: Parallel Computing Techniques, Loop Tiling, Loop Unrolling, SIMD, Multithreading, CUDA/matrix-math units, Im2col, In-place Depthwise Conv, Winograd"
       ],
-      "evidence_boundaries": "Lecture 11 covers TinyEngine memory scheduling and parallel computing primitives from MCU SIMD through GPU Tensor Cores and Winograd transforms.",
+      "evidence_boundaries": "Lecture 11 covers TinyEngine memory scheduling and parallel computing primitives from MCU SIMD through GPU matrix-math units and Winograd transforms.",
       "verification_script": "none"
     }
   }
