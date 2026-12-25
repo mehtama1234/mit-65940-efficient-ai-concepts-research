@@ -22,7 +22,7 @@ This pillar synthesizes MIT 6.5940 Fall 2026 Lectures 3 and 4 (and Lab 2: Prunin
 ## First-Principles Causal Chain
 1. Arbitrary fine-grained pruning deletes individual weights across rows, leaving scattered zeros.
 2. Skipping scattered zeros requires bulky CSC/CSR pointer maps and irregular indirect memory fetches, which break GPU memory coalescing and SIMD lockstep execution.
-3. Constraining zeros to hardware-aligned 2:4 N:M blocks (2-bit index mask per 4 weights) or coarse whole channels preserves contiguous streaming and unlocks Sparse Tensor Core MMA speedup.
+3. Constraining zeros to hardware-aligned 2:4 N:M blocks (2-bit index mask per 4 weights) or coarse whole channels preserves contiguous streaming and enables Sparse Tensor Core MMA speedup.
 
 ## Evidence Boundaries
 Lectures 3 and 4 cover pruning granularities, automated ratio search (AMC/NetAdapt), and hardware sparsity engines (EIE, 2:4 MMA); irregular CSR overhead vs. 2:4 structured speedup is modeled deterministically in `labs/lab02_pruning_and_hardware_sparsity.py`.
