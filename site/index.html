@@ -3,23 +3,22 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MIT 6.5940 Efficient AI Computing: First-Principles Canonical Reference — Sense-to-Silicon Portal</title>
+<title>MIT 6.5940 Efficient AI Computing</title>
 <link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:var(--p2c-page,#f4ede1); color:var(--p2c-ink,#211a16); font-family:"Inter Tight",system-ui,sans-serif; line-height:1.58; overflow-x:hidden; }
   .s2s-wrap { max-width:1100px; margin:0 auto; padding:30px 24px 64px; }
   .s2s-nav { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--p2c-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--p2c-mute,#54493f); }
-  .s2s-nav a { color:var(--p2c-rust,#9b4019); text-decoration:none; font-weight:500; margin-left:14px; }
+  .s2s-nav a { color:var(--p2c-rust,#9b4019); text-decoration:none; font-weight:500; margin-left:16px; }
   .s2s-hero { padding:28px 0 24px; border-bottom:2px solid var(--p2c-esp,#3a2e26); }
   .s2s-kicker { font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--p2c-rust,#9b4019); font-weight:500; }
-  .s2s-hero h1 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:clamp(28px,4.2vw,44px); line-height:1.1; margin:10px 0 12px; color:var(--p2c-esp,#3a2e26); }
-  .s2s-sub { font-family:"Fraunces",Georgia,serif; font-size:18px; color:var(--p2c-mute,#54493f); margin:0 0 18px; }
-  .s2s-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .s2s-hero h1 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:clamp(30px,4.3vw,46px); line-height:1.1; margin:10px 0 12px; color:var(--p2c-esp,#3a2e26); }
+  .s2s-sub { font-family:"Fraunces",Georgia,serif; font-size:18.5px; color:var(--p2c-mute,#54493f); margin:0 0 18px; line-height:1.42; }
+  .s2s-actions { display:flex; flex-wrap:wrap; gap:10px; }
   .s2s-btn { display:inline-block; padding:10px 18px; border-radius:6px; font-family:"JetBrains Mono",monospace; font-size:12px; text-decoration:none; font-weight:500; }
   .s2s-btn-primary { background:var(--p2c-rust,#9b4019); color:#fbf8f2; }
   .s2s-btn-dark { background:var(--p2c-esp,#3a2e26); color:#fbf8f2; }
-  .s2s-btn-soft { background:var(--p2c-sand,#ece4d5); color:var(--p2c-esp,#3a2e26); border:1px solid var(--p2c-line,#dccfba); }
   .s2s-primer { background:var(--p2c-paper,#fbf8f2); border:1px solid var(--p2c-line,#dccfba); border-left:4px solid var(--p2c-rust,#9b4019); border-radius:8px; padding:22px 26px; margin:24px 0; }
   .s2s-primer h2 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:23px; margin:6px 0 10px; color:var(--p2c-esp,#3a2e26); }
   .s2s-primer p { margin:0 0 10px; font-size:15.5px; }
@@ -33,7 +32,7 @@
   .s2s-mod-card h3 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:17.5px; line-height:1.25; margin:4px 0 6px; color:var(--p2c-esp,#3a2e26); }
   .s2s-mod-why { font-size:13.5px; color:var(--p2c-mute,#54493f); margin:8px 0; }
   .s2s-mod-take { font-size:13px; color:var(--p2c-ink,#211a16); margin:0; padding-top:8px; border-top:1px solid var(--p2c-line,#dccfba); }
-  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--p2c-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--p2c-mute,#54493f); }
+  footer { margin-top:40px; padding-top:14px; border-top:1px solid var(--p2c-line,#dccfba); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--p2c-mute,#54493f); }
   
   :root {
     --p2c-page: #f4ede1; --p2c-paper: #fbf8f2; --p2c-sand: #ece4d5; --p2c-line: #dccfba;
@@ -41,47 +40,42 @@
     --p2c-rust: #9b4019; --p2c-peach: #e3b98f; --p2c-peach-deep: #d3a273; --p2c-tint: #f5e6d3;
     --p2c-mid: #8f7d69; --p2c-red: #8b2e1f; --p2c-on-dark: #f4ede1; --p2c-on-dark-mute: #c9b8a2;
   }
-  /* Sense-to-Silicon Result State Badges (shape + word, never color alone) */
   .vz-res { display:inline-flex; align-items:center; gap:6px; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:500; color:var(--p2c-ink); }
   .vz-res i { display:inline-block; width:12px; height:12px; border-radius:50%; border:1.8px solid var(--p2c-ink); flex:0 0 auto; }
   .vz-res-meets i { background:var(--p2c-ink); }
-  .vz-res-not-ruled-out i { background:linear-gradient(90deg,var(--p2c-ink) 50%,transparent 50%); }
   .vz-res-unknown i { border-style:dashed; border-color:var(--p2c-mid); }
   .vz-res-unknown { color:var(--p2c-mute); }
   .vz-res-fails { color:var(--p2c-rust); }
   .vz-res-fails i { border:0; border-radius:0; background:linear-gradient(45deg,transparent 41%,var(--p2c-rust) 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,var(--p2c-rust) 41% 59%,transparent 59%); }
 
-  /* Sense-to-Silicon Dark Espresso Act Band */
-  .s2s-act-band { background:var(--p2c-esp); color:var(--p2c-on-dark); border-radius:10px; padding:22px 26px; margin:24px 0; border:1px solid var(--p2c-esp-2); }
+  .s2s-act-band { background:var(--p2c-esp); color:var(--p2c-on-dark); border-radius:10px; padding:24px 28px; margin:24px 0; border:1px solid var(--p2c-esp-2); }
   .s2s-act-band .s2s-kicker { color:var(--p2c-peach); }
-  .s2s-act-band h2 { font-family:"Fraunces",Georgia,serif; color:var(--p2c-on-dark); margin:6px 0 8px; font-size:23px; font-weight:400; }
-  .s2s-act-band p { color:var(--p2c-on-dark-mute); margin:0 0 14px; font-size:14.5px; }
-  .s2s-act-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; }
-  .s2s-act-tile { background:var(--p2c-esp-2); border:1px solid rgba(227,185,143,0.28); border-radius:8px; padding:12px 14px; }
-  .s2s-act-tile .big { font-family:"Fraunces",Georgia,serif; font-size:26px; color:var(--p2c-peach); line-height:1.1; display:block; margin-bottom:4px; }
-  .s2s-act-tile .lbl { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--p2c-on-dark); text-transform:uppercase; letter-spacing:0.05em; display:block; }
-  .s2s-act-tile small { display:block; margin-top:4px; font-size:12px; color:var(--p2c-on-dark-mute); }
+  .s2s-act-band h2 { font-family:"Fraunces",Georgia,serif; color:var(--p2c-on-dark); margin:6px 0 8px; font-size:24px; font-weight:400; line-height:1.22; }
+  .s2s-act-band p { color:var(--p2c-on-dark-mute); margin:0 0 16px; font-size:15px; line-height:1.5; }
+  .s2s-act-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .s2s-act-tile { background:var(--p2c-esp-2); border:1px solid rgba(227,185,143,0.3); border-radius:8px; padding:14px 16px; }
+  .s2s-act-tile .big { font-family:"Fraunces",Georgia,serif; font-size:23px; color:var(--p2c-peach); line-height:1.15; display:block; margin-bottom:6px; }
+  .s2s-act-tile .lbl { font-family:"JetBrains Mono",monospace; font-size:10px; color:var(--p2c-on-dark); text-transform:uppercase; letter-spacing:0.06em; display:block; }
+  .s2s-act-tile small { display:block; margin-top:6px; font-size:13px; color:var(--p2c-on-dark-mute); line-height:1.4; }
 
-  /* Sense-to-Silicon Mechanism Flow Diagram (.vz-flow) */
-  .vz-flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:16px 0; }
-  .vz-node { flex:1 1 140px; border:1.5px solid var(--p2c-ink); border-radius:10px; padding:11px 13px; background:var(--p2c-paper); display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .vz-flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:18px 0 6px; }
+  .vz-node { flex:1 1 150px; border:1.5px solid var(--p2c-ink); border-radius:10px; padding:12px 14px; background:var(--p2c-paper); display:flex; flex-direction:column; gap:4px; min-width:0; }
   .vz-node b { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--p2c-mute); }
   .vz-node .v { font-family:"Fraunces",Georgia,serif; font-size:18px; color:var(--p2c-ink); line-height:1.2; }
-  .vz-node small { font-size:12.5px; color:var(--p2c-mute); line-height:1.38; }
+  .vz-node small { font-size:13px; color:var(--p2c-mute); line-height:1.4; }
   .vz-node.dashed { border-style:dashed; border-color:var(--p2c-mid); background:repeating-linear-gradient(45deg,transparent 0 6px,#f1e8d9 6px 8px); }
   .vz-node.hot { background:var(--p2c-tint); border-color:var(--p2c-rust); }
   .vz-node.hot b { color:var(--p2c-rust); }
   .vz-arrow { align-self:center; font-family:"Fraunces",Georgia,serif; font-size:22px; color:var(--p2c-rust); padding:0 2px; }
 
-  /* Sense-to-Silicon Quantitative Figure Card & Bar Track (.vz-fig) */
-  .vz-fig { margin:20px 0; padding:18px 20px; border:1px solid var(--p2c-line); border-radius:10px; background:var(--p2c-paper); }
+  .vz-fig { margin:22px 0; padding:18px 20px; border:1px solid var(--p2c-line); border-radius:10px; background:var(--p2c-paper); }
   .vz-fig-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
   .vz-fig figcaption { font-size:13px; color:var(--p2c-mute); margin-top:10px; }
   .vz-key { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:12px; font-family:"JetBrains Mono",monospace; color:var(--p2c-ink); margin:0 0 10px; }
   .vz-key span { display:inline-flex; align-items:center; gap:6px; }
   .vz-key i { display:inline-block; width:16px; height:10px; border-radius:2px; }
   .vz-row { margin:10px 0; }
-  .vz-row-top { display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-bottom:4px; }
+  .vz-row-top { display:flex; justify-content:space-between; gap:8px; font-size:13.5px; margin-bottom:4px; }
   .vz-row-top b { color:var(--p2c-ink); font-weight:500; }
   .vz-row-top span { font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--p2c-rust); }
   .vz-bar-track { height:14px; background:var(--p2c-sand); border:1px solid var(--p2c-line); border-radius:4px; overflow:hidden; position:relative; }
@@ -95,12 +89,11 @@
   .vz-tab th, .vz-tab td { text-align:left; padding:6px 8px; border-top:1px solid var(--p2c-line); vertical-align:top; }
   .vz-tab thead th { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; color:var(--p2c-mute); background:var(--p2c-sand); }
 
-  /* Chapter Icon Header + Hero Isometric Frame */
   .s2s-ch-head { display:flex; align-items:flex-start; gap:14px; }
   .s2s-ch-icon { flex:0 0 44px; width:44px; height:44px; background:var(--p2c-sand); border:1px solid var(--p2c-line); border-radius:8px; display:flex; align-items:center; justify-content:center; padding:4px; }
   .s2s-hero-grid { display:grid; grid-template-columns:1.35fr 0.65fr; gap:24px; align-items:center; }
   .s2s-iso-stage { background:var(--p2c-paper); border:1.5px solid var(--p2c-line); border-radius:10px; padding:14px; text-align:center; }
-  .s2s-iso-stage figcaption { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--p2c-mute); margin-top:6px; }
+  .s2s-iso-stage figcaption { font-family:"Inter Tight",sans-serif; font-size:12px; color:var(--p2c-mute); margin-top:6px; line-height:1.35; }
   @media (max-width:760px) { .s2s-hero-grid { grid-template-columns:1fr; } .vz-arrow { transform:rotate(90deg); flex-basis:100%; text-align:center; } }
 
 </style>
@@ -108,197 +101,150 @@
 <body>
 <div class="s2s-wrap">
   <nav class="s2s-nav">
-    <span>SENSE-TO-SILICON · HAND-WRITTEN FIRST-PRINCIPLES PORTAL</span>
-    <div><a href="whitepaper.html">Whitepaper</a><a href="deck.html">Keynote Deck</a></div>
+    <span>EFFICIENT AI &amp; HARDWARE-AWARE COMPUTING</span>
+    <div><a href="whitepaper.html">Full Whitepaper</a><a href="deck.html">Keynote Deck</a></div>
   </nav>
   <header class="s2s-hero">
     <div class="s2s-hero-grid">
       <div>
-        <div class="s2s-kicker">SINGLE SOURCE OF TRUTH · CONTENT/FIRST-PRINCIPLES-CANONICAL.MD</div>
-        <h1>MIT 6.5940 Efficient AI Computing: First-Principles Canonical Reference</h1>
+        <div class="s2s-kicker">FIRST-PRINCIPLES GUIDE</div>
+        <h1>MIT 6.5940 Efficient AI Computing</h1>
         <p class="s2s-sub"><em>Moving data across memory wires costs far more time and energy than doing arithmetic; efficient AI shrinks bytes moved in shapes real chips accelerate.</em></p>
         <div class="s2s-actions">
           <a class="s2s-btn s2s-btn-primary" href="whitepaper.html">Read Full Whitepaper</a>
-          <a class="s2s-btn s2s-btn-dark" href="deck.html">Open Keynote Deck (N = Notes)</a>
-          <a class="s2s-btn s2s-btn-soft" href="../content/first-principles-canonical.md">Canonical .md</a>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;">
-          <span class="vz-res vz-res-meets"><i></i>Audited Plain English</span>
-          <span class="vz-res vz-res-unknown"><i></i>draft_awaiting_meaning_review</span>
+          <a class="s2s-btn s2s-btn-dark" href="deck.html">Open Keynote Deck</a>
         </div>
       </div>
       <figure class="s2s-iso-stage">
-      <svg viewBox="0 0 320 210" width="100%" role="img" aria-label="Sense-to-Silicon 2.5D Verification Architecture">
+      <svg viewBox="0 0 320 205" width="100%" role="img" aria-label="How memory-aligned compression turns theoretical savings into real hardware speed">
         <defs>
           <pattern id="s2sHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="#d3a273" stroke-width="1.4"/>
           </pattern>
         </defs>
-        <!-- Warm floor grid -->
-        <polygon points="160,22 300,92 160,162 20,92" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
-        <polygon points="160,36 276,94 160,152 44,94" fill="#ece4d5" stroke="#dccfba" stroke-width="1" stroke-dasharray="3 3"/>
-        <!-- Left Tower: Candidate Generation -->
-        <polygon points="84,74 124,94 84,114 44,94" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
-        <polygon points="44,94 84,114 84,144 44,124" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
-        <polygon points="124,94 84,114 84,144 124,124" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
-        <!-- Center Bridge: Physical / Logical Verifier Gate (Rust Highlight) -->
-        <polygon points="160,52 206,75 160,98 114,75" fill="#9b4019" stroke="#211a16" stroke-width="1.5"/>
-        <polygon points="114,75 160,98 160,132 114,109" fill="#f5e6d3" stroke="#211a16" stroke-width="1.4"/>
-        <polygon points="206,75 160,98 160,132 206,109" fill="url(#s2sHatch)" stroke="#9b4019" stroke-width="1.4"/>
-        <!-- Right Tower: Verified Ground Truth -->
-        <polygon points="236,74 276,94 236,114 196,94" fill="#fbf8f2" stroke="#211a16" stroke-width="1.5"/>
-        <polygon points="196,94 236,114 236,144 196,124" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
-        <polygon points="276,94 236,114 236,144 276,124" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
-        <!-- Directional signal arrows -->
-        <path d="M106 84 L132 71" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M188 71 L214 84" stroke="#211a16" stroke-width="2.2" stroke-linecap="round"/>
-        <!-- Clean bottom technical labels -->
-        <text x="84" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#54493f">MODEL DRAFT</text>
-        <text x="160" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="#9b4019">VERIFIER GATE</text>
-        <text x="236" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#211a16">PROVEN OUTPUT</text>
-        <text x="160" y="16" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#54493f">13 CHAPTERS · 12 VERIFIED LABS</text>
+        <polygon points="160,18 300,88 160,158 20,88" fill="#f4ede1" stroke="#dccfba" stroke-width="1.2"/>
+        <polygon points="160,32 276,90 160,148 44,90" fill="#ece4d5" stroke="#dccfba" stroke-width="1" stroke-dasharray="3 3"/>
+        <polygon points="84,70 124,90 84,110 44,90" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
+        <polygon points="44,90 84,110 84,140 44,120" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
+        <polygon points="124,90 84,110 84,140 124,120" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
+        <polygon points="160,48 206,71 160,94 114,71" fill="#9b4019" stroke="#211a16" stroke-width="1.5"/>
+        <polygon points="114,71 160,94 160,128 114,105" fill="#f5e6d3" stroke="#211a16" stroke-width="1.4"/>
+        <polygon points="206,71 160,94 160,128 206,105" fill="url(#s2sHatch)" stroke="#9b4019" stroke-width="1.4"/>
+        <polygon points="236,70 276,90 236,110 196,90" fill="#fbf8f2" stroke="#211a16" stroke-width="1.5"/>
+        <polygon points="196,90 236,110 236,140 196,120" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
+        <polygon points="276,90 236,110 236,140 276,120" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
+        <path d="M106 80 L132 67" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M188 67 L214 80" stroke="#211a16" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="84" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#54493f">DENSE WEIGHTS</text>
+        <text x="160" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500" fill="#9b4019">SRAM + 4-BIT ALIGN</text>
+        <text x="236" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#211a16">FAST LOCAL CHIP</text>
       </svg>
-      <figcaption>Handcrafted 2.5D Sense-to-Silicon verification bridge (zero green)</figcaption>
+      <figcaption>How memory-aligned compression turns theoretical savings into real hardware speed</figcaption>
     </figure>
     </div>
   </header>
-  <section class="s2s-act-band" aria-label="Key Verification Metrics">
-      <div class="s2s-kicker">SENSE-TO-SILICON SUMMARY · ZERO-GREEN EDITORIAL STANDARD</div>
-      <h2>Every Claim Maps to One Physical Limit and One Disproof Test</h2>
-      <p>All prose, headlines, and presenter notes below are pulled directly from one hand-written canonical Markdown file with zero clichés and zero analogies.</p>
-      <div class="s2s-act-grid">
-        <div class="s2s-act-tile"><span class="big">13</span><span class="lbl">Hand-Written Chapters</span><small>Deep Why-Questions in plain English</small></div>
-        <div class="s2s-act-tile"><span class="big">12</span><span class="lbl">Verified Zero-GPU Labs</span><small>Deterministic local CPU proof</small></div>
-        <div class="s2s-act-tile"><span class="big">6</span><span class="lbl">Physical Limits</span><small>Bandwidth, info, delay, support, wall, proxy</small></div>
-        <div class="s2s-act-tile"><span class="big">0</span><span class="lbl">Clichés or Analogies</span><small>Enforced by automated canonical audit</small></div>
-      </div>
+  <section class="s2s-act-band" aria-label="Key Domain Insights">
+      <div class="s2s-kicker">FOUR SILICON REALITIES THAT GOVERN REAL SPEED</div>
+      <h2>Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Bytes in Hardware-Aligned Shapes</h2>
+      <p>Why random 50% pruning runs slower than dense code, how 4-bit group scales protect rare outliers, and how 8B models hit 44 tokens/sec on a laptop.</p>
+      <div class="s2s-act-grid"><div class="s2s-act-tile"><span class="big">0.34% GPU Util</span><span class="lbl">THE MEMORY WALL</span><small>Batch-1 decode starves math units; SRAM-tiled FlashAttention cuts traffic 17Ã—.</small></div><div class="s2s-act-tile"><span class="big">0.91Ã— vs. 1.72Ã—</span><span class="lbl">STRUCTURED SPARSITY</span><small>Random 50% pruning bloats pointer memory; 2:4 patterns actually speed up GPUs.</small></div><div class="s2s-act-tile"><span class="big">28.8Ã— Lower Error</span><span class="lbl">TAMING OUTLIERS</span><small>SmoothQuant shifts spiky channels into weights so 4-bit math stays sharp.</small></div><div class="s2s-act-tile"><span class="big">12 â†’ 44 tok/s</span><span class="lbl">4-BIT LAPTOP SPEED</span><small>4-bit weights cut unified-memory reads nearly 4Ã—, unlocking fast private AI.</small></div></div>
     </section>
   <section class="s2s-primer">
-    <div class="s2s-kicker">START HERE · ZERO-BACKGROUND ORIENTATION</div>
-    <h2>Five Plain Steps Explain How Efficient AI Runs Fast on Real Silicon</h2>
+    <div class="s2s-kicker">START HERE Â· NO BACKGROUND REQUIRED</div>
+    <h2>01 · Five Plain Steps Explain How Efficient AI Runs Fast on Real Silicon</h2>
     <p>Modern AI accelerators compute trillions of multiplications per second, yet their memory buses move data much more slowly. During single-user text generation, a chip&#x27;s math units sit almost completely idle while waiting for weights to travel from off-chip memory. Optimizing only theoretical math counts misses the real bottleneck.</p><p>This course builds efficient AI in five plain steps. Step 1 plots arithmetic intensity against the hardware roofline to see whether memory or compute limits speed. Step 2 removes weights only in structured patterns hardware actually skips. Step 3 shrinks number precision while protecting rare large outlier channels. Step 4 compresses attention caches and visual tokens so long inputs fit on real chips. Step 5 shards training state and serving stages cleanly across devices.</p>
-    <div class="vz-flow" role="group" aria-label="First-Principles Verification Flow">
-      <div class="vz-node">
-        <b>01 · Baseline</b>
-        <span class="v">Measure First</span>
-        <small>Record real latency, watt, accuracy, or error counters before changing anything.</small>
-      </div>
-      <span class="vz-arrow" aria-hidden="true">&rarr;</span>
-      <div class="vz-node">
-        <b>02 · Mechanism</b>
-        <span class="v">Change One Rule</span>
-        <small>Propose targeted structural, algorithmic, or hardware edits in plain cause-and-effect steps.</small>
-      </div>
-      <span class="vz-arrow" aria-hidden="true">&rarr;</span>
-      <div class="vz-node dashed">
-        <b>03 · Physical Wall</b>
-        <span class="v">Find What Breaks</span>
-        <small>Stress-test against the limiting bottleneck—bandwidth, delay, noise, or proxy gaps.</small>
-      </div>
-      <span class="vz-arrow" aria-hidden="true">&rarr;</span>
-      <div class="vz-node hot">
-        <b>04 · Verified Proof</b>
-        <span class="v">Ship Only Checked</span>
-        <small>Keep only designs that pass isolated holdout tests and deterministic disproof checks.</small>
-      </div>
-    </div>
+    <div class="vz-flow" role="group" aria-label="Core Mechanism Flow"><div class="vz-node"><b>01 Â· Roofline Check</b><span class="v">Memory Bound</span><small>Most inference waits on off-chip HBM wires rather than math units.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node"><b>02 Â· On-Chip Tiling</b><span class="v">Keep In SRAM</span><small>FlashAttention and 4Ã—4 TinyML patches slash peak memory 12Ã— to 17Ã—.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node dashed"><b>03 Â· Outlier Wall</b><span class="v">Naive Rounding</span><small>One 50Ã— activation spike crushes 4-bit accuracy across an entire layer.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node hot"><b>04 Â· Real Speedup</b><span class="v">Aligned 4-Bit</span><small>Group scaling, 2:4 sparsity, and paged KV cut waste from 65% to 1.1%.</small></div></div>
   </section>
-  <section class="s2s-plates-grid"><figure class="s2s-plate"><img src="assets/diag_s2s_ai_hardware_roofline.svg" alt="Architectural Plate 1" loading="eager"/><figcaption>Plate 01 · Text-free 2.5D architectural schematic</figcaption></figure></section>
+  <section class="s2s-plates-grid"><figure class="s2s-plate"><img src="assets/diag_s2s_ai_hardware_roofline.svg" alt="Architectural Plate 1" loading="eager"/><figcaption>Figure 1 Â· System architecture overview</figcaption></figure></section>
   <figure class="vz-fig">
       <div class="vz-fig-head">
-        <span class="s2s-kicker">SENSE-TO-SILICON QUANTITATIVE EVIDENCE · 12 DETERMINISTIC ZERO-GPU LABS</span>
-        <span class="vz-res vz-res-meets"><i></i>All 12/12 Passing</span>
+        <span class="s2s-kicker">WHICH PHYSICAL LIMITS BREAK SYSTEMS IN THIS FIELD</span>
+        <span class="vz-res vz-res-meets"><i></i>Measured in Local Simulations</span>
       </div>
-      <p class="vz-key">
-        <span><i style="background:#9b4019"></i>Waiting / Movement</span>
-        <span><i style="background:#3a2e26"></i>Proxy / Feedback</span>
-        <span><i style="background:#d3a273"></i>Boundary / Information</span>
-        <span><i style="background:repeating-linear-gradient(45deg,#ece4d5 0 3px,#dccfba 3px 5px);border-right:2px solid #9b4019"></i>Sample Support</span>
-      </p>
-      <div class="vz-row"><div class="vz-row-top"><b>Waiting or Movement (Bandwidth / Latency)</b><span>6 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-rust" style="width:100%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Incentive or Proxy Gap (Shortcut Gaming)</b><span>0 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-esp" style="width:0%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Feedback or Delay (Drift / Lag)</b><span>2 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-esp" style="width:33%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Boundary Constraint (Hard Physical Wall)</b><span>1 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-peach" style="width:16%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Information Limit (Missing Clues)</b><span>1 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-peach" style="width:16%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Sample Support (Out-of-Distribution)</b><span>2 / 12 labs</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-hatch" style="width:33%"></div></div></div>
-      <div class="vz-tab-wrap"><table class="vz-tab"><thead><tr><th>Lab ID</th><th>Verified Mechanism</th><th>Physical Limit</th><th>Check</th><th>Measured Result</th></tr></thead><tbody><tr><td><code>lab01_roofline_io_aware_gpu_execution</code></td><td>Hardware Roofline, IO-Aware GPU Execution &amp; TinyEngine Codegen</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</td></tr><tr><td><code>lab02_pruning_and_hardware_sparsity</code></td><td>Neural Network Pruning, Ratio Search &amp; Hardware Sparsity</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x.</td></tr><tr><td><code>lab03_quantization_granularity_and_qat</code></td><td>Linear Quantization Granularity, Dynamic Range Calibration &amp; QAT</td><td>information</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</td></tr><tr><td><code>lab04_hardware_aware_nas_and_tinyml_sram</code></td><td>Hardware-Aware NAS (OFA/NAAS), Knowledge Distillation &amp; MCUNet TinyML</td><td>boundary constraint</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</td></tr><tr><td><code>lab05_llm_outlier_quantization_and_kv_paging</code></td><td>LLM Activation Outliers (SmoothQuant/AWQ) &amp; Paged KV-Cache Serving</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</td></tr><tr><td><code>lab06_llm_post_training_and_peft_adaptation</code></td><td>Memory-Efficient LLM Post-Training, LoRA/QLoRA &amp; Multimodal Alignment</td><td>sample support</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU.</td></tr><tr><td><code>lab07_long_context_attention_sinks_and_lserve</code></td><td>Long-Context Attention Sinks (StreamingLLM), DuoAttention &amp; LServe</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -&gt; 4.09 GB).</td></tr><tr><td><code>lab08_efficient_vits_diffusion_and_distributed_training</code></td><td>Efficient ViTs/Diffusion (DC-AE, SANA, W4A4) &amp; 3D Distributed Training</td><td>feedback or delay</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%.</td></tr><tr><td><code>lab09_knowledge_distillation_and_netaug</code></td><td>Knowledge Distillation, Self-Distillation &amp; NetAug Capacity Transfer</td><td>sample support</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>Raising teacher temperature T=1 -&gt; T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels), while NetAug adds 0.0% test-time FLOPs.</td></tr><tr><td><code>lab10_efficient_vits_and_visual_autoregression</code></td><td>Efficient Vision Transformers (EfficientViT-SAM, SparseViT) &amp; VAR/HART</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -&gt; 33.55M), while VAR cuts 32x32 generation from 1024 sequential steps to 10 scales (102.4x).</td></tr><tr><td><code>lab11_distributed_training_and_zero_fsdp</code></td><td>3D Distributed Training (DP/TP/PP/SP), Collective Comm &amp; ZeRO/FSDP</td><td>feedback or delay</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -&gt; 17.5 GB), Ring All-Reduce avoids a 65.02x central-server bottleneck, and m=48 cuts p=8 pipeline bubbles to 12.73%.</td></tr><tr><td><code>lab12_production_serving_and_distributed_training_ii</code></td><td>Production Serving (Disaggregated PD), Gradient Compression (PowerSGD / 1-Bit / DGA) &amp; Laptop 4-Bit LLM Decode</td><td>waiting or movement</td><td><span class="vz-res vz-res-meets"><i></i>Pass</span></td><td>PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x; DGA (D=4) hides a 120ms WAN stall for a 5.0x speedup; disaggregated PD cuts TPOT from 55.0ms to 22.0ms; and 4-bit weights lift 8B laptop decode on 200 GB/s unified RAM from 12.31 to 44.44 tok/s (3.61x).</td></tr></tbody></table></div>
-      <figcaption>Every lab check above runs deterministically on a standard CPU without GPUs and exports verifiable metrics into data/exports/lab-verification-results.json.</figcaption>
+      <div class="vz-row"><div class="vz-row-top"><b>Waiting or Data Movement (Bandwidth, Latency, Grid Lag)</b><span>6 mechanisms</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-rust" style="width:100%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Feedback Delay (Rollout Drift, Slow Simulators, Noisy Jitter)</b><span>2 mechanisms</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-esp" style="width:33%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Hard Physical Boundary (SRAM Ceilings, 3D Geometry, Water Physics)</b><span>1 mechanism</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-peach" style="width:16%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Missing Information (Aliased State, Hidden Constraints, Low SNR)</b><span>1 mechanism</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-peach" style="width:16%"></div></div></div><div class="vz-row"><div class="vz-row-top"><b>Narrow Sample Support (Out-of-Distribution Shift, Missing Cohorts)</b><span>2 mechanisms</span></div><div class="vz-bar-track"><div class="vz-bar-fill vz-bar-hatch" style="width:33%"></div></div></div>
+      <div class="vz-tab-wrap"><table class="vz-tab"><thead><tr><th>Mechanism Tested</th><th>Limiting Wall</th><th>Key Measured Finding</th></tr></thead><tbody><tr><td><b>Hardware Roofline, IO-Aware GPU Execution &amp; TinyEngine Codegen</b></td><td>waiting or movement</td><td>At B=1 decode, Tensor Core utilization sits at 0.34% (memory-bound), while SRAM-tiled FlashAttention cuts HBM traffic 17.0x at seq=4096.</td></tr><tr><td><b>Neural Network Pruning, Ratio Search &amp; Hardware Sparsity</b></td><td>waiting or movement</td><td>At 50% sparsity, unstructured CSR balloons pointer overhead (48.0 MB vs 32.0 MB dense, 0.91x), whereas 2:4 structured sparsity shrinks footprint to 18.0 MB and achieves 1.72x.</td></tr><tr><td><b>Linear Quantization Granularity, Dynamic Range Calibration &amp; QAT</b></td><td>information</td><td>Finer per-group (G=16) INT4 scaling isolates 50x outliers and cuts quantization MSE 3.5x compared to per-tensor INT4.</td></tr><tr><td><b>Hardware-Aware NAS (OFA/NAAS), Knowledge Distillation &amp; MCUNet TinyML</b></td><td>boundary constraint</td><td>Full-frame early activations (1568.0 KB) overflow 256 KB SRAM, while 4x4 patch inference shrinks peak activation SRAM 12.2x to 128.0 KB.</td></tr><tr><td><b>LLM Activation Outliers (SmoothQuant/AWQ) &amp; Paged KV-Cache Serving</b></td><td>waiting or movement</td><td>SmoothQuant cuts outlier INT4 error 28.8x, while PagedAttention drops KV waste from 64.65% to 1.11% (2.8x batch capacity).</td></tr><tr><td><b>Memory-Efficient LLM Post-Training, LoRA/QLoRA &amp; Multimodal Alignment</b></td><td>sample support</td><td>Full fine-tuning a 32B LLM requires ~512.0 GB of state, whereas QLoRA compresses static+adapter state 25.4x to 20.2 GB, fitting on a single 48 GB GPU.</td></tr><tr><td><b>Long-Context Attention Sinks (StreamingLLM), DuoAttention &amp; LServe</b></td><td>waiting or movement</td><td>At 128k context, separating 25% retrieval heads from 75% sink+window streaming heads cuts KV-cache HBM footprint and decode reads 3.91x (16.0 GB -&gt; 4.09 GB).</td></tr><tr><td><b>Efficient ViTs/Diffusion (DC-AE, SANA, W4A4) &amp; 3D Distributed Training</b></td><td>feedback or delay</td><td>32x DC-AE cuts quadratic attention pairs 256x on 1024px images, while scaling microbatches from m=4 to m=32 shrinks p=8 pipeline bubbles from 63.64% to 17.95%.</td></tr><tr><td><b>Knowledge Distillation, Self-Distillation &amp; NetAug Capacity Transfer</b></td><td>sample support</td><td>Raising teacher temperature T=1 -&gt; T=4 lifts dark-knowledge entropy from 0.504 to 1.798 bits (exposing 44.07% near-miss cousin signal vs 0% in hard labels), while NetAug adds 0.0% test-time FLOPs.</td></tr><tr><td><b>Efficient Vision Transformers (EfficientViT-SAM, SparseViT) &amp; VAR/HART</b></td><td>waiting or movement</td><td>At 1024x1024 (N=4096, d=64), ReLU linear attention cuts attention MACs 64.01x (2147.48M -&gt; 33.55M), while VAR cuts 32x32 generation from 1024 sequential steps to 10 scales (102.4x).</td></tr><tr><td><b>3D Distributed Training (DP/TP/PP/SP), Collective Comm &amp; ZeRO/FSDP</b></td><td>feedback or delay</td><td>Across 64 GPUs on a 70B model, ZeRO-3/FSDP shrinks per-GPU state 64x (1120.0 GB -&gt; 17.5 GB), Ring All-Reduce avoids a 65.02x central-server bottleneck, and m=48 cuts p=8 pipeline bubbles to 12.73%.</td></tr><tr><td><b>Production Serving (Disaggregated PD), Gradient Compression (PowerSGD / 1-Bit / DGA) &amp; Laptop 4-Bit LLM Decode</b></td><td>waiting or movement</td><td>PowerSGD (rank-4 on 4096x4096) cuts gradient traffic 512.0x and 1-Bit cuts it 31.8x; DGA (D=4) hides a 120ms WAN stall for a 5.0x speedup; disaggregated PD cuts TPOT from 55.0ms to 22.0ms; and 4-bit weights lift 8B laptop decode on 200 GB/s unified RAM from 12.31 to 44.44 tok/s (3.61x).</td></tr></tbody></table></div>
+      <figcaption>Every finding above is reproducible locally on a standard laptop CPU so any reader can toggle one guard off and watch the exact failure appear.</figcaption>
     </figure>
   <section style="margin-top:28px;">
-    <div class="s2s-kicker">ALL HAND-WRITTEN CHAPTERS · 2.5D LIMIT ICONS &amp; DEEP WHY-QUESTIONS</div>
+    <div class="s2s-kicker">DEEP FIRST-PRINCIPLES CONCEPTS Â· CLICK ANY TOPIC TO READ THE FULL MECHANISM</div>
     <div class="s2s-mod-grid"><a class="s2s-mod-card" href="whitepaper.html#sec-01"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 01</div><h3>Five Plain Steps Explain How Efficient AI Runs Fast on Real Silicon</h3></div></div><p class="s2s-mod-why">Why does cutting half the math operations in a neural network often fail to speed up real hardware at all?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Count bytes moved across memory wires first; real speed comes from hardware-aligned compression, never raw math counts alone.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-02"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 01</div><h3>01 · Five Plain Steps Explain How Efficient AI Runs Fast on Real Silicon</h3></div></div><p class="s2s-mod-why">Why does cutting half the math operations in a neural network often fail to speed up real hardware at all?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Count bytes moved across memory wires first; real speed comes from hardware-aligned compression, never raw math counts alone.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-02"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 02</div><h3>IO-Aware Tiling Cuts Off-Chip Memory Traffic Seventeen Times on Long Sequences</h3></div></div><p class="s2s-mod-why">Why does rewriting attention to stay inside tiny fast on-chip SRAM speed up GPUs dramatically without removing a single math operation?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Keep intermediate tensors inside fast on-chip SRAM; avoiding memory round trips beats shaving arithmetic operations.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-03"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 02</div><h3>02 · IO-Aware Tiling Cuts Off-Chip Memory Traffic Seventeen Times on Long Sequences</h3></div></div><p class="s2s-mod-why">Why does rewriting attention to stay inside tiny fast on-chip SRAM speed up GPUs dramatically without removing a single math operation?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Keep intermediate tensors inside fast on-chip SRAM; avoiding memory round trips beats shaving arithmetic operations.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-03"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 03</div><h3>Structured 2:4 Sparsity Accelerates GPUs While Unstructured Pruning Slows Them Down</h3></div></div><p class="s2s-mod-why">Why does deleting half the weights at random make a neural network bigger in memory and slower to run on a modern GPU?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Prune only in regular patterns your target chip can skip natively; unstructured zeros waste memory on index metadata.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-04"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 03</div><h3>03 · Structured 2:4 Sparsity Accelerates GPUs While Unstructured Pruning Slows Them Down</h3></div></div><p class="s2s-mod-why">Why does deleting half the weights at random make a neural network bigger in memory and slower to run on a modern GPU?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Prune only in regular patterns your target chip can skip natively; unstructured zeros waste memory on index metadata.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-04"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,7 40,16 24,25 8,16" fill="#fbf8f2" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="24,15 40,24 24,33 8,24" fill="#f5e6d3" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="24,23 40,32 24,41 8,32" fill="#e3b98f" stroke="#9b4019" stroke-width="1.5"/>
       <circle cx="24" cy="16" r="3" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 04</div><h3>Fine-Grained Group Quantization Isolates Rare Outliers in 4-Bit Weights</h3></div></div><p class="s2s-mod-why">Why does one single large weight inside a layer ruin 4-bit accuracy for thousands of normal weights around it?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Use small per-group scales for 4-bit quantization so rare large weights never crush the precision of normal weights.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-05"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 04</div><h3>04 · Fine-Grained Group Quantization Isolates Rare Outliers in 4-Bit Weights</h3></div></div><p class="s2s-mod-why">Why does one single large weight inside a layer ruin 4-bit accuracy for thousands of normal weights around it?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Use small per-group scales for 4-bit quantization so rare large weights never crush the precision of normal weights.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-05"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 05</div><h3>Patch-Based Execution Fits Vision Models Inside 256 KB Microcontroller SRAM</h3></div></div><p class="s2s-mod-why">Why do early layers of an image network crash tiny edge chips even when the total model weights easily fit in flash memory?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Schedule early layers patch-by-patch to respect hard SRAM ceilings on edge devices, and use weight-sharing super-networks to specialize across chips.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-06"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 05</div><h3>05 · Patch-Based Execution Fits Vision Models Inside 256 KB Microcontroller SRAM</h3></div></div><p class="s2s-mod-why">Why do early layers of an image network crash tiny edge chips even when the total model weights easily fit in flash memory?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Schedule early layers patch-by-patch to respect hard SRAM ceilings on edge devices, and use weight-sharing super-networks to specialize across chips.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-06"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 06</div><h3>SmoothQuant Tames Activation Outliers While PagedAttention Stops KV Memory Waste</h3></div></div><p class="s2s-mod-why">Why do language models break under naive 4-bit activation quantization, and why do contiguous KV caches waste over half of GPU memory?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Balance activation outliers mathematically before quantizing, and page KV memory dynamically so concurrent users share every gigabyte.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-07"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 06</div><h3>06 · SmoothQuant Tames Activation Outliers While PagedAttention Stops KV Memory Waste</h3></div></div><p class="s2s-mod-why">Why do language models break under naive 4-bit activation quantization, and why do contiguous KV caches waste over half of GPU memory?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Balance activation outliers mathematically before quantizing, and page KV memory dynamically so concurrent users share every gigabyte.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-07"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 07</div><h3>Low-Rank Adapters and 4-Bit Base Weights Shrink Fine-Tuning Memory Twenty-Five Times</h3></div></div><p class="s2s-mod-why">Why does fine-tuning a 32-billion-parameter model normally require an eight-GPU server, and how can QLoRA run it on a single card?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Freeze quantized base weights and train tiny low-rank adapters whenever task adaptation stays close to pre-trained capabilities.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-08"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 07</div><h3>07 · Low-Rank Adapters and 4-Bit Base Weights Shrink Fine-Tuning Memory Twenty-Five Times</h3></div></div><p class="s2s-mod-why">Why does fine-tuning a 32-billion-parameter model normally require an eight-GPU server, and how can QLoRA run it on a single card?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Freeze quantized base weights and train tiny low-rank adapters whenever task adaptation stays close to pre-trained capabilities.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-08"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 08</div><h3>Pinning Attention Sinks and Separating Head Roles Cuts 128K Cache Nearly Four Times</h3></div></div><p class="s2s-mod-why">Why does dropping the very first four tokens of a long conversation break transformer accuracy even when those opening words seem unimportant?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Pin opening sink tokens and allocate full long-context memory strictly to retrieval heads.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-09"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 08</div><h3>08 · Pinning Attention Sinks and Separating Head Roles Cuts 128K Cache Nearly Four Times</h3></div></div><p class="s2s-mod-why">Why does dropping the very first four tokens of a long conversation break transformer accuracy even when those opening words seem unimportant?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Pin opening sink tokens and allocate full long-context memory strictly to retrieval heads.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-09"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 09</div><h3>Deep Compression Autoencoders and Linear Attention Slash High-Resolution Vision Cost</h3></div></div><p class="s2s-mod-why">Why do high-resolution image transformers slow down quadratically as image width doubles, and how do modern vision architectures break that wall?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Shrink visual token count early, use linear attention for high-resolution maps, and generate coarse-to-fine scales rather than raster pixels.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-10"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 09</div><h3>09 · Deep Compression Autoencoders and Linear Attention Slash High-Resolution Vision Cost</h3></div></div><p class="s2s-mod-why">Why do high-resolution image transformers slow down quadratically as image width doubles, and how do modern vision architectures break that wall?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Shrink visual token count early, use linear attention for high-resolution maps, and generate coarse-to-fine scales rather than raster pixels.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-10"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="8,34 24,42 40,34 24,26" fill="#ece4d5" stroke="#8f7d69" stroke-width="1.3" stroke-dasharray="3 2"/>
       <rect x="13" y="20" width="6" height="14" rx="1" fill="#3a2e26"/>
       <rect x="21" y="12" width="6" height="22" rx="1" fill="#9b4019"/>
       <rect x="29" y="25" width="6" height="9" rx="1" fill="#d3a273" stroke="#211a16" stroke-width="1"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 10</div><h3>Soft Teacher Probabilities Transfer Hidden Class Structure With Zero Serving Cost</h3></div></div><p class="s2s-mod-why">Why does a small student model learn far better from a large teacher&#x27;s softened probability scores than from exact one-hot ground-truth labels?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Extract rich relational signal from soft teacher probabilities and train-only width augmentation so small deployment models stay fast and accurate.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-11"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 10</div><h3>10 · Soft Teacher Probabilities Transfer Hidden Class Structure With Zero Serving Cost</h3></div></div><p class="s2s-mod-why">Why does a small student model learn far better from a large teacher&#x27;s softened probability scores than from exact one-hot ground-truth labels?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Extract rich relational signal from soft teacher probabilities and train-only width augmentation so small deployment models stay fast and accurate.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-11"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 11</div><h3>Sharded ZeRO-3 State and Deep Microbatch Pipelines Scale 70B Training Across 64 GPUs</h3></div></div><p class="s2s-mod-why">Why does replicating a 70-billion-parameter model across 64 GPUs fail immediately, and how do sharding and microbatching keep clusters busy?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Shard every redundant training state, use peer-to-peer ring collectives, and size microbatches deep enough to keep pipeline stages full.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-12"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 11</div><h3>11 · Sharded ZeRO-3 State and Deep Microbatch Pipelines Scale 70B Training Across 64 GPUs</h3></div></div><p class="s2s-mod-why">Why does replicating a 70-billion-parameter model across 64 GPUs fail immediately, and how do sharding and microbatching keep clusters busy?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Shard every redundant training state, use peer-to-peer ring collectives, and size microbatches deep enough to keep pipeline stages full.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-12"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="24,6 42,15 24,24 6,15" fill="#e3b98f" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="6,15 24,24 24,38 6,29" fill="#d3a273" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="42,15 24,24 24,38 42,29" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <path d="M14 15 L34 15" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
       <polygon points="35,15 30,12 30,18" fill="#9b4019"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 12</div><h3>Disaggregated Serving, Gradient Compression, and 4-Bit Laptop Weights Close the Edge-to-Cloud Loop</h3></div></div><p class="s2s-mod-why">Why does mixing long prompt prefill and single-token decode on the same GPU cause choppy reply delays, and how does 4-bit compression unlock fast local laptops?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Disaggregate bursty prefill from steady decode in the cloud, and use 4-bit quantization to unlock real-time AI directly on local laptops.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-13"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+    </svg></div><div><div class="s2s-kicker">CONCEPT 12</div><h3>12 · Disaggregated Serving, Gradient Compression, and 4-Bit Laptop Weights Close the Edge-to-Cloud Loop</h3></div></div><p class="s2s-mod-why">Why does mixing long prompt prefill and single-token decode on the same GPU cause choppy reply delays, and how does 4-bit compression unlock fast local laptops?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Disaggregate bursty prefill from steady decode in the cloud, and use 4-bit quantization to unlock real-time AI directly on local laptops.</p></a><a class="s2s-mod-card" href="whitepaper.html#sec-13"><div class="s2s-ch-head"><div class="s2s-ch-icon"><svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
       <polygon points="10,36 24,29 38,36 24,43" fill="#ece4d5" stroke="#211a16" stroke-width="1.2"/>
       <polygon points="14,12 24,7 34,12 34,32 24,37 14,32" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
       <polygon points="14,12 24,17 34,12 24,7" fill="#e3b98f" stroke="#211a16" stroke-width="1.3"/>
       <line x1="8" y1="22" x2="40" y2="22" stroke="#9b4019" stroke-width="2" stroke-dasharray="4 2"/>
-    </svg></div><div><div class="s2s-kicker">CHAPTER 13</div><h3>Hardware-Aware Compression Will Shift Everyday AI Onto Private Local Devices Through 2031</h3></div></div><p class="s2s-mod-why">Why will hardware-aligned compression deliver bigger cost and privacy gains than cloud GPU scaling alone over the next five years?</p><p class="s2s-mod-take"><strong>Takeaway:</strong> Design models and kernels directly for the memory hierarchy; efficiency is what turns frontier research into private, ubiquitous computing.</p></a></div>
+    </svg></div><div><div class="s2s-kicker">CONCEPT 13</div><h3>13 · Hardware-Aware Compression Will Shift Everyday AI Onto Private Local Devices Through 2031</h3></div></div><p class="s2s-mod-why">Why will hardware-aligned compression deliver bigger cost and privacy gains than cloud GPU scaling alone over the next five years?</p><p class="s2s-mod-take"><strong>Key Insight:</strong> Design models and kernels directly for the memory hierarchy; efficiency is what turns frontier research into private, ubiquitous computing.</p></a></div>
   </section>
-  <footer>Rendered directly from hand-written content/first-principles-canonical.md using official Sense-to-Silicon (s2s) tokens, 2.5D isometric icons, flow diagrams, and self-hosted Fraunces, Inter Tight, and JetBrains Mono fonts.</footer>
+  <footer>Provenance note: review_status = draft_awaiting_meaning_review Â· claims_allowed = false Â· Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
 </body>
 </html>
