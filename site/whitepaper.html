@@ -57,7 +57,7 @@
   .s2s-act-band p { color:var(--p2c-on-dark-mute); margin:0 0 16px; font-size:15px; line-height:1.5; }
   .s2s-act-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
   .s2s-act-tile { background:var(--p2c-esp-2); border:1px solid rgba(227,185,143,0.3); border-radius:8px; padding:14px 16px; }
-  .s2s-act-tile .big { font-family:"Fraunces",Georgia,serif; font-size:23px; color:var(--p2c-peach); line-height:1.15; display:block; margin-bottom:6px; }
+  .s2s-act-tile .big { font-family:"Fraunces",Georgia,serif; font-size:19.5px; color:var(--p2c-peach); line-height:1.15; display:block; margin-bottom:6px; }
   .s2s-act-tile .lbl { font-family:"JetBrains Mono",monospace; font-size:10px; color:var(--p2c-on-dark); text-transform:uppercase; letter-spacing:0.06em; display:block; }
   .s2s-act-tile small { display:block; margin-top:6px; font-size:13px; color:var(--p2c-on-dark-mute); line-height:1.4; }
 
@@ -112,10 +112,10 @@
       <div>
         <div class="s2s-kicker">FIRST-PRINCIPLES WHITEPAPER</div>
         <h1>MIT 6.5940 Efficient AI Computing</h1>
-        <p class="s2s-sub"><em>Why random 50% pruning runs slower than dense code, how 4-bit group scales protect rare outliers, and how 8B models hit 44 tokens/sec on a laptop.</em></p>
+        <p class="s2s-sub"><em>Why deleting random weights can make models slower, why one rare outlier ruins 4-bit precision, and how aligned compression unlocks local devices.</em></p>
       </div>
       <figure class="s2s-iso-stage">
-      <svg viewBox="0 0 320 205" width="100%" role="img" aria-label="How memory-aligned compression turns theoretical savings into real hardware speed">
+      <svg viewBox="0 0 320 205" width="100%" role="img" aria-label="Why real hardware speed comes from shrinking bytes in shapes the memory bus accelerates">
         <defs>
           <pattern id="s2sHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="#d3a273" stroke-width="1.4"/>
@@ -134,21 +134,21 @@
         <polygon points="276,90 236,110 236,140 276,120" fill="#3a2e26" stroke="#211a16" stroke-width="1.4"/>
         <path d="M106 80 L132 67" stroke="#9b4019" stroke-width="2.2" stroke-linecap="round"/>
         <path d="M188 67 L214 80" stroke="#211a16" stroke-width="2.2" stroke-linecap="round"/>
-        <text x="84" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#54493f">DENSE WEIGHTS</text>
-        <text x="160" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500" fill="#9b4019">SRAM + 4-BIT ALIGN</text>
-        <text x="236" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#211a16">FAST LOCAL CHIP</text>
+        <text x="84" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#54493f">DENSE MODEL</text>
+        <text x="160" y="190" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500" fill="#9b4019">MEMORY ALIGNMENT</text>
+        <text x="236" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#211a16">FAST LOCAL SILICON</text>
       </svg>
-      <figcaption>How memory-aligned compression turns theoretical savings into real hardware speed</figcaption>
+      <figcaption>Why real hardware speed comes from shrinking bytes in shapes the memory bus accelerates</figcaption>
     </figure>
     </div>
   </header>
   <section class="s2s-act-band" aria-label="Key Domain Insights">
-      <div class="s2s-kicker">FOUR SILICON REALITIES THAT GOVERN REAL SPEED</div>
-      <h2>Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Bytes in Hardware-Aligned Shapes</h2>
-      <p>Why random 50% pruning runs slower than dense code, how 4-bit group scales protect rare outliers, and how 8B models hit 44 tokens/sec on a laptop.</p>
-      <div class="s2s-act-grid"><div class="s2s-act-tile"><span class="big">0.34% GPU Util</span><span class="lbl">THE MEMORY WALL</span><small>Batch-1 decode starves math units; SRAM-tiled FlashAttention cuts traffic 17×.</small></div><div class="s2s-act-tile"><span class="big">0.91× vs. 1.72×</span><span class="lbl">STRUCTURED SPARSITY</span><small>Random 50% pruning bloats pointer memory; 2:4 patterns actually speed up GPUs.</small></div><div class="s2s-act-tile"><span class="big">28.8× Lower Error</span><span class="lbl">TAMING OUTLIERS</span><small>SmoothQuant shifts spiky channels into weights so 4-bit math stays sharp.</small></div><div class="s2s-act-tile"><span class="big">12 → 44 tok/s</span><span class="lbl">4-BIT LAPTOP SPEED</span><small>4-bit weights cut unified-memory reads nearly 4×, unlocking fast private AI.</small></div></div>
+      <div class="s2s-kicker">FOUR SILICON TRUTHS EVERY AI ENGINEER SHOULD KNOW</div>
+      <h2>Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Memory Traffic in Hardware-Aligned Shapes</h2>
+      <p>Why deleting random weights can make models slower, why one rare outlier ruins 4-bit precision, and how aligned compression unlocks local devices.</p>
+      <div class="s2s-act-grid"><div class="s2s-act-tile"><span class="big">Fast Chips Wait on Memory Wires</span><span class="lbl">THE ROOFLINE REALITY</span><small>Single-user decoding leaves math units idle waiting for off-chip bytes; tiling inside fast on-chip SRAM unlocks real speed.</small></div><div class="s2s-act-tile"><span class="big">Random Zeros Can Slow Down GPUs</span><span class="lbl">WHY STRUCTURE MATTERS</span><small>Scattered pruned weights require index pointers that break parallel memory reads; only hardware-aligned patterns run faster.</small></div><div class="s2s-act-tile"><span class="big">One Outlier Crushes 4-Bit Precision</span><span class="lbl">WHY NAIVE QUANTIZATION FAILS</span><small>A single giant activation stretches 16 integer buckets too wide until small group scales or SmoothQuant balance the range.</small></div><div class="s2s-act-tile"><span class="big">Shrink Bytes to Run Locally</span><span class="lbl">HOW PRIVATE EDGE AI WORKS</span><small>4-bit weights, paged caches, and patch-by-patch execution fit capable models directly inside laptops and tiny microcontrollers.</small></div></div>
     </section>
-  <div class="vz-flow" role="group" aria-label="Core Mechanism Flow"><div class="vz-node"><b>01 · Roofline Check</b><span class="v">Memory Bound</span><small>Most inference waits on off-chip HBM wires rather than math units.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node"><b>02 · On-Chip Tiling</b><span class="v">Keep In SRAM</span><small>FlashAttention and 4×4 TinyML patches slash peak memory 12× to 17×.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node dashed"><b>03 · Outlier Wall</b><span class="v">Naive Rounding</span><small>One 50× activation spike crushes 4-bit accuracy across an entire layer.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node hot"><b>04 · Real Speedup</b><span class="v">Aligned 4-Bit</span><small>Group scaling, 2:4 sparsity, and paged KV cut waste from 65% to 1.1%.</small></div></div>
+  <div class="vz-flow" role="group" aria-label="Core Mechanism Flow"><div class="vz-node"><b>01 · Roofline Diagnosis</b><span class="v">Memory Bound</span><small>Check whether off-chip bytes or raw arithmetic actually limits your target chip.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node"><b>02 · On-Chip Tiling</b><span class="v">Stay in SRAM</span><small>Process attention tiles and early vision patches inside tiny fast on-chip memory.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node dashed"><b>03 · Precision Wall</b><span class="v">Outlier Clipping</span><small>Rare activation spikes destroy low-bit accuracy unless balanced before rounding.</small></div><span class="vz-arrow" aria-hidden="true">&rarr;</span><div class="vz-node hot"><b>04 · Hardware Speedup</b><span class="v">Aligned Compression</span><small>Group 4-bit scales, structured sparsity, and paged KV turn compression into real speed.</small></div></div>
   <section class="s2s-plates-grid"><figure class="s2s-plate"><img src="assets/diag_s2s_ai_hardware_roofline.svg" alt="Architectural Plate 1" loading="eager"/><figcaption>Figure 1 · System architecture overview</figcaption></figure></section>
   <figure class="vz-fig">
       <div class="vz-fig-head">
@@ -237,44 +237,5 @@
     </svg></div><div><div class="s2s-kicker">CONCEPT 13</div><h2>Hardware-Aware Compression Will Shift Everyday AI Onto Private Local Devices Through 2031</h2></div></div><p class="s2s-sub"><em>[3-5 Year Outlook] Between 2027 and 2031, 4-bit outlier-safe weights, paged sparse caches, and IO-aware kernels will move routine inference from cloud racks onto local edge chips.</em></p><div class="s2s-why-box"><span class="s2s-why-label">THE CORE WHY-QUESTION</span><p>Why will hardware-aligned compression deliver bigger cost and privacy gains than cloud GPU scaling alone over the next five years?</p></div><div class="s2s-essay"><p class='s2s-prose'>Cloud inference bills and regional electricity limits grow linearly with every daily user. Meanwhile, laptops, phones, and embedded sensors already sit idle with fast unified memory and zero per-token cloud cost. The historical barrier was purely memory footprint and bandwidth—weights and KV caches simply did not fit.</p><p class='s2s-prose'>Over the next three to five years, combining 4-bit group quantization, structured sparsity, sink-and-retrieval cache splitting, and IO-aware compilers will place capable reasoning and vision models directly on user devices. Cloud clusters will specialize in heavy training and frontier bursts while everyday private inference runs locally at near-zero marginal cost.</p></div><div class="s2s-grid-2"><div class="s2s-card"><h3>What Happens</h3><p>Hardware-aligned compression stacks shift routine language and vision inference onto private local devices while reserving cloud clusters for frontier bursts.</p></div><div class="s2s-card"><h3>Why It Works</h3><p>Cutting weight and cache bytes by 4x to 28x brings strong models cleanly inside consumer unified-memory and microcontroller SRAM budgets.</p></div><div class="s2s-card s2s-card-rust"><h3>Why It Breaks</h3><p>Boundary constraint: pushing compression past outlier-safe thresholds silently degrades rare reasoning edge cases unless calibrated on real tasks.</p></div><div class="s2s-card"><h3>How To Prove It Wrong</h3><p>Measure total cost per million tokens, privacy exposure, and task accuracy for local 4-bit quantized inference versus cloud APIs across everyday workloads.</p></div></div><div class="s2s-proof"><strong>Evidence:</strong> [3-5 Year Outlook] Grounded in 12 audited MIT 6.5940 hardware-physics labs spanning rooflines, 2:4 sparsity, INT4 outliers, TinyML SRAM, QLoRA, DuoAttention, FSDP, and disaggregated serving.</div><div class="s2s-takeaway"><strong>Takeaway:</strong> Design models and kernels directly for the memory hierarchy; efficiency is what turns frontier research into private, ubiquitous computing.</div></article>
   <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
-
-<section class="s2s-house-figures" id="s2s-house-figures" style="margin:2.5rem auto;max-width:1040px;padding:1.5rem;background:#fbf8f2;border:1px solid #dccfba;border-radius:8px;color:#211a16;font-family:'Inter Tight',system-ui,sans-serif;">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;border-bottom:1px solid #dccfba;padding-bottom:0.75rem;">
-    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9b4019;">Sense-to-Silicon Visual Plate</span>
-    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#54493f;">Coffee &amp; Cream · 2.5D Isometric + Domain Chart</span>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;align-items:start;">
-    <figure style="margin:0;padding:1rem;background:#f4ede1;border:1px solid #dccfba;border-radius:6px;">
-      <figcaption style="font-family:'Fraunces',Georgia,serif;font-size:1.05rem;color:#211a16;margin-bottom:0.5rem;">Systolic MAC Array & W4A8 Quantized Weight Tile</figcaption>
-      <svg viewBox="0 0 600 245" width="100%" role="img" aria-label="Systolic MAC Array & W4A8 Quantized Weight Tile" style="display:block;height:auto;">
-        <polygon points="300,34 555,148 300,224 45,148" fill="#ece4d5" stroke="#dccfba" stroke-width="1.5"/>
-        <g class="s2s-iso-block"><polygon points="71.7,155.0 115.0,180.0 115.0,136.0 71.7,111.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="115.0,180.0 146.2,162.0 146.2,118.0 115.0,136.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="102.9,93.0 146.2,118.0 115.0,136.0 71.7,111.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="115.0" y="200.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">DRAM</text></g>
-    <g class="s2s-iso-block"><polygon points="183.4,146.0 225.0,170.0 225.0,102.0 183.4,78.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="225.0,170.0 254.4,153.0 254.4,85.0 225.0,102.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="212.9,61.0 254.4,85.0 225.0,102.0 183.4,78.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="225.0" y="190.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">SRAM Buffer</text></g>
-    <g class="s2s-iso-block"><polygon points="290.0,132.0 335.0,158.0 335.0,68.0 290.0,42.0" fill="#ebe3d6" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><polygon points="335.0,158.0 366.2,140.0 366.2,50.0 335.0,68.0" fill="#ddd3c4" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><polygon points="321.1,24.0 366.2,50.0 335.0,68.0 290.0,42.0" fill="#e3b98f" stroke="#9b4019" stroke-width="2.2" stroke-linejoin="round"/><text x="335.0" y="178.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="600">Systolic Tile</text></g>
-    <g class="s2s-iso-block"><polygon points="411.9,153.0 450.0,175.0 450.0,119.0 411.9,97.0" fill="#ebe3d6" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="450.0,175.0 477.7,159.0 477.7,103.0 450.0,119.0" fill="#ddd3c4" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><polygon points="439.6,81.0 477.7,103.0 450.0,119.0 411.9,97.0" fill="#fbf8f2" stroke="#211a16" stroke-width="1.6" stroke-linejoin="round"/><text x="450.0" y="195.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#211a16" font-weight="400">INT4 Scale</text></g>
-      </svg>
-      <p style="margin:0.5rem 0 0;font-size:0.875rem;line-height:1.45;color:#54493f;">Weight-stationary systolic tile streaming activations from SRAM to minimize off-chip DRAM traffic.</p>
-    </figure>
-    <figure style="margin:0;padding:1rem;background:#f4ede1;border:1px solid #dccfba;border-radius:6px;">
-      <figcaption style="font-family:'Fraunces',Georgia,serif;font-size:1.05rem;color:#211a16;margin-bottom:0.5rem;">Quantization Bitwidth vs. Perplexity & Memory Footprint</figcaption>
-      <svg viewBox="0 0 540 245" width="100%" role="img" aria-label="Quantization Bitwidth vs. Perplexity & Memory Footprint" style="display:block;height:auto;">
-        <rect x="60" y="30" width="430" height="175" fill="#fbf8f2" stroke="#dccfba" stroke-width="1.2"/>
-        <line x1="60" y1="74" x2="490" y2="74" stroke="#ece4d5" stroke-width="1"/>
-        <line x1="60" y1="118" x2="490" y2="118" stroke="#ece4d5" stroke-width="1"/>
-        <line x1="60" y1="162" x2="490" y2="162" stroke="#ece4d5" stroke-width="1"/>
-        <line x1="60" y1="205" x2="490" y2="205" stroke="#211a16" stroke-width="1.5"/>
-        <line x1="60" y1="30" x2="60" y2="205" stroke="#211a16" stroke-width="1.5"/>
-        <polyline points="70,192 140,184 215,166 295,128 375,86 465,62" fill="none" stroke="#9b4019" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="375" cy="86" r="5.5" fill="#9b4019" stroke="#fbf8f2" stroke-width="2"/>
-        <line x1="375" y1="86" x2="375" y2="205" stroke="#9b4019" stroke-width="1.2" stroke-dasharray="4 3"/>
-        <text x="383" y="76" font-family="JetBrains Mono, monospace" font-size="11" fill="#9b4019">W4A8 sweet spot (4-bit weights)</text>
-        <text x="275" y="232" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">Bits per Weight</text>
-        <text x="18" y="118" text-anchor="middle" transform="rotate(-90 18 118)" font-family="JetBrains Mono, monospace" font-size="11" fill="#54493f">Throughput Gain (x)</text>
-      </svg>
-      <p style="margin:0.5rem 0 0;font-size:0.875rem;line-height:1.45;color:#54493f;">Deterministic domain regime curve rendered in Coffee &amp; Cream with <span style="color:#9b4019;font-weight:500;">#9b4019</span> focal operating point.</p>
-    </figure>
-  </div>
-</section>
-
 </body>
 </html>

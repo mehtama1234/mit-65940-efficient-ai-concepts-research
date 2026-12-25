@@ -24,63 +24,62 @@ LABS_PATH = REPO_DIR / "data" / "exports" / "lab-verification-results.json"
 SLUG = "mit-65940-efficient-ai"
 AHA = {
   "eyebrow": "EFFICIENT AI & HARDWARE-AWARE COMPUTING",
-  "band_kicker": "FOUR SILICON REALITIES THAT GOVERN REAL SPEED",
-  "band_head": "Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Bytes in Hardware-Aligned Shapes",
-  "band_sub": "Why random 50% pruning runs slower than dense code, how 4-bit group scales protect rare outliers, and how 8B models hit 44 tokens/sec on a laptop.",
+  "band_kicker": "FOUR SILICON TRUTHS EVERY AI ENGINEER SHOULD KNOW",
+  "band_head": "Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Memory Traffic in Hardware-Aligned Shapes",
+  "band_sub": "Why deleting random weights can make models slower, why one rare outlier ruins 4-bit precision, and how aligned compression unlocks local devices.",
   "tiles": [
     [
-      "0.34% GPU Util",
-      "THE MEMORY WALL",
-      "Batch-1 decode starves math units; SRAM-tiled FlashAttention cuts traffic 17×."
+      "Fast Chips Wait on Memory Wires",
+      "THE ROOFLINE REALITY",
+      "Single-user decoding leaves math units idle waiting for off-chip bytes; tiling inside fast on-chip SRAM unlocks real speed."
     ],
     [
-      "0.91× vs. 1.72×",
-      "STRUCTURED SPARSITY",
-      "Random 50% pruning bloats pointer memory; 2:4 patterns actually speed up GPUs."
+      "Random Zeros Can Slow Down GPUs",
+      "WHY STRUCTURE MATTERS",
+      "Scattered pruned weights require index pointers that break parallel memory reads; only hardware-aligned patterns run faster."
     ],
     [
-      "28.8× Lower Error",
-      "TAMING OUTLIERS",
-      "SmoothQuant shifts spiky channels into weights so 4-bit math stays sharp."
+      "One Outlier Crushes 4-Bit Precision",
+      "WHY NAIVE QUANTIZATION FAILS",
+      "A single giant activation stretches 16 integer buckets too wide until small group scales or SmoothQuant balance the range."
     ],
     [
-      "12 → 44 tok/s",
-      "4-BIT LAPTOP SPEED",
-      "4-bit weights cut unified-memory reads nearly 4×, unlocking fast private AI."
+      "Shrink Bytes to Run Locally",
+      "HOW PRIVATE EDGE AI WORKS",
+      "4-bit weights, paged caches, and patch-by-patch execution fit capable models directly inside laptops and tiny microcontrollers."
     ]
   ],
   "flow": [
     [
-      "01 · Roofline Check",
+      "01 · Roofline Diagnosis",
       "Memory Bound",
-      "Most inference waits on off-chip HBM wires rather than math units."
+      "Check whether off-chip bytes or raw arithmetic actually limits your target chip."
     ],
     [
       "02 · On-Chip Tiling",
-      "Keep In SRAM",
-      "FlashAttention and 4×4 TinyML patches slash peak memory 12× to 17×."
+      "Stay in SRAM",
+      "Process attention tiles and early vision patches inside tiny fast on-chip memory."
     ],
     [
-      "03 · Outlier Wall",
-      "Naive Rounding",
-      "One 50× activation spike crushes 4-bit accuracy across an entire layer.",
+      "03 · Precision Wall",
+      "Outlier Clipping",
+      "Rare activation spikes destroy low-bit accuracy unless balanced before rounding.",
       "dashed"
     ],
     [
-      "04 · Real Speedup",
-      "Aligned 4-Bit",
-      "Group scaling, 2:4 sparsity, and paged KV cut waste from 65% to 1.1%.",
+      "04 · Hardware Speedup",
+      "Aligned Compression",
+      "Group 4-bit scales, structured sparsity, and paged KV turn compression into real speed.",
       "hot"
     ]
   ],
   "iso_labels": [
-    "DENSE WEIGHTS",
-    "SRAM + 4-BIT ALIGN",
-    "FAST LOCAL CHIP"
+    "DENSE MODEL",
+    "MEMORY ALIGNMENT",
+    "FAST LOCAL SILICON"
   ],
-  "iso_caption": "How memory-aligned compression turns theoretical savings into real hardware speed"
+  "iso_caption": "Why real hardware speed comes from shrinking bytes in shapes the memory bus accelerates"
 }
-
 
 def parse_canonical_md(path: Path):
     txt = path.read_text(encoding="utf-8")
