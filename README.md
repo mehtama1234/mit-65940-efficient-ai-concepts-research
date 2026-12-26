@@ -1,47 +1,62 @@
-# MIT 6.5940 (Fall 2026) — TinyML & Efficient AI Computing Concepts Research
+# Efficient AI Computing from First Principles
 
-Source-pinned first-principles research workspace for **MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)** by Prof. Song Han & Shang Yang ([course page](https://hanlab.mit.edu/courses/2026-fall-65940), [Fall 2026 YouTube playlist](https://www.youtube.com/playlist?list=PLH7PIPKvCm38)).
+> Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.
 
-Follows the **Plain-Language & First-Principles Standard** (`AGENTS.md`): SHA-256 evidence pinning, 5-Rung Why-Ladder down to the 6 fundamental limits, and 3-Layer Mental-Model-Lab (MML) plain-language contract.
+## Live Links
 
-## Repository Layout
+| Resource | Link |
+| --- | --- |
+| **Live Site** | [https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/](https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/) |
+| **Whitepaper** | [https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/whitepaper.html](https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/whitepaper.html) |
+| **Keynote Deck** | [https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/deck.html](https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/deck.html) |
+| **10-Site Interactive Explorer** | [https://mehtama1234.github.io/frontier-signal-atlas/constellation.html](https://mehtama1234.github.io/frontier-signal-atlas/constellation.html) |
+| **Source Markdown** | [content/first-principles-canonical.md](content/first-principles-canonical.md) |
 
-- `raw-material/slides/text/lec-01.txt` .. `lec-19.txt`: Extracted text from all 19 official Fall 2026 slide PDFs with SHA-256 hashes.
-- `raw-material/youtube/`: Fall 2026 YouTube transcripts, metadata, and `raw-material/source-manifest.json`.
-- `raw-material/labs/`: Lab 1 (`lab1_gpu_basics_README.md`) and `labs-manifest.json` (Labs 0–5 + Project Ideas).
-- `analysis/themes/`: Verified **5 Themes** (`theme-map.json`) and **15 Subthemes** (`subtheme-map.json`).
-- `analysis/survey/sota-2026-efficient-ai-first-principles.md`: **20-Subtheme Late-2026 First-Principles Frontier Atlas** integrating all 12 verified Zero-GPU labs with **76 SHA-256-pinned LinkedIn posts** (`raw-material/uploaded/linkedin/index.json`, 69 resolved shortlinks, 44 primary anchors) and **3 Nov–Dec 2026 frontier briefs** (`raw-material/frontier-sources/index.json`: Native W4A4 NVFP4 vs. W4A16, FlipQuant `arXiv:2611.18769`, RaZeR, FastGen-Causal PDD `arXiv:2612.27215`).
-- `analysis/lectures/`: 19 source-pinned per-lecture briefs (`lec-01.md` .. `lec-19.md`).
-- `analysis/why-ladder/`: **15 validated 5-Rung Why-Ladder + 3-Layer MML packets** (`*.json`, `*.md`, `INDEX.md`).
-- `research/deep-surveys/`, `mml/`, `labs/`: **11 PhD-depth equation dossiers**, **11 canonical Signal-Desk MML packets**, **11 deterministic Zero-GPU verification labs** (`labs/run_all_labs.py`), and **33 NotebookLM podcast kit files** (`data/exports/notebooklm/`).
-- `papers/`: **Papers & Findings Atlas** (`paper-registry.json`, `findings-matrix.md`, and 21 individual paper cards in `papers/cards/`).
-- `vision/`: **Platform Visionary & Product North Stars** (`platform-north-star.md`, 5 product blueprints in `vision/products/`, and `roadmap-and-bets.md`).
-- `analysis/concepts/concept-atlas.json` & `analysis/throughlines/big-picture-map.md`: Unified course concept graph.
-- `experiments/run_all.py`: 5 deterministic zero-GPU verification labs for the editorial reader.
-- `site/`: Local-only Signal Desk editorial reader (`index.html`, `themes.html`, `lectures.html`, `concepts.html`, `papers.html`, `vision.html`, `labs.html`, `learn.html`).
+## Start Here (Zero Background Needed)
 
-## Validation & Build Commands
+**Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips**
 
-```bash
-python3 experiments/run_all.py
-python3 scripts/why_ladder.py validate-all analysis/why-ladder
-python3 scripts/why_ladder.py audit analysis/why-ladder
-python3 scripts/why_ladder.py index analysis/why-ladder
-python3 scripts/build_site.py
-python3 scripts/verify_site.py
-```
+- **Core Question:** Why does cutting half the math steps in a neural network often fail to speed up real hardware at all?
 
-## Website
+Modern AI chips run trillions of math steps every second, yet their main memory wires carry data much more slowly. While writing text for one user, a chip's math units sit nearly idle waiting for model weights to arrive from main memory. Cutting raw math counts without cutting memory traffic misses the real choke point.
 
-`site/index.html` is the course's start page, built from the signal-desk-ui kit: one page for each unit, a sources page
-with every number, its source and where in it, and the kit's own CSS, one script and fonts in `site/sd-kit/`. It makes
-no network request. The older pages stay in `site/`; the start page lists `earlier-index.html` and the pages its menu links to under "Earlier notes".
+This guide builds fast, lean AI in five plain steps. Step 1 checks whether memory wires or math speed limit your target chip. Step 2 removes weights only in regular blocks the chip can skip cleanly. Step 3 shrinks number precision while protecting rare giant spikes. Step 4 compresses saved word history and image patches so big inputs fit on real chips. Step 5 spreads training memory across many chips and separates long prompts from live replies.
 
-To rebuild it, with a signal-desk-ui checkout beside this one (run `npm ci` there once):
+> **Core Takeaway:** Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone.
 
-```bash
-scripts/build_site_from_kit.sh ../signal-desk-ui
-```
+## Chapter Map (First-Principles Questions & Core Takeaways)
 
-Open `site/index.html` in a browser; the folder also works from any static host. `site/site.json` records the kit
-commit and the export date.
+| # | Chapter | Why-Question | Takeaway |
+| --- | --- | --- | --- |
+| 01 | Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips | Why does cutting half the math steps in a neural network often fail to speed up real hardware at all? | Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone. |
+| 02 | Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply | Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step? | Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps. |
+| 03 | Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down | Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip? | Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags. |
+| 04 | Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes | Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it? | Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors. |
+| 05 | Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips | Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage? | Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices. |
+| 06 | Balancing Number Spikes and Paging Saved History Cut Serving Cost Together | Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory? | Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte. |
+| 07 | Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card | Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card? | Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows. |
+| 08 | Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory | Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant? | Pin opening anchor words and spend full long-document memory strictly on lookup heads. |
+| 09 | Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision | Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall? | Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel. |
+| 10 | Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost | Why does a small student model learn far better from a large teacher's softened probability scores than from plain right-or-wrong answer labels? | Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean. |
+| 11 | Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly | Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy? | Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy. |
+| 12 | Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed | Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast? | Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops. |
+| 13 | Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031 | Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years? | Shape models directly around the chip's memory layers — real efficiency is what makes private local AI possible. |
+
+## Signal-Desk Constellation (All 10 Live Sites)
+
+| # | Guide | Live Site |
+| --- | --- | --- |
+| 01 | AI for Systems Unified | [https://mehtama1234.github.io/ai-for-systems-unified-concepts-research/](https://mehtama1234.github.io/ai-for-systems-unified-concepts-research/) |
+| 02 | Oxford AI, Cognition and Society | [https://mehtama1234.github.io/oxford-aics-ai-cognition-society-concepts-research/](https://mehtama1234.github.io/oxford-aics-ai-cognition-society-concepts-research/) |
+| 03 | Reinforcement Learning from First Principles | [https://mehtama1234.github.io/rl-first-principles/](https://mehtama1234.github.io/rl-first-principles/) |
+| 04 | Language Model Architecture and Verifiable Reasoning | [https://mehtama1234.github.io/llm-architecture-and-reasoning-concepts-research/](https://mehtama1234.github.io/llm-architecture-and-reasoning-concepts-research/) |
+| 05 | **Efficient AI Computing from First Principles (this guide)** | [https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/](https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/) |
+| 06 | Agentic Engineering and Harness Verification | [https://mehtama1234.github.io/agentic-engineering-and-harness-verification-concepts-research/](https://mehtama1234.github.io/agentic-engineering-and-harness-verification-concepts-research/) |
+| 07 | AI for Biology, Virtual Cells and Drug Discovery | [https://mehtama1234.github.io/ai-for-biology-virtual-cells-and-drug-discovery-concepts-research/](https://mehtama1234.github.io/ai-for-biology-virtual-cells-and-drug-discovery-concepts-research/) |
+| 08 | World Models and Physical AI from First Principles | [https://mehtama1234.github.io/upenn-cis6280-world-models-concepts-research/](https://mehtama1234.github.io/upenn-cis6280-world-models-concepts-research/) |
+| 09 | 40 AI-for-Science Startups ($23.14B): Plain-English Market Guide | [https://mehtama1234.github.io/ai-for-rd-40-startups/](https://mehtama1234.github.io/ai-for-rd-40-startups/) |
+| 10 | Signal Atlas: Generating Drafts Is Getting Cheap; Outside Checking Now Builds Lasting Value | [https://mehtama1234.github.io/frontier-signal-atlas/](https://mehtama1234.github.io/frontier-signal-atlas/) |
+
+---
+
+> **Review Gate:** `review_status: "draft_awaiting_meaning_review"` | `claims_allowed: false` | **Anchor:** Efficient Deep Learning Computing (Song Han, MIT)
