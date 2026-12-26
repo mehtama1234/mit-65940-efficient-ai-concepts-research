@@ -26,22 +26,22 @@ AHA = {
   "eyebrow": "EFFICIENT AI & HARDWARE-AWARE COMPUTING",
   "band_kicker": "FOUR SILICON TRUTHS EVERY AI ENGINEER SHOULD KNOW",
   "band_head": "Cutting Math Operations Rarely Speeds Up Chips Until You Shrink Memory Traffic in Hardware-Aligned Shapes",
-  "band_sub": "Why deleting random weights can make models slower, why one rare outlier ruins 4-bit precision, and how aligned compression unlocks local devices.",
+  "band_sub": "Why deleting random weights can make models slower, why one rare spike ruins 4-bit precision, and how aligned compression brings capable AI to local devices.",
   "tiles": [
     [
       "Fast Chips Wait on Memory Wires",
-      "THE ROOFLINE REALITY",
-      "Single-user decoding leaves math units idle waiting for off-chip bytes; tiling inside fast on-chip SRAM unlocks real speed."
+      "THE MEMORY-WALL REALITY",
+      "Single-user generation leaves math units idle waiting for off-chip bytes; working in small blocks inside fast on-chip memory delivers real speed."
     ],
     [
-      "Random Zeros Can Slow Down GPUs",
+      "Random Zeros Can Slow Down Chips",
       "WHY STRUCTURE MATTERS",
-      "Scattered pruned weights require index pointers that break parallel memory reads; only hardware-aligned patterns run faster."
+      "Scattered zeroed weights need lookup pointers that break parallel memory reads; only hardware-aligned patterns run faster."
     ],
     [
       "One Outlier Crushes 4-Bit Precision",
-      "WHY NAIVE QUANTIZATION FAILS",
-      "A single giant activation stretches 16 integer buckets too wide until small group scales or SmoothQuant balance the range."
+      "WHY NAIVE ROUNDING FAILS",
+      "A single giant spike stretches 16 small number levels too wide until tight group scales or balanced channel shifts tame the range."
     ],
     [
       "Shrink Bytes to Run Locally",
@@ -57,8 +57,8 @@ AHA = {
     ],
     [
       "02 · On-Chip Tiling",
-      "Stay in SRAM",
-      "Process attention tiles and early vision patches inside tiny fast on-chip memory."
+      "Stay On-Chip",
+      "Process attention blocks and early image patches inside tiny, fast on-chip memory."
     ],
     [
       "03 · Precision Wall",
@@ -69,7 +69,7 @@ AHA = {
     [
       "04 · Hardware Speedup",
       "Aligned Compression",
-      "Group 4-bit scales, structured sparsity, and paged KV turn compression into real speed.",
+      "Group 4-bit scales, structured pruning, and paged history memory turn compression into real speed.",
       "hot"
     ]
   ],
@@ -222,7 +222,7 @@ def render_landing_page(doc_title, doc_meta, sections, plates, labs):
     <div class="s2s-kicker">DEEP FIRST-PRINCIPLES CONCEPTS · CLICK ANY TOPIC TO READ THE FULL MECHANISM</div>
     <div class="s2s-mod-grid">{"".join(chapter_cards)}</div>
   </section>
-  <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+  <footer>Source Tracking note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
 </body>
 </html>"""
@@ -324,7 +324,7 @@ def render_whitepaper(doc_title, doc_meta, sections, plates, labs):
   {plate_html}
   {build_lab_scorecard_figure(labs, sections)}
   {"".join(sec_blocks)}
-  <footer>Provenance note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+  <footer>Source Tracking note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
 </div>
 </body>
 </html>"""
