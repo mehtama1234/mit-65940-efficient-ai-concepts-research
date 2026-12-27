@@ -29,6 +29,8 @@
     { group: "Hub Tools", title: "Master Whitepaper", desc: "Unified cross-site synthesis in one document", url: HUB + "master-whitepaper.html", keys: "master whitepaper unified synthesis" },
     { group: "Hub Tools", title: "Plain-English Glossary (60 Terms)", desc: "Everyday definitions for 60 key terms across all ten guides", url: HUB + "glossary.html", keys: "glossary terms definitions plain english dictionary 60" },
     { group: "Hub Tools", title: "2-Page Executive Handout", desc: "Two-page printable summary of key findings and takeaways", url: HUB + "handout.html", keys: "handout executive summary 2-page two page print brief" },
+    { group: "Hub Tools", title: "113-Card Flashcards", desc: "Quick study cards covering all 113 chapters across all ten guides", url: HUB + "flashcards.html", keys: "flashcards cards study review practice 113" },
+    { group: "Hub Tools", title: "Domain Comparator", desc: "Side-by-side comparison of limits, trade-offs, and ideas across guides", url: HUB + "compare.html", keys: "compare comparator side by side domain differences" },
 
     /* All 10 Live Sites */
     { group: "All 10 Live Sites", title: "AI for Systems Unified", desc: "Computer systems, memory walls, and hardware co-design", url: GH + "ai-for-systems-unified-concepts-research/", keys: "systems hardware chips memory co-design" },
