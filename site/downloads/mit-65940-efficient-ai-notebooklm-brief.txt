@@ -1,0 +1,139 @@
+Efficient AI Computing from First Principles — 5-Min Audio Brief & NotebookLM Script
+Review Gate: review_status: "draft_awaiting_meaning_review" | claims_allowed: false
+Chapters: 13 | Format: Plain-English spoken study script
+========================================================================
+
+Welcome to the spoken brief for Efficient AI Computing from First Principles.
+This script walks through all 13 chapters in plain English: the core question, what happens, why it breaks, and the takeaway.
+
+CHAPTER 01: Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips
+Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.
+
+Why-Question: Why does cutting half the math steps in a neural network often fail to speed up real hardware at all?
+What happens: Engineers measure memory traffic, tiny on-chip fast memory limits, and rare number spikes before choosing how to shrink a model.
+Why it breaks: Any shrinking trick that adds messy pointer lookups or breaks regular memory blocks can run slower than the original model.
+Takeaway: Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone.
+
+------------------------------------------------------------------------
+
+CHAPTER 02: Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply
+Keeping temporary word-matching scores inside tiny fast on-chip memory stops repeated trips to slow main memory, speeding up chips without changing the math answer.
+
+Why-Question: Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step?
+What happens: Tiled attention keeps temporary score tables inside fast local on-chip memory instead of bouncing them back and forth to slow main memory.
+Why it breaks: If block sizes grow larger than the tiny local on-chip memory, data spills back to slow main memory and erases the speedup.
+Takeaway: Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps.
+
+------------------------------------------------------------------------
+
+CHAPTER 03: Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down
+Deleting scattered random weights needs bulky location lists that break parallel reads; keeping exactly two weights out of every four lets real chips skip zeros at full speed.
+
+Why-Question: Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip?
+What happens: Structured two-of-four pruning removes exactly two weights out of every four, matching hardware sparse circuits with tiny location tags.
+Why it breaks: Irregular scattered zeros break smooth memory bursts and force slow pointer chasing that runs slower than dense math.
+Takeaway: Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags.
+
+------------------------------------------------------------------------
+
+CHAPTER 04: Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes
+One giant weight stretches sixteen 4-bit steps too wide for thousands of normal neighbors; giving each tiny block its own scale restores sharp accuracy.
+
+Why-Question: Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it?
+What happens: Weights split into small neighboring blocks, each scaled independently into 4-bit numbers instead of sharing one coarse whole-layer scale.
+Why it breaks: Squeezing both tiny and giant numbers into sixteen shared buckets erases fine differences unless ranges are split locally.
+Takeaway: Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors.
+
+------------------------------------------------------------------------
+
+CHAPTER 05: Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips
+Early high-detail image layers overflow tiny edge memory even when weights fit in storage; running one small spatial patch at a time slashes peak working memory.
+
+Why-Question: Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage?
+What happens: Early memory-heavy image layers process one tiny patch at a time so peak working buffers stay inside tiny chip memory.
+Why it breaks: Crossing physical working-memory ceilings triggers hard crashes because tiny edge chips have no backup disk swap.
+Takeaway: Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices.
+
+------------------------------------------------------------------------
+
+CHAPTER 06: Balancing Number Spikes and Paging Saved History Cut Serving Cost Together
+Shifting spiky activation scales into smooth weights protects 4-bit accuracy, while paging saved word history on demand reclaims wasted empty memory for more users.
+
+Why-Question: Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory?
+What happens: Smooth balancing shifts rounding difficulty from spiky activations onto smooth weights, while on-demand paging allocates tiny history blocks as words arrive.
+Why it breaks: Pre-reserving giant fixed blocks for maximum reply lengths starves batch size and wastes expensive server memory.
+Takeaway: Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte.
+
+------------------------------------------------------------------------
+
+CHAPTER 07: Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card
+Full retraining stores huge extra optimizer copies for every weight; freezing 4-bit base weights and training tiny side adapters fits large-model tuning on a single card.
+
+Why-Question: Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card?
+What happens: Base model weights stay frozen in 4-bit storage while tiny side adapter tables learn task-specific updates.
+Why it breaks: Tiny side adapters struggle when a brand-new field demands broad factual knowledge missing from the frozen base model.
+Takeaway: Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows.
+
+------------------------------------------------------------------------
+
+CHAPTER 08: Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory
+Dropping the very first words of a long chat breaks attention math; pinning those opening anchor words and keeping full history only on lookup heads cuts memory sharply.
+
+Why-Question: Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant?
+What happens: Attention heads split into full-history lookup heads and lean local heads that keep only opening anchor words plus a short recent window.
+Why it breaks: Saving full long-document history on local grammar heads wastes most of your long-context memory bandwidth.
+Takeaway: Pin opening anchor words and spend full long-document memory strictly on lookup heads.
+
+------------------------------------------------------------------------
+
+CHAPTER 09: Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision
+Standard image attention slows down sharply as picture width doubles; packing pixels tighter, using linear attention, and building images from coarse to fine breaks that wall.
+
+Why-Question: Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall?
+What happens: Deeper patch compression, straight-line attention math, and coarse-to-fine sharpening replace slow pixel-by-pixel image generation.
+Why it breaks: Compressing image patches too hard without strong decoders blurs tiny letters and sharp edges.
+Takeaway: Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel.
+
+------------------------------------------------------------------------
+
+CHAPTER 10: Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost
+Single right-or-wrong labels throw away how similar classes relate; softened teacher scores and training-only extra width teach small models far better with zero extra serving cost.
+
+Why-Question: Why does a small student model learn far better from a large teacher's softened probability scores than from plain right-or-wrong answer labels?
+What happens: Small student models train on softened teacher probabilities and temporary training-only width that disappears completely before deployment.
+Why it breaks: If the large teacher holds systematic mistakes or biases on rare items, the student copies those errors faithfully.
+Takeaway: Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean.
+
+------------------------------------------------------------------------
+
+CHAPTER 11: Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly
+Copying full trainer memory onto every chip runs out of room fast; splitting state evenly across chips, using ring links, and feeding many small chunks keeps big clusters busy.
+
+Why-Question: Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy?
+What happens: Training state splits evenly across chips, peer rings share network sums cleanly, and many small chunks keep pipeline stages full.
+Why it breaks: Slow network cables or tiny batches let waiting for network sync take longer than doing math.
+Takeaway: Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy.
+
+------------------------------------------------------------------------
+
+CHAPTER 12: Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed
+Mixing heavy prompt reading with live word-by-word replies on one chip causes choppy stalls; separating them smooths cloud speed, while 4-bit weights make local laptops fast.
+
+Why-Question: Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast?
+What happens: Cloud clusters separate prompt reading from live reply pools, while local laptops run 4-bit weights at full memory-bus speed.
+Why it breaks: Running heavy prompt bursts on the same chip as live replies forces every waiting user to stall behind long prompts.
+Takeaway: Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops.
+
+------------------------------------------------------------------------
+
+CHAPTER 13: Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031
+[3-5 Year Outlook] Between 2027 and 2031, safe 4-bit weights, paged history, and fast local math routines will shift daily AI from cloud bills onto private personal chips.
+
+Why-Question: Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years?
+What happens: Chip-aligned shrinking moves daily language and vision work onto private personal devices while keeping cloud clusters for heavy training.
+Why it breaks: Pushing compression past spike-safe limits quietly hurts hard reasoning edge cases unless tested on real tasks.
+Takeaway: Shape models directly around the chip's memory layers — real efficiency is what makes private local AI possible.
+
+------------------------------------------------------------------------
+
+End of spoken brief. Source Tracking note: review_status: "draft_awaiting_meaning_review" | claims_allowed: false.

@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Efficient AI Computing from First Principles — 5-Min Audio Brief &amp; NotebookLM Script</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  @font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/fraunces-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Fraunces';font-style:italic;font-weight:400;font-display:swap;src:url('s2s/fonts/fraunces-latin-400-italic.woff2') format('woff2')}
+  @font-face{font-family:'Inter Tight';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/inter-tight-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter Tight';font-style:normal;font-weight:500 600;font-display:swap;src:url('s2s/fonts/inter-tight-latin-500-normal.woff2') format('woff2')}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url('s2s/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2')}
+
+  :root {
+    --p2c-page: #f4ede1;
+    --p2c-paper: #fbf8f2;
+    --p2c-sand: #ece4d5;
+    --p2c-line: #dccfba;
+    --p2c-ink: #211a16;
+    --p2c-esp: #3a2e26;
+    --p2c-esp-2: #4a3a2f;
+    --p2c-mute: #54493f;
+    --p2c-rust: #9b4019;
+    --p2c-peach: #e3b98f;
+    --p2c-tint: #f5e6d3;
+    --p2c-on-dark: #f4ede1;
+    --p2c-on-dark-mute: #c9b8a2;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--p2c-page);
+    color: var(--p2c-ink);
+    font-family: "Inter Tight", system-ui, sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  .s2s-wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  /* Top navigation */
+  .s2s-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--p2c-line);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--p2c-mute);
+  }
+  .s2s-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .s2s-nav a {
+    color: var(--p2c-rust);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .s2s-nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .s2s-nav a.is-active {
+    color: var(--p2c-esp);
+    background: var(--p2c-tint);
+    border: 1px solid var(--p2c-line);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* Hero */
+  .s2s-hero {
+    padding: 26px 0 22px;
+    border-bottom: 2px solid var(--p2c-esp);
+  }
+  .s2s-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--p2c-rust);
+    font-weight: 500;
+  }
+  .s2s-hero h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(28px, 4.2vw, 44px);
+    line-height: 1.12;
+    margin: 10px 0 12px;
+    color: var(--p2c-esp);
+  }
+  .s2s-sub {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    color: var(--p2c-mute);
+    margin: 0 0 14px;
+    line-height: 1.44;
+  }
+  .s2s-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--p2c-esp);
+  }
+  .s2s-pill {
+    background: var(--p2c-paper);
+    border: 1px solid var(--p2c-line);
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+
+  /* Espresso Audio Player Bar */
+  .s2s-player {
+    background: var(--p2c-esp);
+    color: var(--p2c-on-dark);
+    border: 1px solid var(--p2c-esp-2);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin: 24px 0 26px;
+  }
+  .s2s-player-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+  }
+  .s2s-player-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--p2c-peach);
+    font-weight: 500;
+  }
+  .s2s-player-status {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--p2c-on-dark-mute);
+  }
+  .s2s-progress-track {
+    height: 6px;
+    background: var(--p2c-esp-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .s2s-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--p2c-peach);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+  .s2s-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .s2s-pbtn {
+    appearance: none;
+    border: 1px solid rgba(227, 185, 143, 0.38);
+    background: var(--p2c-esp-2);
+    color: var(--p2c-on-dark);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 9px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+  }
+  .s2s-pbtn:hover {
+    border-color: var(--p2c-peach);
+  }
+  .s2s-pbtn-primary {
+    background: var(--p2c-rust);
+    border-color: var(--p2c-rust);
+    color: var(--p2c-paper);
+  }
+  .s2s-pbtn-primary:hover {
+    background: #b04b20;
+    border-color: #b04b20;
+  }
+  .s2s-pbtn-crema {
+    background: var(--p2c-peach);
+    border-color: var(--p2c-peach);
+    color: var(--p2c-ink);
+  }
+  .s2s-speed-group {
+    display: inline-flex;
+    align-items: center;
+    background: #2c221c;
+    border: 1px solid rgba(227, 185, 143, 0.28);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .s2s-speed-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--p2c-on-dark-mute);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .s2s-speed-btn.is-active {
+    background: var(--p2c-peach);
+    color: var(--p2c-ink);
+    font-weight: 600;
+  }
+  .s2s-spacer {
+    flex: 1 1 auto;
+  }
+  .s2s-fallback-note {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    background: var(--p2c-esp-2);
+    border-left: 3px solid var(--p2c-peach);
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+    color: var(--p2c-on-dark);
+    display: none;
+  }
+  .s2s-fallback-note.is-visible {
+    display: block;
+  }
+
+  /* Chapter Cards */
+  .s2s-chapters-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin: 8px 0 14px;
+  }
+  .s2s-chapters-hint {
+    font-size: 13.5px;
+    color: var(--p2c-mute);
+    margin: 0;
+  }
+  .s2s-ch-card {
+    background: var(--p2c-paper);
+    border: 1px solid var(--p2c-line);
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin: 0 0 18px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .s2s-ch-card.is-speaking {
+    border-color: var(--p2c-rust);
+    box-shadow: 0 0 0 2px rgba(155, 64, 25, 0.16);
+  }
+  .s2s-ch-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .s2s-ch-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .s2s-ch-status {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--p2c-rust);
+    font-weight: 600;
+  }
+  .s2s-ch-btns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .s2s-mini-btn {
+    appearance: none;
+    background: var(--p2c-sand);
+    color: var(--p2c-esp);
+    border: 1px solid var(--p2c-line);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .s2s-mini-btn:hover {
+    border-color: var(--p2c-rust);
+    color: var(--p2c-rust);
+  }
+  .s2s-ch-card.is-speaking .s2s-mini-btn {
+    background: var(--p2c-rust);
+    border-color: var(--p2c-rust);
+    color: var(--p2c-paper);
+  }
+  .s2s-mini-link {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--p2c-rust);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .s2s-mini-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .s2s-ch-title {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.24;
+    margin: 4px 0 8px;
+    color: var(--p2c-esp);
+    cursor: pointer;
+  }
+  .s2s-ch-title:hover {
+    color: var(--p2c-rust);
+  }
+  .s2s-ch-sub {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 16.5px;
+    color: var(--p2c-mute);
+    margin: 0 0 14px;
+    line-height: 1.44;
+  }
+  .s2s-why-box {
+    background: var(--p2c-sand);
+    border-left: 4px solid var(--p2c-rust);
+    padding: 11px 15px;
+    border-radius: 0 6px 6px 0;
+    margin: 0 0 14px;
+  }
+  .s2s-why-label {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    color: var(--p2c-rust);
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .s2s-why-box p {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 16px;
+    color: var(--p2c-esp);
+  }
+  .s2s-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
+  }
+  .s2s-card {
+    background: var(--p2c-page);
+    border: 1px solid var(--p2c-line);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .s2s-card-rust {
+    border-left: 3px solid var(--p2c-rust);
+    background: var(--p2c-tint);
+  }
+  .s2s-card h3 {
+    margin: 0 0 5px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p2c-esp);
+  }
+  .s2s-card p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--p2c-ink);
+  }
+  .s2s-takeaway {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--p2c-esp);
+    color: var(--p2c-paper);
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .s2s-takeaway strong {
+    color: var(--p2c-peach);
+  }
+
+  footer {
+    margin-top: 32px;
+    padding-top: 14px;
+    border-top: 1px solid var(--p2c-line);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--p2c-mute);
+  }
+
+  @media (max-width: 640px) {
+    .s2s-wrap { padding: 20px 16px 48px; }
+    .s2s-player { padding: 16px; }
+    .s2s-ch-card { padding: 18px 16px; }
+    .s2s-spacer { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="s2s-wrap">
+  <nav class="s2s-nav" aria-label="Primary Navigation">
+    <span>EFFICIENT AI &amp; HARDWARE-AWARE COMPUTING</span>
+    <div class="s2s-nav-links">
+      <a href="index.html">Overview</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="deck.html">Keynote Deck</a>
+      <a href="playground.html">Interactive Lab</a>
+      <a href="quiz.html">Mastery Check</a>
+      <a href="sources.html">Sources</a>
+      <a href="briefing.html" class="is-active" aria-current="page">Audio Brief</a>
+    </div>
+  </nav>
+
+  <header class="s2s-hero">
+    <div class="s2s-kicker">5-MIN AUDIO BRIEF &amp; NOTEBOOKLM SCRIPT</div>
+    <h1>Efficient AI Computing from First Principles</h1>
+    <p class="s2s-sub"><em>Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.</em></p>
+    <div class="s2s-pills">
+      <span class="s2s-pill">13 Spoken Chapters</span>
+      <span class="s2s-pill">~5 Min Listen</span>
+      <span class="s2s-pill">Plain-Text Script Ready for NotebookLM</span>
+    </div>
+  </header>
+
+  <section class="s2s-player" aria-label="Browser Audio Player">
+    <div class="s2s-player-head">
+      <span class="s2s-player-kicker">BUILT-IN SPOKEN PLAYER · BROWSER VOICE</span>
+      <span class="s2s-player-status" id="s2sPlayerStatus">Ready · Chapter 01 of 13</span>
+    </div>
+    <div class="s2s-progress-track" aria-hidden="true">
+      <div class="s2s-progress-fill" id="s2sProgressFill"></div>
+    </div>
+    <div class="s2s-controls">
+      <button type="button" class="s2s-pbtn s2s-pbtn-primary" id="s2sPlayBtn">Listen Aloud</button>
+      <button type="button" class="s2s-pbtn" id="s2sStopBtn">Stop</button>
+      <div class="s2s-speed-group" role="group" aria-label="Playback Speed">
+        <button type="button" class="s2s-speed-btn" data-rate="0.9">0.9x</button>
+        <button type="button" class="s2s-speed-btn is-active" data-rate="1.0">1.0x</button>
+        <button type="button" class="s2s-speed-btn" data-rate="1.25">1.25x</button>
+        <button type="button" class="s2s-speed-btn" data-rate="1.5">1.5x</button>
+      </div>
+      <span class="s2s-spacer"></span>
+      <a class="s2s-pbtn" href="downloads/mit-65940-efficient-ai-notebooklm-brief.txt" download>Download Script (.txt)</a>
+      <button type="button" class="s2s-pbtn" id="s2sCopyBtn">Copy Full Script</button>
+    </div>
+    <p class="s2s-fallback-note" id="s2sFallbackNote" role="status">
+      Your browser does not provide built-in speech playback here. Use Download Script (.txt) or Copy Full Script above to drop this brief into NotebookLM Audio Overviews or read offline.
+    </p>
+  </section>
+
+  <section aria-label="Spoken Chapters">
+    <div class="s2s-chapters-head">
+      <span class="s2s-kicker">CHAPTER-BY-CHAPTER SPOKEN SCRIPT</span>
+      <p class="s2s-chapters-hint">Click any chapter title or button to start listening from that point.</p>
+    </div>
+    <article class="s2s-ch-card" id="brief-01" data-ch-index="0">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 01</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="0">Listen from Chapter 01</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-01">Read Chapter 01 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="0">Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips</h2>
+      <p class="s2s-ch-sub"><em>Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does cutting half the math steps in a neural network often fail to speed up real hardware at all?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Engineers measure memory traffic, tiny on-chip fast memory limits, and rare number spikes before choosing how to shrink a model.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Any shrinking trick that adds messy pointer lookups or breaks regular memory blocks can run slower than the original model.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-02" data-ch-index="1">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 02</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="1">Listen from Chapter 02</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-02">Read Chapter 02 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="1">Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply</h2>
+      <p class="s2s-ch-sub"><em>Keeping temporary word-matching scores inside tiny fast on-chip memory stops repeated trips to slow main memory, speeding up chips without changing the math answer.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Tiled attention keeps temporary score tables inside fast local on-chip memory instead of bouncing them back and forth to slow main memory.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>If block sizes grow larger than the tiny local on-chip memory, data spills back to slow main memory and erases the speedup.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-03" data-ch-index="2">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 03</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="2">Listen from Chapter 03</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-03">Read Chapter 03 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="2">Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down</h2>
+      <p class="s2s-ch-sub"><em>Deleting scattered random weights needs bulky location lists that break parallel reads; keeping exactly two weights out of every four lets real chips skip zeros at full speed.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Structured two-of-four pruning removes exactly two weights out of every four, matching hardware sparse circuits with tiny location tags.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Irregular scattered zeros break smooth memory bursts and force slow pointer chasing that runs slower than dense math.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-04" data-ch-index="3">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 04</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="3">Listen from Chapter 04</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-04">Read Chapter 04 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="3">Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes</h2>
+      <p class="s2s-ch-sub"><em>One giant weight stretches sixteen 4-bit steps too wide for thousands of normal neighbors; giving each tiny block its own scale restores sharp accuracy.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Weights split into small neighboring blocks, each scaled independently into 4-bit numbers instead of sharing one coarse whole-layer scale.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Squeezing both tiny and giant numbers into sixteen shared buckets erases fine differences unless ranges are split locally.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-05" data-ch-index="4">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 05</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="4">Listen from Chapter 05</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-05">Read Chapter 05 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="4">Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips</h2>
+      <p class="s2s-ch-sub"><em>Early high-detail image layers overflow tiny edge memory even when weights fit in storage; running one small spatial patch at a time slashes peak working memory.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Early memory-heavy image layers process one tiny patch at a time so peak working buffers stay inside tiny chip memory.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Crossing physical working-memory ceilings triggers hard crashes because tiny edge chips have no backup disk swap.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-06" data-ch-index="5">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 06</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="5">Listen from Chapter 06</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-06">Read Chapter 06 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="5">Balancing Number Spikes and Paging Saved History Cut Serving Cost Together</h2>
+      <p class="s2s-ch-sub"><em>Shifting spiky activation scales into smooth weights protects 4-bit accuracy, while paging saved word history on demand reclaims wasted empty memory for more users.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Smooth balancing shifts rounding difficulty from spiky activations onto smooth weights, while on-demand paging allocates tiny history blocks as words arrive.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Pre-reserving giant fixed blocks for maximum reply lengths starves batch size and wastes expensive server memory.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-07" data-ch-index="6">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 07</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="6">Listen from Chapter 07</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-07">Read Chapter 07 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="6">Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card</h2>
+      <p class="s2s-ch-sub"><em>Full retraining stores huge extra optimizer copies for every weight; freezing 4-bit base weights and training tiny side adapters fits large-model tuning on a single card.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Base model weights stay frozen in 4-bit storage while tiny side adapter tables learn task-specific updates.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Tiny side adapters struggle when a brand-new field demands broad factual knowledge missing from the frozen base model.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-08" data-ch-index="7">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 08</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="7">Listen from Chapter 08</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-08">Read Chapter 08 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="7">Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory</h2>
+      <p class="s2s-ch-sub"><em>Dropping the very first words of a long chat breaks attention math; pinning those opening anchor words and keeping full history only on lookup heads cuts memory sharply.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Attention heads split into full-history lookup heads and lean local heads that keep only opening anchor words plus a short recent window.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Saving full long-document history on local grammar heads wastes most of your long-context memory bandwidth.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Pin opening anchor words and spend full long-document memory strictly on lookup heads.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-09" data-ch-index="8">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 09</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="8">Listen from Chapter 09</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-09">Read Chapter 09 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="8">Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision</h2>
+      <p class="s2s-ch-sub"><em>Standard image attention slows down sharply as picture width doubles; packing pixels tighter, using linear attention, and building images from coarse to fine breaks that wall.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Deeper patch compression, straight-line attention math, and coarse-to-fine sharpening replace slow pixel-by-pixel image generation.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Compressing image patches too hard without strong decoders blurs tiny letters and sharp edges.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-10" data-ch-index="9">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 10</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="9">Listen from Chapter 10</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-10">Read Chapter 10 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="9">Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost</h2>
+      <p class="s2s-ch-sub"><em>Single right-or-wrong labels throw away how similar classes relate; softened teacher scores and training-only extra width teach small models far better with zero extra serving cost.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does a small student model learn far better from a large teacher&#x27;s softened probability scores than from plain right-or-wrong answer labels?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Small student models train on softened teacher probabilities and temporary training-only width that disappears completely before deployment.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>If the large teacher holds systematic mistakes or biases on rare items, the student copies those errors faithfully.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-11" data-ch-index="10">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 11</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="10">Listen from Chapter 11</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-11">Read Chapter 11 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="10">Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly</h2>
+      <p class="s2s-ch-sub"><em>Copying full trainer memory onto every chip runs out of room fast; splitting state evenly across chips, using ring links, and feeding many small chunks keeps big clusters busy.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Training state splits evenly across chips, peer rings share network sums cleanly, and many small chunks keep pipeline stages full.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Slow network cables or tiny batches let waiting for network sync take longer than doing math.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-12" data-ch-index="11">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 12</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="11">Listen from Chapter 12</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-12">Read Chapter 12 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="11">Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed</h2>
+      <p class="s2s-ch-sub"><em>Mixing heavy prompt reading with live word-by-word replies on one chip causes choppy stalls; separating them smooths cloud speed, while 4-bit weights make local laptops fast.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Cloud clusters separate prompt reading from live reply pools, while local laptops run 4-bit weights at full memory-bus speed.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Running heavy prompt bursts on the same chip as live replies forces every waiting user to stall behind long prompts.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops.</div>
+    </article>
+    <article class="s2s-ch-card" id="brief-13" data-ch-index="12">
+      <div class="s2s-ch-top">
+        <div class="s2s-ch-meta">
+          <span class="s2s-kicker">CHAPTER 13</span>
+          <span class="s2s-ch-status" aria-live="polite"></span>
+        </div>
+        <div class="s2s-ch-btns">
+          <button type="button" class="s2s-mini-btn s2s-play-ch" data-ch-index="12">Listen from Chapter 13</button>
+          <a class="s2s-mini-link" href="whitepaper.html#sec-13">Read Chapter 13 in Whitepaper &rarr;</a>
+        </div>
+      </div>
+      <h2 class="s2s-ch-title" data-ch-index="12">Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031</h2>
+      <p class="s2s-ch-sub"><em>[3-5 Year Outlook] Between 2027 and 2031, safe 4-bit weights, paged history, and fast local math routines will shift daily AI from cloud bills onto private personal chips.</em></p>
+      <div class="s2s-why-box">
+        <span class="s2s-why-label">WHY-QUESTION</span>
+        <p>Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years?</p>
+      </div>
+      <div class="s2s-grid-2">
+        <div class="s2s-card">
+          <h3>What Happens</h3>
+          <p>Chip-aligned shrinking moves daily language and vision work onto private personal devices while keeping cloud clusters for heavy training.</p>
+        </div>
+        <div class="s2s-card s2s-card-rust">
+          <h3>Why It Breaks</h3>
+          <p>Pushing compression past spike-safe limits quietly hurts hard reasoning edge cases unless tested on real tasks.</p>
+        </div>
+      </div>
+      <div class="s2s-takeaway"><strong>Takeaway:</strong> Shape models directly around the chip&#x27;s memory layers — real efficiency is what makes private local AI possible.</div>
+    </article>
+  </section>
+
+  <nav aria-label="Signal-Desk Constellation" style="margin-top:36px;padding:18px 20px;background:#ece4d5;border:1px solid #dccfba;border-radius:10px;font-family:'Inter Tight',system-ui,sans-serif;font-size:13px;line-height:1.6;"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6f5c4e;margin-bottom:10px;">SIGNAL-DESK CONSTELLATION · ALL TEN LIVE SITES</div><div style="display:flex;flex-wrap:wrap;gap:8px;"><a href="https://mehtama1234.github.io/frontier-signal-atlas/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Research Atlas Hub</a><a href="https://mehtama1234.github.io/ai-for-systems-unified-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI for Systems</a><a href="https://mehtama1234.github.io/oxford-aics-ai-cognition-society-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI, Cognition & Society</a><a href="https://mehtama1234.github.io/rl-first-principles/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Reinforcement Learning</a><a href="https://mehtama1234.github.io/llm-architecture-and-reasoning-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Language Models & Reasoning</a><span style="font-weight:600;color:#9b4019;padding:3px 9px;border-radius:999px;background:#f5e6d3;border:1px solid #dccfba;">Efficient AI & Chips</span><a href="https://mehtama1234.github.io/agentic-engineering-and-harness-verification-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Agent Harnesses & Safety</a><a href="https://mehtama1234.github.io/ai-for-biology-virtual-cells-and-drug-discovery-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI for Biology & Drugs</a><a href="https://mehtama1234.github.io/upenn-cis6280-world-models-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">World Models & Video</a><a href="https://mehtama1234.github.io/ai-for-rd-40-startups/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">40 Science AI Startups</a></div></nav>
+  <footer>Quiet Source Tracking: review_status: &quot;draft_awaiting_meaning_review&quot; · claims_allowed: false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+</div>
+
+<script>
+(function() {
+  var CHAPTERS = [{"num": "01", "title": "Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips", "spoken": "Chapter 1. Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips. Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up. The core question. Why does cutting half the math steps in a neural network often fail to speed up real hardware at all? What happens. Engineers measure memory traffic, tiny on-chip fast memory limits, and rare number spikes before choosing how to shrink a model. Why it breaks. Any shrinking trick that adds messy pointer lookups or breaks regular memory blocks can run slower than the original model. Takeaway. Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone."}, {"num": "02", "title": "Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply", "spoken": "Chapter 2. Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply. Keeping temporary word-matching scores inside tiny fast on-chip memory stops repeated trips to slow main memory, speeding up chips without changing the math answer. The core question. Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step? What happens. Tiled attention keeps temporary score tables inside fast local on-chip memory instead of bouncing them back and forth to slow main memory. Why it breaks. If block sizes grow larger than the tiny local on-chip memory, data spills back to slow main memory and erases the speedup. Takeaway. Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps."}, {"num": "03", "title": "Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down", "spoken": "Chapter 3. Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down. Deleting scattered random weights needs bulky location lists that break parallel reads; keeping exactly two weights out of every four lets real chips skip zeros at full speed. The core question. Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip? What happens. Structured two-of-four pruning removes exactly two weights out of every four, matching hardware sparse circuits with tiny location tags. Why it breaks. Irregular scattered zeros break smooth memory bursts and force slow pointer chasing that runs slower than dense math. Takeaway. Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags."}, {"num": "04", "title": "Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes", "spoken": "Chapter 4. Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes. One giant weight stretches sixteen 4-bit steps too wide for thousands of normal neighbors; giving each tiny block its own scale restores sharp accuracy. The core question. Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it? What happens. Weights split into small neighboring blocks, each scaled independently into 4-bit numbers instead of sharing one coarse whole-layer scale. Why it breaks. Squeezing both tiny and giant numbers into sixteen shared buckets erases fine differences unless ranges are split locally. Takeaway. Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors."}, {"num": "05", "title": "Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips", "spoken": "Chapter 5. Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips. Early high-detail image layers overflow tiny edge memory even when weights fit in storage; running one small spatial patch at a time slashes peak working memory. The core question. Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage? What happens. Early memory-heavy image layers process one tiny patch at a time so peak working buffers stay inside tiny chip memory. Why it breaks. Crossing physical working-memory ceilings triggers hard crashes because tiny edge chips have no backup disk swap. Takeaway. Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices."}, {"num": "06", "title": "Balancing Number Spikes and Paging Saved History Cut Serving Cost Together", "spoken": "Chapter 6. Balancing Number Spikes and Paging Saved History Cut Serving Cost Together. Shifting spiky activation scales into smooth weights protects 4-bit accuracy, while paging saved word history on demand reclaims wasted empty memory for more users. The core question. Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory? What happens. Smooth balancing shifts rounding difficulty from spiky activations onto smooth weights, while on-demand paging allocates tiny history blocks as words arrive. Why it breaks. Pre-reserving giant fixed blocks for maximum reply lengths starves batch size and wastes expensive server memory. Takeaway. Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte."}, {"num": "07", "title": "Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card", "spoken": "Chapter 7. Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card. Full retraining stores huge extra optimizer copies for every weight; freezing 4-bit base weights and training tiny side adapters fits large-model tuning on a single card. The core question. Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card? What happens. Base model weights stay frozen in 4-bit storage while tiny side adapter tables learn task-specific updates. Why it breaks. Tiny side adapters struggle when a brand-new field demands broad factual knowledge missing from the frozen base model. Takeaway. Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows."}, {"num": "08", "title": "Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory", "spoken": "Chapter 8. Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory. Dropping the very first words of a long chat breaks attention math; pinning those opening anchor words and keeping full history only on lookup heads cuts memory sharply. The core question. Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant? What happens. Attention heads split into full-history lookup heads and lean local heads that keep only opening anchor words plus a short recent window. Why it breaks. Saving full long-document history on local grammar heads wastes most of your long-context memory bandwidth. Takeaway. Pin opening anchor words and spend full long-document memory strictly on lookup heads."}, {"num": "09", "title": "Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision", "spoken": "Chapter 9. Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision. Standard image attention slows down sharply as picture width doubles; packing pixels tighter, using linear attention, and building images from coarse to fine breaks that wall. The core question. Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall? What happens. Deeper patch compression, straight-line attention math, and coarse-to-fine sharpening replace slow pixel-by-pixel image generation. Why it breaks. Compressing image patches too hard without strong decoders blurs tiny letters and sharp edges. Takeaway. Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel."}, {"num": "10", "title": "Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost", "spoken": "Chapter 10. Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost. Single right-or-wrong labels throw away how similar classes relate; softened teacher scores and training-only extra width teach small models far better with zero extra serving cost. The core question. Why does a small student model learn far better from a large teacher's softened probability scores than from plain right-or-wrong answer labels? What happens. Small student models train on softened teacher probabilities and temporary training-only width that disappears completely before deployment. Why it breaks. If the large teacher holds systematic mistakes or biases on rare items, the student copies those errors faithfully. Takeaway. Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean."}, {"num": "11", "title": "Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly", "spoken": "Chapter 11. Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly. Copying full trainer memory onto every chip runs out of room fast; splitting state evenly across chips, using ring links, and feeding many small chunks keeps big clusters busy. The core question. Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy? What happens. Training state splits evenly across chips, peer rings share network sums cleanly, and many small chunks keep pipeline stages full. Why it breaks. Slow network cables or tiny batches let waiting for network sync take longer than doing math. Takeaway. Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy."}, {"num": "12", "title": "Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed", "spoken": "Chapter 12. Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed. Mixing heavy prompt reading with live word-by-word replies on one chip causes choppy stalls; separating them smooths cloud speed, while 4-bit weights make local laptops fast. The core question. Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast? What happens. Cloud clusters separate prompt reading from live reply pools, while local laptops run 4-bit weights at full memory-bus speed. Why it breaks. Running heavy prompt bursts on the same chip as live replies forces every waiting user to stall behind long prompts. Takeaway. Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops."}, {"num": "13", "title": "Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031", "spoken": "Chapter 13. Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031. [3-5 Year Outlook] Between 2027 and 2031, safe 4-bit weights, paged history, and fast local math routines will shift daily AI from cloud bills onto private personal chips. The core question. Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years? What happens. Chip-aligned shrinking moves daily language and vision work onto private personal devices while keeping cloud clusters for heavy training. Why it breaks. Pushing compression past spike-safe limits quietly hurts hard reasoning edge cases unless tested on real tasks. Takeaway. Shape models directly around the chip's memory layers — real efficiency is what makes private local AI possible."}];
+  var FULL_SCRIPT = "Efficient AI Computing from First Principles — 5-Min Audio Brief & NotebookLM Script\nReview Gate: review_status: \"draft_awaiting_meaning_review\" | claims_allowed: false\nChapters: 13 | Format: Plain-English spoken study script\n========================================================================\n\nWelcome to the spoken brief for Efficient AI Computing from First Principles.\nThis script walks through all 13 chapters in plain English: the core question, what happens, why it breaks, and the takeaway.\n\nCHAPTER 01: Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips\nMoving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.\n\nWhy-Question: Why does cutting half the math steps in a neural network often fail to speed up real hardware at all?\nWhat happens: Engineers measure memory traffic, tiny on-chip fast memory limits, and rare number spikes before choosing how to shrink a model.\nWhy it breaks: Any shrinking trick that adds messy pointer lookups or breaks regular memory blocks can run slower than the original model.\nTakeaway: Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone.\n\n------------------------------------------------------------------------\n\nCHAPTER 02: Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply\nKeeping temporary word-matching scores inside tiny fast on-chip memory stops repeated trips to slow main memory, speeding up chips without changing the math answer.\n\nWhy-Question: Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step?\nWhat happens: Tiled attention keeps temporary score tables inside fast local on-chip memory instead of bouncing them back and forth to slow main memory.\nWhy it breaks: If block sizes grow larger than the tiny local on-chip memory, data spills back to slow main memory and erases the speedup.\nTakeaway: Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps.\n\n------------------------------------------------------------------------\n\nCHAPTER 03: Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down\nDeleting scattered random weights needs bulky location lists that break parallel reads; keeping exactly two weights out of every four lets real chips skip zeros at full speed.\n\nWhy-Question: Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip?\nWhat happens: Structured two-of-four pruning removes exactly two weights out of every four, matching hardware sparse circuits with tiny location tags.\nWhy it breaks: Irregular scattered zeros break smooth memory bursts and force slow pointer chasing that runs slower than dense math.\nTakeaway: Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags.\n\n------------------------------------------------------------------------\n\nCHAPTER 04: Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes\nOne giant weight stretches sixteen 4-bit steps too wide for thousands of normal neighbors; giving each tiny block its own scale restores sharp accuracy.\n\nWhy-Question: Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it?\nWhat happens: Weights split into small neighboring blocks, each scaled independently into 4-bit numbers instead of sharing one coarse whole-layer scale.\nWhy it breaks: Squeezing both tiny and giant numbers into sixteen shared buckets erases fine differences unless ranges are split locally.\nTakeaway: Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors.\n\n------------------------------------------------------------------------\n\nCHAPTER 05: Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips\nEarly high-detail image layers overflow tiny edge memory even when weights fit in storage; running one small spatial patch at a time slashes peak working memory.\n\nWhy-Question: Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage?\nWhat happens: Early memory-heavy image layers process one tiny patch at a time so peak working buffers stay inside tiny chip memory.\nWhy it breaks: Crossing physical working-memory ceilings triggers hard crashes because tiny edge chips have no backup disk swap.\nTakeaway: Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices.\n\n------------------------------------------------------------------------\n\nCHAPTER 06: Balancing Number Spikes and Paging Saved History Cut Serving Cost Together\nShifting spiky activation scales into smooth weights protects 4-bit accuracy, while paging saved word history on demand reclaims wasted empty memory for more users.\n\nWhy-Question: Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory?\nWhat happens: Smooth balancing shifts rounding difficulty from spiky activations onto smooth weights, while on-demand paging allocates tiny history blocks as words arrive.\nWhy it breaks: Pre-reserving giant fixed blocks for maximum reply lengths starves batch size and wastes expensive server memory.\nTakeaway: Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte.\n\n------------------------------------------------------------------------\n\nCHAPTER 07: Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card\nFull retraining stores huge extra optimizer copies for every weight; freezing 4-bit base weights and training tiny side adapters fits large-model tuning on a single card.\n\nWhy-Question: Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card?\nWhat happens: Base model weights stay frozen in 4-bit storage while tiny side adapter tables learn task-specific updates.\nWhy it breaks: Tiny side adapters struggle when a brand-new field demands broad factual knowledge missing from the frozen base model.\nTakeaway: Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows.\n\n------------------------------------------------------------------------\n\nCHAPTER 08: Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory\nDropping the very first words of a long chat breaks attention math; pinning those opening anchor words and keeping full history only on lookup heads cuts memory sharply.\n\nWhy-Question: Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant?\nWhat happens: Attention heads split into full-history lookup heads and lean local heads that keep only opening anchor words plus a short recent window.\nWhy it breaks: Saving full long-document history on local grammar heads wastes most of your long-context memory bandwidth.\nTakeaway: Pin opening anchor words and spend full long-document memory strictly on lookup heads.\n\n------------------------------------------------------------------------\n\nCHAPTER 09: Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision\nStandard image attention slows down sharply as picture width doubles; packing pixels tighter, using linear attention, and building images from coarse to fine breaks that wall.\n\nWhy-Question: Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall?\nWhat happens: Deeper patch compression, straight-line attention math, and coarse-to-fine sharpening replace slow pixel-by-pixel image generation.\nWhy it breaks: Compressing image patches too hard without strong decoders blurs tiny letters and sharp edges.\nTakeaway: Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel.\n\n------------------------------------------------------------------------\n\nCHAPTER 10: Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost\nSingle right-or-wrong labels throw away how similar classes relate; softened teacher scores and training-only extra width teach small models far better with zero extra serving cost.\n\nWhy-Question: Why does a small student model learn far better from a large teacher's softened probability scores than from plain right-or-wrong answer labels?\nWhat happens: Small student models train on softened teacher probabilities and temporary training-only width that disappears completely before deployment.\nWhy it breaks: If the large teacher holds systematic mistakes or biases on rare items, the student copies those errors faithfully.\nTakeaway: Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean.\n\n------------------------------------------------------------------------\n\nCHAPTER 11: Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly\nCopying full trainer memory onto every chip runs out of room fast; splitting state evenly across chips, using ring links, and feeding many small chunks keeps big clusters busy.\n\nWhy-Question: Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy?\nWhat happens: Training state splits evenly across chips, peer rings share network sums cleanly, and many small chunks keep pipeline stages full.\nWhy it breaks: Slow network cables or tiny batches let waiting for network sync take longer than doing math.\nTakeaway: Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy.\n\n------------------------------------------------------------------------\n\nCHAPTER 12: Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed\nMixing heavy prompt reading with live word-by-word replies on one chip causes choppy stalls; separating them smooths cloud speed, while 4-bit weights make local laptops fast.\n\nWhy-Question: Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast?\nWhat happens: Cloud clusters separate prompt reading from live reply pools, while local laptops run 4-bit weights at full memory-bus speed.\nWhy it breaks: Running heavy prompt bursts on the same chip as live replies forces every waiting user to stall behind long prompts.\nTakeaway: Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops.\n\n------------------------------------------------------------------------\n\nCHAPTER 13: Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031\n[3-5 Year Outlook] Between 2027 and 2031, safe 4-bit weights, paged history, and fast local math routines will shift daily AI from cloud bills onto private personal chips.\n\nWhy-Question: Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years?\nWhat happens: Chip-aligned shrinking moves daily language and vision work onto private personal devices while keeping cloud clusters for heavy training.\nWhy it breaks: Pushing compression past spike-safe limits quietly hurts hard reasoning edge cases unless tested on real tasks.\nTakeaway: Shape models directly around the chip's memory layers — real efficiency is what makes private local AI possible.\n\n------------------------------------------------------------------------\n\nEnd of spoken brief. Source Tracking note: review_status: \"draft_awaiting_meaning_review\" | claims_allowed: false.\n";
+
+  var playBtn = document.getElementById("s2sPlayBtn");
+  var stopBtn = document.getElementById("s2sStopBtn");
+  var copyBtn = document.getElementById("s2sCopyBtn");
+  var statusEl = document.getElementById("s2sPlayerStatus");
+  var progressEl = document.getElementById("s2sProgressFill");
+  var fallbackEl = document.getElementById("s2sFallbackNote");
+  var speedBtns = Array.prototype.slice.call(document.querySelectorAll(".s2s-speed-btn"));
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".s2s-ch-card"));
+
+  var hasSpeech = (typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined");
+  var currentIndex = 0;
+  var rate = 1.0;
+  var isSpeaking = false;
+  var isPaused = false;
+  var runToken = 0;
+
+  if (!hasSpeech) {
+    fallbackEl.classList.add("is-visible");
+    playBtn.setAttribute("aria-disabled", "true");
+    statusEl.textContent = "Speech unavailable · Script ready to download or copy";
+  }
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function updateUI() {
+    var total = CHAPTERS.length;
+    for (var i = 0; i < cards.length; i++) {
+      var active = isSpeaking && i === currentIndex;
+      cards[i].classList.toggle("is-speaking", active);
+      var st = cards[i].querySelector(".s2s-ch-status");
+      if (st) {
+        st.textContent = active ? (isPaused ? "PAUSED" : "SPEAKING NOW") : "";
+      }
+    }
+    if (!hasSpeech) return;
+    if (isSpeaking) {
+      var pct = Math.round(((currentIndex + 1) / total) * 100);
+      progressEl.style.width = pct + "%";
+      statusEl.textContent = (isPaused ? "Paused" : "Speaking") + " · Chapter " + CHAPTERS[currentIndex].num + " of " + pad2(total) + " (" + rate + "x)";
+      playBtn.textContent = isPaused ? "Resume" : "Pause";
+    } else {
+      progressEl.style.width = "0%";
+      statusEl.textContent = "Ready · Chapter " + CHAPTERS[currentIndex].num + " of " + pad2(total);
+      playBtn.textContent = "Listen Aloud";
+    }
+  }
+
+  function speakFrom(index) {
+    if (!hasSpeech) {
+      fallbackEl.classList.add("is-visible");
+      return;
+    }
+    if (index < 0 || index >= CHAPTERS.length) {
+      stopSpeech();
+      return;
+    }
+    runToken += 1;
+    var token = runToken;
+    window.speechSynthesis.cancel();
+    currentIndex = index;
+    isSpeaking = true;
+    isPaused = false;
+    updateUI();
+
+    var utt = new SpeechSynthesisUtterance(CHAPTERS[index].spoken);
+    utt.rate = rate;
+    utt.onend = function() {
+      if (token !== runToken) return;
+      if (currentIndex + 1 < CHAPTERS.length) {
+        speakFrom(currentIndex + 1);
+      } else {
+        isSpeaking = false;
+        isPaused = false;
+        currentIndex = 0;
+        updateUI();
+        statusEl.textContent = "Finished · All " + pad2(CHAPTERS.length) + " chapters spoken";
+        progressEl.style.width = "100%";
+      }
+    };
+    utt.onerror = function() {
+      if (token !== runToken) return;
+      isSpeaking = false;
+      isPaused = false;
+      updateUI();
+    };
+    window.speechSynthesis.speak(utt);
+  }
+
+  function stopSpeech() {
+    runToken += 1;
+    if (hasSpeech) {
+      window.speechSynthesis.cancel();
+    }
+    isSpeaking = false;
+    isPaused = false;
+    currentIndex = 0;
+    updateUI();
+  }
+
+  playBtn.addEventListener("click", function() {
+    if (!hasSpeech) {
+      fallbackEl.classList.add("is-visible");
+      return;
+    }
+    if (!isSpeaking) {
+      speakFrom(currentIndex);
+    } else if (!isPaused) {
+      window.speechSynthesis.pause();
+      isPaused = true;
+      updateUI();
+    } else {
+      window.speechSynthesis.resume();
+      isPaused = false;
+      updateUI();
+    }
+  });
+
+  stopBtn.addEventListener("click", stopSpeech);
+
+  speedBtns.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      rate = parseFloat(btn.getAttribute("data-rate")) || 1.0;
+      speedBtns.forEach(function(b) { b.classList.toggle("is-active", b === btn); });
+      if (isSpeaking && !isPaused) {
+        speakFrom(currentIndex);
+      } else {
+        updateUI();
+      }
+    });
+  });
+
+  document.querySelectorAll(".s2s-play-ch, .s2s-ch-title").forEach(function(el) {
+    el.addEventListener("click", function() {
+      var idx = parseInt(el.getAttribute("data-ch-index"), 10);
+      if (!isNaN(idx)) {
+        speakFrom(idx);
+      }
+    });
+  });
+
+  function showCopied() {
+    copyBtn.textContent = "Copied";
+    copyBtn.classList.add("s2s-pbtn-crema");
+    window.setTimeout(function() {
+      copyBtn.textContent = "Copy Full Script";
+      copyBtn.classList.remove("s2s-pbtn-crema");
+    }, 1800);
+  }
+
+  copyBtn.addEventListener("click", function() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(FULL_SCRIPT).then(showCopied, function() {
+        fallbackCopy();
+      });
+    } else {
+      fallbackCopy();
+    }
+  });
+
+  function fallbackCopy() {
+    var ta = document.createElement("textarea");
+    ta.value = FULL_SCRIPT;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    showCopied();
+  }
+
+  window.addEventListener("beforeunload", function() {
+    if (hasSpeech) {
+      window.speechSynthesis.cancel();
+    }
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>
