@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Efficient AI Computing from First Principles — 1-Page Quick-Reference Cheat Sheet</title>
+<meta name="description" content="Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up."/>
+<meta property="og:title" content="Efficient AI Computing from First Principles — Quick-Reference Cheat Sheet"/>
+<meta property="og:description" content="Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up."/>
+<meta property="og:type" content="website"/>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  @font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/fraunces-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Fraunces';font-style:italic;font-weight:400;font-display:swap;src:url('s2s/fonts/fraunces-latin-400-italic.woff2') format('woff2')}
+  @font-face{font-family:'Inter Tight';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/inter-tight-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter Tight';font-style:normal;font-weight:500 600;font-display:swap;src:url('s2s/fonts/inter-tight-latin-500-normal.woff2') format('woff2')}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url('s2s/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url('s2s/fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2')}
+
+  :root {
+    --p2c-page: #f4ede1;
+    --p2c-paper: #fbf8f2;
+    --p2c-sand: #ece4d5;
+    --p2c-line: #dccfba;
+    --p2c-ink: #211a16;
+    --p2c-esp: #3a2e26;
+    --p2c-mute: #54493f;
+    --p2c-rust: #9b4019;
+    --p2c-crema: #e3b98f;
+    --p2c-tint: #f5e6d3;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--p2c-page); }
+  body {
+    margin: 0;
+    background: var(--p2c-page);
+    color: var(--p2c-ink);
+    font-family: "Inter Tight", system-ui, sans-serif;
+    line-height: 1.48;
+    overflow-x: hidden;
+  }
+
+  .cs-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 22px 48px;
+  }
+
+  /* Top navigation bar */
+  .s2s-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--p2c-line);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--p2c-mute);
+  }
+  .s2s-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .s2s-nav a {
+    color: var(--p2c-rust);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .s2s-nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .s2s-nav a.is-active {
+    color: var(--p2c-esp);
+    background: var(--p2c-tint);
+    border: 1px solid var(--p2c-line);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .cs-print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 6px;
+    border: 1px solid var(--p2c-rust);
+    background: var(--p2c-rust);
+    color: var(--p2c-paper);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .cs-print-btn:hover,
+  .cs-print-btn:focus-visible {
+    background: var(--p2c-esp);
+    border-color: var(--p2c-esp);
+    outline: none;
+  }
+
+  /* Masthead */
+  .cs-head {
+    padding: 18px 0 14px;
+    border-bottom: 2px solid var(--p2c-esp);
+    margin-bottom: 16px;
+  }
+  .cs-head-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 16px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--p2c-rust);
+    font-weight: 500;
+  }
+  .cs-head-meta {
+    color: var(--p2c-mute);
+  }
+  .cs-head h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(24px, 3.4vw, 34px);
+    line-height: 1.12;
+    margin: 6px 0 8px;
+    color: var(--p2c-esp);
+  }
+  .cs-hook {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--p2c-mute);
+    max-width: 90ch;
+  }
+
+  /* Dense 2-column quick-reference grid */
+  .cs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cs-card {
+    background: var(--p2c-paper);
+    border: 1px solid var(--p2c-line);
+    border-top: 2.5px solid var(--p2c-esp);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cs-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .cs-num {
+    display: inline-block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--p2c-esp);
+    background: var(--p2c-crema);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .cs-read-link {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--p2c-rust);
+    text-decoration: none;
+  }
+  .cs-read-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .cs-title {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.24;
+    color: var(--p2c-esp);
+  }
+  .cs-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .cs-title a:hover {
+    color: var(--p2c-rust);
+  }
+
+  .cs-row {
+    font-size: 13px;
+    line-height: 1.42;
+  }
+  .cs-row p {
+    margin: 2px 0 0;
+    overflow-wrap: break-word;
+  }
+  .cs-lbl {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .cs-why .cs-lbl {
+    color: var(--p2c-mute);
+  }
+  .cs-why p {
+    color: var(--p2c-ink);
+  }
+  .cs-breaks {
+    background: var(--p2c-sand);
+    border-left: 2.5px solid var(--p2c-rust);
+    border-radius: 0 5px 5px 0;
+    padding: 6px 9px;
+  }
+  .cs-breaks .cs-lbl {
+    color: var(--p2c-rust);
+  }
+  .cs-breaks p {
+    color: var(--p2c-ink);
+  }
+  .cs-take {
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px solid var(--p2c-line);
+  }
+  .cs-take .cs-lbl {
+    color: var(--p2c-esp);
+  }
+  .cs-take p {
+    color: var(--p2c-esp);
+    font-weight: 500;
+  }
+
+  /* Quiet Source Tracking footer */
+  .cs-footer {
+    margin-top: 22px;
+    padding-top: 10px;
+    border-top: 1px solid var(--p2c-line);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--p2c-mute);
+  }
+
+  @media (max-width: 760px) {
+    .cs-wrap {
+      padding: 14px 14px 36px;
+    }
+    .cs-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .s2s-nav {
+      font-size: 11.5px;
+    }
+  }
+
+  @media print {
+    @page {
+      size: letter;
+      margin: 0.36in 0.4in;
+    }
+    html, body {
+      background: #fbf8f2 !important;
+      color: #211a16 !important;
+      font-size: 8.4pt;
+      line-height: 1.3;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .s2s-nav,
+    .cs-print-btn,
+    .cs-read-link,
+    .s2s-jump-btn,
+    .s2s-jump-btn-float,
+    .s2s-jump-backdrop {
+      display: none !important;
+    }
+    .cs-wrap {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    .cs-head {
+      padding: 0 0 7pt;
+      margin-bottom: 8pt;
+      border-bottom: 1.5pt solid #3a2e26;
+    }
+    .cs-head-top {
+      font-size: 7pt;
+    }
+    .cs-head h1 {
+      font-size: 15.5pt;
+      margin: 2pt 0 3pt;
+    }
+    .cs-hook {
+      font-size: 8.8pt;
+      line-height: 1.3;
+    }
+    .cs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6.5pt;
+    }
+    .cs-card {
+      padding: 6.5pt 8pt;
+      gap: 4pt;
+      border: 0.75pt solid #dccfba;
+      border-top: 1.75pt solid #3a2e26;
+      border-radius: 4pt;
+      background: #fbf8f2 !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .cs-num {
+      font-size: 7pt;
+      padding: 1pt 4.5pt;
+      background: #e3b98f !important;
+    }
+    .cs-title {
+      font-size: 9.6pt;
+      line-height: 1.18;
+    }
+    .cs-row {
+      font-size: 7.7pt;
+      line-height: 1.28;
+    }
+    .cs-lbl {
+      font-size: 6.2pt;
+    }
+    .cs-breaks {
+      padding: 3.5pt 5.5pt;
+      background: #ece4d5 !important;
+      border-left: 1.75pt solid #9b4019;
+    }
+    .cs-take {
+      padding-top: 4pt;
+      border-top: 0.6pt solid #dccfba;
+    }
+    .cs-footer {
+      margin-top: 8pt;
+      padding-top: 5pt;
+      font-size: 6.8pt;
+      border-top: 0.75pt solid #dccfba;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="cs-wrap">
+  <nav class="s2s-nav" aria-label="Primary navigation">
+    <div class="s2s-nav-links">
+      <a href="index.html">Overview</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="playground.html">Interactive Lab</a>
+      <a href="quiz.html">Mastery Check</a>
+      <a href="briefing.html">Audio Brief</a>
+      <a href="cheatsheet.html" class="is-active" aria-current="page">Cheat Sheet</a>
+    </div>
+    <button type="button" class="cs-print-btn" onclick="window.print()">Print Cheat Sheet</button>
+  </nav>
+
+  <header class="cs-head">
+    <div class="cs-head-top">
+      <span>1-PAGE QUICK-REFERENCE CHEAT SHEET · EFFICIENT AI &amp; HARDWARE-AWARE COMPUTING</span>
+      <span class="cs-head-meta s2s-num">CHAPTERS #01–#13 (13 CONCEPTS)</span>
+    </div>
+    <h1>Efficient AI Computing from First Principles</h1>
+    <p class="cs-hook">Moving numbers across memory wires costs far more time and power than doing math; efficient AI shrinks data in regular shapes real chips speed up.</p>
+  </header>
+
+  <main class="cs-grid" aria-label="Chapter quick-reference cards">
+      <article class="cs-card" id="ch-01">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#01</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-01">Read §01 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-01">Five Plain Steps Explain How Efficient AI Runs Fast on Real Chips</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does cutting half the math steps in a neural network often fail to speed up real hardware at all?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Any shrinking trick that adds messy pointer lookups or breaks regular memory blocks can run slower than the original model.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Count bytes moved across memory wires first; real speed comes from chip-aligned shrinking, never raw math counts alone.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-02">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#02</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-02">Read §02 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-02">Working Inside Fast Local Chip Memory Cuts Slow Off-Chip Traffic Sharply</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does keeping intermediate attention scores inside tiny fast on-chip memory speed up chips sharply without removing a single math step?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>If block sizes grow larger than the tiny local on-chip memory, data spills back to slow main memory and erases the speedup.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Keep temporary work inside tiny fast local chip memory; skipping slow memory trips beats shaving math steps.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-03">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#03</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-03">Read §03 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-03">Regular Zero Patterns Speed Up Chips While Random Weight Removal Slows Them Down</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does deleting half the weights at random often make a neural network take more memory and run slower on a real chip?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Irregular scattered zeros break smooth memory bursts and force slow pointer chasing that runs slower than dense math.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Remove weights only in regular shapes your target chip can skip natively; random scattered zeros waste memory on location tags.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-04">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#04</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-04">Read §04 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-04">Small-Group 4-Bit Scaling Protects Normal Weights From Rare Giant Spikes</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does one single giant weight inside a layer ruin 4-bit accuracy for thousands of normal weights sitting next to it?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Squeezing both tiny and giant numbers into sixteen shared buckets erases fine differences unless ranges are split locally.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Use small per-group scales for 4-bit weights so rare giant numbers never crush the accuracy of normal neighbors.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-05">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#05</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-05">Read §05 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-05">Patch-by-Patch Running Fits Vision Models Inside Tiny Sensor Chips</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why do early layers of an image model crash tiny edge chips even when the model file easily fits in storage?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Crossing physical working-memory ceilings triggers hard crashes because tiny edge chips have no backup disk swap.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Run early image layers patch by patch to stay inside tiny edge memory, and share weights across diverse devices.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-06">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#06</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-06">Read §06 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-06">Balancing Number Spikes and Paging Saved History Cut Serving Cost Together</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why do language models break under simple 4-bit activation rounding, and why do fixed-size history blocks waste over half of server memory?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Pre-reserving giant fixed blocks for maximum reply lengths starves batch size and wastes expensive server memory.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Balance activation spikes mathematically before rounding, and page saved word history dynamically so many users share every gigabyte.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-07">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#07</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-07">Read §07 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-07">Freezing 4-Bit Base Weights With Tiny Adapters Fits Custom Training on One Card</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does retraining a large language model normally take an eight-chip server, and how can tiny side adapters run it on one workstation card?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Tiny side adapters struggle when a brand-new field demands broad factual knowledge missing from the frozen base model.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Freeze 4-bit base weights and train tiny side adapters whenever your task stays close to what the base model already knows.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-08">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#08</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-08">Read §08 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-08">Pinning Opening Words and Splitting Head Jobs Slashes Long-Document Memory</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does dropping the very first few words of a long conversation break language model quality even when those opening words look unimportant?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Saving full long-document history on local grammar heads wastes most of your long-context memory bandwidth.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Pin opening anchor words and spend full long-document memory strictly on lookup heads.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-09">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#09</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-09">Read §09 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-09">Stronger Image Compression and Linear Attention Break Slow High-Resolution Vision</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why do high-detail image models slow down sixteen times faster whenever picture width doubles, and how do newer vision designs break that wall?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Compressing image patches too hard without strong decoders blurs tiny letters and sharp edges.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Shrink visual patch counts early, use linear attention on large maps, and generate images from coarse to fine instead of pixel by pixel.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-10">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#10</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-10">Read §10 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-10">Soft Teacher Scores Teach Small Models Hidden Structure at Zero Serving Cost</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does a small student model learn far better from a large teacher&#x27;s softened probability scores than from plain right-or-wrong answer labels?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>If the large teacher holds systematic mistakes or biases on rare items, the student copies those errors faithfully.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Train small deployment models on soft teacher scores and training-only width so shipping speed stays fast and lean.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-11">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#11</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-11">Read §11 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-11">Splitting Training Memory Across Chips and Deep Pipelines Scales Big Training Cleanly</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does copying a huge model onto dozens of server chips fail right away, and how do memory splitting and small chunks keep clusters busy?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Slow network cables or tiny batches let waiting for network sync take longer than doing math.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Split duplicate training memory across chips, balance network links with peer rings, and feed enough chunks to keep every stage busy.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-12">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#12</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-12">Read §12 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-12">Separating Long Prompts From Live Replies and 4-Bit Laptop Weights Close Cloud-to-Edge Speed</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why does mixing long prompt reading and live word-by-word replies on the same chip cause choppy waits, and how do 4-bit weights make laptops fast?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Running heavy prompt bursts on the same chip as live replies forces every waiting user to stall behind long prompts.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Separate heavy prompt reading from live replies in the cloud, and use 4-bit weights to run fast private AI directly on laptops.</p>
+        </div>
+      </article>
+      <article class="cs-card" id="ch-13">
+        <div class="cs-card-top">
+          <span class="cs-num s2s-num">#13</span>
+          <a class="cs-read-link" href="whitepaper.html#sec-13">Read §13 →</a>
+        </div>
+        <h2 class="cs-title"><a href="whitepaper.html#sec-13">Chip-Aligned Compression Will Move Everyday AI Onto Private Local Devices Through 2031</a></h2>
+        <div class="cs-row cs-why">
+          <span class="cs-lbl">Core Why-Question</span>
+          <p>Why will chip-aligned shrinking bring bigger cost and privacy wins than simply building larger cloud clusters over the next five years?</p>
+        </div>
+        <div class="cs-row cs-breaks">
+          <span class="cs-lbl">Where It Breaks</span>
+          <p>Pushing compression past spike-safe limits quietly hurts hard reasoning edge cases unless tested on real tasks.</p>
+        </div>
+        <div class="cs-row cs-take">
+          <span class="cs-lbl">1-Line Takeaway</span>
+          <p>Shape models directly around the chip&#x27;s memory layers — real efficiency is what makes private local AI possible.</p>
+        </div>
+      </article>
+  </main>
+
+  <footer class="cs-footer">
+    Source Tracking: review_status: "draft_awaiting_meaning_review" · claims_allowed: false · Quick-reference sheet built verbatim from content/first-principles-canonical.md.
+  </footer>
+</div>
+<script src="s2s/kit/s2s-jump.js" defer></script>
+</body>
+</html>
