@@ -1,145 +1,411 @@
-<!doctype html>
-<html lang="en" data-theme="auto">
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sources · MIT 6.5940: TinyML and Efficient AI Computing</title>
-<link rel="stylesheet" href="sd-kit/site.css">
-<noscript><style>.sd-cu__btn { display: none; }</style></noscript>
-<style id="s2s-house-kit">
-/* Sense-to-Silicon House Kit: Fraunces, Inter Tight, JetBrains Mono + Coffee & Cream */
-@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-normal.woff2") format("woff2")}
-@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url("guide/fonts/fraunces-latin-400-italic.woff2") format("woff2")}
-@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/inter-tight-latin-400-normal.woff2") format("woff2")}
-@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/inter-tight-latin-500-normal.woff2") format("woff2")}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2")}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("guide/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2")}
-:root{
-  --paper:#f4ede1;--card:#fbf8f2;--sand:#ece4d5;--line:#dccfba;
-  --ink:#211a16;--mute:#54493f;--muted:#54493f;--espresso:#3a2e26;--peach:#e3b98f;--rust:#9b4019;
-  --face-top:#fbf8f2;--face-left:#ebe3d6;--face-right:#ddd3c4;
-  --font-display:"Fraunces",Georgia,serif;--font-read:"Fraunces",Georgia,serif;
-  --font-ui:"Inter Tight",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
-}
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Efficient AI Computing from First Principles — Sources &amp; Evidence</title>
+<link rel="stylesheet" href="s2s/kit/s2s-tokens.css"/>
+<style>
+  @font-face { font-family:"Fraunces"; src:url("s2s/fonts/fraunces-latin-400-normal.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:"Fraunces"; src:url("s2s/fonts/fraunces-latin-400-italic.woff2") format("woff2"); font-weight:400; font-style:italic; font-display:swap; }
+  @font-face { font-family:"Inter Tight"; src:url("s2s/fonts/inter-tight-latin-400-normal.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:"Inter Tight"; src:url("s2s/fonts/inter-tight-latin-500-normal.woff2") format("woff2"); font-weight:500; font-style:normal; font-display:swap; }
+  @font-face { font-family:"JetBrains Mono"; src:url("s2s/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:"JetBrains Mono"; src:url("s2s/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); font-weight:500; font-style:normal; font-display:swap; }
+
+  :root {
+    --p2c-page:#f4ede1; --p2c-paper:#fbf8f2; --p2c-sand:#ece4d5; --p2c-line:#dccfba;
+    --p2c-ink:#211a16; --p2c-esp:#3a2e26; --p2c-esp-2:#4a3a2f; --p2c-mute:#54493f;
+    --p2c-rust:#9b4019; --p2c-peach:#e3b98f; --p2c-peach-deep:#d3a273; --p2c-tint:#f5e6d3;
+    --p2c-mid:#8f7d69; --p2c-on-dark:#f4ede1; --p2c-on-dark-mute:#c9b8a2;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--p2c-page); color:var(--p2c-ink); font-family:"Inter Tight",system-ui,sans-serif; line-height:1.58; overflow-x:hidden; }
+  .s2s-wrap { max-width:1100px; margin:0 auto; padding:30px 24px 64px; }
+  .s2s-nav { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--p2c-line); font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--p2c-mute); }
+  .s2s-nav-links { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .s2s-nav a { color:var(--p2c-rust); text-decoration:none; font-weight:500; }
+  .s2s-nav a:hover { text-decoration:underline; text-underline-offset:3px; }
+  .s2s-nav a.s2s-nav-active { color:var(--p2c-esp); background:var(--p2c-tint); border:1px solid var(--p2c-line); padding:3px 9px; border-radius:999px; }
+
+  .s2s-hero { padding:26px 0 22px; border-bottom:2px solid var(--p2c-esp); }
+  .s2s-kicker { font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--p2c-rust); font-weight:500; }
+  .s2s-hero h1 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:clamp(28px,4vw,42px); line-height:1.12; margin:10px 0 10px; color:var(--p2c-esp); }
+  .s2s-sub { font-family:"Fraunces",Georgia,serif; font-size:18px; color:var(--p2c-mute); margin:0 0 16px; line-height:1.42; max-width:780px; }
+
+  .src-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-top:16px; }
+  .src-stat { background:var(--p2c-paper); border:1px solid var(--p2c-line); border-radius:8px; padding:12px 15px; }
+  .src-stat-lbl { display:block; font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--p2c-mute); }
+  .src-stat-val { display:block; font-family:"Fraunces",Georgia,serif; font-size:24px; color:var(--p2c-esp); line-height:1.2; margin-top:4px; font-variant-numeric:tabular-nums; }
+
+  .ev-band { background:var(--p2c-esp); color:var(--p2c-on-dark); border-radius:10px; padding:24px 26px; margin:24px 0; border:1px solid var(--p2c-esp-2); }
+  .ev-band .s2s-kicker { color:var(--p2c-peach); }
+  .ev-band h2 { font-family:"Fraunces",Georgia,serif; color:var(--p2c-on-dark); margin:6px 0 8px; font-size:23px; font-weight:400; line-height:1.22; }
+  .ev-band p { color:var(--p2c-on-dark-mute); margin:0 0 16px; font-size:15px; line-height:1.5; max-width:780px; }
+  .ev-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+  .ev-tile { background:var(--p2c-esp-2); border:1px solid rgba(227,185,143,0.3); border-radius:8px; padding:14px 16px; }
+  .ev-tag { display:inline-block; font-family:"JetBrains Mono",monospace; font-size:11px; font-weight:500; color:var(--p2c-esp); background:var(--p2c-peach); padding:2px 8px; border-radius:4px; margin-bottom:8px; }
+  .ev-tile h3 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:17px; color:var(--p2c-on-dark); margin:0 0 6px; line-height:1.25; }
+  .ev-tile small { display:block; font-size:13.5px; color:var(--p2c-on-dark-mute); line-height:1.45; }
+
+  .src-section { margin:28px 0; }
+  .src-section-head { margin-bottom:14px; }
+  .src-section-head h2 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:25px; color:var(--p2c-esp); margin:6px 0 6px; line-height:1.2; }
+  .src-section-head p { margin:0; font-size:15px; color:var(--p2c-mute); max-width:780px; }
+
+  .src-list { display:flex; flex-direction:column; gap:12px; }
+  .src-item { background:var(--p2c-paper); border:1px solid var(--p2c-line); border-radius:10px; padding:16px 18px; }
+  .src-item-head { display:flex; align-items:flex-start; gap:14px; }
+  .src-num { flex:0 0 32px; height:32px; border-radius:6px; background:var(--p2c-sand); border:1px solid var(--p2c-line); display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; font-size:12px; font-weight:500; color:var(--p2c-rust); }
+  .src-item-main { flex:1 1 auto; min-width:0; }
+  .src-item-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; }
+  .src-item h3 { font-family:"Fraunces",Georgia,serif; font-weight:400; font-size:18.5px; color:var(--p2c-esp); margin:0; line-height:1.25; }
+  .src-tag { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--p2c-esp); background:var(--p2c-sand); border:1px solid var(--p2c-line); padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .src-meta { font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--p2c-mute); margin:5px 0 8px; overflow-wrap:anywhere; }
+  .src-desc { margin:0; font-size:14.8px; color:var(--p2c-ink); line-height:1.5; }
+  .src-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .src-link-pill { display:inline-block; font-family:"JetBrains Mono",monospace; font-size:11.5px; font-weight:500; color:var(--p2c-rust); background:var(--p2c-tint); border:1px solid var(--p2c-line); padding:4px 10px; border-radius:6px; text-decoration:none; }
+  .src-link-pill:hover { border-color:var(--p2c-rust); text-decoration:underline; text-underline-offset:3px; }
+
+  .src-table-card { background:var(--p2c-paper); border:1px solid var(--p2c-line); border-radius:10px; padding:18px 20px; }
+  .src-note { margin:0 0 12px; font-size:14px; color:var(--p2c-mute); }
+  .vz-tab-wrap { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+  .vz-tab { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .vz-tab th, .vz-tab td { text-align:left; padding:9px 10px; border-top:1px solid var(--p2c-line); vertical-align:middle; }
+  .vz-tab thead th { font-family:"JetBrains Mono",monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--p2c-mute); background:var(--p2c-sand); border-top:none; white-space:nowrap; }
+  .col-name { min-width:220px; color:var(--p2c-ink); }
+  .col-name strong { font-weight:500; }
+  .col-group { white-space:nowrap; }
+  .src-group-pill { font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--p2c-esp); background:var(--p2c-sand); border:1px solid var(--p2c-line); padding:2px 7px; border-radius:4px; }
+  .col-size { font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--p2c-mute); white-space:nowrap; }
+  .col-sha { white-space:nowrap; }
+  .sha-chip { font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--p2c-rust); background:var(--p2c-page); border:1px solid var(--p2c-line); padding:2px 7px; border-radius:4px; }
+
+  footer { margin-top:34px; padding-top:14px; border-top:1px solid var(--p2c-line); font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--p2c-mute); line-height:1.55; }
+
+  @media (max-width:720px) {
+    .s2s-wrap { padding:20px 16px 48px; }
+    .ev-band { padding:18px 16px; }
+    .src-table-card { padding:14px 12px; }
+    .src-item-head { flex-direction:column; gap:8px; }
+  }
 </style>
 </head>
-<body class="sx-page">
-<main class="sx-wrap"><p class="sx-kicker">MIT 6.5940: TinyML and Efficient AI Computing</p><h1 class="sx-h1">Sources</h1><p class="sx-lede">Source: The course's slide text for lectures 1 to 18, short lecture notes, and short concept notes written from them.</p><section aria-label="Notes"><ul class="sx-notes"><li>The unit is our grouping of three lectures; the course does not name it.</li><li>Slide text holds the numbers; the lectures themselves, their code and recordings are not held.</li><li>The 35% busy share is an example from a concept-note puzzle, not a measurement.</li><li>Speed ups are the lecture's own, measured on one CPU against naive loops; they are not added together.</li><li>Everyday pictures are analogies: each keeps the mechanism and drops detail.</li><li>Lecture numbers follow the course's own numbering.</li><li>The unit is our grouping of five lectures; the course does not name it.</li><li>The numbers are the ones printed on the lecture slides, which quote papers; they are the authors' own reports, not our re-runs.</li><li>The slide text is flattened, so one table's column order is our reading of its header.</li><li>The material is slide text and short notes, not the lectures themselves.</li><li>Lecture numbers follow the course's own numbering. The units are our grouping of neighbouring lectures; the course does not name them.</li><li>The material is the slide text and short concept notes, not the lecture videos, so a number that lives only in a chart picture is not held.</li><li>Where a slide shows a chart without printed values, we use only the values printed in its text.</li><li>Numbers from the papers are the authors' own as shown on the slides; we did not re-run them.</li><li>Two slides print the same figure for different chips or papers; each number carries its own label.</li><li>The units are our grouping of neighbouring lectures; the course does not name them.</li><li>Every number is the lecture's own, as printed on its slides, except the three marked Our reading, which are plain differences of two slide numbers.</li><li>The material is the slide text and short written briefs, not the lectures themselves; the briefs are drafts awaiting a meaning review.</li><li>Results such as perplexity and RULER scores are the original papers' own reports, shown on the slides.</li></ul></section><section aria-label="Hardware roofline and IO-aware execution"><h2 class="sx-h2">Unit 1 · Hardware roofline and IO-aware execution</h2><div class="sx-table-wrap"><table class="sx-table"><caption>Hardware roofline and IO-aware execution</caption><thead><tr><th scope="col">Label</th><th scope="col">Value</th><th scope="col">Tag</th><th scope="col">Source</th><th scope="col">Where in the source</th></tr></thead><tbody>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit integer add</td><td>0.1 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit int ADD 0.1 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit float add</td><td>0.9 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit ﬂoat ADD 0.9 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit register file access</td><td>1 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit Register File 1 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit integer multiply</td><td>3.1 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit int MULT 3.1 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit float multiply</td><td>3.7 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit ﬂoat MULT 3.7 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit fast on-chip scratchpad cache access</td><td>5 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit fast on-chip scratchpad Cache 5 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: Energy of a 32 bit DRAM memory access</td><td>640 pJ</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit DRAM Memory 640 (Slide 52, energy per 32 bit operation in 45nm)</td></tr>
-<tr><td>Moving a number costs more than using it: DRAM access against fast on-chip scratchpad cache access</td><td>128 x</td><td>Our reading</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit DRAM Memory 640 (640 pJ divided by 5 pJ)</td></tr>
-<tr><td>Moving a number costs more than using it: Operand width in the energy table</td><td>32 bits</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>32 bit int ADD 0.1 (the table rows name a 32 bit operation)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Steps in the example image filter</td><td>5 steps</td><td>From a concept note</td><td>analysis/why-ladder/gpu-profiling-cuda-graphs-tiled fast-memory attention.json</td><td>A developer splits a 5-step image filter into five separate GPU calls (Transfer puzzle in the concept note)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Share of time the GPU is busy</td><td>35 %</td><td>From a concept note</td><td>analysis/why-ladder/gpu-profiling-cuda-graphs-tiled fast-memory attention.json</td><td>Profiling shows the GPU is busy only 35% of the time (Transfer puzzle in the concept note; an example, not a measurement)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Share of time the GPU is idle</td><td>65 %</td><td>Our reading</td><td>analysis/why-ladder/gpu-profiling-cuda-graphs-tiled fast-memory attention.json</td><td>Profiling shows the GPU is busy only 35% of the time (100 minus the busy share)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Design 1 latency</td><td>50 ms</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>Latency: 50 ms (Slide 50, latency against throughput)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Design 1 throughput</td><td>20 image/s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>Throughput: 20 image/s (Slide 50)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Design 2 latency</td><td>100 ms</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>Latency: 100 ms (Slide 50)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Design 2 throughput</td><td>40 image/s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-02.txt</td><td>Throughput: 40 image/s (Slide 50)</td></tr>
-<tr><td>Same math, long waits: pauses between steps and trips to far memory: Lecture on TinyEngine and parallel processing</td><td>11 lecture</td><td>From a concept note</td><td>analysis/lectures/lec-11.md</td><td># Lecture 11 (the lecture note's title)</td></tr>
-<tr><td>Reshape the loops and buffers to fit the chip: Speed up from loop reordering</td><td>12 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-11.txt</td><td>12x speed up (Slide 12, matrix multiply on an Intel Xeon 4114, against the naive loops)</td></tr>
-<tr><td>Reshape the loops and buffers to fit the chip: Speed up from loop tiling</td><td>19 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-11.txt</td><td>19x speed up (Slide 20, same chip, against the naive implementation)</td></tr>
-<tr><td>Reshape the loops and buffers to fit the chip: Speed up from loop unrolling</td><td>2.85 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-11.txt</td><td>2.85x speed up (Slide 24, same chip, against the naive implementation)</td></tr>
-<tr><td>Reshape the loops and buffers to fit the chip: Speed up from four threads</td><td>4.1 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-11.txt</td><td>4.1x speed up (Slide 35, same chip, against the naive implementation)</td></tr>
-</tbody></table></div></section>
-<section aria-label="Model compression and representation precision"><h2 class="sx-h2">Unit 2 · Model compression and representation precision</h2><div class="sx-table-wrap"><table class="sx-table"><caption>Model compression and representation precision</caption><thead><tr><th scope="col">Label</th><th scope="col">Value</th><th scope="col">Tag</th><th scope="col">Source</th><th scope="col">Where in the source</th></tr></thead><tbody>
-<tr><td>Zeros save time only when the chip can skip them: Weights pruned by 2:4 sparsity</td><td>50 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-03.txt</td><td>A classic case is 2:4 sparsity (50% sparsity) (lecture 3, 2:4 slide)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: Peak gain from 2:4 sparsity on the A100</td><td>2 x faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-03.txt</td><td>2X peak performance, 1.5X measured BERT speedup (lecture 3, industry slide)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: Measured BERT gain from 2:4 sparsity</td><td>1.5 x faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-03.txt</td><td>2X peak performance, 1.5X measured BERT speedup (lecture 3, industry slide)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: MobileNet latency, dense</td><td>119 ms</td><td>From the lecture code</td><td>raw-material/slides/text/lec-04.txt</td><td>1.0 MobileNet 569M 70.6% 119.0ms 1x 20.1MB (lecture 4, AMC table)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: MobileNet latency, AMC at 50% of the work</td><td>64.4 ms</td><td>From the lecture code</td><td>raw-material/slides/text/lec-04.txt</td><td>AMC (50% FLOPs) 285M 70.5% 64.4ms 1.8x 14.3MB (lecture 4, AMC table)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: MobileNet gain, AMC at 50% of the work</td><td>1.8 x faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-04.txt</td><td>AMC (50% FLOPs) 285M 70.5% 64.4ms 1.8x 14.3MB (lecture 4, AMC table)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: MobileNet gain, AMC at 50% of the time</td><td>2 x faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-04.txt</td><td>AMC (50% Time) 272M 70.2% 59.7ms 2.0x 13.2MB (lecture 4, AMC table)</td></tr>
-<tr><td>Zeros save time only when the chip can skip them: MobileNet gain, narrower 0.75 MobileNet</td><td>1.7 x faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-04.txt</td><td>0.75 MobileNet 325M 68.4% 69.5ms 1.7x 14.8MB (lecture 4, AMC table)</td></tr>
-<tr><td>One shared scale or one scale per channel: MobileNetV1 accuracy, floating point</td><td>70.9 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>MobileNetV1 70.9% 0.1% 59.1% 70.0% 70.7% (lecture 6, INT8 table; column order read from its header)</td></tr>
-<tr><td>One shared scale or one scale per channel: MobileNetV1 accuracy, post-training, one scale for the number grid</td><td>0.1 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>MobileNetV1 70.9% 0.1% 59.1% 70.0% 70.7% (lecture 6, INT8 table; column order read from its header)</td></tr>
-<tr><td>One shared scale or one scale per channel: MobileNetV1 accuracy, post-training, one scale per channel</td><td>59.1 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>MobileNetV1 70.9% 0.1% 59.1% 70.0% 70.7% (lecture 6, INT8 table; column order read from its header)</td></tr>
-<tr><td>One shared scale or one scale per channel: MobileNetV1 accuracy, number-rounding-aware training, one scale for the number grid</td><td>70 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>MobileNetV1 70.9% 0.1% 59.1% 70.0% 70.7% (lecture 6, INT8 table; column order read from its header)</td></tr>
-<tr><td>One shared scale or one scale per channel: MobileNetV1 accuracy, number-rounding-aware training, one scale per channel</td><td>70.7 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>MobileNetV1 70.9% 0.1% 59.1% 70.0% 70.7% (lecture 6, INT8 table; column order read from its header)</td></tr>
-<tr><td>One shared scale or one scale per channel: Spread of weight ranges across channels, more than</td><td>100 times (more than)</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>(more than 100×) in (lecture 6, per-number grid slide)</td></tr>
-<tr><td>One shared scale or one scale per channel: Effective bits per weight with a 4-bit scale for every 16 weights</td><td>4.25 bits</td><td>From the lecture code</td><td>raw-material/slides/text/lec-06.txt</td><td>width is 4 + 4 / 16 = 4.25 bits (lecture 6, per-vector slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher score for cat</td><td>5 logit</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Cat 5 0.982 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher score for dog</td><td>1 logit</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Dog 1 0.017 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher probability for cat, temperature 1</td><td>0.982</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Cat 5 0.982 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher probability for dog, temperature 1</td><td>0.017</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Dog 1 0.017 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher probability for cat, temperature 10</td><td>0.599</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Cat 5 0.982 0.599 (lecture 9, temperature slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Teacher probability for dog, temperature 10</td><td>0.401</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Dog 1 0.017 0.401 (lecture 9, temperature slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Student probability for cat</td><td>0.731</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Cat 3 0.731 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: Student probability for dog</td><td>0.269</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>Dog 2 0.269 (lecture 9, intuition slide)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: VGG19(BN) accuracy on CIFAR100, baseline</td><td>64.47 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>VGG19(BN) 64.47 63.59 67.04 68.03 67.73 68.54 (lecture 9, self-student copying table)</td></tr>
-<tr><td>A teacher's soft guesses carry more than the right label: VGG19(BN) accuracy on CIFAR100, self-distilled ensemble</td><td>68.54 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-09.txt</td><td>VGG19(BN) 64.47 63.59 67.04 68.03 67.73 68.54 (lecture 9, self-student copying table)</td></tr>
-</tbody></table></div></section>
-<section aria-label="Hardware-aware search and extreme-edge TinyML"><h2 class="sx-h2">Unit 3 · Hardware-aware search and extreme-edge TinyML</h2><div class="sx-table-wrap"><table class="sx-table"><caption>Hardware-aware search and extreme-edge TinyML</caption><thead><tr><th scope="col">Label</th><th scope="col">Value</th><th scope="col">Tag</th><th scope="col">Source</th><th scope="col">Where in the source</th></tr></thead><tbody>
-<tr><td>Once-for-all: train one network, slice a model for every device: NASNet search cost</td><td>48,000 GPU hours</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>NASNet: 48,000 GPU hours (Lecture 8 slide on why earlier search was costly)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: NASNet search cost, in years on one GPU</td><td>5</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>5 years on single GPU (Same slide line)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: Design cost, first search loop</td><td>40 thousand GPU hours</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>Design Cost (GPU hours)
-40K (Lecture 8 slide on diverse platforms; the slide marks 40K)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: Design cost, diverse hardware platforms</td><td>160 thousand GPU hours</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>160K
-40K
-Design Cost (GPU hours) (Next slide of the build; the slide marks 160K)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: Design cost, many devices</td><td>1,600 thousand GPU hours</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>1600K
-Design Cost (GPU hours) (Third slide of the build; the slide marks 1600K)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: Specialized model speed-up on mobile</td><td>1.83 times faster</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>The specialized model is 1.83x faster than the non-specialized counterpart on mobile (Lecture 8 slide on specialized models for different hardware)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: Search cost cut for the attention-stack model example</td><td>10,148 times less</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>10,148x less search cost (Lecture 8 slide on a hardware-aware attention-stack model search)</td></tr>
-<tr><td>Once-for-all: train one network, slice a model for every device: First lecture of this unit</td><td>7 lecture</td><td>From a concept note</td><td>analysis/lectures/lec-07.md</td><td># Lecture 07 (the lecture note's title)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: fast on-chip scratchpad on the Arduino-class chip</td><td>256 kB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>fast on-chip scratchpad: 256KB (Lecture 10 slide on running CNNs on microcontrollers)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: fast on-chip scratchpad on the STM32-class chip</td><td>320 kB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>fast on-chip scratchpad: 320KB (Same slide)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Flash on both chips</td><td>1 MB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>Flash: 1MB (Same slide)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Peak memory, layer by layer</td><td>1,372 kB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>per-layer inference peak mem: 1372kB (Lecture 10 patch-based inference slide)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Peak memory, patch by patch</td><td>172 kB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>per-patch inference peak mem: 172kBper-layer inference (Lecture 10 patch-based inference slide)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Layer-by-layer peak above the 256 kB limit</td><td>1,116 kB</td><td>Our reading</td><td>raw-material/slides/text/lec-10.txt</td><td>256kB constraint of MCU (Peak memory layer by layer minus the 256 kB limit)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Room left under the limit with patches</td><td>84 kB</td><td>Our reading</td><td>raw-material/slides/text/lec-10.txt</td><td>256kB constraint of MCU (The 256 kB limit minus the patch-by-patch peak)</td></tr>
-<tr><td>MCUNet: the working memory is the wall, not the storage: Peak fast on-chip scratchpad cut on Visual Wake Words under 32KB</td><td>4 times lower</td><td>From the lecture code</td><td>raw-material/slides/text/lec-10.txt</td><td>Higher accuracy, 4x lower fast on-chip scratchpad (Lecture 10 slide on Visual Wake Words under 32 KB of memory)</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Energy-delay product cut against the human design</td><td>4.4 times</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>4.4 EDP reduction× (Lecture 8 slide 'NAAS outperforms human design')</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Top-1 accuracy gain with the once-for-all search added</td><td>2.7 percent</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>+2.7% accuracy improvement (Same slide)</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Speed-up against the Eyeriss design</td><td>2.6 times</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>deliver 2.6⇥, 4.4⇥speedup and 2.1⇥, 1.4⇥energy savings (Lecture 8 slide quoting the NAAS paper's own summary)</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Speed-up against the NVDLA design</td><td>4.4 times</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>deliver 2.6⇥, 4.4⇥speedup and 2.1⇥, 1.4⇥energy savings (Same sentence; the two figures follow the order Eyeriss, NVDLA)</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Energy saving against the Eyeriss design</td><td>2.1 times</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>deliver 2.6⇥, 4.4⇥speedup and 2.1⇥, 1.4⇥energy savings (Same sentence)</td></tr>
-<tr><td>NAAS: search the network and the accelerator together: Energy saving against the NVDLA design</td><td>1.4 times</td><td>From the lecture code</td><td>raw-material/slides/text/lec-08.txt</td><td>deliver 2.6⇥, 4.4⇥speedup and 2.1⇥, 1.4⇥energy savings (Same sentence)</td></tr>
-</tbody></table></div></section>
-<section aria-label="Efficient generative AI: LLMs, long context, vision transformers and diffusion"><h2 class="sx-h2">Unit 4 · Efficient generative AI: LLMs, long context, vision transformers and diffusion</h2><div class="sx-table-wrap"><table class="sx-table"><caption>Efficient generative AI: LLMs, long context, vision transformers and diffusion</caption><thead><tr><th scope="col">Label</th><th scope="col">Value</th><th scope="col">Tag</th><th scope="col">Source</th><th scope="col">Where in the source</th></tr></thead><tbody>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: Model size beyond which activation outliers appear</td><td>beyond 6.7 billion parameters</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>Systematic outliers emerge in activations when we scale up LLMs beyond 6.7B (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: Share of salient weight channels kept unquantized</td><td>1 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>keeping only 1% of salient weight channels unquantized (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: Full-precision perplexity, Llama-2 7B</td><td>5.47</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>FP16 - 5.47 4.88 3.32 (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: 3-bit rounding perplexity, Llama-2 7B</td><td>6.66</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>RTN 6.66 5.52 3.98 (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: 3-bit AWQ perplexity, Llama-2 7B</td><td>6.24</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>AWQ 6.24 5.32 3.74 (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: 4-bit rounding perplexity, Llama-2 7B</td><td>5.73</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>RTN 5.73 4.98 3.46 (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: 4-bit AWQ perplexity, Llama-2 7B</td><td>5.6</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>AWQ 5.60 4.97 3.41 (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: GPUs for the 16-bit model, OPT-175B</td><td>8 GPUs</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>FP16 (8 GPUs) outlier-smoothing rounding (4 GPUs) (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: GPUs for the outlier-smoothing rounding model, OPT-175B</td><td>4 GPUs</td><td>From the lecture code</td><td>raw-material/slides/text/lec-13.txt</td><td>FP16 (8 GPUs) outlier-smoothing rounding (4 GPUs) (Slide text)</td></tr>
-<tr><td>Outliers in LLM activations, and how AWQ and outlier-smoothing rounding tame them: Perplexity drop from AWQ at 3 bits, Llama-2 7B</td><td>0.42 points</td><td>Our reading</td><td>raw-material/slides/text/lec-13.txt</td><td>AWQ 6.24 5.32 3.74 (Difference of two slide values)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Attention sinks that recover perplexity</td><td>4 word pieces</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>4 attention sinks are generally enough. (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: StreamingLLM speedup over re-computing a sliding window</td><td>up to 22.2 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>StreamingLLM provides up to 22.2x speedup over the baseline (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Share of heads given full attention, MHA model</td><td>25 %</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>using 25% full attention ratio on the MHA model (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: DuoAttention memory reduction, MHA model</td><td>up to 2.38 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>memory reductions up to 2.38x for MHA (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: DuoAttention pre-filling latency reduction, MHA model</td><td>up to 1.73 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>DuoAttention achieves up to 1.73x (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Dense attention score at 32K word pieces</td><td>90.5 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>Dense 90.5 86.8 83.8 79.3 79.6 79.4 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: LServe score at 32K word pieces</td><td>91 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>LServe 91.0 85.6 81.0 79.0 76.1 75.7 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Dense attention score at 128K word pieces</td><td>83.8 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>Dense 90.5 86.8 83.8 79.3 79.6 79.4 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: LServe score at 128K word pieces</td><td>81 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>LServe 91.0 85.6 81.0 79.0 76.1 75.7 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Dense attention score at 256K word pieces</td><td>79.4 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>Dense 90.5 86.8 83.8 79.3 79.6 79.4 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: LServe score at 256K word pieces</td><td>75.7 RULER score</td><td>From the lecture code</td><td>raw-material/slides/text/lec-15.txt</td><td>LServe 91.0 85.6 81.0 79.0 76.1 75.7 (Slide text)</td></tr>
-<tr><td>Long context without keeping every key: attention sinks, retrieval heads and LServe: Score gap at 256K word pieces</td><td>3.7 points</td><td>Our reading</td><td>raw-material/slides/text/lec-15.txt</td><td>LServe 91.0 85.6 81.0 79.0 76.1 75.7 (Difference of two slide values)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: 16-bit model latency, FLUX.1-dev</td><td>111.7 s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>E2E Latency: 111.7 s (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: 4-bit weight-only latency</td><td>38.6 s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>E2E Latency: 38.6 s (2.9× Faster) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Naive 4-bit weight and activation latency</td><td>12.5 s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>E2E Latency: 12.5 s (8.9× Faster) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: SVDQuant 4-bit latency</td><td>12.9 s</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>E2E Latency: 12.9 s (8.7× Faster) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: 16-bit model memory, FLUX.1-dev</td><td>22.7 GiB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>DiT Memory: 22.7 GiB (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: 4-bit weight-only memory</td><td>6.9 GiB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>DiT Memory: 6.9 GiB (3.3× Less) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Naive 4-bit weight and activation memory</td><td>6.3 GiB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>DiT Memory: 6.3 GiB (3.6× Less) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: SVDQuant 4-bit memory</td><td>6.5 GiB</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>DiT Memory: 6.5 GiB (3.5× Less) (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Image difference score, 4-bit weight-only</td><td>0.272 LPIPS</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>LPIPS: 0.272 (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Image difference score, naive 4-bit</td><td>0.322 LPIPS</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>LPIPS: 0.322 (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Image difference score, SVDQuant</td><td>0.223 LPIPS</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>LPIPS: 0.223 (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Overhead cut by fusing the low-rank and low-bit chip routines</td><td>1.4 x</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>We fuse the chip routines and reduce the overhead by 1.4×. (Slide text)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Latency saved by SVDQuant against the 16-bit model</td><td>98.8 s</td><td>Our reading</td><td>raw-material/slides/text/lec-18.txt</td><td>E2E Latency: 12.9 s (8.7× Faster) (Difference of two slide values)</td></tr>
-<tr><td>4-bit weights and activations for diffusion: a low-rank branch absorbs the outliers: Full-precision width in the FLUX comparison</td><td>16 bits</td><td>From the lecture code</td><td>raw-material/slides/text/lec-18.txt</td><td>16-Bit L1 (the slide's baseline is a 16-Bit model)</td></tr>
-</tbody></table></div></section></main>
-<nav class="sx-nav" aria-label="Pages"><a href="index.html">MIT 6.5940: TinyML and Efficient AI Computing</a></nav>
+<body>
+<div class="s2s-wrap">
+  <nav class="s2s-nav" aria-label="Primary">
+    <span>EFFICIENT AI &amp; HARDWARE-AWARE COMPUTING</span>
+    <div class="s2s-nav-links">
+      <a href="index.html">Overview</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="deck.html">Keynote Deck</a>
+      <a href="playground.html">Interactive Lab</a>
+      <a href="quiz.html">Mastery Check</a>
+      <a href="sources.html" class="s2s-nav-active" aria-current="page">Sources</a>
+    </div>
+  </nav>
+
+  <header class="s2s-hero">
+    <div class="s2s-kicker">SOURCES &amp; EVIDENCE LEDGER</div>
+    <h1>Efficient AI Computing from First Principles</h1>
+    <p class="s2s-sub"><em>MIT 6.5940 Fall 2026 lectures, hardware-aware precision and video papers, and exact SHA-256 fingerprints of pinned local files.</em></p>
+    <div class="src-stats">
+      <div class="src-stat"><span class="src-stat-lbl">Primary Papers &amp; Courses</span><span class="src-stat-val">4</span></div>
+      <div class="src-stat"><span class="src-stat-lbl">SHA-256 Pinned Records</span><span class="src-stat-val">29</span></div>
+      <div class="src-stat"><span class="src-stat-lbl">Total Raw-Material Files</span><span class="src-stat-val">143</span></div>
+    </div>
+  </header>
+
+  <section class="ev-band" aria-label="Evidence Separation">
+    <div class="s2s-kicker">EVIDENCE SEPARATION</div>
+    <h2>Three Clear Labels Keep Facts, Local Scripts, and Forecasts Apart</h2>
+    <p>Every number and claim across the overview, whitepaper, deck, interactive lab, and mastery check carries one of three plain labels so you always know where a result came from.</p>
+    <div class="ev-grid">
+      <div class="ev-tile">
+        <span class="ev-tag">[Published Paper]</span>
+        <h3>External University or Lab Work</h3>
+        <small>Peer-reviewed papers, public university courses, and documented engineering reports with clickable links and author credits.</small>
+      </div>
+      <div class="ev-tile">
+        <span class="ev-tag">[Local Check]</span>
+        <h3>Reproducible Scripts in This Repo</h3>
+        <small>Small Python checks and interactive models built locally to verify core math and physical trade-offs. Never presented as external lab measurements.</small>
+      </div>
+      <div class="ev-tile">
+        <span class="ev-tag">[3–5 Year Outlook]</span>
+        <h3>Forward-Looking Engineering View</h3>
+        <small>Structured 2026–2031 expectations showing where hardware limits and software practice are heading, clearly marked as informed judgment rather than settled fact.</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="src-section" aria-label="Verified Primary Papers and Course Anchors">
+    <div class="src-section-head">
+      <div class="s2s-kicker">PRIMARY ANCHORS</div>
+      <h2>Verified Primary Papers &amp; Course Anchors</h2>
+      <p>External research papers, university lecture series, and engineering reports cited across this guide.</p>
+    </div>
+    <div class="src-list">
+      <article class="src-item">
+        <div class="src-item-head">
+          <span class="src-num">01</span>
+          <div class="src-item-main">
+            <div class="src-item-top">
+              <h3>MIT 6.5940: TinyML and Efficient AI Computing (Fall 2026)</h3>
+              <span class="src-tag">University Course</span>
+            </div>
+            <div class="src-meta">Professor Song Han · MIT HAN Lab · 22 Lectures</div>
+            <p class="src-desc">Twenty-two university lectures covering weight pruning, low-bit number formats, memory-aware chip ceilings, distillation, and fast model serving.</p>
+            <div class="src-links"><a class="src-link-pill" href="https://hanlab.mit.edu/courses/2026-fall-65940" target="_blank" rel="noopener">MIT 6.5940 Course Site</a> <a class="src-link-pill" href="https://www.youtube.com/playlist?list=PLH7PIPKvCm38" target="_blank" rel="noopener">YouTube Lecture Playlist</a></div>
+          </div>
+        </div>
+      </article>
+      <article class="src-item">
+        <div class="src-item-head">
+          <span class="src-num">02</span>
+          <div class="src-item-main">
+            <div class="src-item-top">
+              <h3>FlipQuant: Hardware-Native Mixed 4-Bit Precision (MIXFP4)</h3>
+              <span class="src-tag">Published Paper</span>
+            </div>
+            <div class="src-meta">FlipQuant Authors · 2026 · arXiv:2611.18769</div>
+            <p class="src-desc">Closes 42.5% of the accuracy gap between 4-bit and 16-bit formats across six language models while keeping native 4-bit hardware speed.</p>
+            <div class="src-links"><a class="src-link-pill" href="https://arxiv.org/abs/2611.18769" target="_blank" rel="noopener">arXiv:2611.18769</a> <a class="src-link-pill" href="https://github.com/brian030128/flipquant" target="_blank" rel="noopener">FlipQuant Code</a> <a class="src-link-pill" href="https://github.com/MehmetGoekce/nemotron-nvfp4" target="_blank" rel="noopener">NVFP4 Benchmark</a></div>
+          </div>
+        </div>
+      </article>
+      <article class="src-item">
+        <div class="src-item-head">
+          <span class="src-num">03</span>
+          <div class="src-item-main">
+            <div class="src-item-top">
+              <h3>FastGen-Causal: Parallel Decoding Distillation for Streaming Video</h3>
+              <span class="src-tag">Published Paper</span>
+            </div>
+            <div class="src-meta">NVIDIA Research GenAIR Lab · December 2026 · arXiv:2612.27215</div>
+            <p class="src-desc">Compresses slow multi-step video generation into fast real-time streaming while ranking first among open-source navigation benchmarks.</p>
+            <div class="src-links"><a class="src-link-pill" href="https://arxiv.org/abs/2612.27215" target="_blank" rel="noopener">arXiv:2612.27215</a> <a class="src-link-pill" href="https://github.com/NVlabs/fastgen" target="_blank" rel="noopener">FastGen Code</a> <a class="src-link-pill" href="https://research.nvidia.com/labs/genair/causal-pdd/" target="_blank" rel="noopener">Project Page</a></div>
+          </div>
+        </div>
+      </article>
+      <article class="src-item">
+        <div class="src-item-head">
+          <span class="src-num">04</span>
+          <div class="src-item-main">
+            <div class="src-item-top">
+              <h3>Runtime Activation &amp; Conversation Memory Ceilings</h3>
+              <span class="src-tag">Course &amp; Field Brief</span>
+            </div>
+            <div class="src-meta">MIT 6.5940 Synthesis &amp; 2026 Practitioner Brief</div>
+            <p class="src-desc">Explains why live scratchpad memory and conversation caches trigger out-of-memory crashes even when static model weights fit easily on a chip.</p>
+            
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="src-section" aria-label="Pinned Local Files and SHA-256 Fingerprints">
+    <div class="src-section-head">
+      <div class="s2s-kicker">LOCAL FILE FINGERPRINTS</div>
+      <h2>Pinned Local Files &amp; Exact SHA-256 Fingerprints</h2>
+      <p>Every SHA-256 fingerprint below is computed directly from the local file stored in this repository. Hover any title for the exact file path or any fingerprint for all 64 hex characters.</p>
+    </div>
+    <div class="src-table-card">
+      <p class="src-note">Includes 20 ingested MIT 6.5940 lecture slide decks, 2 lab specs, 3 primary briefs, and 77 archived practitioner notes indexed in raw-material/uploaded/linkedin/index.json.</p>
+      <div class="vz-tab-wrap">
+        <table class="vz-tab">
+          <thead>
+            <tr>
+              <th>Pinned Local File</th>
+              <th>Archive Group</th>
+              <th>Size</th>
+              <th>Exact SHA-256</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr data-path="raw-material/frontier-sources/efficient-inference-memory-and-agentic-ecosystem-2026.md" data-sha256="153e68d36d7e539eeac7cd0913366e18a410d68becabcf7837c30d49d80372c9">
+            <td class="col-name" title="raw-material/frontier-sources/efficient-inference-memory-and-agentic-ecosystem-2026.md"><strong>Runtime Activation &amp; Conversation Memory Ceilings Brief (2026)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Source Brief</span></td>
+            <td class="col-size s2s-num" title="1,634 bytes">1.6 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="153e68d36d7e539eeac7cd0913366e18a410d68becabcf7837c30d49d80372c9">153e68d36d…d80372c9</code></td>
+          </tr>
+          <tr data-path="raw-material/frontier-sources/fastgen-causal-pdd-streaming-diffusion-2026.md" data-sha256="7855f4d163a613c1ad60cdc65564ad8d3dd48a0e7fc35bf6be8f343ce42f99db">
+            <td class="col-name" title="raw-material/frontier-sources/fastgen-causal-pdd-streaming-diffusion-2026.md"><strong>FastGen-Causal Parallel Decoding for Streaming Video Brief (2026)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Source Brief</span></td>
+            <td class="col-size s2s-num" title="1,921 bytes">1.9 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="7855f4d163a613c1ad60cdc65564ad8d3dd48a0e7fc35bf6be8f343ce42f99db">7855f4d163…e42f99db</code></td>
+          </tr>
+          <tr data-path="raw-material/frontier-sources/nvfp4-activations-flipquant-razer-2026.md" data-sha256="b0de569e5628e97cce2bcc362f9cc1e5aaf96ad30f4a9d7bc4427c0522b362f6">
+            <td class="col-name" title="raw-material/frontier-sources/nvfp4-activations-flipquant-razer-2026.md"><strong>Native 4-Bit Activations, FlipQuant &amp; RaZeR Brief (2026)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Source Brief</span></td>
+            <td class="col-size s2s-num" title="2,599 bytes">2.5 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="b0de569e5628e97cce2bcc362f9cc1e5aaf96ad30f4a9d7bc4427c0522b362f6">b0de569e56…22b362f6</code></td>
+          </tr>
+          <tr data-path="raw-material/frontier-sources/index.json" data-sha256="3c8c78f4ae113844e198e5579d462a4e20f464b64ee80138dd2c3550d94a1e63">
+            <td class="col-name" title="raw-material/frontier-sources/index.json"><strong>Local Archive Manifest (JSON)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Brief Index</span></td>
+            <td class="col-size s2s-num" title="1,453 bytes">1.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="3c8c78f4ae113844e198e5579d462a4e20f464b64ee80138dd2c3550d94a1e63">3c8c78f4ae…d94a1e63</code></td>
+          </tr>
+          <tr data-path="raw-material/source-manifest.json" data-sha256="737b2c143043d36b81196c56884ef12f70696d359019257909742cc367bbaa18">
+            <td class="col-name" title="raw-material/source-manifest.json"><strong>MIT 6.5940 Fall 2026 Course &amp; Lecture Manifest (JSON)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Course Manifest</span></td>
+            <td class="col-size s2s-num" title="16,393 bytes">16.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="737b2c143043d36b81196c56884ef12f70696d359019257909742cc367bbaa18">737b2c1430…67bbaa18</code></td>
+          </tr>
+          <tr data-path="raw-material/labs/lab1_gpu_basics_README.md" data-sha256="a2e6feb18e7465dc5c569efde9835b0909056cfb76c5a1f79cdeba100cbc7194">
+            <td class="col-name" title="raw-material/labs/lab1_gpu_basics_README.md"><strong>Lab1 Gpu Basics Readme</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lab Spec</span></td>
+            <td class="col-size s2s-num" title="8,932 bytes">8.7 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="a2e6feb18e7465dc5c569efde9835b0909056cfb76c5a1f79cdeba100cbc7194">a2e6feb18e…0cbc7194</code></td>
+          </tr>
+          <tr data-path="raw-material/labs/labs-manifest.json" data-sha256="e6e35315623c11f25b00192148216837850f3b3ed3cf1dc5b0b4761e34aa4812">
+            <td class="col-name" title="raw-material/labs/labs-manifest.json"><strong>Labs Manifest</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lab Spec</span></td>
+            <td class="col-size s2s-num" title="1,865 bytes">1.8 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="e6e35315623c11f25b00192148216837850f3b3ed3cf1dc5b0b4761e34aa4812">e6e3531562…34aa4812</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-01.txt" data-sha256="6828ccd426716226d5514b847def92dfb5096a84beba4607bb29ccb7f7d4febf">
+            <td class="col-name" title="raw-material/slides/text/lec-01.txt"><strong>Lec 01</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="43,443 bytes">42.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="6828ccd426716226d5514b847def92dfb5096a84beba4607bb29ccb7f7d4febf">6828ccd426…f7d4febf</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-02.txt" data-sha256="83295fc5b41cbd46abae90a8c4bf83b793e40a83fc817f721fd55b0899241d88">
+            <td class="col-name" title="raw-material/slides/text/lec-02.txt"><strong>Lec 02</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="48,079 bytes">47.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="83295fc5b41cbd46abae90a8c4bf83b793e40a83fc817f721fd55b0899241d88">83295fc5b4…99241d88</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-03.txt" data-sha256="5cd470226e035030b20154be70bd353f282592f4bbe4c6b7c6c1965f44a0261c">
+            <td class="col-name" title="raw-material/slides/text/lec-03.txt"><strong>Lec 03</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="45,059 bytes">44.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="5cd470226e035030b20154be70bd353f282592f4bbe4c6b7c6c1965f44a0261c">5cd470226e…44a0261c</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-04.txt" data-sha256="7c332be00382da419c14618bc60e11165d69502c7a31265fa8b48e481ab4026e">
+            <td class="col-name" title="raw-material/slides/text/lec-04.txt"><strong>Lec 04</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="113,290 bytes">110.6 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="7c332be00382da419c14618bc60e11165d69502c7a31265fa8b48e481ab4026e">7c332be003…1ab4026e</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-05.txt" data-sha256="d651e5504a80610ecb6d44a9226dbadefaa9bf43c0c7be554307b1c3e5ba7d2d">
+            <td class="col-name" title="raw-material/slides/text/lec-05.txt"><strong>Lec 05</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="45,223 bytes">44.2 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="d651e5504a80610ecb6d44a9226dbadefaa9bf43c0c7be554307b1c3e5ba7d2d">d651e5504a…e5ba7d2d</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-06.txt" data-sha256="76eb8775193a90017957d112979760e0f3bacff12c6dd1d8a0f31c65402223ca">
+            <td class="col-name" title="raw-material/slides/text/lec-06.txt"><strong>Lec 06</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="44,077 bytes">43.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="76eb8775193a90017957d112979760e0f3bacff12c6dd1d8a0f31c65402223ca">76eb877519…402223ca</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-07.txt" data-sha256="b8298723ad49c04d4c0320c98db7a7c7fcea229fa8f68deebdaadc42c1eb5add">
+            <td class="col-name" title="raw-material/slides/text/lec-07.txt"><strong>Lec 07</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="97,436 bytes">95.2 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="b8298723ad49c04d4c0320c98db7a7c7fcea229fa8f68deebdaadc42c1eb5add">b8298723ad…c1eb5add</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-08.txt" data-sha256="e55c56572dad54e113ca3379b8511079325d3cb1344fbd7caf3f5dca1a928bcc">
+            <td class="col-name" title="raw-material/slides/text/lec-08.txt"><strong>Lec 08</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="89,394 bytes">87.3 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="e55c56572dad54e113ca3379b8511079325d3cb1344fbd7caf3f5dca1a928bcc">e55c56572d…1a928bcc</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-09.txt" data-sha256="0d3e731c48702e05256a6ae337592d31aa9f0cb19e658062e33559e38892da64">
+            <td class="col-name" title="raw-material/slides/text/lec-09.txt"><strong>Lec 09</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="120,100 bytes">117.3 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="0d3e731c48702e05256a6ae337592d31aa9f0cb19e658062e33559e38892da64">0d3e731c48…8892da64</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-10.txt" data-sha256="bc970817b18bc477814f973b2f6325aa7726ed70c8e7df86937d6bac52854875">
+            <td class="col-name" title="raw-material/slides/text/lec-10.txt"><strong>Lec 10</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="37,871 bytes">37.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="bc970817b18bc477814f973b2f6325aa7726ed70c8e7df86937d6bac52854875">bc970817b1…52854875</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-11.txt" data-sha256="a84cbb8c2ec78193f52e4aea12344c46f1bcf9222889c341446c7f106c150c00">
+            <td class="col-name" title="raw-material/slides/text/lec-11.txt"><strong>Lec 11</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="56,534 bytes">55.2 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="a84cbb8c2ec78193f52e4aea12344c46f1bcf9222889c341446c7f106c150c00">a84cbb8c2e…6c150c00</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-12.txt" data-sha256="1a0f071dc0f8cf89739fbb2e3a939a6c09d995b1c4055b73c0ce0d5876237593">
+            <td class="col-name" title="raw-material/slides/text/lec-12.txt"><strong>Lec 12</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="39,799 bytes">38.9 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="1a0f071dc0f8cf89739fbb2e3a939a6c09d995b1c4055b73c0ce0d5876237593">1a0f071dc0…76237593</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-13.txt" data-sha256="cd87a88255388c1c4fff940d6892764f40944fade4021a7353991d9265579169">
+            <td class="col-name" title="raw-material/slides/text/lec-13.txt"><strong>Lec 13</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="60,791 bytes">59.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="cd87a88255388c1c4fff940d6892764f40944fade4021a7353991d9265579169">cd87a88255…65579169</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-14.txt" data-sha256="95811b0141e99d642dd40c6de929da73522204c86b9cae0ab14ef93018c80b7c">
+            <td class="col-name" title="raw-material/slides/text/lec-14.txt"><strong>Lec 14</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="82,298 bytes">80.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="95811b0141e99d642dd40c6de929da73522204c86b9cae0ab14ef93018c80b7c">95811b0141…18c80b7c</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-15.txt" data-sha256="df710c2fff02b3f3e06f9c93fb97d4177a3cdb5d8d321f873b5b35548b59e5b4">
+            <td class="col-name" title="raw-material/slides/text/lec-15.txt"><strong>Lec 15</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="159,133 bytes">155.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="df710c2fff02b3f3e06f9c93fb97d4177a3cdb5d8d321f873b5b35548b59e5b4">df710c2fff…8b59e5b4</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-16.txt" data-sha256="26100c235612fb1f65f53a852bb3b003c72e3a08e225d4d6f9928b3c5f69d184">
+            <td class="col-name" title="raw-material/slides/text/lec-16.txt"><strong>Lec 16</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="68,044 bytes">66.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="26100c235612fb1f65f53a852bb3b003c72e3a08e225d4d6f9928b3c5f69d184">26100c2356…5f69d184</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-17.txt" data-sha256="475d274e96adbbd198f1409d5d5c474b507ef685fd38cedcc9bced4c670c6225">
+            <td class="col-name" title="raw-material/slides/text/lec-17.txt"><strong>Lec 17</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="39,974 bytes">39.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="475d274e96adbbd198f1409d5d5c474b507ef685fd38cedcc9bced4c670c6225">475d274e96…670c6225</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-18.txt" data-sha256="349c86ae50c5b8db246eb15841da5687a676ff0f094a84a6f89c1a933f2e6c05">
+            <td class="col-name" title="raw-material/slides/text/lec-18.txt"><strong>Lec 18</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="37,904 bytes">37.0 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="349c86ae50c5b8db246eb15841da5687a676ff0f094a84a6f89c1a933f2e6c05">349c86ae50…3f2e6c05</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-19.txt" data-sha256="9354f731879f050f295297cec4f93ab012c615e39bbd40d0e18593c72f6d4959">
+            <td class="col-name" title="raw-material/slides/text/lec-19.txt"><strong>Lec 19</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="54,719 bytes">53.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="9354f731879f050f295297cec4f93ab012c615e39bbd40d0e18593c72f6d4959">9354f73187…2f6d4959</code></td>
+          </tr>
+          <tr data-path="raw-material/slides/text/lec-22.txt" data-sha256="9a7cd1ef360074bfdd51e2bbcdf52cb2a8d52e778440e195aff02459c9d5ca11">
+            <td class="col-name" title="raw-material/slides/text/lec-22.txt"><strong>Lec 22</strong></td>
+            <td class="col-group"><span class="src-group-pill">MIT Lecture Slides</span></td>
+            <td class="col-size s2s-num" title="43,411 bytes">42.4 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="9a7cd1ef360074bfdd51e2bbcdf52cb2a8d52e778440e195aff02459c9d5ca11">9a7cd1ef36…c9d5ca11</code></td>
+          </tr>
+          <tr data-path="raw-material/uploaded/linkedin/index.json" data-sha256="8d22315aec27d86843d00ba78af56052ce31ba70420f6ff0f018ce54dadccbe3">
+            <td class="col-name" title="raw-material/uploaded/linkedin/index.json"><strong>Local Archive Manifest (JSON)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Notes Index (77)</span></td>
+            <td class="col-size s2s-num" title="70,789 bytes">69.1 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="8d22315aec27d86843d00ba78af56052ce31ba70420f6ff0f018ce54dadccbe3">8d22315aec…dadccbe3</code></td>
+          </tr>
+          <tr data-path="data/exports/lab-verification-results.json" data-sha256="448443ed5ab0e7fef99bc0cb5f0c171d6ba078ad2769ad65a476a35c079c3530">
+            <td class="col-name" title="data/exports/lab-verification-results.json"><strong>Local Verification Script Results (JSON)</strong></td>
+            <td class="col-group"><span class="src-group-pill">Local Check JSON</span></td>
+            <td class="col-size s2s-num" title="8,503 bytes">8.3 KB</td>
+            <td class="col-sha"><code class="sha-chip" title="448443ed5ab0e7fef99bc0cb5f0c171d6ba078ad2769ad65a476a35c079c3530">448443ed5a…079c3530</code></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <nav aria-label="Signal-Desk Constellation" style="margin-top:36px;padding:18px 20px;background:#ece4d5;border:1px solid #dccfba;border-radius:10px;font-family:'Inter Tight',system-ui,sans-serif;font-size:13px;line-height:1.6;"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6f5c4e;margin-bottom:10px;">SIGNAL-DESK CONSTELLATION · ALL TEN LIVE SITES</div><div style="display:flex;flex-wrap:wrap;gap:8px;"><a href="https://mehtama1234.github.io/frontier-signal-atlas/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Research Atlas Hub</a><a href="https://mehtama1234.github.io/ai-for-systems-unified-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI for Systems</a><a href="https://mehtama1234.github.io/oxford-aics-ai-cognition-society-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI, Cognition & Society</a><a href="https://mehtama1234.github.io/rl-first-principles/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Reinforcement Learning</a><a href="https://mehtama1234.github.io/llm-architecture-and-reasoning-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Language Models & Reasoning</a><span style="font-weight:600;color:#9b4019;padding:3px 9px;border-radius:999px;background:#f5e6d3;border:1px solid #dccfba;">Efficient AI & Chips</span><a href="https://mehtama1234.github.io/agentic-engineering-and-harness-verification-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">Agent Harnesses & Safety</a><a href="https://mehtama1234.github.io/ai-for-biology-virtual-cells-and-drug-discovery-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">AI for Biology & Drugs</a><a href="https://mehtama1234.github.io/upenn-cis6280-world-models-concepts-research/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">World Models & Video</a><a href="https://mehtama1234.github.io/ai-for-rd-40-startups/" style="color:#3a2e26;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid #dccfba;background:#fbf8f2;" target="_blank" rel="noopener">40 Science AI Startups</a></div></nav>
+  <footer>Source Tracking note: review_status = draft_awaiting_meaning_review · claims_allowed = false · Local lab simulations, published papers, and 3-to-5-year outlooks are tagged separately throughout.</footer>
+</div>
 </body>
 </html>
