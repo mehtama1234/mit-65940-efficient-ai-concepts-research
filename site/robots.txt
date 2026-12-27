@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mehtama1234.github.io/mit-65940-efficient-ai-concepts-research/sitemap.xml
