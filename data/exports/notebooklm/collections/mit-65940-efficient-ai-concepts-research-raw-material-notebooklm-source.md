@@ -1,6 +1,97 @@
 # mit-65940-efficient-ai-concepts-research — Collection: raw-material
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 38
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-28`) | Files: 117
+
+## Source: `raw-material/frontier-sources/efficient-inference-memory-and-agentic-ecosystem-2026.md`
+
+---
+source_id: "frontier:efficient-inference-memory-and-agentic-ecosystem-2026"
+title: "Runtime Activation/KV Memory OOM, LLM Quantization Trilogy, and MIT HAN Lab Ecosystem (Nov-Dec 2026)"
+authors: ["Song Han", "Jia-Bin Huang", "Pallavi A.", "Zhijian Liu", "Lucas Liebenwein"]
+year: 2026
+primary_sources:
+  - "raw-material/uploaded/linkedin/2026-12-08-song-han-351914549249.md"
+  - "raw-material/uploaded/linkedin/2026-11-25-jia-bin-huang-049205772288.md"
+  - "raw-material/uploaded/linkedin/2026-11-26-pallavi-a-678641602560.md"
+  - "raw-material/uploaded/linkedin/2026-11-18-pallavi-a-121317036032.md"
+inspection_scope: "complete_source_read"
+review_status: "draft_awaiting_meaning_review"
+claims_allowed: false
+---
+
+# Runtime Activation/KV Memory OOM and Efficient Agentic Inference (2026)
+
+## 1. Weight Footprint vs. Live Runtime Memory (`[Practitioner Post]`)
+- Fitting model weights into GPU memory does not prevent Out-Of-Memory (OOM) crashes once requests arrive: live activation buffers, KV-cache pages, and concurrent request batches consume the remaining High-Bandwidth Memory (HBM).
+- Inference engineering has shifted from weight-only sizing to end-to-end activation, KV-cache, and batch-concurrency budgeting.
+
+## 2. Efficient Agentic Economy and Quantization Foundations
+- MIT HAN Lab alumni (Zhijian Liu and Lucas Liebenwein, Inco AI; Song Han Dec 8, 2026) focus on lowering per-agent inference cost for high-frequency agentic loops.
+- Jia-Bin Huang's *LLM Quantization Trilogy* (Nov 25, 2026) systematizes number formats, K-means/group scaling, outlier smoothing, and deployment constraints.
+
+## Source: `raw-material/frontier-sources/fastgen-causal-pdd-streaming-diffusion-2026.md`
+
+---
+source_id: "frontier:fastgen-causal-pdd-streaming-diffusion-2026"
+title: "FastGen-Causal Parallel Decoding Distillation (PDD) and 8-NFE Video Generation (Dec 2026)"
+authors: ["Julius Berner", "Ying Shen", "Chao Liu", "Arash Vahdat", "Lev Novitskiy", "NVIDIA Research"]
+year: 2026
+primary_sources:
+  - "raw-material/uploaded/linkedin/2026-12-17-julius-berner-767943528448.md"
+  - "raw-material/uploaded/linkedin/2026-12-17-ying-shen-825476046849.md"
+  - "raw-material/uploaded/linkedin/2026-12-09-lev-novitskiy-399062618113.md"
+  - "https://arxiv.org/abs/2612.27215"
+  - "https://github.com/NVlabs/fastgen"
+  - "https://research.nvidia.com/labs/genair/causal-pdd/"
+inspection_scope: "complete_source_read"
+review_status: "draft_awaiting_meaning_review"
+claims_allowed: false
+---
+
+# FastGen-Causal Parallel Decoding Distillation (PDD) (Dec 2026)
+
+## 1. Core Mechanisms (`[Published Paper / Practitioner Post]`)
+- **Speed (4-step single-stage distillation):** Pairs a causal teacher (preserving per-chunk diversity) with a bidirectional teacher (supervising joint multi-chunk quality) to distill a 4-step student streaming at **16 frames per second (fps)** on a single NVIDIA GB300 GPU.
+- **Memory (>70% KV-cache reduction):** Learns to compress KV caches and retrieve relevant scene context on viewpoint revisits, cutting rollout memory by **over 70%** while preserving visual consistency when cameras revisit earlier locations.
+- **Exposure bias mitigation:** Trains the student on its own generated rollout history across staggered training windows so errors do not compound over long horizons.
+
+## 2. Benchmarks and Adoption
+- Ranked **#1 among open-source models** on WBench navigation, WorldMemBench revisit tests, and VBench diversity metrics (`arXiv:2612.27215`).
+- Kandinsky 6.0 adopted FastGen Parallel Decoding Distillation to train an **8-step (8 NFE)** video model (Dec 9, 2026).
+
+## Source: `raw-material/frontier-sources/nvfp4-activations-flipquant-razer-2026.md`
+
+---
+source_id: "frontier:nvfp4-activations-flipquant-razer-2026"
+title: "Native FP4 Activations vs. W4A16 Dequant Overhead, FlipQuant MIXFP4, and RaZeR (Nov-Dec 2026)"
+authors: ["Mehmet Gokce", "Cheng-Shian Yeh", "Yuzong Chen"]
+year: 2026
+primary_sources:
+  - "raw-material/uploaded/linkedin/2026-12-19-mehmet-g-k-e-044211961857.md"
+  - "raw-material/uploaded/linkedin/2026-11-17-cheng-shian-yeh-130825678848.md"
+  - "raw-material/uploaded/linkedin/2026-12-06-yuzong-chen-319517478912.md"
+  - "https://arxiv.org/abs/2611.18769"
+  - "https://github.com/MehmetGoekce/nemotron-nvfp4"
+  - "https://github.com/brian030128/flipquant"
+inspection_scope: "complete_source_read"
+review_status: "draft_awaiting_meaning_review"
+claims_allowed: false
+---
+
+# Native FP4 Activations vs. W4A16 Dequant Overhead, FlipQuant MIXFP4, and RaZeR (2026)
+
+## 1. W4A16_NVFP4 vs. True W4A4 NVFP4 in Production Prefill (`[Practitioner Post]`)
+- Measured by Mehmet Gokce (Dec 19, 2026) on identical 52-layer, 128-expert, 6-active-expert Nemotron 3 architectures on the same GPU and vLLM version:
+  - **Nemotron 3.5 Lightning (`W4A16_NVFP4`):** Stores 4-bit weights but keeps activations in 16-bit, running through Marlin 16-bit math. Overall prefill ran **~15% slower than BF16**, and MoE experts took **106.9 ms** on an 8,192-token prefill (versus **78.1 ms** in BF16).
+  - **Nemotron 3 Nano (`NVFP4` W4A4):** Quantizes both weights and activations to 4-bit so native FP4 tensor cores execute directly. MoE experts dropped to **26.5 ms** (nearly **3x faster** than BF16 experts and **1.5x–1.7x faster** overall prefill), with no significant quality difference on 500 GSM8K and 500 MMLU-Pro items.
+- **Verification check:** Inspect `hf_quant_config.json` (`NVFP4` vs. `W4A16_NVFP4`) and benchmark prefill against BF16 before shipping.
+
+## 2. FlipQuant: Gradient-Guided Hardware-Native MIXFP4 (`arXiv:2611.18769`)
+- Selects between two 4-bit formats per Matrix Multiply-Accumulate (MMA) weight tile (16x64): `E2M1` (wider 12x dynamic range for outlier-heavy blocks) or `E0M3` (uniform grid for flat blocks), learned via end-to-end Kullback-Leibler (KL) distillation against a BF16 teacher.
+- **Measured results `[Published Paper / Practitioner Post]`:** Closes **42.5%** of NVFP4's perplexity gap to BF16 on average across 6 language models and 2 corpora (versus 13.3% for FourOverSix), with **1.7%–1.9%** median GEMM overhead on Blackwell SM100 and SM120 GPUs.
+
+## 3. RaZeR (NeurIPS 2026)
+- Improves NVFP4 quantization accuracy with zero additional memory cost beyond standard NVFP4 storage.
 
 ## Source: `raw-material/slides/text/lec-01.txt`
 
@@ -1365,482 +1456,3 @@ Topic III: Rounding
 https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
 Quantization Granularity
 •Per-Tensor Quantizat
-
-## Source: `raw-material/slides/text/lec-07.txt`
-
---- Slide 1 ---
-MIT 6.5940: TinyML and Eﬃcient AI Computing https://eﬃcientml.ai
-Image generated by SANA
-EfficientML.ai Lecture 07 
-Neural Architecture Search
-Part I
-Song Han
-Associate Professor, MIT
-Distinguished Scientist, NVIDIA
-@SongHan_MIT
-
---- Slide 2 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Trade-off Between Efficiency and Accuracy
-2
-Storage
-Latency Energy
-Image source: 1
-Accuracy
- Image source: 2
-
---- Slide 3 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Neural Architecture Search
-•Primitive operations 
-•Classic building blocks 
-•Introduction to neural architecture search (NAS) 
-•What is NAS?
-•Search space
-•Design the search space
-•Search strategy
-•Eﬃcient and Hardware-aware NAS
-•Performance estimation strategy
-•Hardware-aware NAS
-•Zero-shot NAS
-•Neural-hardware architecture co-search
-•NAS applications
-•NLP, GAN, point cloud, pose
-3
-
---- Slide 4 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Neural Architecture Search
-4
-•Primitive operations 
-•Classic building blocks 
-•Introduction to neural architecture search (NAS) 
-•What is NAS?
-•Search space
-•Design the search space
-•Search strategy
-•Eﬃcient and Hardware-aware NAS
-•Performance estimation strategy
-•Hardware-aware NAS
-•Zero-shot NAS
-•Neural-hardware architecture co-search
-•NAS applications
-•NLP, GAN, point cloud, pose
-
---- Slide 5 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Fully-connected layer / linear layer
-5
-•Shape of Tensors: 
-•Input Features 
-•Output Features 
-•Weights 
-•Bias 
-X:(n,ci)
-Y:(n,co)
-W:(co,ci)
-b:(co,)
-y2y1y0
-x4x3x2x1x0
-w00 w42
-z1z0
-Multilayer Perceptron (MLP)
-coci
-=co
-WTX Y
-ci
-n n
-n
-ci
-co
-Notations
-Batch Size
-Input Channels
-Output Channels
-
---- Slide 6 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Fully-connected layer / linear layer
-6
-Layer MACs (batch size n=1)
-Linear Layer co⋅ci coci
-=co
-WTX Y
-ci
-n n
-y2y1y0
-x4x3x2x1x0
-w00 w42
-n
-ci
-co
-hi,ho
-wi,wo
-kh,kw
-g
-Notations
-Batch Size
-Input Channels
-Output Channels
-Input/Output Height
-Input/Output Width
-Kernel Height/Width
-Groups
-* bias is ignored
-
---- Slide 7 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Convolution layer
-7
-•Shape of Tensors: 
-•Input Features 
-•Output Features 
-•Weights 
-•Bias 
-X:(n,ci)
-Y:(n,co)
-W:(co,ci)
-b:(co,)
-n
-ci
-co
-hi,ho
-wi,wo
-kh
-kw
-Notations
-Batch Size
-Input Channels
-Output Channels
-Input/Output Height
-Input/Output Width
-Kernel Height
-Kernel Width channel dimension
-spatial dimension(s)
-kh
-kw
-ci
-co
-hi wi
-wo ho
-Image source: 1
-(n,ci,hi,wi)
-(n,co,ho,wo)
-2D Conv
-(n,ci,wi)
-(n,co,wo)
-1D Conv
-(co,ci,kh,kw)(co,ci,kw)
-
---- Slide 8 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Convolution layer
-8
-n
-ci
-co
-hi,ho
-wi,wo
-kh,kw
-g
-Notations
-Batch Size
-Input Channels
-Output Channels
-Input/Output Height
-Input/Output Width
-Kernel Height/Width
-Groups
-kh
-ci
-co
-ci
-co
-wo
-ho
-hi
-wi
-kw
-hi wi
-ho
-wo
-Image source: 1
-Layer MACs (batch size n=1)
-Linear Layer
-Convolution
-co⋅ci
-co⋅ci⋅kh⋅kw⋅ho⋅wo
-* bias is ignored
-
---- Slide 9 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Grouped convolution layer
-9
-•Shape of Tensors: 
-•Input Features 
-•Output Features 
-•Weights 
-•Bias 
-X:(n,ci,hi,wi)
-Y:(n,co,ho,wo)
-W:(co,ci,kh,kw)
-b:(co,)
- is strides
- is paddingp
-n
-ci
-co
-hi,ho
-wi,wo
-kh
-kw
-g
-Notations
-Batch Size
-Input Channels
-Output Channels
-Input/Output Height
-Input/Output Width
-Kernel Height
-Kernel Width
-Groups
-(g⋅co/g,ci/g,kh,kw)
-co
-ci
-co
-ci
-g=2g=1
-channel dimension
-Image source: 1
-hi wi
-ho
-ho=hi+2p−kh s +1
-
---- Slide 10 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Grouped convolution layer
-10
-n
-ci
-co
-hi,ho
-wi,wo
-kh,kw
-g
-Notations
-Batch Size
-Input Channels
-Output Channels
-Input/Output Height
-Input/Output Width
-Kernel Height/Width
-Groups
-co
-ci
-g=2
-hi wi
-ho
-wo
-Image source: 1
-Layer MACs (batch size n=1)
-Linear Layer
-Convolution
-Grouped Convolution
-co⋅ci
-co⋅ci⋅kh⋅kw⋅ho⋅wo
-co⋅ci⋅kh⋅kw⋅ho⋅wo/g
-* bias is ignored
-
---- Slide 11 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Recap: Primitive Operations
-Depthwise convolution layer
-11
-•Shape of Tensors: 
-•Input Features 
-•Output Features 
-•Weights 
-•Bias 
-X:(n,ci,hi,wi)
-Y:(n,co,ho,wo)
-W:(co,ci,kh,kw)
-b:(co,)
- is strides
- is paddingp
-n
-ci
-co
-hi,ho
-wi,wo
-kh
-kw
-g
-Notations
-Batch Size
-Input Channels
-
-## Source: `raw-material/slides/text/lec-08.txt`
-
---- Slide 1 ---
-MIT 6.5940: TinyML and Eﬃcient AI Computing https://eﬃcientml.ai
-Image generated by SANA
-EfficientML.ai Lecture 08 
-Neural Architecture Search
-Part II
-Song Han
-Associate Professor, MIT
-Distinguished Scientist, NVIDIA
-@SongHan_MIT
-
---- Slide 2 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Trade-off Between Efficiency and Accuracy
-2
-Storage
-Latency Energy
-Image source: 1
-Accuracy
- Image source: 2
-
---- Slide 3 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Neural Architecture Search
-•Last Lecture: 
-•Primitive operations 
-•Classic building blocks 
-•Introduction to neural architecture search (NAS) 
-•What is NAS?
-•Search space
-•Design the search space
-•Search strategy
-•This Lecture: 
-•Eﬃcient and hardware-aware NAS 
-•Accuracy estimation strategy
-•Hardware-aware NAS
-•Zero-shot NAS
-•Neural-hardware architecture co-search
-•NAS applications 
-•NLP, GAN, point cloud, pose, etc
-3
-
---- Slide 4 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Neural Architecture Search
-4
-•Last Lecture: 
-•Primitive operations 
-•Classic building blocks 
-•Introduction to neural architecture search (NAS) 
-•What is NAS?
-•Search space
-•Design the search space
-•Search strategy
-•This Lecture: 
-•Eﬃcient and hardware-aware NAS 
-•Accuracy estimation strategy
-•Hardware-aware NAS
-•Zero-shot NAS
-•Neural-hardware architecture co-search
-•NAS applications 
-•NLP, GAN, point cloud, pose, etc
-
---- Slide 5 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Framework of NAS
-5
-•Search space is a set of candidate neural network architectures.  
-•Search strategy deﬁnes how to explore the search space. 
-•Accuracy estimation strategy deﬁnes how to estimate/predict the accuracy of a given neural 
-network architecture in the design space.
-Neural Architecture Search: A Survey [Elskan et al., JMLR 2019]
-•Grid search
-•Random search
-•Reinforcement learning
-•Gradient descent
-•Evolutionary search
-•Cell-level
-•Network-level •Train from scratch
-•Inherit weight
-•Hypernetwork
-
---- Slide 6 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Accuracy Estimation Strategy
-6
-•Train the given model from scratch on the training set
-•Evaluate the trained model on the validation set to get accuracy R
-•Drawback: prohibitive training cost
-Neural Architecture Search with Reinforcement Learning [Zoph et al., ICLR 2017]
-Train from scratch
-
---- Slide 7 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Accuracy Estimation Strategy
-7
-•Train the given model from scratch on the training set
-•Evaluate the trained model on the validation set to get accuracy R
-•Drawback: prohibitive training cost
-Train 12,800 model architectures
-CIFAR10
-22,400 GPU-hours
-Neural Architecture Search with Reinforcement Learning [Zoph et al., ICLR 2017]
-Train from scratch
-
---- Slide 8 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Accuracy Estimation Strategy
-8
-•Train the given model from scratch on the training set
-•Evaluate the trained model on the validation set to get accuracy R
-•Drawback: prohibitive training cost
-Train 12,800 model architectures
-CIFAR10
-22,400 GPU-hours
-Large-Scale Datasets
-ImageNet
-COCO
-…
-Neural Architecture Search with Reinforcement Learning [Zoph et al., ICLR 2017]
-Train from scratch
-
---- Slide 9 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Framework of NAS
-9
-•Search space is a set of candidate neural network architectures.  
-•Search strategy deﬁnes how to explore the search space. 
-•Accuracy estimation strategy deﬁnes how to estimate/predict the accuracy of a given neural 
-network architecture in the design space.
-Neural Architecture Search: A Survey [Elskan et al., JMLR 2019]
-•Grid search
-•Random search
-•Reinforcement learning
-•Gradient descent
-•Evolutionary search
-•Cell-level
-•Network-level •Train from scratch
-•Inherit weight
-•Hypernetwork
-
---- Slide 10 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Accuracy Estimation Strategy
-10
-•Inherit weights from a parent model to reduce the training cost instead of training from scratch.
-Net2Net: Accelerating Learning via Knowledge Transfer [Chen et al., ICLR 2016]
-Net2Wider
-Net2Deeper
-Inherit weight
-
---- Slide 11 ---
-https://eﬃcientml.aiMIT 6.5940: TinyML and Eﬃcient AI Computing
-Accuracy Estimation Strategy
-11
-•Inherit weights from a parent model to reduce the training cost instead of training from scratch.
-•Generate network transformation actions to update the model a

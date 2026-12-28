@@ -1,7 +1,7 @@
 {
   "handoff": {
     "schema_version": "mission-spec-handoff.v1",
-    "mission_id": "mission-mit-65940-efficient-ai-concepts-research-guide",
+    "mission_id": "mission-mit-65940-efficient-ai-concepts-research-drawing-set",
     "source_repo": "mit-65940-efficient-ai-concepts-research",
     "source_path": "signal-desk.json",
     "source_sha256": "475a0ebca3bb417d881977034db467c1797165c4aaf59931582667ff2a063222",
@@ -10,9 +10,9 @@
     "objective": "Four interlocking products built on one shared evidence-pinned kernel for mit-65940-efficient-ai-concepts-research.",
     "max_budget_usd": 25.0,
     "max_latency_ms": 5000,
-    "payload_sha256": "81c368f850dd39c493626f9fc28d02f7eb46708beecb59ed6c25e76dc253b010"
+    "payload_sha256": "88a59a4dfb90ca28ba1529a4eb104fdad5e54525ce3aa95bfe2cf9dfc4640275"
   },
-  "handoff_b64": "eyJmdW5kYW1lbnRhbF9saW1pdCI6IndhaXRpbmdfb3JfbW92ZW1lbnQiLCJtYXhfYnVkZ2V0X3VzZCI6MjUuMCwibWF4X2xhdGVuY3lfbXMiOjUwMDAsIm1pc3Npb25faWQiOiJtaXNzaW9uLW1pdC02NTk0MC1lZmZpY2llbnQtYWktY29uY2VwdHMtcmVzZWFyY2gtczJzIiwib2JqZWN0aXZlIjoiRm91ciBpbnRlcmxvY2tpbmcgcHJvZHVjdHMgYnVpbHQgb24gb25lIHNoYXJlZCBldmlkZW5jZS1waW5uZWQga2VybmVsIGZvciBtaXQtNjU5NDAtZWZmaWNpZW50LWFpLWNvbmNlcHRzLXJlc2VhcmNoLiIsInBheWxvYWRfc2hhMjU2IjoiODFjMzY4Zjg1MGRkMzljNDkzNjI2ZjlmYzI4ZDAyZjdlYjQ2NzA4YmVlY2I1OWVkNmMyNWU3NmRjMjUzYjAxMCIsInNjaGVtYV92ZXJzaW9uIjoibWlzc2lvbi1zcGVjLWhhbmRvZmYudjEiLCJzb3VyY2VfcGF0aCI6InNpZ25hbC1kZXNrLmpzb24iLCJzb3VyY2VfcmVwbyI6Im1pdC02NTk0MC1lZmZpY2llbnQtYWktY29uY2VwdHMtcmVzZWFyY2giLCJzb3VyY2Vfc2hhMjU2IjoiNDc1YTBlYmNhM2JiNDE3ZDg4MTk3NzAzNGRiNDY3YzE3OTcxNjVjNGFhZjU5OTMxNTgyNjY3ZmYyYTA2MzIyMiIsInRhcmdldF9wcm9kdWN0IjoiY2l0ZWRlc2sifQ==",
+  "handoff_b64": "eyJmdW5kYW1lbnRhbF9saW1pdCI6IndhaXRpbmdfb3JfbW92ZW1lbnQiLCJtYXhfYnVkZ2V0X3VzZCI6MjUuMCwibWF4X2xhdGVuY3lfbXMiOjUwMDAsIm1pc3Npb25faWQiOiJtaXNzaW9uLW1pdC02NTk0MC1lZmZpY2llbnQtYWktY29uY2VwdHMtcmVzZWFyY2gtZHJhd2luZy1zZXQiLCJvYmplY3RpdmUiOiJGb3VyIGludGVybG9ja2luZyBwcm9kdWN0cyBidWlsdCBvbiBvbmUgc2hhcmVkIGV2aWRlbmNlLXBpbm5lZCBrZXJuZWwgZm9yIG1pdC02NTk0MC1lZmZpY2llbnQtYWktY29uY2VwdHMtcmVzZWFyY2guIiwicGF5bG9hZF9zaGEyNTYiOiI4OGE1OWE0ZGZiOTBjYTI4YmExNTI5YTRlYjEwNGZkYWQ1ZTU0NTI1Y2UzYWE5NWJmZTJjZjlkZmM0NjQwMjc1Iiwic2NoZW1hX3ZlcnNpb24iOiJtaXNzaW9uLXNwZWMtaGFuZG9mZi52MSIsInNvdXJjZV9wYXRoIjoic2lnbmFsLWRlc2suanNvbiIsInNvdXJjZV9yZXBvIjoibWl0LTY1OTQwLWVmZmljaWVudC1haS1jb25jZXB0cy1yZXNlYXJjaCIsInNvdXJjZV9zaGEyNTYiOiI0NzVhMGViY2EzYmI0MTdkODgxOTc3MDM0ZGI0NjdjMTc5NzE2NWM0YWFmNTk5MzE1ODI2NjdmZjJhMDYzMjIyIiwidGFyZ2V0X3Byb2R1Y3QiOiJjaXRlZGVzayJ9",
   "review_status": "draft_awaiting_meaning_review",
   "claims_allowed": false
 }
