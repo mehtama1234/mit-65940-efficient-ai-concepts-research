@@ -1,6 +1,6 @@
 # mit-65940-efficient-ai-concepts-research — Collection: analysis
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 37
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-28`) | Files: 38
 
 ## Source: `analysis/lectures/lec-01.md`
 
@@ -678,21 +678,59 @@ Hybrid 2D/3D/2D-Sequence parallelism and automatic parallelization (Alpa inter-o
 
 Read [`research/deep-surveys/production-serving-and-distributed-training-ii.md`](../../research/deep-surveys/production-serving-and-distributed-training-ii.md) and [`mml/production-serving-and-distributed-training-ii.md`](../../mml/production-serving-and-distributed-training-ii.md) for full derivations, plain-language mental models, and the Wave 4 Zero-GPU verification lab (`labs/lab12_production_serving_and_distributed_training_ii.py`).
 
-## Source: `analysis/throughlines/big-picture-map.md`
+## Source: `analysis/survey/sota-2026-efficient-ai-first-principles.md`
 
-# MIT 6.5940 (Fall 2026) — Big-Picture First-Principles Map
+---
+title: "MIT 6.5940 Efficient AI (Late 2026): 20-Subtheme First-Principles Frontier Atlas"
+review_status: "draft_awaiting_meaning_review"
+claims_allowed: false
+coverage_window: "MIT 6.5940 Fall 2026 (19 lectures, 12 Zero-GPU labs) + 76 mined LinkedIn posts (49 from Jun-Dec 2026) + 3 Nov-Dec 2026 frontier briefs"
+pinned_manifests:
+  - "raw-material/frontier-sources/index.json"
+  - "raw-material/uploaded/linkedin/index.json"
+  - "data/exports/lab-verification-results.json"
+---
 
-Every technique in MIT 6.5940 (*TinyML and Efficient AI Computing*) attacks one of five fundamental physical or information limits:
+# MIT 6.5940 Efficient AI (Late 2026): 20-Subtheme First-Principles Frontier Atlas
 
-1. **Hardware Roofline & IO-Aware Execution (`waiting_or_movement`, `boundary_constraint`)** — Lectures 1, 2, 11 · Labs 0–1
-   - Arithmetic intensity vs. HBM bandwidth, CUDA Graph capture, FlashAttention SRAM tiling, and TinyEngine ahead-of-time codegen.
-2. **Model Compression & Precision (`information`, `waiting_or_movement`, `sample_support`)** — Lectures 3–6, 9 · Labs 2 & 4
-   - Structured / 2:4 N:M pruning, per-channel/per-group linear quantization & QAT, and dark-knowledge distillation + NetAug.
-3. **Hardware-Aware Search & Extreme-Edge TinyML (`boundary_constraint`, `sample_support`)** — Lectures 7–8, 10 · Lab 3
-   - Once-for-All weight-sharing supernets, MCUNet/MCUNetV2 patch-based SRAM budgeting, and joint model-accelerator NAAS.
-4. **Efficient Generative AI: LLMs, Long Context, ViTs & Diffusion (`waiting_or_movement`, `information`, `sample_support`)** — Lectures 12–18 · Lab 5
-   - SmoothQuant & AWQ outlier handling, PagedAttention KV-cache blocks, LoRA/QLoRA/RL post-training, StreamingLLM/DuoAttention/LServe, EfficientViT, DC-AE, SANA, Sparse VideoGen, Radial Attention, and W4A4 SVDQuant.
-5. **Distributed Training & Production Serving (`feedback_or_delay`, `waiting_or_movement`)** — Lecture 19 (+ upcoming L20–L22)
-   - 3D parallelism (DP, TP, PP, Sequence Parallelism), Ring/Recursive-Halving All-Reduce, and ZeRO/FSDP state sharding.
+> **Draft Status:** `review_status: "draft_awaiting_meaning_review"` | `claims_allowed: false`
+> Every figure below is tagged as `[Lab Check]`, `[Published Paper]`, `[Practitioner Post]`, or `[3-5 Year Outlook]`.
 
-See [`analysis/why-ladder/INDEX.md`](../why-ladder/INDEX.md) for all 15 validated MML plain-language packets and [`experiments/run_all.py`](../../experiments/run_all.py) for deterministic zero-GPU verification labs.
+## Start Here: How Efficient AI Removes Hardware Bottlenecks (In 5 Plain Steps)
+
+You do not need prior chip design or compiler training to read this atlas.
+Modern AI models slow down for five concrete physical reasons, and each theme below attacks one of them directly:
+
+1. **Stop waiting on memory wires:** Move data less often between slow High-Bandwidth Memory (HBM) and fast on-chip Static Random-Access Memory (SRAM).
+2. **Cut bits on both weights and activations:** Shrink 16-bit numbers to 4-bit formats that execute natively on GPU FP4 tensor cores instead of paying 16-bit dequantization overhead.
+3. **Fit activations inside tiny edge memory:** Slice early image layers into small patches so microcontrollers with 256 KB SRAM never overflow.
+4. **Compress long-context and video memory:** Drop redundant KV-cache pages, combine streaming sinks with retrieval heads, and distill 50-step diffusion into 4–8 steps.
+5. **Shard state and overlap wires across clusters:** Partition optimizer states, compress gradients, and separate prefill from decode so multi-GPU clusters stay busy.
+
+---
+
+## Theme 1: Hardware Roofline and IO-Aware Execution
+
+### 1.1 Batch-1 Decode Arithmetic Intensity Wall
+- **What happens:** Single-user text generation reads billions of model weights from HBM to perform only one matrix-vector multiply per token.
+- **Why it works:** Measuring operational intensity (FLOPs per byte moved) immediately separates memory-bound decode from compute-bound prefill.
+- **Why it breaks (`waiting_or_movement`):** Faster GPU math units sit idle whenever memory bandwidth caps how fast weights arrive.
+- **Exact disproof test:** Measure Tensor Core utilization at batch size 1 decode; if utilization stays below 5%, adding raw FLOPs without shrinking bytes moved yields zero speedup.
+- **3-Lens Evidence:** `[Lab Check]` `lab01` measured **0.34%** Tensor Core utilization at batch-1 decode.
+
+### 1.2 SRAM-Tiled Attention (FlashAttention)
+- **What happens:** Attention computes query-key blocks inside fast on-chip SRAM instead of writing the full quadratic score matrix to slow HBM.
+- **Why it works:** Avoiding HBM round-trips cuts memory traffic linearly with sequence length while producing exact mathematical outputs.
+- **Why it breaks (`waiting_or_movement`):** Tiles larger than available SRAM spill back to HBM and erase the speedup.
+- **Exact disproof test:** Profile HBM bytes read/written at sequence length 4,096 with standard versus SRAM-tiled attention.
+- **3-Lens Evidence:** `[Lab Check]` `lab01` cut HBM traffic **17.0x** at sequence length 4,096.
+
+### 1.3 Native FP4 Tensor Cores vs. W4A16 Dequantization Overhead
+- **What happens:** Checkpoints labeled NVFP4 behave completely differently depending on whether activations stay in 16-bit (`W4A16_NVFP4` via Marlin) or quantize to native 4-bit (`NVFP4` W4A4).
+- **Why it works:** During compute-bound prefill, native W4A4 unlocks hardware FP4 tensor cores, whereas W4A16 pays extra dequantization instructions only to run 16-bit math.
+- **Why it breaks (`waiting_or_movement`):** Shipping a W4A16 checkpoint assuming prefill speedup actually slows long-prompt prefill below BF16.
+- **Exact disproof test:** Check `hf_quant_config.json` and time an 8,192-token prefill against BF16 on the exact serving GPU.
+- **3-Lens Evidence:** `[Practitioner Post]` Mehmet Gokce (Dec 19, 2026) measured Nemotron 3 MoE experts on 8,192-token prefill: **106.9 ms** (`W4A16_NVFP4`, ~15% slower than BF16), **78.1 ms** (BF16), and **26.5 ms** (native W4A4 `NVFP4`, 1.5x–1.7x faster overall prefill) with no quality drop on 500 GSM8K and 500 MMLU-Pro items.
+
+### 1.4 Unified-Memory Laptop Decode Scaling
+- **What happens:** Quantizing 8B model weights to
